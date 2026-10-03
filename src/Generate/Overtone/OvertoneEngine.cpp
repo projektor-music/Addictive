@@ -999,7 +999,32 @@ int OvertoneEngine::voiceLimit() const noexcept
 
 bool OvertoneEngine::monoLegato() const noexcept
 {
-    return voiceLimit() == 1 && domainState.get(legatoHandle, 0) >= 0.5f;
+    return voiceLimit() == 1 && legatoOn();
+}
+
+bool OvertoneEngine::legatoOn() const noexcept
+{
+    return domainState.get(legatoHandle, 0) >= 0.5f;
+}
+
+int OvertoneEngine::mostRecentHeldVoice() const noexcept
+{
+    int voice = -1;
+    std::uint64_t newest = 0;
+
+    for (const auto& note : activeNotes)
+    {
+        if (! note.isActive || ! note.isHeld)
+            continue;
+
+        if (voice < 0 || note.noteOnSequence > newest)
+        {
+            voice = note.voiceIndex;
+            newest = note.noteOnSequence;
+        }
+    }
+
+    return voice;
 }
 
 int OvertoneEngine::mostRecentHeldKey() const noexcept
@@ -1085,15 +1110,24 @@ void OvertoneEngine::noteOn(int noteNumber, float velocity)
         return;
     }
 
-    startNote(noteNumber, velocity);
+    // Before startNote() takes a slot, which may be the held voice itself.
+    const int continueFrom = voiceLimit() > 1 && legatoOn() ? mostRecentHeldVoice() : -1;
+
+    startNote(noteNumber, velocity, continueFrom);
 }
 
-void OvertoneEngine::startNote(int noteNumber, float velocity)
+void OvertoneEngine::startNote(int noteNumber, float velocity, int continueFromVoice)
 {
     juce::ignoreUnused(velocity);
 
     // Before the slot is taken, because the slot taken may be the very voice the glide starts from.
     const auto glideFrom = glideStartPitch(arrivedOverHeldKey);
+
+    // Copied for the same reason: the slot taken may be the voice being continued.
+    std::optional<AhdsrEnvelope> continuedEnvelope;
+
+    if (juce::isPositiveAndBelow(continueFromVoice, (int) activeNotes.size()))
+        continuedEnvelope = activeNotes[(size_t) continueFromVoice].envelope;
 
     ActiveNote& note = allocateNote(noteNumber);
 
@@ -1112,13 +1146,23 @@ void OvertoneEngine::startNote(int noteNumber, float velocity)
     // Told which voice, so a per-voice modulator restarts THIS note's copy rather than every note's.
     // It also records the voice a voiceless read collapses to, which is why it goes here rather than
     // wherever the note first produces sound.
-    router.noteOn(voice);
+    if (continuedEnvelope.has_value())
+    {
+        // Legato: the new voice enters at the held voice's stage and level, with no new attack, so
+        // notes triggered at different moments move in sync.
+        router.noteOnContinuing(voice, continueFromVoice);
+        note.envelope = *continuedEnvelope;
+    }
+    else
+    {
+        router.noteOn(voice);
 
-    // Assigning a default ActiveNote over the slot above also default-constructs its envelope,
-    // which resets the sample rate to AhdsrEnvelope's own assumption -- so the rate has to be
-    // handed back before the note starts. prepare() resets to Idle; noteOn() then enters Attack.
-    note.envelope.prepare(sampleRate);
-    note.envelope.noteOn();
+        // Assigning a default ActiveNote over the slot above also default-constructs its envelope,
+        // which resets the sample rate to AhdsrEnvelope's own assumption -- so the rate has to be
+        // handed back before the note starts. prepare() resets to Idle; noteOn() then enters Attack.
+        note.envelope.prepare(sampleRate);
+        note.envelope.noteOn();
+    }
 
     // Three separate claims, which an earlier version of this comment ran together as one.
     //

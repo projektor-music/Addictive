@@ -382,6 +382,38 @@ public:
             }
         }
 
+        beginTest("poly legato continues the newest held voice's envelope");
+        {
+            for (const bool legato : { true, false })
+            {
+                AddictiveAudioProcessor processor;
+                auto& domainState = processor.getDomainStateRegistry();
+                domainState.set(domainState.resolve(DomainStateConfigs::voiceCountID), 0, 8.0f);
+                domainState.set(domainState.resolve(DomainStateConfigs::legatoID), 0, legato ? 1.0f : 0.0f);
+
+                // A long attack, so a restarted envelope reads visibly below one still climbing.
+                auto* attack = processor.getParameterRegistry().getAudioProcessorValueTreeState()
+                                   .getParameter(ParameterConfigs::ampEnvAttackID);
+                attack->setValueNotifyingHost(attack->convertTo0to1(500.0f));
+
+                OvertoneEngine engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
+                engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+
+                juce::AudioBuffer<float> block;
+
+                render(engine, block, midiWith({ noteOn(60) }));
+                renderBlocks(engine, 3);
+                render(engine, block, midiWith({ noteOn(64) }));
+
+                const auto& source = engine.getAmpEnvelopeSource();
+
+                if (legato)
+                    expectEquals(source.valueFor(1), source.valueFor(0), "the continued voice restarted its envelope");
+                else
+                    expect(source.valueFor(1) != source.valueFor(0), "a new voice without legato did not restart");
+            }
+        }
+
         beginTest("a released mono key hands over to the held one");
         {
             for (const bool legato : { true, false })

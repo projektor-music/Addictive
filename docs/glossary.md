@@ -846,7 +846,7 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 
 ### Legato
 
-*(designed 2026-10-03)* — In mono, a new note continues the running modulations instead of retriggering them; it says nothing about whether the note glides.
+*(designed 2026-10-03)* — A new note continues the running envelope and modulations instead of retriggering them: in mono the one voice moves, and with more voices it takes over the newest held voice's state; it says nothing about whether the note glides.
 
 ### Glide overlap (Always / Overlap)
 

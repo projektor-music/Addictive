@@ -123,12 +123,7 @@ void VoiceSectionComponent::setKeyboardEnabled(bool enabled)
 
 void VoiceSectionComponent::refreshFromState()
 {
-    const bool mono = juce::roundToInt(domainState.get(voiceCountHandle, 0)) == 1;
-
     legatoButton->setToggleState(domainState.get(legatoHandle, 0) >= 0.5f, juce::dontSendNotification);
     scaledButton->setToggleState(domainState.get(scaledHandle, 0) >= 0.5f, juce::dontSendNotification);
     overlapButton->setLabel(domainState.get(overlapHandle, 0) >= 0.5f ? "Overlap" : "Always");
-
-    legatoButton->setEnabled(mono);
-    legatoButton->setAlpha(mono ? 1.0f : 0.4f);
 }

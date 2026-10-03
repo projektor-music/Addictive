@@ -675,14 +675,24 @@ private:
     /** Whether Legato is on and the engine is mono. */
     [[nodiscard]] bool monoLegato() const noexcept;
 
+    /** Whether the Legato switch is on, at any voice count. */
+    [[nodiscard]] bool legatoOn() const noexcept;
+
+    /** The held, sounding voice started most recently, or -1 when no key is held. */
+    [[nodiscard]] int mostRecentHeldVoice() const noexcept;
+
     /** The most recently pressed key still held, or -1. */
     [[nodiscard]] int mostRecentHeldKey() const noexcept;
 
     /** Moves the sounding mono voice to `noteNumber` without restarting its envelope or its modulators. */
     void legatoTo(int noteNumber);
 
-    /** noteOn()'s former body: takes a slot within voiceLimit() and starts `noteNumber` from scratch. */
-    void startNote(int noteNumber, float velocity);
+    /**
+        noteOn()'s former body: takes a slot within voiceLimit() and starts `noteNumber`.
+
+        `continueFromVoice`, when not -1, is the voice whose envelope and modulators this note takes over.
+    */
+    void startNote(int noteNumber, float velocity, int continueFromVoice = -1);
 
     /**
         The sounding frequency in Hz for `notePitch`, with all four pitch parameters and the

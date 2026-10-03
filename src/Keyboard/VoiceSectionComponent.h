@@ -34,7 +34,7 @@
     The keyboard strip's voice section, in three rows: Voices and Legato; Glide and Scaled; then the
     computer-keyboard toggle and Always / Overlap.
 
-    Legato is disabled above one voice, because it only means something in mono. The Always / Overlap
+    Legato is enabled at every voice count, since a poly note can continue a held voice too. The Always / Overlap
     button flips its own label rather than latching, since one of the two is always chosen.
 */
 class VoiceSectionComponent  : public BaseComponent
@@ -57,7 +57,7 @@ public:
     void setKeyboardEnabled(bool enabled);
 
 private:
-    /** Pushes the three toggles and Legato's enabled state back to the entries; writes nothing. */
+    /** Pushes the toggles and the mode label back from the entries; writes nothing. */
     void refreshFromState();
 
     const VoiceSectionConfig& config;

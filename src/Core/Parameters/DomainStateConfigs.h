@@ -285,7 +285,7 @@ public:
     static inline juce::String voiceCountID = "voice_count";
     static constexpr int voiceCountDefault = 8;
 
-    /** Whether, in mono, a new note continues the running modulations instead of retriggering them. */
+    /** Whether a new note continues the running envelope and modulations instead of retriggering them. */
     static inline juce::String legatoID = "legato";
 
     /** 0 glides every note, 1 (the default) only a note overlapping a held one. */
