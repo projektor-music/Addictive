@@ -121,6 +121,30 @@ public:
             expect(result.rejected.isEmpty(), result.rejected.joinIntoString("; "));
         }
 
+        beginTest("the reference skin holds every default");
+        {
+            startFromDefaults();
+            const auto defaultTop = top();
+            setTop(defaultTop + 3);
+
+            const auto file = folder.getChildFile("Reference").getChildFile("Default.json");
+            expect(skins.installReferenceSkin(file), "the reference skin should be written");
+
+            const auto parsed = juce::JSON::parse(file);
+            expectEquals(parsed["Graphics"]["Configs"]["Edge"]["TextEntry_Margin"]["top"].toString(), juce::String(defaultTop));
+            expect(parsed["Graphics"]["Colours"].hasProperty("Background_1"), "every colour is written");
+        }
+
+        beginTest("an existing reference skin is left alone");
+        {
+            const auto file = folder.getChildFile("Existing").getChildFile("Default.json");
+            file.getParentDirectory().createDirectory();
+            file.replaceWithText("{}");
+
+            expect(skins.installReferenceSkin(file), "an existing file counts as installed");
+            expectEquals(file.loadFileAsString(), juce::String("{}"));
+        }
+
         skins.resetToDefaults();
         skins.setActiveSkinName(originalActiveName);
         folder.deleteRecursively();

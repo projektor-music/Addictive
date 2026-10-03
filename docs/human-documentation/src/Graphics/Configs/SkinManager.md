@@ -13,3 +13,7 @@ Loads and saves skins: one JSON file holding the palette and every config family
 - **One file holds the palette and every config family**, in the existing `Default.json` shape with a `Configs` object beside `Colours`.
 - **`initialiseOnce()` runs only on the first editor of a process**, so opening a second editor does not reset what the first one edited live.
 - **`settings.json` remembers the active skin**, and a skin that can no longer be read is dropped from it with a warning instead of failing startup.
+
+## Why a reference skin is installed
+
+A saved skin holds only differences, so the developer wanted the full defaults installed as a file to read and copy from.

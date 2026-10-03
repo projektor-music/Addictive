@@ -643,7 +643,7 @@ test.render "tests/overtone_c4_2sec.json" (renders to hard coded folder, in the 
 - **`repaint`:** re-lays out and repaints the whole editor, since layout fields do nothing without a layout pass.
 - **Skins in the demo:** `skin.load` / `skin.save` / `skin.reload` ship with the demo so live edits persist. *Rejected:* a `config.diff` copy-back workflow.
 - **Skin format:** one file holds the palette and every config family, storing only fields that differ from built-in defaults and loading as an override pass, like `ColorManager::loadFromString`.
-- **Skin folder:** `Documents/Addictive/Skins`, the user-content folder presets and test renders will join; `settings.json` stays in AppData and remembers the last loaded skin, applied at startup.
+- **Skin folder:** `Documents/Addictive/Skins`, the user-content folder presets and test renders will join; `settings.json` stays in AppData and remembers the last loaded skin, applied at startup; a full reference `Default.json` is installed there when missing, saving over it is refused, and `skin.load Default` resets to the built-ins rather than reading it.
 - **Input aids:** Up/Down recalls history and Tab completes the current dot-path segment or a value after `=`; several candidates float in a scrollable list above the field; inside the field Tab completes rather than traversing, and F6/Escape leave it as they leave any floating window.
 - **Discovery:** `help` and `config.list <prefix>` ship with the demo.
 

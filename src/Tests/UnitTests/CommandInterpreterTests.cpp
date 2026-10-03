@@ -137,6 +137,24 @@ public:
             expectEquals(lines.size(), (int) log.getEntries().size() - 1);
         }
 
+        beginTest("Default cannot be saved over");
+        {
+            interpreter.execute("skin.save default");
+            expect(lastEntry(log).level == LogLevel::Error, lastEntry(log).text);
+            expect(! context.skinsFolder.getChildFile("Default.json").exists(), "no Default file is written");
+        }
+
+        beginTest("loading Default reports what it reset");
+        {
+            startFromDefaults();
+            const auto defaultTop = top();
+
+            interpreter.execute("config.Edge.TextEntry_Margin.top = 9");
+            interpreter.execute("skin.load Default");
+            expectEquals(lastEntry(log).text, juce::String("Skin 'Default' loaded: 1 values reset"));
+            expectEquals(top(), defaultTop);
+        }
+
         beginTest("completion finishes one word at a time");
         {
             expectEquals(interpreter.complete("con").line, juce::String("config."));

@@ -26,12 +26,17 @@
     Every value goes through ConfigRegistry::set(), so a skin file is validated by the same codecs as a
     console write. Rejected entries are reported, never fatal.
 
+    The skins folder holds a reference Default.json with every default value, installed when missing and never overwritten.
+
     Singleton, message thread only.
 */
 class SkinManager
 {
 public:
     static SkinManager& getInstance();
+
+    /** The name skin.load treats as the built-in defaults, and the reference file's name without ".json". */
+    static constexpr const char* defaultSkinName = "Default";
 
     SkinManager(const SkinManager&) = delete;
     SkinManager& operator=(const SkinManager&) = delete;
@@ -50,7 +55,7 @@ public:
     };
 
     /**
-        The first call per process applies Default.json, captures the defaults, and loads `activeName`
+        The first call per process applies Default.json, captures the defaults, installs the reference skin, and loads `activeName`
         from `skinsFolder` if it is not empty; every later call does nothing.
 
         An unreadable active skin broadcasts a Warning and clears the active name. Called by every editor's
@@ -84,6 +89,16 @@ public:
     /** The skin object holding every value that differs from its default. */
     [[nodiscard]] juce::var buildDiff() const;
 
+    /** The skin object holding every value at its captured default; what the reference file holds. */
+    [[nodiscard]] juce::var buildDefaults() const;
+
+    /**
+        Writes buildDefaults() to `file`, creating its folder, unless `file` already exists; never changes the active skin.
+
+        @returns whether `file` exists afterwards.
+    */
+    bool installReferenceSkin(const juce::File& file);
+
     /** How many values differ from their defaults. */
     [[nodiscard]] int countChangedValues() const;
 
@@ -97,6 +112,9 @@ public:
 
 private:
     SkinManager() = default;
+
+    /** The skin object over every captured path: each current value that differs when `changedOnly`, else every default. */
+    [[nodiscard]] juce::var buildSkin(bool changedOnly) const;
 
     /** Parses and writes one skin entry, counting it or recording why it was refused under `label`. */
     static void applyEntry(LoadResult& result, const juce::String& label, const juce::String& path,

@@ -832,6 +832,10 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 
 *(built 2026-09-30)* — The user skin loaded on top of the defaults, remembered in `settings.json`. See [`SkinManager`](docs/human-documentation/src/Graphics/Configs/SkinManager.md).
 
+### Reference skin
+
+*(built 2026-10-03)* — `Default.json` in the skins folder: every default value written out to read and copy from, installed when missing; loading Default resets to the built-ins rather than reading it.
+
 ### OS window
 
 *(built 2026-10-02)* — A panel hosted in its own top-level window, as opposed to a [floating window](#floating-window) inside the editor. See [`OsWindowComponent`](docs/human-documentation/src/Graphics/Components/Window/OsWindowComponent.md).

@@ -57,6 +57,12 @@ void SkinManager::initialiseOnce(const juce::File& skinsFolder, const juce::Stri
     captureDefaults();
     activeSkinName.clear();
 
+    if (const auto reference = skinsFolder.getChildFile(juce::String(defaultSkinName) + ".json");
+        ! installReferenceSkin(reference))
+    {
+        LogHistory::broadcast(LogLevel::Warning, "Reference skin could not be written to " + reference.getFullPathName());
+    }
+
     if (activeName.isEmpty())
         return;
 
@@ -177,6 +183,25 @@ bool SkinManager::save(const juce::File& file)
 
 juce::var SkinManager::buildDiff() const
 {
+    return buildSkin(true);
+}
+
+juce::var SkinManager::buildDefaults() const
+{
+    return buildSkin(false);
+}
+
+bool SkinManager::installReferenceSkin(const juce::File& file)
+{
+    if (file.exists())
+        return true;
+
+    file.getParentDirectory().createDirectory();
+    return file.replaceWithText(juce::JSON::toString(buildDefaults()));
+}
+
+juce::var SkinManager::buildSkin(const bool changedOnly) const
+{
     auto* root = new juce::DynamicObject();
     const juce::var skin(root);
     auto& graphics = childObject(*root, "Graphics");
@@ -189,16 +214,23 @@ juce::var SkinManager::buildDiff() const
         if (! path.has_value())
             continue;
 
-        const auto current = registry.get(*path);
+        auto written = value;
 
-        if (! current.has_value() || *current == value)
-            continue;
+        if (changedOnly)
+        {
+            const auto current = registry.get(*path);
+
+            if (! current.has_value() || *current == value)
+                continue;
+
+            written = *current;
+        }
 
         if (path->field.isEmpty())
-            childObject(graphics, "Colours").setProperty(path->key, *current);
+            childObject(graphics, "Colours").setProperty(path->key, written);
         else
             childObject(childObject(childObject(graphics, "Configs"), path->family), path->key)
-                .setProperty(path->field, *current);
+                .setProperty(path->field, written);
     }
 
     return skin;

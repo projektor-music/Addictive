@@ -19,7 +19,6 @@
 namespace
 {
     const juce::String configPrefix = "config.";
-    const juce::String defaultSkinName = "Default";
 
     /** The commands whose completion ends in a space, because they take an argument. */
     const juce::StringArray commandsTakingArgument { "config.get", "config.list", "log.save", "skin.load", "skin.save" };
@@ -164,7 +163,7 @@ CommandInterpreter::Completion CommandInterpreter::complete(const juce::String& 
             auto names = SkinManager::listSkinNames(context.skinsFolder);
 
             if (command == "skin.load")
-                names.addIfNotAlreadyThere(defaultSkinName);
+                names.addIfNotAlreadyThere(SkinManager::defaultSkinName);
 
             juce::StringArray matching;
 
@@ -307,15 +306,17 @@ void CommandInterpreter::runSkinLoad(const juce::String& name)
 
     auto& skins = SkinManager::getInstance();
 
-    if (name == defaultSkinName)
+    if (name.equalsIgnoreCase(SkinManager::defaultSkinName))
     {
+        const auto reset = skins.countChangedValues();
         skins.resetToDefaults();
         storeActiveSkin({});
 
         if (context.relayout)
             context.relayout();
 
-        LogHistory::broadcast(LogLevel::Info, "Skin '" + defaultSkinName + "' loaded: 0 values", true);
+        LogHistory::broadcast(LogLevel::Info, "Skin '" + juce::String(SkinManager::defaultSkinName) + "' loaded: "
+                                              + juce::String(reset) + " values reset", true);
         return;
     }
 
@@ -354,6 +355,12 @@ void CommandInterpreter::runSkinSave(const juce::String& name)
         return;
     }
 
+    if (name.equalsIgnoreCase(SkinManager::defaultSkinName))
+    {
+        log(LogLevel::Error, "Default is the built-in skin; save under another name");
+        return;
+    }
+
     const auto file = resolveName(context.skinsFolder, name, ".json");
 
     if (file == juce::File())
@@ -378,7 +385,7 @@ void CommandInterpreter::runSkinSave(const juce::String& name)
 void CommandInterpreter::runSkinReload()
 {
     const auto active = SkinManager::getInstance().getActiveSkinName();
-    runSkinLoad(active.isEmpty() ? defaultSkinName : active);
+    runSkinLoad(active.isEmpty() ? juce::String(SkinManager::defaultSkinName) : active);
 }
 
 void CommandInterpreter::runLogSave(const juce::String& name)
