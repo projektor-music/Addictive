@@ -1438,10 +1438,8 @@ ConfigFactory::ConfigFactory()
                            FontManager::Main, 13, 1.0f, 3.0f,
                            WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
                            1,
-                           // This menu hangs off an 18px icon button, so its width comes entirely from
-                           // these two and its own labels. The floor clears the longest current entry
-                           // ("Normalised") with room to spare; the ceiling keeps a future long view
-                           // name from covering the trace the menu is configuring.
+                           // Styles the display's two option dropdowns, Scale and Time; the floor clears
+                           // the longest entry ("Normalised") and the ceiling keeps a list off the trace.
                            90, 200));
 
     menuItemConfigs.emplace(ModulationChipMenuItem,
@@ -1788,6 +1786,9 @@ ConfigFactory::ConfigFactory()
                               juce::Justification::centredLeft,
                               std::nullopt, std::nullopt, MusicalScaleTextLabelStatic_Margin));
 
+    textLabelStaticConfigs.emplace(WaveformDisplayTextLabelStatic,
+        TextLabelStaticConfig(WaveformDisplay_Label, FontManager::Small, 13, false, juce::Justification::centredRight));
+
     textLabelStaticConfigs.emplace(VoiceTextLabelStatic,
         TextLabelStaticConfig(VoiceTextLabelStatic_Text, FontManager::Small, 14, false,
                               juce::Justification::centredLeft,
@@ -1933,7 +1934,8 @@ ConfigFactory::ConfigFactory()
                               WaveformMeasuredViewComponent, WaveformDisplay_Label,
                               FontManager::Small, 14,
                               { 20.0, 50.0, 100.0, 500.0, 1000.0 },
-                              SpectrumMeasuredViewComponent));
+                              SpectrumMeasuredViewComponent,
+                              WaveformDisplayTextLabelStatic, 36, 84, 32, 64, 4));
 
     // The arrow's three numbers match the chain strip's flow exactly -- 1.5px of stroke, a 5px
     // arrowhead with 4px of spread -- so the exit reads as the same line leaving rather than as a

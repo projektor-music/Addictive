@@ -12,11 +12,14 @@
 
 #include <JuceHeader.h>
 
+#include <array>
+
 #include "Graphics/Configs/ConfigKeys.h"
 
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
-#include "Graphics/Components/Interactive/MenuListComponent.h"
+#include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 
 #include "Core/Analysis/AudioTap.h"
 #include "Core/Parameters/ParameterRegistry.h"
@@ -34,8 +37,8 @@
 /**
     The generator row's third block: a framed panel that hosts one waveform view at a time.
 
-    **It is a host, not a picture.** It owns the panel, the padding band, the options button and
-    the menu that button opens, and it owns exactly one child view which fills the content box the
+    **It is a host, not a picture.** It owns the panel, the padding band and the bar of view buttons
+    and option dropdowns along its top, and it owns exactly one child view which fills the content box the
     padding leaves over. Everything about what is actually drawn -- the reconstruction, the scale
     modes, the trace colour and the domain-state watches that keep it current -- belongs to that
     view, and this class reads none of it.
@@ -51,12 +54,10 @@
     **It holds the domain-state handles it is given and passes them straight down**, using neither
     itself. There is no path from this component to the registry at all, in either direction.
 
-    **It switches between views from its menu, and it asks each view what to offer rather than
-    knowing.** The menu's Scale and Time folders appear only when the current view answers
-    supportsScaleModes() and supportsTimeBase(), so adding a view -- the spectrum, next -- does not
-    touch this class: it arrives answering for itself. That is also why there is no "what should the
-    menu show for a view with no scale?" fallback here any more. A folder that does not apply is not
-    offered.
+    **Three radio icon buttons at the top-right switch between the views**, and exactly one shows Select.
+
+    **Left of them, a Scale and a Time dropdown each appear only when the current view answers
+    supportsScaleModes() or supportsTimeBase()**, so a view arrives answering for itself.
 
     **It draws the current view's name, and the label is load-bearing rather than decorative.** A
     computed and a measured waveform look alike by design -- that resemblance is the whole point of
@@ -73,7 +74,7 @@ class WaveformDisplayComponent  : public PanelComponent
 public:
     /**
         Resolves `key`'s config, passes its panel key up to the base class, builds the view it
-        hosts, and builds the options button and the menu it opens.
+        hosts, and builds the view buttons and the two option dropdowns.
 
         Takes one key, not two: the PanelConfig the base class needs is reached through
         WaveformDisplayConfig::getPanelKey() rather than being a second constructor argument, the
@@ -84,9 +85,9 @@ public:
         not read here, and the tap is held for the measured view that will be built when one is
         selected.
 
-        The view is added before the button, so the button paints over it. That order is
-        load-bearing rather than incidental: the button sits in the padding band, which overlaps the
-        content box the view fills, and JUCE paints children in the order they were added.
+        The view is added before the bar, so the bar paints over it. That order is load-bearing
+        rather than incidental: the bar sits in the padding band, which overlaps the content box the
+        view fills, and JUCE paints children in the order they were added.
 
         Throws if `key`, or the view key it names, was never registered.
 
@@ -119,24 +120,20 @@ public:
     /**
         The scale mode the hosted computed view is currently drawing in.
 
-        Answers ScaleMode::Normalised while the current view is not the computed one -- which cannot
-        happen today, since the computed view is the only one that exists and is never replaced. The
-        day a second view arrives, what the menu should show while a measured view is up is a real
-        question, and this fallback is a placeholder for the answer rather than the answer.
+        A view with no scale mode answers ScaleMode::Normalised from the base's default.
     */
     [[nodiscard]] ScaleMode getScaleMode() const;
 
     /**
         Switches the current view's scale mode, and does nothing if that view has none.
 
-        Public so a test can pose a mode without driving the menu, which a headless harness cannot
-        open -- a menu needs a parented anchor, and a component under construction has none.
+        Public so a test can pose a mode without driving the Scale dropdown, which a headless harness cannot open.
 
         @param mode The scale mode to draw the trace in from now on.
     */
     void setScaleMode(ScaleMode mode);
 
-    /** Which view this block can show. The order is the order the View menu lists them in. */
+    /** Which view this block can show. The order is the view buttons' order, left to right. */
     enum class ViewType
     {
         Computed,       // One cycle reconstructed from the harmonic arrays, on a phase axis
@@ -150,12 +147,11 @@ public:
     /**
         Destroys the current view and builds the named one in its place.
 
-        Public for the same reason setScaleMode() is: a headless harness cannot open the menu, so
-        this is the only way to pose the measured view for a screenshot. Silent when the view asked
-        for is already showing, so it is safe to call from a menu that re-reports a selection.
+        Public so a test can pose a view without clicking a button. Silent when the view asked for
+        is already showing, so clicking the current view's button does nothing.
 
-        The new view is added BEHIND the options button and the label, and laid out immediately --
-        a view built without a resized() would sit at zero size until the next one arrived.
+        The new view is added BEHIND the bar and the label, and laid out immediately -- a view built
+        without a resized() would sit at zero size until the next one arrived.
 
         @param type The view to show from now on.
     */
@@ -176,31 +172,15 @@ public:
 
         paintOverChildren() rather than paint(), and that is required rather than stylistic: JUCE
         runs a parent's paint() BEFORE its children, so a label drawn there would be painted over by
-        the view that fills the content box. This hook runs after every child, which is the same
-        place in the order the options button occupies by being a child added last.
+        the view that fills the content box. This hook runs after every child.
     */
     void paintOverChildren(juce::Graphics&) override;
 
     void resized() override;
 
 private:
-    /** Rebuilds the menu's nodes for the current view and pushes them into the list. */
-    void refreshMenuNodes();
-    /** Opens the options menu over this block, or closes it if it is already open. */
-    void toggleOptionsMenu();
-
-    /**
-        The menu's content for whatever view is current: a View folder, then Scale and Time if the
-        current view answers that it has them.
-
-        Folders rather than loose leaves, which was already true when Scale was the only group:
-        a menu whose first entries are ungrouped gains a level the day a second group appears, and
-        that moves every existing row.
-
-        **The spectrum leaf is absent rather than disabled** until the view exists. A menu entry that
-        does nothing is worse than one that is missing -- it invites a click and answers with silence.
-    */
-    [[nodiscard]] std::vector<MenuNode> buildMenuNodes() const;
+    /** Pushes the current view onto the view buttons and both dropdowns, shows only the options it supports, and lays the bar out again. */
+    void refreshControls();
 
     /** The id for one Time leaf, derived from its own value so the list can be reordered freely. */
     [[nodiscard]] static juce::String timeLeafId(double milliseconds);
@@ -230,17 +210,21 @@ private:
     std::unique_ptr<WaveformViewComponent> currentView;
 
     // Which view is built. Not a second source of truth about the view itself -- switchToView() is
-    // the only writer, and it and `currentView` are assigned together -- but the menu needs to tick
-    // the row for the view that is showing, and asking the view its own type would mean either a
-    // cast chain or a virtual that exists solely to answer the menu.
+    // the only writer, and it and `currentView` are assigned together -- but the view buttons need
+    // to show which one is current, and asking the view its own type would mean either a cast chain
+    // or a virtual that exists solely to answer them.
     ViewType viewType = ViewType::Computed;
 
-    std::unique_ptr<ButtonIconComponent> optionsButton;
+    // One per ViewType, in that enum's order, which is also left to right.
+    std::array<std::unique_ptr<ButtonIconComponent>, 3> viewButtons;
 
-    // Owned for this component's whole life, but parented onto the top-level component while open --
-    // a list drawn as a child would be clipped by this block's own bounds, which is the entire thing
-    // a floating menu exists to escape.
-    std::unique_ptr<MenuListComponent> optionsMenu;
+    std::unique_ptr<TextLabelStaticComponent> scaleCaption;
+    std::unique_ptr<MenuDropdownComponent> scaleMenu;
+    std::unique_ptr<TextLabelStaticComponent> timeCaption;
+    std::unique_ptr<MenuDropdownComponent> timeMenu;
+
+    // What resized() left of the bar for the view's name.
+    juce::Rectangle<int> labelArea;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (WaveformDisplayComponent)
 };

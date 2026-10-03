@@ -627,6 +627,7 @@ namespace ConfigKeys
         ParameterPopupTextLabelStatic_Range,    // The parameter popup's range hint
         ParameterPopupTextLabelStatic_Unit,     // The unit shown beside the parameter popup's value field
         TuningTextLabelStatic,                  // The descriptor labels naming each tuning field
+        WaveformDisplayTextLabelStatic,         // The Scale and Time captions in the waveform display's bar
     };
 
     enum TextTerminalType

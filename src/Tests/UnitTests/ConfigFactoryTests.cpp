@@ -726,17 +726,21 @@ public:
             const auto original = factory.getWaveformDisplayConfig(key);
             roundTrip([&] { return factory.getWaveformDisplayConfig(key); },
                       [&](const WaveformDisplayConfig& config) { factory.setWaveformDisplayConfig(key, config); },
-                      [&](const int optionsButtonSize)
+                      [&](const int viewButtonSize)
                       {
                           return WaveformDisplayConfig(original.getPanelKey(), original.getComputedViewKey(),
-                                                       original.getOptionsButtonKey(), original.getMenuKey(),
-                                                       optionsButtonSize, original.getMeasuredViewKey(),
+                                                       original.getViewButtonKey(), original.getMenuKey(),
+                                                       viewButtonSize, original.getMeasuredViewKey(),
                                                        original.getLabelKey(), original.getLabelFont(),
                                                        original.getLabelHeight(),
                                                        original.getTimeOptionsMilliseconds(),
-                                                       original.getSpectrumViewKey());
+                                                       original.getSpectrumViewKey(),
+                                                       original.getCaptionKey(),
+                                                       original.getScaleCaptionWidth(), original.getScaleMenuWidth(),
+                                                       original.getTimeCaptionWidth(), original.getTimeMenuWidth(),
+                                                       original.getControlGap());
                       },
-                      original.getOptionsButtonSize(), original.getOptionsButtonSize() + 1);
+                      original.getViewButtonSize(), original.getViewButtonSize() + 1);
         }
 
         beginTest("StateColorConfig");

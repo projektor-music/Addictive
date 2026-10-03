@@ -21,8 +21,8 @@
 
 /**
     Style data for a WaveformDisplayComponent: the panel it is drawn as, which views it hosts, the
-    options button and menu it opens, the label naming the current view, and the time-base options
-    the menu offers.
+    bar of view buttons and option dropdowns along its top, the label naming the current view, and
+    the time-base options the Time dropdown offers.
 
     Co-located with the component rather than living in Graphics/Configs/, and that placement is the
     rule rather than a convenience: Graphics/Configs/Components holds configs for REUSABLE widgets,
@@ -48,21 +48,20 @@
 
     **The time options are the block's rather than the measured view's, and the split is deliberate.**
     The view knows how to draw a window of any length; WHICH lengths a user may pick between is a
-    menu decision, and the menu belongs to the block. **Every option must stay at or under
+    dropdown decision, and the dropdown belongs to the block. **Every option must stay at or under
     Constants::analysisMaxWindowMilliseconds**, which is the ceiling the audio tap's ring was sized
     for -- a longer one does not fail, it silently eats the history the trigger searches back
     through. The view clamps as a backstop, but the list here is where the rule is actually kept.
 
-    **The label's style is here for the same reason the button's is**: the label names the current
-    view, and which view is current is the block's business, not any view's.
+    **The label's style is here for the same reason the view buttons' is**: the label names the
+    current view, and which view is current is the block's business, not any view's.
 
     No fixed-size fields, for the same reason: the block flexes on both axes, that comes from the
     PanelConfig panelKey resolves, and PanelComponent already forwards it.
 
-    The menu key is a MenuDropdownType even though this block has no dropdown. That config type is
-    where MenuListComponent reads its whole row style from, and a list is what this block opens --
-    so the key is borrowed for its list half and its trigger half goes unread. Naming the key after
-    the config type it resolves is what keeps ConfigFactory's one-map-per-type rule intact.
+    The view buttons share one ButtonIconType key and one side length, and toggle state shows which view is current.
+
+    The menu key styles both option dropdowns, Scale and Time, each shown beside its caption only when the current view supports it.
 */
 class WaveformDisplayConfig
 {
@@ -73,11 +72,9 @@ public:
                                  flexibility are all this block's, reached through here.
         @param computedViewKey   Key for the computed-cycle view this block hosts. Its trace colour
                                  and thickness are reached through here, not restated on this config.
-        @param optionsButtonKey  Key for the icon button that opens the options menu.
-        @param menuKey           Key for the options menu's row and list style. A MenuDropdownType
-                                 because that is the config MenuListComponent reads; only its list
-                                 half is used, since this block has no dropdown trigger.
-        @param optionsButtonSize Side length of the square options button, in pixels.
+        @param viewButtonKey     Key for the three view buttons' style.
+        @param menuKey           Key for the Scale and Time dropdowns' style.
+        @param viewButtonSize    Side length of each square view button, in pixels, which is also the bar's height.
         @param measuredViewKey   Key for the measured-waveform view this block hosts.
         @param labelKey          Key for the view label's text colour.
         @param labelFont         Font alias the view label is drawn in.
@@ -85,37 +82,54 @@ public:
         @param timeOptionsMilliseconds The window lengths the Time menu offers, shortest first. Each
                                  must be at or under Constants::analysisMaxWindowMilliseconds.
         @param spectrumViewKey   Key for the measured-spectrum view this block hosts.
+        @param captionKey        Key for the Scale and Time captions.
+        @param scaleCaptionWidth Width of the Scale caption, in pixels.
+        @param scaleMenuWidth    Width of the Scale dropdown, in pixels.
+        @param timeCaptionWidth  Width of the Time caption, in pixels.
+        @param timeMenuWidth     Width of the Time dropdown, in pixels.
+        @param controlGap        Gap between neighbouring controls in the bar, in pixels.
     */
     WaveformDisplayConfig(ConfigKeys::PanelType panelKey,
                           ConfigKeys::WaveformComputedViewType computedViewKey,
-                          ConfigKeys::ButtonIconType optionsButtonKey,
+                          ConfigKeys::ButtonIconType viewButtonKey,
                           ConfigKeys::MenuDropdownType menuKey,
-                          int optionsButtonSize,
+                          int viewButtonSize,
                           ConfigKeys::WaveformMeasuredViewType measuredViewKey,
                           ConfigKeys::StateColorType labelKey,
                           FontManager::Type labelFont,
                           int labelHeight,
                           std::vector<double> timeOptionsMilliseconds,
-                          ConfigKeys::SpectrumMeasuredViewType spectrumViewKey)
+                          ConfigKeys::SpectrumMeasuredViewType spectrumViewKey,
+                          ConfigKeys::TextLabelStaticType captionKey,
+                          int scaleCaptionWidth, int scaleMenuWidth,
+                          int timeCaptionWidth, int timeMenuWidth, int controlGap)
         : panelKey(panelKey), computedViewKey(computedViewKey),
-          optionsButtonKey(optionsButtonKey), menuKey(menuKey), optionsButtonSize(optionsButtonSize),
+          viewButtonKey(viewButtonKey), menuKey(menuKey), viewButtonSize(viewButtonSize),
           measuredViewKey(measuredViewKey), labelKey(labelKey), labelFont(labelFont),
           labelHeight(labelHeight), timeOptionsMilliseconds(std::move(timeOptionsMilliseconds)),
-          spectrumViewKey(spectrumViewKey)
+          spectrumViewKey(spectrumViewKey), captionKey(captionKey),
+          scaleCaptionWidth(scaleCaptionWidth), scaleMenuWidth(scaleMenuWidth),
+          timeCaptionWidth(timeCaptionWidth), timeMenuWidth(timeMenuWidth), controlGap(controlGap)
     {
     }
 
     [[nodiscard]] ConfigKeys::PanelType        getPanelKey()         const { return panelKey; }
     [[nodiscard]] ConfigKeys::WaveformComputedViewType getComputedViewKey() const { return computedViewKey; }
-    [[nodiscard]] ConfigKeys::ButtonIconType   getOptionsButtonKey() const { return optionsButtonKey; }
+    [[nodiscard]] ConfigKeys::ButtonIconType   getViewButtonKey()    const { return viewButtonKey; }
     [[nodiscard]] ConfigKeys::MenuDropdownType getMenuKey()          const { return menuKey; }
-    [[nodiscard]] int getOptionsButtonSize() const { return optionsButtonSize; }
+    [[nodiscard]] int getViewButtonSize()    const { return viewButtonSize; }
     [[nodiscard]] ConfigKeys::WaveformMeasuredViewType getMeasuredViewKey() const { return measuredViewKey; }
     [[nodiscard]] ConfigKeys::StateColorType getLabelKey()    const { return labelKey; }
     [[nodiscard]] FontManager::Type          getLabelFont()   const { return labelFont; }
     [[nodiscard]] int                        getLabelHeight() const { return labelHeight; }
     [[nodiscard]] const std::vector<double>& getTimeOptionsMilliseconds() const { return timeOptionsMilliseconds; }
     [[nodiscard]] ConfigKeys::SpectrumMeasuredViewType getSpectrumViewKey() const { return spectrumViewKey; }
+    [[nodiscard]] ConfigKeys::TextLabelStaticType getCaptionKey() const { return captionKey; }
+    [[nodiscard]] int getScaleCaptionWidth() const { return scaleCaptionWidth; }
+    [[nodiscard]] int getScaleMenuWidth()    const { return scaleMenuWidth; }
+    [[nodiscard]] int getTimeCaptionWidth()  const { return timeCaptionWidth; }
+    [[nodiscard]] int getTimeMenuWidth()     const { return timeMenuWidth; }
+    [[nodiscard]] int getControlGap()        const { return controlGap; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -133,15 +147,21 @@ public:
         static const FieldTable<WaveformDisplayConfig> table {
             Fields::member("panelKey", &WaveformDisplayConfig::panelKey),
             Fields::member("computedViewKey", &WaveformDisplayConfig::computedViewKey),
-            Fields::member("optionsButtonKey", &WaveformDisplayConfig::optionsButtonKey),
+            Fields::member("viewButtonKey", &WaveformDisplayConfig::viewButtonKey),
             Fields::member("menuKey", &WaveformDisplayConfig::menuKey),
-            Fields::member("optionsButtonSize", &WaveformDisplayConfig::optionsButtonSize, FieldBounds::nonNegative()),
+            Fields::member("viewButtonSize", &WaveformDisplayConfig::viewButtonSize, FieldBounds::nonNegative()),
             Fields::member("measuredViewKey", &WaveformDisplayConfig::measuredViewKey),
             Fields::member("labelKey", &WaveformDisplayConfig::labelKey),
             Fields::member("labelFont", &WaveformDisplayConfig::labelFont),
             Fields::member("labelHeight", &WaveformDisplayConfig::labelHeight, FieldBounds::nonNegative()),
             Fields::member("timeOptionsMilliseconds", &WaveformDisplayConfig::timeOptionsMilliseconds),
             Fields::member("spectrumViewKey", &WaveformDisplayConfig::spectrumViewKey),
+            Fields::member("captionKey", &WaveformDisplayConfig::captionKey),
+            Fields::member("scaleCaptionWidth", &WaveformDisplayConfig::scaleCaptionWidth, FieldBounds::nonNegative()),
+            Fields::member("scaleMenuWidth", &WaveformDisplayConfig::scaleMenuWidth, FieldBounds::nonNegative()),
+            Fields::member("timeCaptionWidth", &WaveformDisplayConfig::timeCaptionWidth, FieldBounds::nonNegative()),
+            Fields::member("timeMenuWidth", &WaveformDisplayConfig::timeMenuWidth, FieldBounds::nonNegative()),
+            Fields::member("controlGap", &WaveformDisplayConfig::controlGap, FieldBounds::nonNegative()),
         };
 
         return table;
@@ -150,13 +170,19 @@ public:
 private:
     ConfigKeys::PanelType        panelKey;
     ConfigKeys::WaveformComputedViewType computedViewKey;
-    ConfigKeys::ButtonIconType   optionsButtonKey;
+    ConfigKeys::ButtonIconType   viewButtonKey;
     ConfigKeys::MenuDropdownType menuKey;
-    int optionsButtonSize;
+    int viewButtonSize;
     ConfigKeys::WaveformMeasuredViewType measuredViewKey;
     ConfigKeys::StateColorType labelKey;
     FontManager::Type labelFont;
     int labelHeight;
     std::vector<double> timeOptionsMilliseconds;
     ConfigKeys::SpectrumMeasuredViewType spectrumViewKey;
+    ConfigKeys::TextLabelStaticType captionKey;
+    int scaleCaptionWidth;
+    int scaleMenuWidth;
+    int timeCaptionWidth;
+    int timeMenuWidth;
+    int controlGap;
 };

@@ -19,17 +19,13 @@
 
 namespace
 {
-    // Phosphor (regular) private-use-area codepoint: a downward caret, the same family the preset
-    // browser's back/forward arrows come from (see res/Fonts/Icon.otf).
-    constexpr juce::juce_wchar iconCaretDown = 0xE136;
+    // Phosphor (regular) codepoints for the three view buttons, in ViewType order (see res/Fonts/Icon.otf).
+    constexpr std::array<juce::juce_wchar, 3> viewIcons { 0xEA9A, 0xE802, 0xE150 };
 
-    // Leaf ids for the options menu. Stable strings rather than positional indices, because an index
-    // means nothing once a second group is added above this one and every row moves.
+    // Leaf ids for the Scale dropdown. Stable strings rather than positional indices, so reordering
+    // the entries cannot reassign what one does.
     const juce::String scaleNormalisedId = "scale.normalised";
     const juce::String scaleAbsoluteId   = "scale.absolute";
-    const juce::String viewComputedId    = "view.computed";
-    const juce::String viewMeasuredId    = "view.measured";
-    const juce::String viewSpectrumId    = "view.spectrum";
 
     // Prefix for the Time leaves, whose ids are built from their own values -- see timeLeafId().
     const juce::String timeIdPrefix = "time.";
@@ -52,56 +48,78 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
       watcher(watcherReference),
       tap(tapReference)
 {
-    // Added first, so everything below paints over it. The button in particular sits in the padding
-    // band, which overlaps the content box this view fills, and JUCE paints children in the order
-    // they were added.
+    // Added first, so everything below paints over it. The bar sits in the padding band, which
+    // overlaps the content box this view fills, and JUCE paints children in the order they were added.
     currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
                                                                   registry, domainState, watcher);
     addAndMakeVisible(*currentView);
 
-    optionsButton = std::make_unique<ButtonIconComponent>(config.getOptionsButtonKey(),
-                                                          juce::String::charToString(iconCaretDown));
-    optionsButton->onClick = [this] { toggleOptionsMenu(); };
-    addAndMakeVisible(*optionsButton);
+    for (size_t index = 0; index < viewButtons.size(); ++index)
+    {
+        const auto type = (ViewType) index;
 
-    optionsMenu = std::make_unique<MenuListComponent>(
-        ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuKey()));
+        viewButtons[index] = std::make_unique<ButtonIconComponent>(config.getViewButtonKey(),
+                                                                   juce::String::charToString(viewIcons[index]));
+        viewButtons[index]->onClick = [this, type] { switchToView(type); };
+        addAndMakeVisible(*viewButtons[index]);
+    }
 
-    // The list reports the outside click and the owner decides what to do with it, so a list whose
-    // owner assigns nothing here stays open until a row is chosen.
-    optionsMenu->onDismiss = [this] { optionsMenu->hide(); };
+    scaleMenu = std::make_unique<MenuDropdownComponent>(
+        config.getMenuKey(),
+        std::vector<MenuNode> { { "Normalised", scaleNormalisedId }, { "Absolute", scaleAbsoluteId } },
+        scaleNormalisedId);
+    scaleMenu->onSelect = [this](const juce::String& id)
+    {
+        setScaleMode(id == scaleAbsoluteId ? ScaleMode::Absolute : ScaleMode::Normalised);
+    };
 
-    refreshMenuNodes();
+    std::vector<MenuNode> timeNodes;
+
+    for (const double milliseconds : config.getTimeOptionsMilliseconds())
+        timeNodes.push_back({ juce::String(milliseconds, 0) + " ms", timeLeafId(milliseconds) });
+
+    timeMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), std::move(timeNodes));
+    timeMenu->onSelect = [this](const juce::String& id)
+    {
+        if (id.startsWith(timeIdPrefix))
+            currentView->setWindowMilliseconds(id.substring(timeIdPrefix.length()).getDoubleValue());
+    };
+
+    scaleCaption = std::make_unique<TextLabelStaticComponent>(config.getCaptionKey(), "Scale");
+    timeCaption = std::make_unique<TextLabelStaticComponent>(config.getCaptionKey(), "Time");
+
+    addAndMakeVisible(*scaleCaption);
+    addAndMakeVisible(*scaleMenu);
+    addAndMakeVisible(*timeCaption);
+    addAndMakeVisible(*timeMenu);
+
+    refreshControls();
 }
 
-void WaveformDisplayComponent::refreshMenuNodes()
+void WaveformDisplayComponent::refreshControls()
 {
-    optionsMenu->setNodes(buildMenuNodes(), [this](const juce::String& id, bool)
-    {
-        // Ids rather than row positions, so adding a group above another cannot silently reassign
-        // what a row does. An unrecognised id is ignored rather than defaulted: a menu gaining an
-        // entry nobody wired up should do nothing, not change the picture.
-        if (id == viewComputedId)
-            switchToView(ViewType::Computed);
-        else if (id == viewMeasuredId)
-            switchToView(ViewType::Measured);
-        else if (id == viewSpectrumId)
-            switchToView(ViewType::Spectrum);
-        else if (id == scaleNormalisedId)
-            setScaleMode(ScaleMode::Normalised);
-        else if (id == scaleAbsoluteId)
-            setScaleMode(ScaleMode::Absolute);
-        else if (id.startsWith(timeIdPrefix))
-            currentView->setWindowMilliseconds(id.substring(timeIdPrefix.length()).getDoubleValue());
+    for (size_t index = 0; index < viewButtons.size(); ++index)
+        viewButtons[index]->setToggleState((ViewType) index == viewType, juce::dontSendNotification);
 
-        optionsMenu->hide();
-    });
+    // Asked of the view rather than switched on its type, which is what lets a view be added without
+    // this method learning anything about it.
+    const bool hasScale = currentView->supportsScaleModes();
+    const bool hasTime = currentView->supportsTimeBase();
+
+    if (hasScale)
+        scaleMenu->setSelectedId(getScaleMode() == ScaleMode::Absolute ? scaleAbsoluteId : scaleNormalisedId);
+
+    if (hasTime)
+        timeMenu->setSelectedId(timeLeafId(currentView->getWindowMilliseconds()));
+
+    // Shows only the options the view supports, as well as laying the bar out.
+    resized();
 }
 
 WaveformDisplayComponent::ScaleMode WaveformDisplayComponent::getScaleMode() const
 {
     // No cast and no fallback: a view that has no scale mode answers Normalised from the base's own
-    // default, and the menu never offers it a Scale folder to contradict.
+    // default, and the Scale dropdown is hidden for it.
     return currentView->getScaleMode();
 }
 
@@ -135,17 +153,13 @@ void WaveformDisplayComponent::switchToView(const ViewType type)
         currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
                                                                       registry, domainState, watcher);
 
-    // Index 0 puts it behind every existing child, which is what keeps the options button and the
-    // label painted over the picture. addAndMakeVisible() alone would put it in front of both.
+    // Index 0 puts it behind every existing child, which is what keeps the bar and the label painted
+    // over the picture. addAndMakeVisible() alone would put it in front of both.
     addAndMakeVisible(*currentView, 0);
 
-    // Laid out immediately: a view built between resizes would otherwise sit at zero size until the
-    // next one, which for a block nobody is resizing means until the window moves.
-    resized();
-
-    // The new view may answer the capability queries differently, so the menu is rebuilt rather than
-    // patched -- and the label has changed, so the block repaints.
-    refreshMenuNodes();
+    // The new view may answer the capability queries differently, and refreshControls() lays the
+    // block out again, so the new view is not left at zero size; the label has changed, so it repaints.
+    refreshControls();
     repaint();
 }
 
@@ -156,84 +170,42 @@ juce::String WaveformDisplayComponent::timeLeafId(const double milliseconds)
     return timeIdPrefix + juce::String(milliseconds);
 }
 
-std::vector<MenuNode> WaveformDisplayComponent::buildMenuNodes() const
-{
-    std::vector<MenuNode> nodes;
-
-    MenuNode view;
-    view.label = "View";
-    view.children = {
-        { "Computed", viewComputedId },
-        { "Measured", viewMeasuredId },
-        { "Spectrum", viewSpectrumId }
-    };
-
-    nodes.push_back(view);
-
-    // Asked of the view rather than switched on its type, which is what lets a view be added without
-    // this method learning anything about it.
-    if (currentView->supportsScaleModes())
-    {
-        MenuNode scale;
-        scale.label = "Scale";
-        scale.children = {
-            { "Normalised", scaleNormalisedId },
-            { "Absolute",   scaleAbsoluteId   }
-        };
-
-        nodes.push_back(scale);
-    }
-
-    if (currentView->supportsTimeBase())
-    {
-        MenuNode time;
-        time.label = "Time";
-
-        for (const double milliseconds : config.getTimeOptionsMilliseconds())
-            time.children.push_back({ juce::String(milliseconds, 0) + " ms", timeLeafId(milliseconds) });
-
-        nodes.push_back(time);
-    }
-
-    return nodes;
-}
-
-void WaveformDisplayComponent::toggleOptionsMenu()
-{
-    if (optionsMenu->isShowing())
-    {
-        optionsMenu->hide();
-        return;
-    }
-
-    // Pushed on every open rather than kept in sync from every writer: this is the one moment the
-    // list needs it, so no path can change the state without the next opening showing the tick
-    // against the right row.
-    //
-    // One id for the whole list, because MenuListComponent tracks a single selection -- so the tick
-    // goes on the row the user is most likely to be checking, which is the view's own time base when
-    // it has one and the view itself otherwise.
-    if (currentView->supportsTimeBase())
-        optionsMenu->setSelectedId(timeLeafId(currentView->getWindowMilliseconds()));
-    else if (currentView->supportsScaleModes())
-        optionsMenu->setSelectedId(getScaleMode() == ScaleMode::Absolute ? scaleAbsoluteId : scaleNormalisedId);
-
-    // Anchored on the BUTTON rather than on this block, so the list opens beneath the thing that was
-    // clicked. showFor() handles reparenting onto the top-level component, positioning and
-    // outside-click dismissal -- and refuses outright when the anchor has no parent, which is the
-    // state during construction and in the headless screenshot harness.
-    optionsMenu->showFor(*optionsButton, optionsButton->getLocalBounds());
-}
-
 void WaveformDisplayComponent::resized()
 {
-    // Top-right, and against the BORDER box rather than the content box -- so it sits inside the
-    // padding band, held off the frame only by its own margin. The padding is there to keep a
-    // full-amplitude peak from being clipped, and the button is not part of the trace, so there is
-    // nothing for it to be held clear of.
+    // The bar runs along the BORDER box's top rather than the content box's, so it sits inside the
+    // padding band; the padding keeps a full-amplitude peak from being clipped, and the bar is not
+    // part of the trace.
     const auto border = getBorderBounds();
-    const int size = config.getOptionsButtonSize();
-    optionsButton->setBounds(border.getRight() - size, border.getY(), size, size);
+    const int size = config.getViewButtonSize();
+    const int gap = config.getControlGap();
+
+    auto bar = border.withHeight(size);
+
+    const bool hasScale = currentView->supportsScaleModes();
+    const bool hasTime = currentView->supportsTimeBase();
+
+    // Right to left, so the last view button sits in the corner.
+    for (auto it = viewButtons.rbegin(); it != viewButtons.rend(); ++it)
+    {
+        (*it)->setBounds(bar.removeFromRight(size));
+        bar.removeFromRight(gap);
+    }
+
+    if (hasTime)
+    {
+        timeMenu->setBounds(bar.removeFromRight(config.getTimeMenuWidth()));
+        timeCaption->setBounds(bar.removeFromRight(config.getTimeCaptionWidth()));
+        bar.removeFromRight(gap);
+    }
+
+    if (hasScale)
+    {
+        scaleMenu->setBounds(bar.removeFromRight(config.getScaleMenuWidth()));
+        scaleCaption->setBounds(bar.removeFromRight(config.getScaleCaptionWidth()));
+        bar.removeFromRight(gap);
+    }
+
+    labelArea = bar.withHeight(config.getLabelHeight());
 
     // The view gets the content box, which is what makes the padding band keep a full-amplitude peak
     // stroked whole instead of sliced in half by the border. Starting below getContentTop() is a
@@ -246,6 +218,12 @@ void WaveformDisplayComponent::resized()
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this
     // method has just set, and running it first would hide children still sitting at y = 0.
     PanelComponent::resized();
+
+    // After the panel's pass, which re-shows a child it once hid itself whatever this block wants.
+    scaleCaption->setVisible(hasScale);
+    scaleMenu->setVisible(hasScale);
+    timeCaption->setVisible(hasTime);
+    timeMenu->setVisible(hasTime);
 }
 
 void WaveformDisplayComponent::paintOverChildren(juce::Graphics& g)
@@ -255,15 +233,9 @@ void WaveformDisplayComponent::paintOverChildren(juce::Graphics& g)
     // strip of the picture. Painting here costs no layout and no child.
     //
     // **paintOverChildren() and not paint()** -- JUCE runs a parent's paint() before its children,
-    // so a label drawn there would be covered by the trace. This hook is the parent's equivalent of
-    // the position the options button holds by being the last child added.
-    const auto border = getBorderBounds();
-
-    // Top-left against the border box, mirroring the options button at top-right, so the two pieces
-    // of chrome sit in the same padding band on opposite sides.
-    const auto labelArea = juce::Rectangle<int>(border.getX(), border.getY(),
-                                                border.getWidth() - config.getOptionsButtonSize(),
-                                                config.getLabelHeight());
+    // so a label drawn there would be covered by the trace.
+    //
+    // Into whatever width resized() left the bar after the view buttons and dropdowns.
 
     g.setFont(FontManager::getInstance().get(config.getLabelFont())
                   .withHeight(resolveTextHeight((float) config.getLabelHeight())));
