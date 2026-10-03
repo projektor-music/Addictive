@@ -291,7 +291,8 @@ public:
                                                      original.getWheelKey(), original.getRangeLabelKey(),
                                                      original.getWheelWidth(), original.getWheelGap(),
                                                      original.getRangeLabelWidth(), original.getRangeLabelHeight(),
-                                                     original.getVoiceSectionKey(), original.getPaddingKey());
+                                                     original.getVoiceSectionKey(), original.getScaleCaptionKey(),
+                                                     original.getPaddingKey());
                       },
                       original.getWhiteKeyWidth(), original.getWhiteKeyWidth() + 1);
         }

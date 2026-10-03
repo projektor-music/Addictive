@@ -44,6 +44,7 @@ public:
         @param rangeLabelWidth     Width of the range labels' column.
         @param rangeLabelHeight    Height of each range label.
         @param voiceSectionKey     Key for the voice section.
+        @param scaleCaptionKey     Key for the caption above the scale section's two dropdowns.
         @param paddingKey          Key for the inset between the strip's edge and its sections, or std::nullopt for none.
     */
     KeyboardStripConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
@@ -55,13 +56,15 @@ public:
                         ConfigKeys::WheelType wheelKey, ConfigKeys::TextLabelDraggableType rangeLabelKey,
                         int wheelWidth, int wheelGap, int rangeLabelWidth, int rangeLabelHeight,
                         ConfigKeys::VoiceSectionType voiceSectionKey,
+                        ConfigKeys::TextLabelStaticType scaleCaptionKey,
                         std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), whiteKeyKey(whiteKeyKey), blackKeyKey(blackKeyKey),
           dimmedWhiteKeyKey(dimmedWhiteKeyKey), dimmedBlackKeyKey(dimmedBlackKeyKey), keyOutlineKey(keyOutlineKey), scaleMenuKey(scaleMenuKey), whiteKeyWidth(whiteKeyWidth), blackKeyWidth(blackKeyWidth),
           blackKeyHeightRatio(blackKeyHeightRatio), lowestNote(lowestNote), wheelSectionWidth(wheelSectionWidth),
           voiceSectionWidth(voiceSectionWidth), scaleSectionWidth(scaleSectionWidth), wheelKey(wheelKey),
           rangeLabelKey(rangeLabelKey), wheelWidth(wheelWidth), wheelGap(wheelGap), rangeLabelWidth(rangeLabelWidth),
-          rangeLabelHeight(rangeLabelHeight), voiceSectionKey(voiceSectionKey), paddingKey(paddingKey)
+          rangeLabelHeight(rangeLabelHeight), voiceSectionKey(voiceSectionKey),
+          scaleCaptionKey(scaleCaptionKey), paddingKey(paddingKey)
     {
     }
 
@@ -87,6 +90,7 @@ public:
     [[nodiscard]] int   getRangeLabelWidth()     const { return rangeLabelWidth; }
     [[nodiscard]] int   getRangeLabelHeight()    const { return rangeLabelHeight; }
     [[nodiscard]] ConfigKeys::VoiceSectionType getVoiceSectionKey() const { return voiceSectionKey; }
+    [[nodiscard]] ConfigKeys::TextLabelStaticType getScaleCaptionKey() const { return scaleCaptionKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
     /** Field-by-field equality, so the round-trip tests compare a whole config in one expression. */
@@ -118,6 +122,7 @@ public:
             Fields::member("rangeLabelWidth", &KeyboardStripConfig::rangeLabelWidth, FieldBounds::nonNegative()),
             Fields::member("rangeLabelHeight", &KeyboardStripConfig::rangeLabelHeight, FieldBounds::nonNegative()),
             Fields::member("voiceSectionKey", &KeyboardStripConfig::voiceSectionKey),
+            Fields::member("scaleCaptionKey", &KeyboardStripConfig::scaleCaptionKey),
             Fields::member("paddingKey", &KeyboardStripConfig::paddingKey),
         };
 
@@ -147,5 +152,6 @@ private:
     int rangeLabelWidth;
     int rangeLabelHeight;
     ConfigKeys::VoiceSectionType voiceSectionKey;
+    ConfigKeys::TextLabelStaticType scaleCaptionKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };

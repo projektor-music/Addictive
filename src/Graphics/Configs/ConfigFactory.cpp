@@ -1298,7 +1298,7 @@ ConfigFactory::ConfigFactory()
                             PianoKey_WhiteDimmed, PianoKey_BlackDimmed,
                             PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 12, 90, 220, 120,
                             KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, VoiceSection,
-                            KeyboardStrip_Padding));
+                            VoiceTextLabelStatic, KeyboardStrip_Padding));
 
     voiceSectionConfigs.emplace(VoiceSection,
         VoiceSectionConfig(VoiceTextLabelStatic, VoiceTextLabelDraggable, VoiceToggleButton, GlideOverlapButton,

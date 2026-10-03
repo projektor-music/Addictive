@@ -23,7 +23,9 @@ namespace
 
 //==============================================================================
 
-KeyboardScaleComponent::KeyboardScaleComponent(ConfigKeys::MenuDropdownType menuKey, DomainStateRegistry& domainStateReference,
+KeyboardScaleComponent::KeyboardScaleComponent(ConfigKeys::MenuDropdownType menuKey,
+                                               ConfigKeys::TextLabelStaticType captionKey,
+                                               DomainStateRegistry& domainStateReference,
                                                DomainStateWatcher& watcherReference)
     : domainState(domainStateReference), watcher(watcherReference)
 {
@@ -33,11 +35,13 @@ KeyboardScaleComponent::KeyboardScaleComponent(ConfigKeys::MenuDropdownType menu
 
     jassert(keyHandle.isValid() && scaleHandle.isValid() && modeHandle.isValid());
 
+    caption = std::make_unique<TextLabelStaticComponent>(captionKey, "Keyboard Highlight");
     keyMenu = std::make_unique<MenuDropdownComponent>(menuKey, MusicalScaleComponent::buildKeyNodes(), "0");
     scaleMenu = std::make_unique<MenuDropdownComponent>(
         menuKey, MusicalScaleComponent::buildScaleNodes(juce::roundToInt(domainState.get(keyHandle, 0))),
         MusicalScaleComponent::scaleLeafId(MusicalScale::Off, 0));
 
+    addAndMakeVisible(caption.get());
     addAndMakeVisible(keyMenu.get());
     addAndMakeVisible(scaleMenu.get());
 
@@ -73,7 +77,10 @@ void KeyboardScaleComponent::resized()
 {
     auto bounds = getContentBounds();
 
-    keyMenu->setBounds(bounds.removeFromTop(bounds.getHeight() / 2));
+    const int rowHeight = bounds.getHeight() / 3;
+
+    caption->setBounds(bounds.removeFromTop(rowHeight));
+    keyMenu->setBounds(bounds.removeFromTop(rowHeight));
     scaleMenu->setBounds(bounds);
 }
 

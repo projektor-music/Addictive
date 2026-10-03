@@ -45,7 +45,8 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
     keys = std::make_unique<PianoKeysComponent>(config, input);
     addAndMakeVisible(keys.get());
 
-    scale = std::make_unique<KeyboardScaleComponent>(config.getScaleMenuKey(), domainState, watcher);
+    scale = std::make_unique<KeyboardScaleComponent>(config.getScaleMenuKey(), config.getScaleCaptionKey(),
+                                                     domainState, watcher);
     addAndMakeVisible(scale.get());
 
     voices = std::make_unique<VoiceSectionComponent>(config.getVoiceSectionKey(), registry, domainState, watcher);

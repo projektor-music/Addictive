@@ -19,28 +19,30 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Graphics/Components/BaseComponent.h"
+#include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
 
 //==============================================================================
 
 /**
-    The keyboard strip's scale section: a Key dropdown over a Scale dropdown whose multi-rotation scales open their modes.
+    The keyboard strip's scale section: a "Keyboard Highlight" caption over a Key dropdown over a Scale
+    dropdown whose multi-rotation scales open their modes.
 
     Writes the keyboard's own three entries the moment a choice is made, and follows them when anything
-    else writes them. Narrower than MusicalScaleComponent because it carries no labels and no snap toggles.
+    else writes them. Narrower than MusicalScaleComponent because it carries one caption and no snap toggles.
 */
 class KeyboardScaleComponent  : public BaseComponent
 {
 public:
     /** `domainStateReference` and `watcherReference` must outlive this. */
-    KeyboardScaleComponent(ConfigKeys::MenuDropdownType menuKey, DomainStateRegistry& domainStateReference,
-                           DomainStateWatcher& watcherReference);
+    KeyboardScaleComponent(ConfigKeys::MenuDropdownType menuKey, ConfigKeys::TextLabelStaticType captionKey,
+                           DomainStateRegistry& domainStateReference, DomainStateWatcher& watcherReference);
 
     /** Drops this component's watches. */
     ~KeyboardScaleComponent() override;
 
-    /** Key on the top half, Scale on the bottom half. */
+    /** Three equal rows, top to bottom: the caption, Key, Scale. */
     void resized() override;
 
     /** The choice the three entries currently hold, with the mode wrapped into the scale's rotations. */
@@ -63,6 +65,7 @@ private:
     DomainStateRegistry::Handle scaleHandle;
     DomainStateRegistry::Handle modeHandle;
 
+    std::unique_ptr<TextLabelStaticComponent> caption;
     std::unique_ptr<MenuDropdownComponent> keyMenu;
     std::unique_ptr<MenuDropdownComponent> scaleMenu;
 
