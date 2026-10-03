@@ -244,7 +244,11 @@ void MenuListComponent::openSubmenu(const MenuNode& node, const MenuFolderCompon
     // never been scrolled.
     const auto rowTopInTop = top->getLocalPoint(&folderRow, juce::Point<int>(0, 0));
 
-    juce::Rectangle<int> area(getBounds().getRight(), rowTopInTop.getY(), width, height);
+    // Opening upward, the submenu's bottom aligns with the folder row's bottom instead.
+    const int areaTop = dropdownConfig.isOpeningUpward() ? rowTopInTop.getY() + folderRow.getHeight() - height
+                                                         : rowTopInTop.getY();
+
+    juce::Rectangle<int> area(getBounds().getRight(), areaTop, width, height);
 
     // Sized against the roomier side rather than the chosen one: narrowing a submenu to fit a side
     // it might not even open on would spend a scrollbar for nothing.
@@ -407,7 +411,12 @@ void MenuListComponent::layOutColumns(juce::Rectangle<int>& area, const juce::Co
 
     if (rowCount == 0) return;
 
-    const int availableHeight = juce::jmax(rowHeight, top.getHeight() - area.getY() - inset * 2);
+    const bool upward = dropdownConfig.isOpeningUpward();
+    const int bottomBefore = area.getBottom();
+
+    // An upward list has the room above its bottom edge, not below its top.
+    const int availableHeight = upward ? juce::jmax(rowHeight, bottomBefore - inset * 2)
+                                       : juce::jmax(rowHeight, top.getHeight() - area.getY() - inset * 2);
     int rowsThatFit = juce::jmax(1, availableHeight / rowHeight);
 
     if (maxVisibleRows > 0)
@@ -435,6 +444,9 @@ void MenuListComponent::layOutColumns(juce::Rectangle<int>& area, const juce::Co
 
     area.setSize(columnWidth * columnCount + inset * 2 + scrollbar,
                  visibleRows * rowHeight + inset * 2);
+
+    if (upward)
+        area.setY(bottomBefore - area.getHeight());
 }
 
 void MenuListComponent::fitInside(juce::Rectangle<int>& area, const juce::Component& top)

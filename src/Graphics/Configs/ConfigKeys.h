@@ -229,6 +229,7 @@ namespace ConfigKeys
         ConsoleMenuDropdown,            // The console header's menu list
         ConsoleCompletionMenuDropdown,  // The console's Tab-completion list
         MusicalScaleMenuDropdown,       // Shared style for the scale unit's key dropdown and its nested scale/mode dropdown
+        KeyboardScaleMenuDropdown,      // The keyboard strip's key and scale dropdowns, which open upward
         PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
         InsertSlotMenuDropdown,         // Style for an empty insert slot's effect picker -- a list style only, since the slot itself is the trigger
         WaveformDisplayMenuDropdown,    // Style for the waveform display's options menu -- a list style only, with no trigger box of its own

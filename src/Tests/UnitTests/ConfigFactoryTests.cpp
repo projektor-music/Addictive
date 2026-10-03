@@ -247,7 +247,7 @@ public:
                                                     original.getMinColumnWidth(), original.getMaxColumnWidth(),
                                                     fixedWidth, original.getFixedHeight(),
                                                     original.getMarginKey(), original.getPaddingKey(),
-                                                    original.getJustification());
+                                                    original.getJustification(), original.isOpeningUpward());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }

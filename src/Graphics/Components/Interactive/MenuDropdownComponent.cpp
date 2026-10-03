@@ -155,7 +155,12 @@ juce::Rectangle<int> MenuDropdownComponent::listAreaInLocalSpace() const
     // actually clicked. Returned in this component's own coordinates -- converting to the top level
     // is the list's job, since it is the thing that floats.
     const auto border = getBorderBounds();
-    return { border.getX(), border.getBottom(), border.getWidth(), list->getPreferredHeight() };
+    const int height = list->getPreferredHeight();
+
+    if (config.isOpeningUpward())
+        return { border.getX(), border.getY() - height, border.getWidth(), height };
+
+    return { border.getX(), border.getBottom(), border.getWidth(), height };
 }
 
 void MenuDropdownComponent::updateListBounds()

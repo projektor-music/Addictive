@@ -68,6 +68,8 @@ public:
         @param justification     How the selected item's text is aligned inside the dropdown's content
                                  box, which a dropdown in a row of centred controls sets rather than
                                  inherits.
+        @param opensUpward       Whether the list opens above the trigger instead of below it, for a
+                                 trigger near the window's bottom edge.
     */
     MenuDropdownConfig(ConfigKeys::MenuItemType itemKey,
                        ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
@@ -78,14 +80,15 @@ public:
                        std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
                        std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
                        std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt,
-                       juce::Justification justification = juce::Justification::centredLeft)
+                       juce::Justification justification = juce::Justification::centredLeft,
+                       bool opensUpward = false)
         : itemKey(itemKey),
           backgroundKey(backgroundKey), outlineKey(outlineKey), textKey(textKey), font(font), textHeight(textHeight),
           outlineWidth(outlineWidth), outlineRounding(outlineRounding),
           listBackgroundKey(listBackgroundKey), listOutlineKey(listOutlineKey), maxColumns(maxColumns),
           minColumnWidth(minColumnWidth), maxColumnWidth(maxColumnWidth),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey), paddingKey(paddingKey),
-          justification(justification)
+          justification(justification), opensUpward(opensUpward)
     {
     }
 
@@ -100,6 +103,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getListBackgroundKey() const { return listBackgroundKey; }
     [[nodiscard]] ConfigKeys::StateColorType getListOutlineKey()    const { return listOutlineKey; }
     [[nodiscard]] juce::Justification        getJustification()     const { return justification; }
+    [[nodiscard]] bool                       isOpeningUpward()      const { return opensUpward; }
 
     /**
         How many columns an open list may grow to before it starts scrolling instead.
@@ -157,6 +161,7 @@ public:
             Fields::member("marginKey", &MenuDropdownConfig::marginKey),
             Fields::member("paddingKey", &MenuDropdownConfig::paddingKey),
             Fields::member("justification", &MenuDropdownConfig::justification),
+            Fields::member("opensUpward", &MenuDropdownConfig::opensUpward),
         };
 
         return table;
@@ -181,4 +186,5 @@ private:
     std::optional<ConfigKeys::EdgeType> marginKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;
     juce::Justification justification;
+    bool opensUpward;
 };

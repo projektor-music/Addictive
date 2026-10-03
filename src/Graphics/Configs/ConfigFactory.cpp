@@ -1296,7 +1296,7 @@ ConfigFactory::ConfigFactory()
     keyboardStripConfigs.emplace(KeyboardStrip,
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
                             PianoKey_WhiteDimmed, PianoKey_BlackDimmed,
-                            PianoKey_Outline, MusicalScaleMenuDropdown, 18, 11, 0.62f, 12, 90, 220, 120,
+                            PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 12, 90, 220, 120,
                             KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, VoiceSection,
                             KeyboardStrip_Padding));
 
@@ -1372,6 +1372,15 @@ ConfigFactory::ConfigFactory()
                            1, 130, 220,
                            std::nullopt, std::nullopt, MusicalScaleMenuDropdown_Margin,
                            MusicalScaleMenuDropdown_Padding));
+
+    menuDropdownConfigs.emplace(KeyboardScaleMenuDropdown,
+        MenuDropdownConfig(MusicalScaleMenuItem,
+                           MusicalScaleMenu_Background, MusicalScaleMenu_Outline, MusicalScaleMenu_Text,
+                           FontManager::Main, 13, 1.0f, 3.0f,
+                           MusicalScaleMenuDropdown_ListBackground, MusicalScaleMenuDropdown_ListOutline,
+                           1, 130, 220,
+                           std::nullopt, std::nullopt, MusicalScaleMenuDropdown_Margin,
+                           MusicalScaleMenuDropdown_Padding, juce::Justification::centredLeft, true));
 
     // The picker's rows reuse the waveform menu's colours: both are a plain list opened over the
     // generator's own surface, and a second palette would only be a second thing to keep in step.
