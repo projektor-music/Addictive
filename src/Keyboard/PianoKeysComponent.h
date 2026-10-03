@@ -27,7 +27,8 @@
     The playable keys: drawn from the strip's config, played with the mouse, and lit for any sounding note.
 
     The leftmost key is the config's lowest note and keys continue rightward until the bounds run out;
-    the last one is cut off at the right edge rather than squeezed. Velocity follows where a key is
+    the last one is cut off at the right edge rather than squeezed, and once every key up to MIDI 127
+    fits, all of them widen evenly so the strip stays full. Velocity follows where a key is
     pressed, top soft to bottom 127; dragging down on a held key sends aftertouch, and dragging onto
     another key plays it instead.
 */
@@ -42,6 +43,10 @@ public:
     ~PianoKeysComponent() override;
 
     void paint(juce::Graphics& g) override;
+
+    /** Settles the key widths for the new bounds. */
+    void resized() override;
+
     void mouseDown(const juce::MouseEvent& event) override;
     void mouseDrag(const juce::MouseEvent& event) override;
     void mouseUp(const juce::MouseEvent& event) override;
@@ -62,6 +67,9 @@ public:
 
     /** The velocity, 1..127, of a press `y` pixels into a key spanning `keyTop` to `keyTop + keyHeight`. */
     [[nodiscard]] static int velocityFor(float y, float keyTop, float keyHeight) noexcept;
+
+    /** How many white keys lie from `lowestNote` up to MIDI 127. */
+    [[nodiscard]] static int whiteKeyCount(int lowestNote) noexcept;
 
     /** How often lit keys are re-checked. */
     static constexpr int pollIntervalMs = 33;
@@ -94,6 +102,10 @@ private:
 
     // Which notes were lit at the last poll, so a repaint happens only on a change.
     std::bitset<128> lit;
+
+    // The widths resized() settled on: the config's, or wider so every key up to MIDI 127 fills the bounds.
+    float whiteWidth = 0.0f;
+    float blackWidth = 0.0f;
 
     // Dims the keys outside it; never changes what a key plays.
     MusicalScale::Choice scaleChoice;

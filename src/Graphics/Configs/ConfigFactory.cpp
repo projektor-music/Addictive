@@ -1292,11 +1292,11 @@ ConfigFactory::ConfigFactory()
                       ConsoleTextEntry, ConsoleButtonIcon,
                       24, 26, 640, 360, ConsoleComponent_Padding));
 
-    // 18px keys from C0 (MIDI 24, middle C being C3); the three side widths are final so later sections never move the keys.
+    // 18px keys from C-1 (MIDI 12, middle C being C3), widening once the whole range fits; the three side widths are final so later sections never move the keys.
     keyboardStripConfigs.emplace(KeyboardStrip,
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
                             PianoKey_WhiteDimmed, PianoKey_BlackDimmed,
-                            PianoKey_Outline, MusicalScaleMenuDropdown, 18, 11, 0.62f, 24, 90, 220, 120,
+                            PianoKey_Outline, MusicalScaleMenuDropdown, 18, 11, 0.62f, 12, 90, 220, 120,
                             KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, VoiceSection,
                             KeyboardStrip_Padding));
 

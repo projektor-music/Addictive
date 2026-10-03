@@ -288,8 +288,8 @@ The modulators are shown at **two levels of detail at once**, because the wide e
 *Interaction detail grilled 2026-10-03; the whole strip is designed now because it is always visible, and because it is the way to trigger sounds when running standalone debug.*
 
 - **Layout, left to right:** a fixed-width wheel section, the keys taking all remaining width, then a fixed-width voice section and a fixed-width scale section; the strip is **80px tall**, its extra 20px taken from the tab area; the side sections never scale, and no global scale step applies to the strip.
-- **Keys:** a fixed white-key width (18px); the range starts at **C0** and shows as many keys as fit, with no octave buttons; a narrow window cuts keys off at the right, as if they slide behind the voice and scale controls, so C0–C3 is what the default width shows rather than a guarantee at minimum width.
-- **Note naming:** middle C (MIDI 60) is **C3**, the Ableton convention the developer likes, so C0 is MIDI 24.
+- **Keys:** an 18px white-key width; the range starts at **C-1** (MIDI 12) and shows as many keys as fit, with no octave buttons; a narrow window cuts keys off at the right, as if they slide behind the voice and scale controls, and once C-1…G8 fits every key widens evenly so the strip is always full.
+- **Note naming:** middle C (MIDI 60) is **C3**, the Ableton convention the developer likes, so C0 is MIDI 24 and C-1 is MIDI 12.
 - **Mouse playing:** velocity is linear across a key's height, top soft to bottom 127, with a floor of 1; vertical drag on a held key sends polyphonic aftertouch; crossing into another key releases the note and plays the new one (glissando).
 - **Lit keys:** a key lights for any sounding note, whether clicked, played on the computer keyboard, or arriving from the host or a controller.
 - **Computer keyboard (QWERTY) mode:** Ableton's layout (A = C3, Z/X shift octaves, fixed velocity 100), active only while the strip has focus; on by default in standalone and off by default in the plugin so a DAW's own key handling is never overridden, with a main-menu toggle because some hosts may still want it.

@@ -40,6 +40,25 @@ int PianoKeysComponent::velocityFor(float y, float keyTop, float keyHeight) noex
     return juce::jlimit(1, 127, 1 + juce::roundToInt(126.0f * (y - keyTop) / keyHeight));
 }
 
+int PianoKeysComponent::whiteKeyCount(int lowestNote) noexcept
+{
+    int count = 0;
+
+    for (int note = juce::jmax(0, lowestNote); note < 128; ++note)
+        if (! isBlackKey(note))
+            ++count;
+
+    return count;
+}
+
+void PianoKeysComponent::resized()
+{
+    const auto configWhite = (float) config.getWhiteKeyWidth();
+
+    whiteWidth = juce::jmax(configWhite, (float) getWidth() / (float) juce::jmax(1, whiteKeyCount(config.getLowestNote())));
+    blackWidth = (float) config.getBlackKeyWidth() * whiteWidth / configWhite;
+}
+
 void PianoKeysComponent::paint(juce::Graphics& g)
 {
     auto& factory = ConfigFactory::getInstance();
@@ -240,13 +259,10 @@ juce::Rectangle<float> PianoKeysComponent::keyBounds(int note) const
         if (! isBlackKey(below))
             ++whiteKeysBefore;
 
-    const auto whiteWidth = (float) config.getWhiteKeyWidth();
-
     if (! isBlackKey(note))
         return { (float) whiteKeysBefore * whiteWidth, 0.0f, whiteWidth, (float) getHeight() };
 
     // Centred on the boundary after the white key below it.
-    const auto blackWidth = (float) config.getBlackKeyWidth();
     return { (float) whiteKeysBefore * whiteWidth - blackWidth * 0.5f, 0.0f, blackWidth,
              config.getBlackKeyHeightRatio() * (float) getHeight() };
 }
