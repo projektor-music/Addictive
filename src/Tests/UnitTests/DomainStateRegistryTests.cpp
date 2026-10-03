@@ -12,7 +12,9 @@
 
 #include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/DomainStateEditableParameter.h"
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Util/Constants.h"
 
@@ -194,6 +196,21 @@ public:
             expectEquals(registry.getRange(registry.resolve(DomainStateConfigs::oscScaleKeyID)).getEnd(),
                          (float) Constants::semitonesPerOctave - 1.0f,
                          "the key entry's range is not the twelve pitch classes");
+        }
+
+        beginTest("an integer entry edited through the adapter stores a whole number");
+        {
+            // The reported bug: the LFO's grid labels dragged through fractional values, because the
+            // adapter wrote whatever the drag computed into an entry declared Int.
+            DomainStateRegistry registry;
+            DomainStateWatcher watcher { registry };
+
+            const auto handle = registry.resolve(DomainStateConfigs::lfo1GridXID);
+            DomainStateEditableParameter editable(registry, watcher, handle, 0, "Grid X",
+                                                  ParameterFormats::Unit::Normalised, 0);
+
+            editable.setValueNotifyingHost(editable.convertTo0to1(16.4f));
+            expectEquals(registry.get(handle, 0), 16.0f);
         }
 
         beginTest("a handle round-trips a value, and the shape it reports matches its declaration");

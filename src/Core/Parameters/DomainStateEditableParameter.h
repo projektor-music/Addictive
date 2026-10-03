@@ -126,8 +126,8 @@ public:
         Stated as the entry's declared range.
 
         Built per call from the registry's own bounds rather than stored: an entry declares min and
-        max, not a mapping, and there is no range object here to hand out by reference. Linear with
-        no interval, because domain state has neither a skew nor a step -- it clamps and nothing else.
+        max, not a mapping, and there is no range object here to hand out by reference. Linear, with an
+        interval of one for a Kind::Int entry and none otherwise.
     */
     [[nodiscard]] juce::NormalisableRange<float> getNormalisableRange() const override;
 
@@ -157,7 +157,7 @@ public:
         Writes `normalised` back through DomainStateRegistry::set(), the one write path.
 
         The registry clamps to the entry's range, so an out-of-range value is stored at the bound
-        rather than refused.
+        rather than refused. A Kind::Int entry is snapped to a whole number first.
     */
     void setValueNotifyingHost(float normalised) override;
 

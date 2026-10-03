@@ -64,6 +64,9 @@ juce::NormalisableRange<float> DomainStateEditableParameter::getNormalisableRang
 {
     const auto range = displayRange.value_or(registry.getRange(handle));
 
+    if (registry.getKind(handle) == DomainStateRegistry::Kind::Int)
+        return { range.getStart(), range.getEnd(), 1.0f };
+
     return { range.getStart(), range.getEnd() };
 }
 
@@ -104,7 +107,9 @@ void DomainStateEditableParameter::beginChangeGesture()
 
 void DomainStateEditableParameter::setValueNotifyingHost(const float normalised)
 {
-    registry.set(handle, element, getNormalisableRange().convertFrom0to1(normalised), lane);
+    const auto range = getNormalisableRange();
+
+    registry.set(handle, element, range.snapToLegalValue(range.convertFrom0to1(normalised)), lane);
 
     // Read after the write rather than predicted from before it: set() bumps the counter itself, and
     // this has to be the value a later tick will actually see.
