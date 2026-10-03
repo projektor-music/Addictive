@@ -12,6 +12,8 @@
 #include "Console/CommandInterpreter.h"
 #include "Core/Logging/LogHistory.h"
 #include "Core/Managers/ColorManager.h"
+#include "Core/Managers/FontManager.h"
+#include "Core/Reflection/EnumNames.h"
 #include "Core/Managers/UserSettingsManager.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Configs/SkinManager.h"
@@ -146,6 +148,25 @@ public:
             const auto colours = interpreter.complete("config.Color.Background_");
             expectEquals(colours.line, juce::String("config.Color.Background_"));
             expectEquals(colours.candidates.size(), 4);
+        }
+
+        beginTest("a value completes after =");
+        {
+            expectEquals(interpreter.complete("config.TextLabelStatic.TuningTextLabelStatic.italic = t").line,
+                         juce::String("config.TextLabelStatic.TuningTextLabelStatic.italic = true"));
+
+            const auto fonts = interpreter.complete("config.TextEntry.TextEntry.font = ");
+            expectEquals(fonts.line, juce::String("config.TextEntry.TextEntry.font = "));
+            expect(fonts.candidates == EnumNames::allNames<FontManager::Type>(), "every font name is a candidate");
+            expectEquals(fonts.candidatePrefix, juce::String("config.TextEntry.TextEntry.font = "));
+        }
+
+        beginTest("a candidate's prefix rebuilds its line");
+        {
+            const auto roles = interpreter.complete("config.StateColor.TextEntry_Background.");
+            expectEquals(roles.candidatePrefix, juce::String("config."));
+            expectEquals(interpreter.complete(roles.candidatePrefix + roles.candidates[0]).line,
+                         juce::String("config.StateColor.TextEntry_Background.base = "));
         }
 
         beginTest("history browses back, forward and home");

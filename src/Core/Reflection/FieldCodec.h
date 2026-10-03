@@ -30,6 +30,7 @@
         static juce::String typeName();
         static juce::String format(const T& value);
         static std::optional<T> parse(const juce::String& text);   // std::nullopt when the text is not a T
+        static juce::StringArray choices();                         // every accepted text when the set is finite, empty otherwise
 
     parse() trims surrounding whitespace first, and format() then parse() gives back the same value
     exactly, which is what lets a skin or a console write a value back unchanged. There is no primary
@@ -79,6 +80,7 @@ struct FieldCodec<int>
     static juce::String typeName() { return "int"; }
     static juce::String format(const int& value) { return NumberCodec::format(value); }
     static std::optional<int> parse(const juce::String& text) { return NumberCodec::parse<int>(text); }
+    static juce::StringArray choices() { return {}; }
 };
 
 /** Single-precision numbers in their shortest exact form, e.g. `0.1`. */
@@ -88,6 +90,7 @@ struct FieldCodec<float>
     static juce::String typeName() { return "float"; }
     static juce::String format(const float& value) { return NumberCodec::format(value); }
     static std::optional<float> parse(const juce::String& text) { return NumberCodec::parse<float>(text); }
+    static juce::StringArray choices() { return {}; }
 };
 
 /** Double-precision numbers in their shortest exact form. */
@@ -97,6 +100,7 @@ struct FieldCodec<double>
     static juce::String typeName() { return "double"; }
     static juce::String format(const double& value) { return NumberCodec::format(value); }
     static std::optional<double> parse(const juce::String& text) { return NumberCodec::parse<double>(text); }
+    static juce::StringArray choices() { return {}; }
 };
 
 /** `true` or `false`, nothing else. */
@@ -105,6 +109,7 @@ struct FieldCodec<bool>
 {
     static juce::String typeName() { return "bool"; }
     static juce::String format(const bool& value) { return value ? "true" : "false"; }
+    static juce::StringArray choices() { return { "true", "false" }; }
 
     static std::optional<bool> parse(const juce::String& text)
     {
@@ -126,6 +131,7 @@ struct FieldCodec<juce::String>
 {
     static juce::String typeName() { return "string"; }
     static juce::String format(const juce::String& value) { return "\"" + value + "\""; }
+    static juce::StringArray choices() { return {}; }
 
     static std::optional<juce::String> parse(const juce::String& text)
     {
@@ -143,6 +149,7 @@ template <>
 struct FieldCodec<juce::Colour>
 {
     static juce::String typeName() { return "colour"; }
+    static juce::StringArray choices() { return {}; }
 
     static juce::String format(const juce::Colour& value)
     {
@@ -172,6 +179,16 @@ template <>
 struct FieldCodec<juce::Justification>
 {
     static juce::String typeName() { return "justification"; }
+
+    static juce::StringArray choices()
+    {
+        juce::StringArray texts;
+
+        for (const auto& entry : names())
+            texts.add(entry.first);
+
+        return texts;
+    }
 
     static juce::String format(const juce::Justification& value)
     {
@@ -228,6 +245,7 @@ template <>
 struct FieldCodec<std::vector<double>>
 {
     static juce::String typeName() { return "list of numbers"; }
+    static juce::StringArray choices() { return {}; }
 
     static juce::String format(const std::vector<double>& value)
     {
@@ -277,6 +295,7 @@ struct FieldCodec<Enum>
     static juce::String typeName() { return EnumNames::typeName<Enum>(); }
     static juce::String format(const Enum& value) { return EnumNames::toString(value); }
     static std::optional<Enum> parse(const juce::String& text) { return EnumNames::fromString<Enum>(text.trim()); }
+    static juce::StringArray choices() { return EnumNames::allNames<Enum>(); }
 };
 
 /** `none`, or the inner type's text. */
@@ -284,6 +303,13 @@ template <typename T>
 struct FieldCodec<std::optional<T>>
 {
     static juce::String typeName() { return FieldCodec<T>::typeName() + " or none"; }
+
+    static juce::StringArray choices()
+    {
+        auto texts = FieldCodec<T>::choices();
+        texts.add("none");
+        return texts;
+    }
 
     static juce::String format(const std::optional<T>& value)
     {

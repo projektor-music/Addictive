@@ -38,6 +38,9 @@ struct FieldDescriptor
     juce::String name;
     juce::String typeName;
 
+    /** Every text parse() accepts when that set is finite, empty otherwise; what console completion offers after `=`. */
+    juce::StringArray choices;
+
     std::function<juce::String(const Config&)> format;
 
     /**
@@ -113,6 +116,7 @@ FieldDescriptor<Config> Fields::accessor(const juce::String& name,
     FieldDescriptor<Config> descriptor;
     descriptor.name = name;
     descriptor.typeName = FieldCodec<T>::typeName();
+    descriptor.choices = FieldCodec<T>::choices();
 
     descriptor.format = [get] (const Config& config) { return FieldCodec<T>::format(get(config)); };
 

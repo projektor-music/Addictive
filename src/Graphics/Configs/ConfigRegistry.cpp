@@ -84,6 +84,12 @@ namespace
             return descriptor != nullptr ? descriptor->typeName : juce::String();
         }
 
+        juce::StringArray getValueChoices(const juce::String& field) const override
+        {
+            const auto* descriptor = Fields::find(Config::describeFields(), field);
+            return descriptor != nullptr ? descriptor->choices : juce::StringArray();
+        }
+
         std::optional<juce::String> getValue(const juce::String& key, const juce::String& field) const override
         {
             const auto keyValue = EnumNames::fromString<Key>(key);
@@ -165,6 +171,8 @@ namespace
         juce::StringArray getFieldNames() const override { return {}; }
 
         juce::String getTypeName(const juce::String&) const override { return FieldCodec<juce::Colour>::typeName(); }
+
+        juce::StringArray getValueChoices(const juce::String&) const override { return {}; }
 
         std::optional<juce::String> getValue(const juce::String& key, const juce::String&) const override
         {
@@ -322,6 +330,12 @@ juce::String ConfigRegistry::getTypeName(const ConfigPath& path) const
 {
     const auto* family = findFamily(path.family);
     return family != nullptr ? family->getTypeName(path.field) : juce::String();
+}
+
+juce::StringArray ConfigRegistry::getValueChoices(const ConfigPath& path) const
+{
+    const auto* family = findFamily(path.family);
+    return family != nullptr ? family->getValueChoices(path.field) : juce::StringArray();
 }
 
 juce::StringArray ConfigRegistry::getAllPaths() const

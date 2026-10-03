@@ -132,6 +132,17 @@ public:
             expect(registry.get(path) == before, "a refused write must change nothing");
         }
 
+        beginTest("value choices name every accepted text");
+        {
+            expect(registry.getValueChoices(parse("TextLabelStatic.TuningTextLabelStatic.italic"))
+                   == juce::StringArray { "true", "false" }, "a bool offers true and false");
+            expect(registry.getValueChoices(parse("TextEntry.TextEntry.font"))
+                   == EnumNames::allNames<FontManager::Type>(), "an enum offers every name");
+            expect(registry.getValueChoices(parse("TextEntry.TextEntry.fixedWidth"))
+                   == juce::StringArray { "none" }, "an optional int offers only none");
+            expect(registry.getValueChoices(parse("Edge.TextEntry_Margin.top")).isEmpty(), "an int offers nothing");
+        }
+
         beginTest("an unknown enum name is refused");
         {
             const auto outcome = registry.set(parse("TextEntry.TextEntry.font"), "Nope");

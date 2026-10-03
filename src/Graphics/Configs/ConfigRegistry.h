@@ -75,6 +75,9 @@ public:
     /** The field's codec type name; `field` is ignored by the palette. */
     [[nodiscard]] virtual juce::String getTypeName(const juce::String& field) const = 0;
 
+    /** The field's finite set of accepted texts, or empty; `field` is ignored by the palette. */
+    [[nodiscard]] virtual juce::StringArray getValueChoices(const juce::String& field) const = 0;
+
     /** The formatted value, or std::nullopt for an unknown key or field. */
     [[nodiscard]] virtual std::optional<juce::String> getValue(const juce::String& key,
                                                                const juce::String& field) const = 0;
@@ -117,6 +120,9 @@ public:
 
     /** The codec type name of the field at `path`, or an empty string when the path names nothing. */
     [[nodiscard]] juce::String getTypeName(const ConfigPath& path) const;
+
+    /** The finite set of texts a write to `path` accepts, or empty when the set is open or the path names nothing. */
+    [[nodiscard]] juce::StringArray getValueChoices(const ConfigPath& path) const;
 
     /** Every addressable path, family by family in registration order. */
     [[nodiscard]] juce::StringArray getAllPaths() const;

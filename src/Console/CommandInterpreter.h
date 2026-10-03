@@ -53,6 +53,9 @@ public:
 
         // Every candidate when more than one remains, empty otherwise.
         juce::StringArray candidates;
+
+        // The text a candidate follows to form its line; complete(candidatePrefix + candidate) adds its suffix.
+        juce::String candidatePrefix;
     };
 
     /** @param context what the commands reach; its log must outlive this object. */
@@ -61,7 +64,7 @@ public:
     /** Echoes, runs and logs one line; an empty line does nothing. */
     void execute(const juce::String& line);
 
-    /** Completes the last word of `line` by one step: a command name, a config path, or a skin name. */
+    /** Completes the last word of `line` by one step: a command name, a config path, a value after `=`, or a skin name. */
     [[nodiscard]] Completion complete(const juce::String& line) const;
 
     /** "config.get", "config.list", "help", "log.save", "repaint", "skin.load", "skin.reload", "skin.save". */

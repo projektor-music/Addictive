@@ -62,7 +62,7 @@ namespace
     CommandInterpreter::Completion completeWord(const juce::String& before, const juce::String& partial,
                                                 const juce::StringArray& candidates, const juce::String& suffix)
     {
-        CommandInterpreter::Completion completion { before + partial, {} };
+        CommandInterpreter::Completion completion { before + partial, {}, before };
 
         if (candidates.size() == 1)
         {
@@ -126,6 +126,25 @@ void CommandInterpreter::execute(const juce::String& line)
 CommandInterpreter::Completion CommandInterpreter::complete(const juce::String& line) const
 {
     auto& registry = ConfigRegistry::getInstance();
+
+    if (const auto equals = line.indexOfChar('='); line.startsWith(configPrefix) && equals >= 0)
+    {
+        const auto pathText = line.substring(configPrefix.length(), equals).trim();
+        const auto partial = line.substring(equals + 1).trimStart();
+        const auto parsed = registry.parsePath(pathText);
+
+        if (! parsed.path.has_value())
+            return { line, {}, {} };
+
+        juce::StringArray matching;
+
+        for (const auto& choice : registry.getValueChoices(*parsed.path))
+            if (choice.startsWith(partial))
+                matching.add(choice);
+
+        return completeWord(configPrefix + pathText + " = ", partial, matching, {});
+    }
+
     const auto split = line.indexOfAnyOf(" \t");
 
     if (split >= 0)
@@ -156,7 +175,7 @@ CommandInterpreter::Completion CommandInterpreter::complete(const juce::String& 
             return completeWord(before, argument, matching, {});
         }
 
-        return { line, {} };
+        return { line, {}, {} };
     }
 
     if (line.startsWith(configPrefix) && juce::CharacterFunctions::isUpperCase(line[configPrefix.length()]))
