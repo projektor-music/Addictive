@@ -617,3 +617,6 @@ check_comments.py only found a doc block directly above the declaration line, so
 
 ### 2026-10-02 · #juce,texteditor,scrollbar · src/Graphics/Components/TextEditor/TextTerminalComponent.cpp
 A `ScrollBar` inside a `TextEditor` does not inherit colours set on the editor; set them on the scrollbar, reached through the editor's only `Viewport` child.
+
+### 2026-10-03 · #build,cmake,msvc · CMakeLists.txt
+juce::juce_recommended_lto_flags (/GL) makes every Release object carry full-program IL (~70 MB each because ConfigFactory.h pulls every config header), pushing Addictive_SharedCode.lib past the 4 GB COFF limit (LNK1248), so the target links without it.
