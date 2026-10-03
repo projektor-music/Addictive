@@ -44,7 +44,7 @@ public:
     KeyboardStripComponent(ConfigKeys::KeyboardStripType key, KeyboardInput& input, ParameterRegistry& registry,
                            DomainStateRegistry& domainState, DomainStateWatcher& watcher);
 
-    /** Forwards to the keys. */
+    /** Shows whether computer-keyboard notes are on. */
     void setQwertyEnabled(bool enabled);
 
     void paint(juce::Graphics& g) override;

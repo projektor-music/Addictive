@@ -25,6 +25,7 @@
 
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Keyboard/KeyboardStripComponent.h"
+#include "Keyboard/QwertyNoteInput.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Lfo/LfoComponent.h"
 #include "Modulation/ModWheel/ModWheelComponent.h"
@@ -259,6 +260,7 @@ private:
     std::unique_ptr<PanelComponent>  mixPanel;
     std::unique_ptr<PanelComponent>  effectPanel;
     std::unique_ptr<PanelComponent>  modulatorPanel;
+    std::unique_ptr<QwertyNoteInput> qwertyInput;
     std::unique_ptr<KeyboardStripComponent> keyboardStrip;
     std::unique_ptr<PanelComponent>  matrixPanel;
 

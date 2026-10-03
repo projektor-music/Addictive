@@ -13,7 +13,6 @@
 #include <JuceHeader.h>
 
 #include <bitset>
-#include <map>
 #include <optional>
 
 #include "Core/MusicalScale/MusicalScale.h"
@@ -54,14 +53,6 @@ public:
     /** The scale keys are dimmed against; Off dims nothing. Repaints. */
     void setScaleChoice(MusicalScale::Choice choice);
 
-    /** Turns computer-keyboard playing on or off; turning it off releases every note it holds. */
-    void setQwertyEnabled(bool enabled);
-
-    bool keyPressed(const juce::KeyPress& key) override;
-    /** Releases every computer-keyboard note whose key is no longer down; never consumes the event. */
-    bool keyStateChanged(bool isKeyDown) override;
-    void focusLost(FocusChangeType cause) override;
-
     /** Whether `note` is a black key. */
     [[nodiscard]] static bool isBlackKey(int note) noexcept;
 
@@ -89,9 +80,6 @@ private:
     /** Starts `note` with the velocity `position` gives it. */
     void press(int note, juce::Point<float> position);
 
-    /** Releases every note the computer keyboard holds. */
-    void releaseQwertyNotes();
-
     const KeyboardStripConfig& config;
     KeyboardInput& input;
 
@@ -109,10 +97,4 @@ private:
 
     // Dims the keys outside it; never changes what a key plays.
     MusicalScale::Choice scaleChoice;
-
-    bool qwertyEnabled = false;
-    int qwertyBase = KeyboardInput::qwertyDefaultBase;
-
-    // Key code -> the note it started, so a release ends the note it began even after an octave shift.
-    std::map<int, int> qwertyNotes;
 };

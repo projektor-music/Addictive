@@ -82,6 +82,12 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
                                                              domainStateWatcher);
     keyboardStrip->setQwertyEnabled(UserSettingsManager::getInstance().isQwertyNotesEnabled(isStandalone(p)));
 
+    // A listener on the editor rather than on the keys, so a note plays whichever child has focus,
+    // while a child that consumes a key, like a text field, still takes it.
+    qwertyInput = std::make_unique<QwertyNoteInput>(p.getKeyboardInput());
+    qwertyInput->setEnabled(UserSettingsManager::getInstance().isQwertyNotesEnabled(isStandalone(p)));
+    addKeyListener(qwertyInput.get());
+
     // Built before the generator, which hands it down to every insert slot, and before the tab
     // buttons, whose lambdas capture it. Added to the editor last (further down) so it sits in front
     // of every panel.
@@ -140,6 +146,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         userSettings.setQwertyNotesEnabled(isStandalone(audioProcessor), enabled);
         userSettings.save(getSettingsFile());
         keyboardStrip->setQwertyEnabled(enabled);
+        qwertyInput->setEnabled(enabled);
     };
 
     // Each component header's own Init entry, reaching the half of the plugin that header owns. The
@@ -248,6 +255,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
 AddictiveAudioProcessorEditor::~AddictiveAudioProcessorEditor()
 {
+    removeKeyListener(qwertyInput.get());
     FontManager::getInstance().cleanup();
 }
 

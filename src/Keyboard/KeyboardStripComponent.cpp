@@ -58,7 +58,7 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
 
 void KeyboardStripComponent::setQwertyEnabled(bool enabled)
 {
-    keys->setQwertyEnabled(enabled);
+    juce::ignoreUnused(enabled);
 }
 
 void KeyboardStripComponent::paint(juce::Graphics& g)
