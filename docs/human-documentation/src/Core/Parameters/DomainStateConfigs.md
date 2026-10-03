@@ -303,3 +303,7 @@ sorted, still flat and still neutral -- rather than a shape nobody drew.
 ## The clip entries (2026-09-30)
 
 `oscHardClipID` and `oscSoftClipID` are booleans in domain state, like mute and polarity, because a modulator gating them needs threshold semantics.
+
+## Glide overlap default (2026-10-03)
+
+`glideOverlapID` defaults to Overlap, the developer's call.

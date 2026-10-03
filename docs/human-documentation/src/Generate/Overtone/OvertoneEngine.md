@@ -616,3 +616,7 @@ A bend has to slide between scale notes, which it cannot do if the snap pulls it
 ## What legato means here
 
 The developer defined legato as a new mono note continuing the running modulations instead of retriggering them, separate from whether it glides.
+
+## Where a glide starts (2026-10-03)
+
+`glideOrigin()` lets Always glide from the last note even after it has finished sounding, from that note's own pitch, because refusing a finished voice meant Always stopped gliding once a release ended.

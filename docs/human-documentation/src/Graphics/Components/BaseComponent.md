@@ -81,3 +81,7 @@ Every member of `BaseComponent`, one line each:
 - [`src/Graphics/Components/General/PanelComponent.cpp`](src/Graphics/Components/General/PanelComponent.cpp)
 - [`src/Generate/Overtone/TuningPanelComponent.h`](src/Generate/Overtone/TuningPanelComponent.h)
 - [`src/Generate/Overtone/TuningPanelComponent.cpp`](src/Generate/Overtone/TuningPanelComponent.cpp)
+
+## The downscale opt-out (2026-10-03)
+
+`layoutRow()` renders a fixed-axis child at step 1.0 when its `followsEditorScale()` is false, so its flexible siblings absorb the difference.

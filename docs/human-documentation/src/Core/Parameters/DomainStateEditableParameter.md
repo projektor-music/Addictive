@@ -134,3 +134,7 @@ refactor commit or a migration commit, never ambiguously both.
 - [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
 - [`src/Graphics/Units/ParameterPopupComponent.h`](src/Graphics/Units/ParameterPopupComponent.h)
 - [`src/Tests/UnitTests/EditableParameterTests.cpp`](src/Tests/UnitTests/EditableParameterTests.cpp)
+
+## Whole-number steps (2026-10-03)
+
+A `Kind::Int` entry gets an interval of one and every write is snapped to it, because the LFO's grid labels dragged through fractional values.

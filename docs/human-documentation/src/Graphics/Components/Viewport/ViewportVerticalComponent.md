@@ -106,3 +106,7 @@ None recorded.
 ## Why the scrollbar is an overlay
 
 The developer saw the generator jump sideways when JUCE's bar appeared and took width, so the bar now floats over the content's right edge.
+
+## Re-sync after a relayout (2026-10-03)
+
+`layOutContent()` re-syncs the overlay bar after resizing the content, because `resized()` had synced it against the old, taller content and left it shown after a shrink.

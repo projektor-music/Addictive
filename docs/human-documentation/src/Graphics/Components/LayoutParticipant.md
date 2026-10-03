@@ -92,3 +92,7 @@ This depends on a JUCE detail worth knowing: `setTransform()` with an identity t
 ## getTotalPaddingHeight() (2026-09-30)
 
 The vertical twin of `getTotalPaddingWidth()`, added so the output module can size its clip sub-panel to its toggles plus the panel's own padding.
+
+## followsEditorScale() (2026-10-03)
+
+A participant returning false keeps its authored size when the editor downscales, which the output section needs.

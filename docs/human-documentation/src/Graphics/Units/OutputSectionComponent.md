@@ -138,3 +138,7 @@ Mute and invert now share one row, and the exclusive hard/soft clip pair is stac
 ## Two rows of two (2026-09-30)
 
 At the developer's request each switch is a full control width, so mute/invert and hard/soft clip each form one two-column row of equal-sized toggles, the clip row on the lighter sub-panel.
+
+## Authored size at every width (2026-10-03)
+
+The output section opts out of the editor-wide downscale, so a narrow window no longer shrinks it along with the tuning panel.
