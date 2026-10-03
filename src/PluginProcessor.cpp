@@ -34,6 +34,7 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
     // by reference and owns none of them -- which is what lets a test drive it with fakes.
     modulationRouter.addSource(ModulationSourceId::Lfo1, lfoOscillator);
     modulationRouter.addSource(ModulationSourceId::ModWheel, modWheelSource);
+    modulationRouter.addSource(ModulationSourceId::AmpEnv, overtoneEngine.getAmpEnvelopeSource());
 
     pitchBendParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::pitchBendID);
     modWheelParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::modWheelID);

@@ -111,6 +111,33 @@ public:
             expect(! source.isPerVoice());
         }
 
+        beginTest("the amp envelope drives an assignment");
+        {
+            // The reported bug: the amp envelope's chip could be assigned, but nothing it drove moved,
+            // because the source was never registered with the router.
+            AddictiveAudioProcessor processor;
+            processor.prepareToPlay(44100.0, 512);
+
+            auto& router = processor.getModulationRouter();
+            router.assign(ModulationSourceId::AmpEnv, ModTarget::Osc1_Cent, 0.5f, false);
+
+            juce::AudioBuffer<float> buffer(2, 512);
+            juce::MidiBuffer midi;
+            midi.addEvent(juce::MidiMessage::noteOn(1, 60, (juce::uint8) 100), 0);
+
+            buffer.clear();
+            processor.processBlock(buffer, midi);
+
+            for (int block = 0; block < 2; ++block)
+            {
+                juce::MidiBuffer empty;
+                buffer.clear();
+                processor.processBlock(buffer, empty);
+            }
+
+            expect(router.publishedValue(ModTarget::Osc1_Cent) > 0.0f);
+        }
+
         beginTest("an unmodulated target reads exactly its base, for every bound target");
         {
             Fixture fixture;

@@ -30,6 +30,7 @@
 #include "Generate/Overtone/Inserts/HarmonicInsertType.h"
 
 #include "Modulation/Ahdsr/AhdsrEnvelope.h"
+#include "Modulation/Ahdsr/AmpEnvelopeSource.h"
 
 //==============================================================================
 /**
@@ -149,6 +150,9 @@ public:
         Holds silence until prepareToPlay() has run and a block has been rendered.
     */
     [[nodiscard]] const AudioTap& getOutputTap() const noexcept { return outputTap; }
+
+    /** The source the anchor envelope's levels are published to, for the processor to register. */
+    [[nodiscard]] AmpEnvelopeSource& getAmpEnvelopeSource() noexcept { return ampEnvelopeSource; }
 
     /**
         The semitone offset from `notePitch` that a given set of tuning values and scale settings
@@ -1083,6 +1087,8 @@ private:
         no lookup problem here for an id-keyed registry to solve.
     */
     AudioTap outputTap;
+
+    AmpEnvelopeSource ampEnvelopeSource;
 
     std::uint64_t nextNoteOnSequence = 0;
 

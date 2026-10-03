@@ -916,6 +916,10 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
 
             const int chunkLength = juce::jmin(Constants::modulationChunkSamples, remaining);
 
+            // Before the router reads its sources, so this chunk's rows see the envelopes as they stand.
+            for (const auto& note : activeNotes)
+                ampEnvelopeSource.publish(note.voiceIndex, note.isActive ? note.envelope.getLevel() : 0.0f);
+
             router.advanceChunk(chunkLength);
             samplesUntilNextChunk = Constants::modulationChunkSamples;
 
