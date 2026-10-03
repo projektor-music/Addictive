@@ -190,6 +190,15 @@ public:
                                                     bool snapConsumesCoarsePitch);
 
     /**
+        The semitones a pitch-wheel position adds, scaling up and down separately.
+
+        @param bend      the wheel, -1..1.
+        @param upRange   semitones at bend 1.
+        @param downRange semitones at bend -1, as a positive number.
+    */
+    [[nodiscard]] static double bendSemitones(float bend, int upRange, int downRange) noexcept;
+
+    /**
         `cycles` reduced into the 0..1 cycle fraction every phase in this engine is expressed as.
 
         Pure and static for the same reason tunedSemitoneOffset() is: it is a rule, so it can be
@@ -849,6 +858,14 @@ private:
     DomainStateRegistry::Handle scaleModeHandle;
     DomainStateRegistry::Handle scaleCoarseHandle;
     DomainStateRegistry::Handle scaleFreqOffsetHandle;
+
+    // The pitch wheel and its two ranges, resolved once in the constructor.
+    std::atomic<float>* pitchBendValue = nullptr;
+    DomainStateRegistry::Handle bendUpHandle;
+    DomainStateRegistry::Handle bendDownHandle;
+
+    // Refreshed at each modulation chunk, so every voice retunes against one bend per chunk.
+    double currentBendSemitones = 0.0;
 
     /**
         The three harmonic arrays' handles, resolved once by string in the constructor.

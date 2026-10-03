@@ -79,6 +79,9 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
     scaleModeHandle = domainState.resolve(DomainStateConfigs::oscScaleModeID);
     scaleCoarseHandle = domainState.resolve(DomainStateConfigs::oscScaleCoarseID);
     scaleFreqOffsetHandle = domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
+    pitchBendValue = registry.getRawParameterPointer(ParameterConfigs::pitchBendID);
+    bendUpHandle = domainState.resolve(DomainStateConfigs::keyboardBendUpID);
+    bendDownHandle = domainState.resolve(DomainStateConfigs::keyboardBendDownID);
     chainOccupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
     chainOrderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
     chainTargetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
@@ -198,6 +201,11 @@ double OvertoneEngine::tunedSemitoneOffset(const int midiNote, const int octave,
     return tuned + (MusicalScale::snap(stepped, scaleChoice) - stepped);
 }
 
+double OvertoneEngine::bendSemitones(float bend, int upRange, int downRange) noexcept
+{
+    return bend >= 0.0f ? (double) bend * upRange : (double) bend * downRange;
+}
+
 MusicalScale::Choice OvertoneEngine::currentScaleChoice() const
 {
     // Rounded rather than cast: the entries are Enum-kind and hold whole numbers, but they are
@@ -233,8 +241,10 @@ double OvertoneEngine::computeTunedFrequency(int midiNote, int voice) const
     const int   cent        = roundToInt(tuningParams.cent.valueFor(voice));
     const float coarsePitch = tuningParams.coarsePitch.valueFor(voice);
 
+    // After the snap, so a bend slides between scale notes rather than being pulled back onto them.
     const double totalSemitones = tunedSemitoneOffset(midiNote, octave, semitone, cent, coarsePitch,
-                                                      currentScaleChoice(), snapConsumesCoarsePitch());
+                                                      currentScaleChoice(), snapConsumesCoarsePitch())
+                                  + currentBendSemitones;
     const double frequencyRatio = std::pow(2.0, totalSemitones / Constants::semitonesPerOctave);
 
     return baseFrequency * frequencyRatio;
@@ -872,6 +882,10 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
 
             router.advanceChunk(juce::jmin(Constants::modulationChunkSamples, remaining));
             samplesUntilNextChunk = Constants::modulationChunkSamples;
+
+            currentBendSemitones = bendSemitones(pitchBendValue->load(),
+                                                 roundToInt(domainState.get(bendUpHandle, 0)),
+                                                 roundToInt(domainState.get(bendDownHandle, 0)));
         }
 
         --samplesUntilNextChunk;

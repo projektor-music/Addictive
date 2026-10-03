@@ -368,5 +368,18 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
         }
     }
 
+    // The keyboard strip's two wheels, Global because they belong to no one component.
+    juce::NormalisableRange<float> pitchBendRange(ParameterConfigs::pitchBendMin, ParameterConfigs::pitchBendMax, ParameterConfigs::pitchBendStep);
+    auto pitchBendSelfRef = ParameterFormats::makeSelfRef();
+    push(ParameterScope::Global,
+         makeParameter<juce::AudioParameterFloat>(pitchBendSelfRef, juce::ParameterID(ParameterConfigs::pitchBendID), "Pitch Bend", pitchBendRange, ParameterConfigs::pitchBendDefault,
+                                                  ParameterFormats::normalised(pitchBendSelfRef, decimalsForStep(ParameterConfigs::pitchBendStep))));
+
+    juce::NormalisableRange<float> modWheelRange(ParameterConfigs::modWheelMin, ParameterConfigs::modWheelMax, ParameterConfigs::modWheelStep);
+    auto modWheelSelfRef = ParameterFormats::makeSelfRef();
+    push(ParameterScope::Global,
+         makeParameter<juce::AudioParameterFloat>(modWheelSelfRef, juce::ParameterID(ParameterConfigs::modWheelID), "Mod Wheel", modWheelRange, ParameterConfigs::modWheelDefault,
+                                                  ParameterFormats::normalised(modWheelSelfRef, decimalsForStep(ParameterConfigs::modWheelStep))));
+
     return { parameters.begin(), parameters.end() };
 }

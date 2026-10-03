@@ -272,6 +272,15 @@ public:
     /** The keyboard strip's rotation within its scale. */
     static inline juce::String keyboardScaleModeID = "keyboard_scale_mode";
 
+    /** How many semitones a full upward pitch-wheel bend moves, 0..48. */
+    static inline juce::String keyboardBendUpID = "keyboard_bend_up";
+
+    /** How many semitones a full downward pitch-wheel bend moves, 0..48. */
+    static inline juce::String keyboardBendDownID = "keyboard_bend_down";
+
+    static constexpr int keyboardBendRangeMax = 48;
+    static constexpr int keyboardBendRangeDefault = 12;
+
     /**
         Every harmonic's volume, as one entry of Constants::harmonicAmount elements.
 
@@ -856,6 +865,7 @@ public:
         const DefaultGenerator defaultDivision = [](int, int) { return (float) lfo1DivisionDefault; };
         const DefaultGenerator defaultGridX    = [](int, int) { return (float) lfo1GridXDefault; };
         const DefaultGenerator defaultGridY    = [](int, int) { return (float) lfo1GridYDefault; };
+        const DefaultGenerator defaultBendRange = [](int, int) { return (float) keyboardBendRangeDefault; };
 
         std::vector<EntryDeclaration> declarations {
             { ParameterScope::Oscillator1, oscMuteID,     Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
@@ -883,6 +893,9 @@ public:
             { ParameterScope::Global, keyboardScaleTypeID, Kind::Enum,
               1, 1, 0.0f, (float) MusicalScale::WholeTone, alwaysZero },
             { ParameterScope::Global, keyboardScaleModeID, Kind::Enum, 1, 1, 0.0f, widestRotation, alwaysZero },
+
+            { ParameterScope::Global, keyboardBendUpID,   Kind::Int, 1, 1, 0.0f, (float) keyboardBendRangeMax, defaultBendRange },
+            { ParameterScope::Global, keyboardBendDownID, Kind::Int, 1, 1, 0.0f, (float) keyboardBendRangeMax, defaultBendRange },
 
             { ParameterScope::Oscillator1, chainOccupantID, Kind::Enum,
               chainSlotCount, 1, 0.0f, chainOccupantMax, alwaysZero },

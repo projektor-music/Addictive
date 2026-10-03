@@ -215,6 +215,13 @@ private:
     // Queued from the keyboard strip on the message thread and merged into each block before the engine reads it.
     KeyboardInput keyboardInput;
 
+    // The keyboard strip's wheels, which a host's pitch wheel and CC1 write. Looked up once in the constructor.
+    juce::RangedAudioParameter* pitchBendParameter = nullptr;
+    juce::RangedAudioParameter* modWheelParameter = nullptr;
+
+    /** Writes the block's last host pitch-wheel and CC1 values into the two wheel params, so a hardware wheel moves the on-screen one. */
+    void applyHostWheels(const juce::MidiBuffer& midi);
+
     // Samples rendered since prepareToPlay(), which is what anchors the modulation chunk grid to the
     // RENDER rather than to the host's buffer. Audio thread only.
     juce::int64 samplesRendered = 0;

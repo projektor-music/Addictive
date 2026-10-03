@@ -140,6 +140,20 @@ public:
     static inline int frequencyOffsetMax = 10000;
     static inline int frequencyOffsetDefault = 0;
 
+    /** The pitch wheel: -1 is full bend down, 1 full bend up; the ranges live in domain state. */
+    static inline juce::String pitchBendID = "pitchBend";
+    static inline float pitchBendMin = -1.0f;
+    static inline float pitchBendMax = 1.0f;
+    static inline float pitchBendStep = 0.0001f;
+    static inline float pitchBendDefault = 0.0f;
+
+    /** The mod wheel, 0..1; a modulation source rather than a target. */
+    static inline juce::String modWheelID = "modWheel";
+    static inline float modWheelMin = 0.0f;
+    static inline float modWheelMax = 1.0f;
+    static inline float modWheelStep = 0.0001f;
+    static inline float modWheelDefault = 0.0f;
+
     // The eight parameters below are the anchor amplitude envelope: the always-present, per-voice
     // AHDSR that every note passes through. The ampEnv prefix marks it as the *anchor* envelope,
     // distinguishing it from the generic AHDSR modulators that will be slot-numbered when they

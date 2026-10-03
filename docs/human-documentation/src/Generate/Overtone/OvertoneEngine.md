@@ -608,3 +608,7 @@ Every member of `OvertoneEngine`, one line each, grouped by role.
 ## The clip stage (2026-09-30)
 
 `clipped()` is the output stage's last word, after polarity: hard clips at full scale rather than a threshold (a threshold would be a limiter), soft is tanh because it is bounded with no knee to keep in step, and hard wins if modulators engage both.
+
+## Why the bend comes after the snap
+
+A bend has to slide between scale notes, which it cannot do if the snap pulls it back onto them.

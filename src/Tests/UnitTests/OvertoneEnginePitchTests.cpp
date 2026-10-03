@@ -55,6 +55,14 @@ public:
 
     void runTest() override
     {
+        beginTest("the bend scales up and down separately");
+        {
+            expectEquals(OvertoneEngine::bendSemitones(1.0f, 12, 7), 12.0);
+            expectEquals(OvertoneEngine::bendSemitones(-1.0f, 12, 7), -7.0);
+            expectEquals(OvertoneEngine::bendSemitones(0.5f, 12, 7), 6.0);
+            expectEquals(OvertoneEngine::bendSemitones(0.0f, 12, 7), 0.0);
+        }
+
         beginTest("with the scale Off, every offset is bit-identical to the pre-snap formula");
         {
             // The regression guard for the whole scale feature, and the one case that must never

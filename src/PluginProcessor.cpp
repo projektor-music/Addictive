@@ -11,6 +11,7 @@
 #include "Core/Serialization/PresetSerializer.h"
 
 #include <cmath>
+#include <optional>
 
 //==============================================================================
 
@@ -31,6 +32,9 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
     // Registered here rather than in the router's own constructor, because the router holds sources
     // by reference and owns none of them -- which is what lets a test drive it with fakes.
     modulationRouter.addSource(ModulationSourceId::Lfo1, lfoOscillator);
+
+    pitchBendParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::pitchBendID);
+    modWheelParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::modWheelID);
 }
 
 const juce::String AddictiveAudioProcessor::getName() const
@@ -163,6 +167,7 @@ void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
     // Before the engine, so a key pressed on screen sounds in this block.
     keyboardInput.processBlock(midiMessages, buffer.getNumSamples());
+    applyHostWheels(midiMessages);
 
     overtoneEngine.processBlock(buffer, midiMessages);
 
@@ -283,6 +288,33 @@ TempoSource& AddictiveAudioProcessor::getTempoSource() noexcept
 const LfoOscillator& AddictiveAudioProcessor::getLfoOscillator() const noexcept
 {
     return lfoOscillator;
+}
+
+void AddictiveAudioProcessor::applyHostWheels(const juce::MidiBuffer& midi)
+{
+    std::optional<float> bend;
+    std::optional<float> modWheel;
+
+    for (const auto metadata : midi)
+    {
+        const auto message = metadata.getMessage();
+
+        if (message.isPitchWheel())
+        {
+            const int value = message.getPitchWheelValue();
+            bend = (float) (value - 8192) / (value >= 8192 ? 8191.0f : 8192.0f);
+        }
+        else if (message.isControllerOfType(1))
+        {
+            modWheel = (float) message.getControllerValue() / 127.0f;
+        }
+    }
+
+    if (bend.has_value())
+        pitchBendParameter->setValueNotifyingHost(pitchBendParameter->convertTo0to1(*bend));
+
+    if (modWheel.has_value())
+        modWheelParameter->setValueNotifyingHost(modWheelParameter->convertTo0to1(*modWheel));
 }
 
 KeyboardInput& AddictiveAudioProcessor::getKeyboardInput() noexcept
