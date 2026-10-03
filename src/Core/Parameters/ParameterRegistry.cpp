@@ -381,5 +381,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
          makeParameter<juce::AudioParameterFloat>(modWheelSelfRef, juce::ParameterID(ParameterConfigs::modWheelID), "Mod Wheel", modWheelRange, ParameterConfigs::modWheelDefault,
                                                   ParameterFormats::normalised(modWheelSelfRef, decimalsForStep(ParameterConfigs::modWheelStep))));
 
+    // Skewed so half its travel covers the first 500 ms, where most glides live.
+    juce::NormalisableRange<float> glideTimeRange(ParameterConfigs::glideTimeMinMs, ParameterConfigs::glideTimeMaxMs, ParameterConfigs::glideTimeStepMs);
+    glideTimeRange.setSkewForCentre(ParameterConfigs::glideTimeCentreMs);
+    auto glideTimeSelfRef = ParameterFormats::makeSelfRef();
+    push(ParameterScope::Global,
+         makeParameter<juce::AudioParameterFloat>(glideTimeSelfRef, juce::ParameterID(ParameterConfigs::glideTimeID), "Glide", glideTimeRange, ParameterConfigs::glideTimeDefaultMs,
+                                                  ParameterFormats::milliseconds(glideTimeSelfRef, tempo, decimalsForStep(ParameterConfigs::glideTimeStepMs))));
+
     return { parameters.begin(), parameters.end() };
 }

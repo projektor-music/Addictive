@@ -14,6 +14,7 @@
 
 #include <array>
 #include <limits>
+#include <optional>
 
 #include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/DomainStateRegistry.h"
@@ -150,7 +151,7 @@ public:
     [[nodiscard]] const AudioTap& getOutputTap() const noexcept { return outputTap; }
 
     /**
-        The semitone offset from `midiNote` that a given set of tuning values and scale settings
+        The semitone offset from `notePitch` that a given set of tuning values and scale settings
         produces. Pure: it reads nothing and is safe to call from any thread.
 
         **The order is the whole contract.** The snap consumes the STEPPED transposition -- the
@@ -169,16 +170,17 @@ public:
         four tuning contributions, not merely close to it: the snap is applied as a delta that is
         exactly 0.0 when nothing is selected. That is what keeps recorded null-test baselines valid.
 
-        Units: `midiNote` and the result are semitones; `octave` is octaves, `semitone` and
+        Units: `notePitch` and the result are semitones; `octave` is octaves, `semitone` and
         `coarsePitch` semitones, `cent` hundredths of a semitone. The result is an OFFSET from
-        `midiNote`, not an absolute pitch.
+        `notePitch`, not an absolute pitch.
 
         Static and free of the engine's state so the pitch rule can be tested as arithmetic rather
         than inferred from rendered audio -- the same split `WaveformTrigger` and
         `WaveformReconstruction` already make.
 
-        @param midiNote                the played note; the snap needs it because a key is a pitch
-                                       class, so where the note sits within its octave matters.
+        @param notePitch               the sounding note in MIDI semitones, fractional while gliding;
+                                       the snap needs it because a key is a pitch class, so where the
+                                       note sits within its octave matters.
         @param octave                  the octave transposition control.
         @param semitone                the stepped semitone transposition control.
         @param cent                    the fine detune control, in hundredths of a semitone.
@@ -186,7 +188,7 @@ public:
         @param scaleChoice             the key, collection and rotation to correct into.
         @param snapConsumesCoarsePitch whether coarse pitch enters the snap or is added after it.
     */
-    [[nodiscard]] static double tunedSemitoneOffset(int midiNote, int octave, int semitone, int cent,
+    [[nodiscard]] static double tunedSemitoneOffset(double notePitch, int octave, int semitone, int cent,
                                                     float coarsePitch, MusicalScale::Choice scaleChoice,
                                                     bool snapConsumesCoarsePitch);
 
@@ -198,6 +200,21 @@ public:
         @param downRange semitones at bend -1, as a positive number.
     */
     [[nodiscard]] static double bendSemitones(float bend, int upRange, int downRange) noexcept;
+
+    /**
+        How many semitones per sample a glide moves, always positive; 0 when there is nothing to glide.
+
+        @param fromPitch  where the glide starts, in MIDI semitones.
+        @param toPitch    where it ends.
+        @param glideMs    the glide time; per octave when `scaled`.
+        @param scaled     whether the time applies per octave rather than to the whole glide.
+        @param sampleRate samples per second.
+    */
+    [[nodiscard]] static double glideRatePerSample(double fromPitch, double toPitch, float glideMs,
+                                                   bool scaled, double sampleRate) noexcept;
+
+    /** `pitch` moved toward `target` by `rate * samples`, stopping exactly on the target. */
+    [[nodiscard]] static double advanceGlide(double pitch, double target, double rate, int samples) noexcept;
 
     /**
         `cycles` reduced into the 0..1 cycle fraction every phase in this engine is expressed as.
@@ -494,6 +511,13 @@ private:
               voice sounding forever.
         */
         int midiNote = 0;
+
+        /** The pitch the note sounds at now, in MIDI semitones; differs from midiNote only while gliding. */
+        double pitch = 0.0;
+
+        /** How far `pitch` moves toward midiNote per sample, in semitones. */
+        double glideRate = 0.0;
+
         double frequency = 0.0;
 
         /**
@@ -640,7 +664,7 @@ private:
     void startNote(int noteNumber, float velocity);
 
     /**
-        The sounding frequency in Hz for `midiNote`, with all four pitch parameters and the
+        The sounding frequency in Hz for `notePitch`, with all four pitch parameters and the
         oscillator's scale correction applied.
 
         Reads the four tuning parameters and the four scale entries, then defers the whole rule to
@@ -654,7 +678,13 @@ private:
 
         Allocates nothing; called on the audio thread from note-on and from every retune.
     */
-    double computeTunedFrequency(int midiNote, int voice) const;
+    double computeTunedFrequency(double notePitch, int voice) const;
+
+    /** The pitch a note starting now glides from, or std::nullopt when it should not glide. */
+    [[nodiscard]] std::optional<double> glideStartPitch(bool overHeldKey) const noexcept;
+
+    /** Sets `note`'s pitch and glide rate for a note arriving on its midiNote, then makes it the latest started voice. */
+    void beginPitch(ActiveNote& note, std::optional<double> glideFrom);
 
     /** The key, collection and rotation the three scale handles currently hold. Allocation-free. */
     [[nodiscard]] MusicalScale::Choice currentScaleChoice() const;
@@ -1062,6 +1092,17 @@ private:
     // Per key, the order it was pressed in, 0 while up; what mono falls back to on a release. Audio thread only.
     std::array<juce::uint32, 128> heldKeySequence {};
     juce::uint32 nextHeldSequence = 1;
+
+    // Whether another key was held when the note being started arrived, which Overlap glides on. Audio thread only.
+    bool arrivedOverHeldKey = false;
+
+    // The glide time and its two switches, resolved once in the constructor.
+    std::atomic<float>* glideTimeValue = nullptr;
+    DomainStateRegistry::Handle glideOverlapHandle;
+    DomainStateRegistry::Handle glideScaledHandle;
+
+    // The voice most recently started or moved by legato, whose current pitch the next glide starts from.
+    int lastStartedVoice = -1;
 
     double sampleRate = 44100.0;
 

@@ -84,6 +84,9 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
     bendDownHandle = domainState.resolve(DomainStateConfigs::keyboardBendDownID);
     voiceCountHandle = domainState.resolve(DomainStateConfigs::voiceCountID);
     legatoHandle = domainState.resolve(DomainStateConfigs::legatoID);
+    glideTimeValue = registry.getRawParameterPointer(ParameterConfigs::glideTimeID);
+    glideOverlapHandle = domainState.resolve(DomainStateConfigs::glideOverlapID);
+    glideScaledHandle = domainState.resolve(DomainStateConfigs::glideScaledID);
     chainOccupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
     chainOrderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
     chainTargetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
@@ -134,6 +137,7 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
     this->sampleRate = sampleRate;
     activeNotes.assign(maxNotes, ActiveNote{});
     heldKeySequence.fill(0);
+    lastStartedVoice = -1;
 
     // Zero rather than a full chunk, so the first sample of the first block advances the router
     // before anything reads it -- a render whose first chunk had never been resolved would start
@@ -174,7 +178,7 @@ void OvertoneEngine::clear()
     }
 }
 
-double OvertoneEngine::tunedSemitoneOffset(const int midiNote, const int octave, const int semitone,
+double OvertoneEngine::tunedSemitoneOffset(const double notePitch, const int octave, const int semitone,
                                           const int cent, const float coarsePitch,
                                           const MusicalScale::Choice scaleChoice,
                                           const bool snapConsumesCoarsePitch)
@@ -188,13 +192,13 @@ double OvertoneEngine::tunedSemitoneOffset(const int midiNote, const int octave,
 
     // ABSOLUTE, not an offset from the played note: the key is a pitch class, so the answer depends
     // on where the input sits within its octave, which an offset cannot say.
-    double stepped = (double) midiNote + (octave * Constants::semitonesPerOctave) + semitone;
+    double stepped = notePitch + (octave * Constants::semitonesPerOctave) + semitone;
 
     if (snapConsumesCoarsePitch)
         stepped += coarsePitch;
 
     // Taken as a DELTA rather than as the snapped pitch itself, and that is what makes both halves
-    // of the contract hold at once. Returning `snapped - midiNote + cent/100` instead would be the
+    // of the contract hold at once. Returning `snapped - notePitch + cent/100` instead would be the
     // same value mathematically and NOT the same double: adding a note number in the 60s to a
     // hundredth of a semitone and subtracting it again rounds the small term away. A delta of
     // exactly zero, added to the untouched sum above, cannot.
@@ -202,6 +206,28 @@ double OvertoneEngine::tunedSemitoneOffset(const int midiNote, const int octave,
     // It also lands cent on the corrected pitch and leaves coarse pitch wherever the toggle put it,
     // in one expression, because whichever of the two the snap consumed is already inside `tuned`.
     return tuned + (MusicalScale::snap(stepped, scaleChoice) - stepped);
+}
+
+double OvertoneEngine::glideRatePerSample(double fromPitch, double toPitch, float glideMs, bool scaled,
+                                          double sampleRate) noexcept
+{
+    const double distance = std::abs(toPitch - fromPitch);
+
+    if (glideMs <= 0.0f || distance == 0.0)
+        return 0.0;
+
+    const double timeMs = scaled ? glideMs * distance / Constants::semitonesPerOctave : (double) glideMs;
+    return distance / (timeMs * sampleRate / 1000.0);
+}
+
+double OvertoneEngine::advanceGlide(double pitch, double target, double rate, int samples) noexcept
+{
+    const double step = rate * samples;
+
+    if (rate <= 0.0 || std::abs(target - pitch) <= step)
+        return target;
+
+    return pitch < target ? pitch + step : pitch - step;
 }
 
 double OvertoneEngine::bendSemitones(float bend, int upRange, int downRange) noexcept
@@ -233,9 +259,10 @@ bool OvertoneEngine::locksFundamentalToScale() const
                && domainState.get(scaleFreqOffsetHandle, 0) >= 0.5f;
 }
 
-double OvertoneEngine::computeTunedFrequency(int midiNote, int voice) const
+double OvertoneEngine::computeTunedFrequency(double notePitch, int voice) const
 {
-    const double baseFrequency = juce::MidiMessage::getMidiNoteInHertz(midiNote);
+    // getMidiNoteInHertz()'s formula over a fractional pitch, so a whole note gives bit-identically its answer.
+    const double baseFrequency = 440.0 * std::pow(2.0, (notePitch - 69.0) / 12.0);
 
     // Read per voice rather than once per block: a per-voice modulator makes each note's tuning its
     // own, and a value read outside the voice loop would apply one voice's pitch to every voice.
@@ -245,7 +272,7 @@ double OvertoneEngine::computeTunedFrequency(int midiNote, int voice) const
     const float coarsePitch = tuningParams.coarsePitch.valueFor(voice);
 
     // After the snap, so a bend slides between scale notes rather than being pulled back onto them.
-    const double totalSemitones = tunedSemitoneOffset(midiNote, octave, semitone, cent, coarsePitch,
+    const double totalSemitones = tunedSemitoneOffset(notePitch, octave, semitone, cent, coarsePitch,
                                                       currentScaleChoice(), snapConsumesCoarsePitch())
                                   + currentBendSemitones;
     const double frequencyRatio = std::pow(2.0, totalSemitones / Constants::semitonesPerOctave);
@@ -525,7 +552,7 @@ void OvertoneEngine::retuneNotesWhoseTuningMoved()
         if (! note.isActive)
             continue;
 
-        const double tuned = computeTunedFrequency(note.midiNote, note.voiceIndex);
+        const double tuned = computeTunedFrequency(note.pitch, note.voiceIndex);
 
         // Both halves, because the offset is not part of the tuned frequency: it is applied per
         // harmonic as an additive Hz shift, so a change to it moves the sound without moving this
@@ -543,7 +570,7 @@ void OvertoneEngine::retuneAllActiveNotes()
 {
     for (auto& note : activeNotes)
         if (note.isActive)
-            retuneHarmonics(note, computeTunedFrequency(note.midiNote, note.voiceIndex));
+            retuneHarmonics(note, computeTunedFrequency(note.pitch, note.voiceIndex));
 }
 
 float OvertoneEngine::wrappedPhaseCycles(const float cycles) noexcept
@@ -797,7 +824,7 @@ void OvertoneEngine::applyCookedArraysToActiveNotes()
         // The ratios may have moved, so the coefficients have to be rebuilt even though the
         // fundamental has not. Passing the note's current frequency back in is what says "nothing
         // about the pitch changed, only what sits on top of it".
-        retuneHarmonics(note, computeTunedFrequency(note.midiNote, note.voiceIndex));
+        retuneHarmonics(note, computeTunedFrequency(note.pitch, note.voiceIndex));
     }
 }
 
@@ -887,12 +914,19 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
         {
             const int remaining = buffer.getNumSamples() - sample;
 
-            router.advanceChunk(juce::jmin(Constants::modulationChunkSamples, remaining));
+            const int chunkLength = juce::jmin(Constants::modulationChunkSamples, remaining);
+
+            router.advanceChunk(chunkLength);
             samplesUntilNextChunk = Constants::modulationChunkSamples;
 
             currentBendSemitones = bendSemitones(pitchBendValue->load(),
                                                  roundToInt(domainState.get(bendUpHandle, 0)),
                                                  roundToInt(domainState.get(bendDownHandle, 0)));
+
+            // Once per chunk like every other tuning change; the retune check below hears the move.
+            for (auto& note : activeNotes)
+                if (note.isActive && note.pitch != note.midiNote)
+                    note.pitch = advanceGlide(note.pitch, note.midiNote, note.glideRate, chunkLength);
         }
 
         --samplesUntilNextChunk;
@@ -981,16 +1015,52 @@ int OvertoneEngine::mostRecentHeldKey() const noexcept
     return key;
 }
 
+std::optional<double> OvertoneEngine::glideStartPitch(bool overHeldKey) const noexcept
+{
+    if (glideTimeValue->load() <= 0.0f || lastStartedVoice < 0 || lastStartedVoice >= (int) activeNotes.size())
+        return std::nullopt;
+
+    const auto& from = activeNotes[(size_t) lastStartedVoice];
+    const bool overlapOnly = domainState.get(glideOverlapHandle, 0) >= 0.5f;
+
+    if (! from.isActive || (overlapOnly && ! overHeldKey))
+        return std::nullopt;
+
+    return from.pitch;
+}
+
+void OvertoneEngine::beginPitch(ActiveNote& note, std::optional<double> glideFrom)
+{
+    if (glideFrom.has_value())
+    {
+        note.pitch = *glideFrom;
+        note.glideRate = glideRatePerSample(*glideFrom, note.midiNote, glideTimeValue->load(),
+                                            domainState.get(glideScaledHandle, 0) >= 0.5f, sampleRate);
+    }
+    else
+    {
+        note.pitch = note.midiNote;
+        note.glideRate = 0.0;
+    }
+
+    lastStartedVoice = note.voiceIndex;
+}
+
 void OvertoneEngine::legatoTo(int noteNumber)
 {
+    // Read before the move, since the mono voice is usually the one the glide starts from.
+    const auto glideFrom = glideStartPitch(true);
+
     auto& note = activeNotes.front();
     note.midiNote = noteNumber;
+    beginPitch(note, glideFrom);
 
-    retuneHarmonics(note, computeTunedFrequency(note.midiNote, note.voiceIndex));
+    retuneHarmonics(note, computeTunedFrequency(note.pitch, note.voiceIndex));
 }
 
 void OvertoneEngine::noteOn(int noteNumber, float velocity)
 {
+    arrivedOverHeldKey = mostRecentHeldKey() >= 0;
     heldKeySequence[(size_t) noteNumber] = nextHeldSequence++;
 
     // In legato the held mono voice moves rather than restarting, so its envelope and modulators run on.
@@ -1007,6 +1077,9 @@ void OvertoneEngine::startNote(int noteNumber, float velocity)
 {
     juce::ignoreUnused(velocity);
 
+    // Before the slot is taken, because the slot taken may be the very voice the glide starts from.
+    const auto glideFrom = glideStartPitch(arrivedOverHeldKey);
+
     ActiveNote& note = allocateNote(noteNumber);
 
     // Read back before the wipe, since the default assignment below clears it along with everything
@@ -1019,6 +1092,7 @@ void OvertoneEngine::startNote(int noteNumber, float velocity)
     note.isActive = true;
     note.isHeld = true;
     note.noteOnSequence = nextNoteOnSequence++;
+    beginPitch(note, glideFrom);
 
     // Told which voice, so a per-voice modulator restarts THIS note's copy rather than every note's.
     // It also records the voice a voiceless read collapses to, which is why it goes here rather than
@@ -1057,7 +1131,7 @@ void OvertoneEngine::startNote(int noteNumber, float velocity)
         note.ratios[h]  = cookedRatios[h];
     }
 
-    retuneHarmonics(note, computeTunedFrequency(noteNumber, voice));
+    retuneHarmonics(note, computeTunedFrequency(note.pitch, voice));
 }
 
 void OvertoneEngine::noteOff(int noteNumber)
@@ -1073,6 +1147,9 @@ void OvertoneEngine::noteOff(int noteNumber)
         {
             if (const int next = mostRecentHeldKey(); next >= 0)
             {
+                // Another key is held by definition, so Overlap glides here too.
+                arrivedOverHeldKey = true;
+
                 if (monoLegato())
                     legatoTo(next);
                 else

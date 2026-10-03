@@ -154,6 +154,14 @@ public:
     static inline float modWheelStep = 0.0001f;
     static inline float modWheelDefault = 0.0f;
 
+    /** Glide time: 0 is off, per octave when Scaled is on. */
+    static inline juce::String glideTimeID = "glideTime";
+    static inline float glideTimeMinMs = 0.0f;
+    static inline float glideTimeMaxMs = 5000.0f;
+    static inline float glideTimeStepMs = 0.01f;
+    static inline float glideTimeDefaultMs = 0.0f;
+    static inline float glideTimeCentreMs = 500.0f;
+
     // The eight parameters below are the anchor amplitude envelope: the always-present, per-voice
     // AHDSR that every note passes through. The ampEnv prefix marks it as the *anchor* envelope,
     // distinguishing it from the generic AHDSR modulators that will be slot-numbered when they

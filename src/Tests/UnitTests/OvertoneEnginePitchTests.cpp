@@ -55,6 +55,19 @@ public:
 
     void runTest() override
     {
+        beginTest("glide is linear in semitones and scales per octave");
+        {
+            constexpr double tolerance = 1.0e-9;
+
+            expectWithinAbsoluteError(OvertoneEngine::glideRatePerSample(60, 72, 1000.0f, false, 1000.0), 0.012, tolerance);
+            expectWithinAbsoluteError(OvertoneEngine::glideRatePerSample(60, 84, 1000.0f, true, 1000.0), 0.012, tolerance);
+            expectWithinAbsoluteError(OvertoneEngine::glideRatePerSample(60, 61, 1000.0f, true, 1000.0), 0.012, tolerance);
+            expectEquals(OvertoneEngine::glideRatePerSample(60, 72, 0.0f, false, 1000.0), 0.0);
+            expectEquals(OvertoneEngine::advanceGlide(71.9, 72.0, 0.012, 32), 72.0);
+            expectEquals(OvertoneEngine::advanceGlide(72.1, 72.0, 0.012, 32), 72.0);
+            expectWithinAbsoluteError(OvertoneEngine::advanceGlide(60.0, 72.0, 0.012, 100), 61.2, tolerance);
+        }
+
         beginTest("the bend scales up and down separately");
         {
             expectEquals(OvertoneEngine::bendSemitones(1.0f, 12, 7), 12.0);
