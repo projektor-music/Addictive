@@ -59,6 +59,9 @@ void ViewportVerticalComponent::layOutContent(const int minimumContentHeight)
         return;
 
     content->setSize(getWidth(), contentHeightFor(getHeight(), minimumContentHeight));
+
+    // resized() synced the bar against the content's old height, which may no longer need it.
+    syncOverlayBar();
 }
 
 void ViewportVerticalComponent::resized()

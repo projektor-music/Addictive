@@ -102,6 +102,22 @@ public:
 
             expect(! viewport.isHorizontalScrollBarShown());
         }
+
+        beginTest("the overlay bar hides when the content fits after a shrink");
+        {
+            // The reported bug: the viewport resized first and saw the old, taller content, and
+            // nothing re-checked the bar once the content shrank to fit.
+            ViewportVerticalComponent viewport(ConfigKeys::TabAreaViewportVertical);
+            viewport.setViewedComponent(new juce::Component(), true);
+
+            viewport.setBounds(0, 0, 200, 600);
+            viewport.layOutContent(400);
+
+            viewport.setBounds(0, 0, 200, 500);
+            viewport.layOutContent(400);
+
+            expect(! viewport.isOverlayBarShown());
+        }
     }
 };
 

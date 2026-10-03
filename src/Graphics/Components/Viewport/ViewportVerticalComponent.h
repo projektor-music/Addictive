@@ -86,6 +86,9 @@ public:
     /** Keeps the overlay bar's range and position in step with the view. */
     void visibleAreaChanged(const juce::Rectangle<int>& newVisibleArea) override;
 
+    /** Whether the overlay scrollbar is currently shown. */
+    [[nodiscard]] bool isOverlayBarShown() const noexcept { return overlayBar.isVisible(); }
+
     /**
         The height the viewed component would be given for a viewport of `viewportHeight`.
 
