@@ -61,6 +61,9 @@ public:
     /** This widget's fixed height in pixels, or std::nullopt if that axis flexes. */
     [[nodiscard]] virtual std::optional<int> getFixedHeight() const;
 
+    /** Whether layoutRow() renders this at the editor-wide downscale step; false keeps its authored size. */
+    [[nodiscard]] virtual bool followsEditorScale() const { return true; }
+
     /**
         True only when both axes flex. Derived from the two getters and deliberately not virtual,
         so no subclass can answer it inconsistently with them.

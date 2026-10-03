@@ -115,7 +115,7 @@ public:
         authored constants, with any flexing axis compensated so the transformed footprint still
         fills its slot exactly -- only the on-screen footprint shrinks. A child with no fixed axis,
         or a step of 1.0, has any previous transform cleared. Recomputed from scratch on every call,
-        with no hysteresis.
+        with no hysteresis. A child whose followsEditorScale() is false keeps its authored size at step 1.0.
 
         There is exactly one transform application point per component, and that is load-bearing
         rather than incidental: a JUCE transform cascades to everything painted inside a component,

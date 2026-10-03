@@ -48,7 +48,8 @@ void BaseComponent::layoutRow(const std::vector<LayoutParticipant*>& children, j
         const std::optional<int> fixedMain  = isRow ? fixedWidth  : fixedHeight;
         const std::optional<int> fixedCross = isRow ? fixedHeight : fixedWidth;
 
-        const float step = (fixedWidth.has_value() || fixedHeight.has_value()) ? globalStep : 1.0f;
+        const bool hasFixedAxis = fixedWidth.has_value() || fixedHeight.has_value();
+        const float step = (hasFixedAxis && child->followsEditorScale()) ? globalStep : 1.0f;
         steps.push_back(step);
 
         if (fixedMain.has_value())

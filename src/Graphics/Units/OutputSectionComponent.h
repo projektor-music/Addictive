@@ -92,6 +92,9 @@ public:
 
     void resized() override;
 
+    /** Always false: the output module keeps its authored size at every editor width. */
+    [[nodiscard]] bool followsEditorScale() const override { return false; }
+
     /**
         The module's own padding, overriding the PanelConfig's.
 
