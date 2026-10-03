@@ -191,6 +191,21 @@ public:
             expectEquals(fixture.lfo.getPhase(1), fixture.lfo.getPhase(0));
         }
 
+        beginTest("Envelope plays one cycle and holds its end until the next note-on");
+        {
+            Fixture fixture;
+            fixture.setTimebase(LfoTimebase::Hertz);
+            fixture.setTrigger(LfoTrigger::Envelope);
+            fixture.setRateHz(1.0f);
+
+            fixture.lfo.noteOn(0);
+            fixture.run((int) (sampleRate * 1.5) / chunk, chunk);
+            expectEquals(fixture.lfo.getPhase(0), 1.0f);
+
+            fixture.lfo.noteOn(0);
+            expectEquals(fixture.lfo.getPhase(0), 0.0f);
+        }
+
         beginTest("Transport at ppq 2.0 on a 1/4 division sits at phase 0");
         {
             Fixture fixture;

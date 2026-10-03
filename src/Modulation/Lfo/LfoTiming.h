@@ -41,7 +41,8 @@ enum class LfoTrigger : int
 {
     Note      = 0,      // Each voice owns its phase, restarted at that voice's note-on
     Free      = 1,      // One shared phase running from the render's start, read by every voice
-    Transport = 2       // Phase derived from the host's bar position, so the cycle is locked to the timeline
+    Transport = 2,      // Phase derived from the host's bar position, so the cycle is locked to the timeline
+    Envelope  = 3       // Each voice plays one cycle from its note-on, then holds the curve's end
 };
 
 //==============================================================================
@@ -76,7 +77,7 @@ public:
     static constexpr int timebaseMax = (int) LfoTimebase::BeatTriplet;
 
     /** The highest number LfoTrigger stores, which is the ceiling its entry declares. */
-    static constexpr int triggerMax = (int) LfoTrigger::Transport;
+    static constexpr int triggerMax = (int) LfoTrigger::Envelope;
 
     // The three entries backing these enums declare their own ceilings in the parameter tier, which
     // cannot include this file. This is what stops the two drifting: appending a division or an enum

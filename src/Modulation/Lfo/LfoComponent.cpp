@@ -39,7 +39,7 @@ namespace
     const std::vector<juce::String> timebaseLabels { "Hz", "Beat", "Dotted", "Triplet" };
 
     /** The labels the trigger dropdown lists, in LfoTrigger's own frozen order. */
-    const std::vector<juce::String> triggerLabels { "Note", "Free", "Transport" };
+    const std::vector<juce::String> triggerLabels { "Note", "Free", "Transport", "Envelope" };
 
     /**
         `labels`'s index for `id`, or -1.

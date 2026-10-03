@@ -685,7 +685,7 @@ public:
     /** Which of the four LfoTimebase values counts this LFO's rate. */
     static inline juce::String lfo1TimebaseID = "lfo1Timebase";
 
-    /** Which of the three LfoTrigger values decides where this LFO's phase starts. */
+    /** Which of the four LfoTrigger values decides where this LFO's phase starts. */
     static inline juce::String lfo1TriggerID = "lfo1Trigger";
 
     /** An index into LfoTiming::divisionQuarters, read only by the three synced timebases. */
@@ -735,8 +735,8 @@ public:
     /** The largest number the timebase entry may hold: LfoTimebase::BeatTriplet. Authored for the same reason. */
     static constexpr float lfo1TimebaseMax = 3.0f;
 
-    /** The largest number the trigger entry may hold: LfoTrigger::Transport. Authored for the same reason. */
-    static constexpr float lfo1TriggerMax = 2.0f;
+    /** The largest number the trigger entry may hold: LfoTrigger::Envelope. Authored for the same reason. */
+    static constexpr float lfo1TriggerMax = 3.0f;
 
     /** How many points a fresh LFO curve has live: the two pinned endpoints of its rising ramp. */
     static constexpr int lfo1CurveDefaultPoints = 2;

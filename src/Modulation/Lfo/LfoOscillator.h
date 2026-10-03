@@ -30,9 +30,10 @@
     One drawable LFO, as a modulation source.
 
     **It holds a phase per voice AND one shared phase, always.** The trigger mode selects which a
-    voice reads rather than which exists, which is what collapses three modes into one small state:
-    Note reads the voice's own phase, Free reads the shared one, and Transport recomputes the shared
-    one from the bar position instead of advancing it.
+    voice reads rather than which exists, which is what collapses four modes into one small state:
+    Note or Envelope reads the voice's own phase, Free reads the shared one, and Transport recomputes
+    the shared one from the bar position instead of advancing it. Envelope stops each voice phase at
+    the end of one cycle instead of wrapping it.
 
     **Determinism is a hard requirement rather than a nicety**, exactly as it is for AhdsrEnvelope.
     Nothing here reads a clock or a random source, reset() returns every phase to zero, and the free
@@ -71,7 +72,7 @@ public:
     /** Returns every phase to zero, so a render starts identically every time. */
     void reset() override;
 
-    /** Restarts `voice`'s own phase, which only Note trigger mode reads. */
+    /** Restarts `voice`'s own phase, which only Note or Envelope trigger mode reads. */
     void noteOn(int voice) override;
 
     /** Copies `fromVoice`'s phase to `voice`, so the two read the same point of the cycle. */
@@ -86,7 +87,7 @@ public:
     /** The curve's value at this voice's phase, 0..1 as drawn. */
     [[nodiscard]] float valueFor(int voice) const noexcept override;
 
-    /** True only in Note trigger mode, which is the one mode where voices differ. */
+    /** True only in Note or Envelope trigger mode, the modes where voices differ. */
     [[nodiscard]] bool isPerVoice() const noexcept override;
 
     /** The phase a voice is currently at, 0..1, for the card's playhead. Callable from any thread. */

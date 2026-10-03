@@ -779,9 +779,9 @@ middle would repoint every saved patch at a different tempo.
 *(LFO; settled 2026-09-13)* — Where an LFO cycle's **phase starts**: `Note` gives each voice its own
 phase, restarted at that voice's note-on; `Free` runs one shared phase from the start of the render;
 `Transport` derives the shared phase from the host's bar position, so the cycle is locked to the
-timeline. The source holds a per-voice phase **and** a shared phase at all times and the mode selects
+timeline; `Envelope` plays one cycle per voice from its note-on, then holds the curve's end. The source holds a per-voice phase **and** a shared phase at all times and the mode selects
 which a voice reads rather than which exists — so switching mode mid-note never has to build state
-that was not being kept. `Note` is also the only mode in which the source reports itself per-voice.
+that was not being kept. `Note` and `Envelope` are the only modes in which the source reports itself per-voice.
 A stopped transport falls back to the shared accumulator rather than freezing, because an LFO that
 stops when the transport stops is indistinguishable from a broken one.
 

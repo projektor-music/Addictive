@@ -145,16 +145,21 @@ void LfoOscillator::advance(const int samples, const ModulationContext& context)
 
     // Every voice advances whether or not the current mode reads it, which is what makes a mode
     // switch mid-note free: there is never a phase to reconstruct, only a different one to read.
+    // Envelope holds each voice at the curve's end instead of starting another cycle.
+    const bool oneShot = currentTrigger() == LfoTrigger::Envelope;
+
     for (auto& phase : voicePhases)
-        phase.store(wrapPhase(phase.load(std::memory_order_relaxed) + increment),
-                    std::memory_order_relaxed);
+    {
+        const auto advanced = phase.load(std::memory_order_relaxed) + increment;
+        phase.store(oneShot ? juce::jmin(1.0f, advanced) : wrapPhase(advanced), std::memory_order_relaxed);
+    }
 }
 
 //==============================================================================
 
 float LfoOscillator::getPhase(const int voice) const noexcept
 {
-    if (currentTrigger() != LfoTrigger::Note)
+    if (! isPerVoice())
         return sharedPhase.load(std::memory_order_relaxed);
 
     if (! juce::isPositiveAndBelow(voice, Constants::maxVoices))
@@ -170,5 +175,6 @@ float LfoOscillator::valueFor(const int voice) const noexcept
 
 bool LfoOscillator::isPerVoice() const noexcept
 {
-    return currentTrigger() == LfoTrigger::Note;
+    const auto trigger = currentTrigger();
+    return trigger == LfoTrigger::Note || trigger == LfoTrigger::Envelope;
 }
