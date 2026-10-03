@@ -203,8 +203,8 @@ ConfigFactory::ConfigFactory()
     // own keys rather than shared ones, unlike AhdsrPanel below: the rack is meant to look
     // different from the panel, so nothing here is a protection cue to keep in step.
     // The two type accents. A modulator's accent is what identifies its type wherever it is
-    // referenced -- on its own card's outline today, and on an assignment's chip once the assignment
-    // UI exists -- so the two are declared together rather than each beside the thing it colours.
+    // referenced -- on its card's header accent line and on an assignment's chip -- so the two are
+    // declared together rather than each beside the thing it colours.
     // One row's four controls. The row's own fill is the popup's, drawn behind it, so the only
     // colour the row itself has is the accent strip -- which comes from the modulator, not a key.
     stateColorConfigs.emplace(ModulationRow_Text,
@@ -239,10 +239,12 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Selected));
 
     // The card's interior is the rack's own background rather than the panel's, which is what makes
-    // it read as a thing sitting IN the rack. Its outline is the type accent above, shared outright
-    // rather than copied, so the accent cannot drift between the card and whatever else marks it.
+    // it read as a thing sitting IN the rack. Its outline matches the anchor card's, as the developer
+    // chose; the header's accent line carries the type.
     stateColorConfigs.emplace(LfoPanel_Background,
         StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(LfoPanel_OutlineMain,
+        StateColorConfig(ColorManager::Foreground_3));
     stateColorConfigs.emplace(LfoPanel_OutlineAccent,
         StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(LfoPanel_Selected,
@@ -934,10 +936,10 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(AhdsrTextLabelDraggable_Margin, EdgeConfig(1, 3, 1, 3));
     edgeConfigs.emplace(AhdsrTextLabelStatic_Margin, EdgeConfig(1, 2, 1, 2));
     edgeConfigs.emplace(AhdsrGraphButtonIcon_Margin, EdgeConfig(3));
-    // Padding rather than margin: the inset is between the graph's own border and its plotting
-    // area, so a handle sitting at time zero or at full level is drawn whole instead of being
-    // clipped in half by the frame.
-    edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8));
+    // Padding rather than margin, so a handle at time zero or full level is drawn whole; none at the
+    // bottom, so the graph's floor meets the scrollbar and a zero-level handle shows as a half
+    // circle, as the developer chose.
+    edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8, 8, 0, 8));
     edgeConfigs.emplace(CurveEditor_Padding, EdgeConfig(10));
     edgeConfigs.emplace(LfoCurveEditor_Padding, EdgeConfig(2, 10, 2, 10));
     edgeConfigs.emplace(ModulationRow_Padding, EdgeConfig(6, 2));
@@ -1401,11 +1403,10 @@ ConfigFactory::ConfigFactory()
     // Headerless and flexible on both axes: it is a container the modulator cards will size
     // themselves inside, so it takes whatever width the docked anchor card leaves.
     // 320x209: the height is the anchor card's, so the dock's arithmetic is unchanged, and the width
-    // is what a sixteen-step grid needs before its lines start touching. Its OUTLINE key is the LFO's
-    // type accent, which is the whole of how the card announces what it is.
+    // is what a sixteen-step grid needs before its lines start touching.
     panelConfigs.emplace(LfoPanel,
         PanelConfig(LfoHeader,
-                    LfoPanel_Background, ModulatorAccent_Lfo, LfoPanel_OutlineAccent,
+                    LfoPanel_Background, LfoPanel_OutlineMain, LfoPanel_OutlineAccent,
                     LfoPanel_Selected, LfoPanel_BackgroundHover, 1.0f,
                     320, 209, LfoCard_Padding));
 

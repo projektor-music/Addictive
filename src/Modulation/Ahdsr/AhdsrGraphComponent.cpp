@@ -316,8 +316,8 @@ void AhdsrGraphComponent::appendStageCurve(juce::Path& path, juce::Rectangle<flo
 
 void AhdsrGraphComponent::paint (juce::Graphics& g)
 {
-    // getContentBounds() rather than getLocalBounds(): the padding band is what keeps a handle at
-    // time zero or at full level drawn whole instead of clipped in half by the frame.
+    // getContentBounds() rather than getLocalBounds(): the padding keeps a handle at time zero or
+    // full level whole, and the bottom has none, so the floor meets the scrollbar.
     const auto plot = getContentBounds().toFloat();
     const auto border = getBorderBounds();
 

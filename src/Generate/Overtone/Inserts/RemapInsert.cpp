@@ -150,6 +150,11 @@ void RemapInsert::paintPreview(juce::Graphics& g, const juce::Rectangle<int> are
 
     g.setColour(curveColour);
     g.strokePath(line, juce::PathStrokeType(config.getCurveThickness()));
+
+    // The curve editor's own outline, so the preview reads as the same graph the expanded editor shows.
+    const auto& outline = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineKey());
+    g.setColour(ColorManager::getInstance().get(outline.getBase()));
+    g.drawRect(area, (int) config.getOutlineWidth());
 }
 
 float RemapInsert::harmonicToCurvePosition(const int element) noexcept

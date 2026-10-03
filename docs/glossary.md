@@ -238,7 +238,7 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 ### Modulator type-color identity
 
-*(modulation UI, planned)* — Each modulator *type* carries a visual identity (an outline color + a slightly-dimmed background tint) applied **everywhere that modulator is referenced** — the compact modulator bar, the wide device cards, the on-control modulation arc (§4.6), the unified per-parameter popup, and the Mod-Matrix strips (§4.4) — so one glance identifies the *kind* of modulator across every surface. A plugin-wide convention (flagged as possibly extending to oscillator/effect types later). See `docs/plugin-vision.md` §4.5/§6.1; Interface I10.
+*(modulation UI, planned)* — Each modulator *type* carries a visual identity (an outline color + a slightly-dimmed background tint) applied **everywhere that modulator is referenced** — the compact modulator bar, the wide device cards, the on-control modulation arc (§4.6), the unified per-parameter popup, and the Mod-Matrix strips (§4.4) — so one glance identifies the *kind* of modulator across every surface. A plugin-wide convention (flagged as possibly extending to oscillator/effect types later). See `docs/plugin-vision.md` §4.5/§6.1; Interface I10. Since 2026-10-02 a modulator card marks its type with its header's accent line rather than its outline, which matches the anchor card.
 
 ### Inward/outward keyboard navigation
 

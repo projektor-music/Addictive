@@ -139,7 +139,7 @@ namespace ConfigKeys
         AhdsrTextLabelDraggable_Margin,     // Spacing around each of the envelope's five value readouts
         AhdsrTextLabelStatic_Margin,        // Spacing around each of the envelope's five stage-name labels
         AhdsrGraphButtonIcon_Margin,        // Spacing around the envelope graph's view-mode toggle button
-        AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area, so edge handles are not clipped
+        AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area on three sides; none at the bottom, so the floor meets the scrollbar
         CurveEditor_Padding,                // The same inset for the remap curve editor, whose endpoint handles sit exactly on the axis ends
         LfoCurveEditor_Padding,             // The same inset again for the LFO's curve, which is drawn small enough that a clipped handle is the whole handle
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
@@ -385,6 +385,7 @@ namespace ConfigKeys
         ModulatorAccent_AmpEnv,                        // The anchor amplitude envelope's type accent -- what identifies it wherever it is referenced
         ModulatorAccent_Lfo,                           // The drawable LFO's type accent, read the same way
         LfoPanel_Background,                           // The LFO card's fill color -- the modulator cards' shared interior, not the panel's
+        LfoPanel_OutlineMain,                          // The LFO card's border color
         LfoPanel_OutlineAccent,                        // The LFO card's accent color
         LfoPanel_Selected,                             // Selected-state color passed down to the LFO card's children
         LfoPanel_BackgroundHover,                      // Hover background color passed down to the LFO card's children

@@ -186,3 +186,7 @@ The bottom row divides into three equal columns and the pop-out arrow moved one 
 ## Labels halved to 11px (2026-09-30)
 
 At the developer's request both label bands went from 22 back to 11, the grid strip to 33, and the 22px freed goes to the graph.
+
+## Why the card's outline is neutral
+
+The developer reversed the accent-coloured outline, choosing to match the anchor card over also neutralising the header accent.
