@@ -95,3 +95,7 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which thr
 - [`src/Tests/UnitTests/ConfigFactoryTests.cpp`](src/Tests/UnitTests/ConfigFactoryTests.cpp)
 - [`src/Graphics/Configs/Components/MenuDropdownConfig.h`](src/Graphics/Configs/Components/MenuDropdownConfig.h)
 - [`src/Graphics/Configs/Components/ButtonIconConfig.h`](src/Graphics/Configs/Components/ButtonIconConfig.h)
+
+## A bar of view buttons and dropdowns (2026-10-03)
+
+The options button became three view buttons (`viewButtonKey`, `viewButtonSize`), the menu key now styles the Scale and Time dropdowns, and the caption key, four widths and a gap lay the bar out.

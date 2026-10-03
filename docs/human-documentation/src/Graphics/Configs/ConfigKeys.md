@@ -98,3 +98,7 @@ The keyboard strip's own dropdown key, so its menus open upward while the oscill
 ## VoiceKeyboardButtonIcon (2026-10-03)
 
 The voice section's latching computer-keyboard toggle.
+
+## WaveformDisplayTextLabelStatic (2026-10-03)
+
+The Scale and Time captions in the waveform display's bar.

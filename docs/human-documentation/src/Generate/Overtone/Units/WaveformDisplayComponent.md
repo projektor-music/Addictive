@@ -205,3 +205,7 @@ menu shipped, closable only by picking a view or a window length.
 ## The view name is 14px (2026-09-30)
 
 The label height rose from 11 to 14, the testing round's 1.25x rounded up, sizing the band and the font together.
+
+## The bar replaces the options menu (2026-10-03)
+
+Three radio icon buttons at the top-right switch the view, with Scale and Time dropdowns to their left shown only when the current view supports them, and the view's name drawn into whatever width the bar leaves; `resized()` re-applies the dropdowns' visibility after `PanelComponent`'s own pass, which would otherwise re-show a child it once hid.
