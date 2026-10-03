@@ -49,6 +49,7 @@ public:
     void setQwertyEnabled(bool enabled);
 
     bool keyPressed(const juce::KeyPress& key) override;
+    /** Releases every computer-keyboard note whose key is no longer down; never consumes the event. */
     bool keyStateChanged(bool isKeyDown) override;
     void focusLost(FocusChangeType cause) override;
 
