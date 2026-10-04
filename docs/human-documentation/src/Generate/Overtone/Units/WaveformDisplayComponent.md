@@ -219,3 +219,8 @@ Every view now fills the content box below the bar, so no trace or gridline pass
 - A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.
 - The level carries a Title Case title, which a screen reader announces as the group's name.
 - The three view buttons and both menus carry Title Case titles for screen readers.
+
+
+## The bar as a header strip (2026-10-04)
+
+The view name and the Scale and Time captions sit in boxes painted with the dropdown's own fill and outline, a line runs under the bar, and the view buttons are 18px squares, so the bar reads as one header row of controls.

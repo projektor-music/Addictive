@@ -91,3 +91,8 @@ Every member of `ConfigFactory`, one line per config type (getter + setter + bac
 
 The waveform display's Scale and Time captions are centred in their cells, and the view name gets an 8px `labelInset`.
 The amp envelope card and its panel shrink from 420 to 357px, and the modulator rack takes the freed space, because the shorter time fields no longer need the room and the modulation cards do (the developer's reasoning).
+
+
+## Descriptor labels and the Always/Overlap switch (2026-10-04)
+
+Every descriptor label uses Text_main so they all read alike, and the Always/Overlap switch has its own text key so Legato and Scaled keep theirs.

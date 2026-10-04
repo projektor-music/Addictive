@@ -670,6 +670,10 @@ Changing the case never licenses changing the word: `RANDOM` became `Random` and
 
 ---
 
+### A descriptor label uses Text_main (settled 2026-10-04)
+
+A label naming a control uses Text_main, the colour the tuning and scale labels set, because the developer wants every descriptor label to read alike.
+
 ### A latching toggle names its state, and its label names its subject (settled 2026-09-30)
 
 A latching toggle whose two states are not obvious from its styling alone reads "On"/"Off" in its own text, and the label above it says what it controls.

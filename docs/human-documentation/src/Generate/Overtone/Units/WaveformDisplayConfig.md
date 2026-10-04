@@ -103,3 +103,8 @@ The options button became three view buttons (`viewButtonKey`, `viewButtonSize`)
 ## `labelInset` (2026-10-04)
 
 `labelInset` is the space between the panel's left border and the view name, 8px in the default skin.
+
+
+## labelInset (2026-10-04)
+
+`labelInset` now pads both sides of the view name inside its box, which starts at the panel's left border.

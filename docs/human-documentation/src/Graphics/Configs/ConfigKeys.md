@@ -102,3 +102,8 @@ The voice section's latching computer-keyboard toggle.
 ## WaveformDisplayTextLabelStatic (2026-10-03)
 
 The Scale and Time captions in the waveform display's bar.
+
+
+## GlideOverlapButton_Text (2026-10-04)
+
+`GlideOverlapButton_Text` exists so the Always/Overlap switch's label colour can differ from the voice toggles'.
