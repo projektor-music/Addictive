@@ -147,6 +147,17 @@ void FloatingLayerComponent::bringToFront(const WindowId id)
     windows[(size_t) index].window->toFront(false);
 }
 
+bool FloatingLayerComponent::focusWindow(const WindowId id)
+{
+    const int index = indexOf(id);
+
+    if (index < 0)
+        return false;
+
+    windows[(size_t) index].window->grabKeyboardFocus();
+    return true;
+}
+
 void FloatingLayerComponent::requestClose(const WindowId id)
 {
     pendingCloses.push_back(id);

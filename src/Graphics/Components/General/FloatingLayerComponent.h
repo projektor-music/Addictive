@@ -157,6 +157,14 @@ public:
     void bringToFront(WindowId id);
 
     /**
+        Gives one window keyboard focus, so keyboard navigation selects it.
+
+        @param id the window to focus. An id that is already gone does nothing.
+        @returns  whether the window exists.
+    */
+    bool focusWindow(WindowId id);
+
+    /**
         Moves keyboard focus into the frontmost window, or out of one if a window already has it.
 
         One shortcut both ways rather than two, so there is one thing to learn and no state to get
