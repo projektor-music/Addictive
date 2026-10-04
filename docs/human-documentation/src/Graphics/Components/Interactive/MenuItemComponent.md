@@ -49,3 +49,7 @@ One selectable row inside an opened [`MenuDropdownComponent`](docs/human-documen
 - [`src/Graphics/Components/Interactive/MenuDropdownComponent.cpp`](src/Graphics/Components/Interactive/MenuDropdownComponent.cpp)
 - [`src/Graphics/Configs/Components/MenuDropdownConfig.h`](src/Graphics/Configs/Components/MenuDropdownConfig.h)
 - [`src/Graphics/Configs/Components/MenuItemConfig.h`](src/Graphics/Configs/Components/MenuItemConfig.h)
+
+## Keyboard highlight (2026-10-04)
+
+`setKeyboardHighlighted()` marks the row the arrow keys have reached, and `currentState()` reports Hover for it whenever the pointer reports nothing, so a keyboard highlight looks exactly like a pointer hover.

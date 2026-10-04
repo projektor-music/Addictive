@@ -17,3 +17,8 @@ Rebuilding the terminal on every new line would drop the user's selection and sc
 ## Why completion opens above the field
 
 The field sits at the console's bottom edge, so a list hanging below it would have no room.
+
+## Completion list keyboard and caret (2026-10-04)
+
+While the completion list shows, Up and Down move its highlight instead of browsing the history, and Enter on a highlighted row chooses it as a click would; Enter with no highlight still runs the line.
+The command field no longer selects all its text on gaining focus, so a clicked candidate leaves the caret at the end of the line.

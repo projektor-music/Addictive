@@ -358,3 +358,7 @@ rather than built on a second unmeasured assumption — which is what the plan w
 ## Opening upward (2026-10-03)
 
 An upward list sizes against the room above its bottom edge and stays pinned to it, and an upward submenu aligns its bottom with its folder row's bottom.
+
+## Keyboard highlight (2026-10-04)
+
+`moveHighlight()` steps a highlighted row up or down, stopping at either end and scrolling it into view, and `chooseHighlighted()` dispatches that leaf through the root exactly as its click would; `setNodes()` and `hide()` clear the highlight.
