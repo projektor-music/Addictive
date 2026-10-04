@@ -31,6 +31,21 @@ void MenuItemComponent::setDeepest(const bool isDeepest)
     repaint();
 }
 
+void MenuItemComponent::setKeyboardHighlighted(const bool isHighlighted)
+{
+    if (keyboardHighlighted == isHighlighted) return;
+    keyboardHighlighted = isHighlighted;
+    repaint();
+}
+
+std::optional<StateColorConfig::State> MenuItemComponent::currentState() const
+{
+    if (const auto state = BaseInteractiveComponent::currentState())
+        return state;
+
+    return keyboardHighlighted ? std::optional(StateColorConfig::State::Hover) : std::nullopt;
+}
+
 void MenuItemComponent::paint (juce::Graphics& g)
 {
     // Painted onto the border box rather than with fillAll(), which floods any margin band and is

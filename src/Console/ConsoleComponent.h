@@ -37,7 +37,7 @@
     appended and entries the log trimmed are removed, so a selection or a scrolled-back view survives.
     The header menu holds the Log Level filter and the Detach or Attach entry. Enter and the send button
     both run the field's line; Up and Down browse the history; Tab completes, floating several candidates
-    in a list just above the field.
+    in a list just above the field, which Up, Down and Enter then drive.
 */
 class ConsoleComponent  : public BaseComponent,
                           private juce::Timer,
@@ -69,7 +69,7 @@ public:
 private:
     void timerCallback() override;
 
-    /** Handles Up, Down and Tab pressed in the command field, and Escape while the completion list shows; every other key passes through. */
+    /** Handles Up, Down and Tab pressed in the command field, and Escape, Up, Down and Enter while the completion list shows; every other key passes through. */
     bool keyPressed(const juce::KeyPress& key, juce::Component* originatingComponent) override;
 
     /** Runs the field's line, records it in the history and clears the field. */

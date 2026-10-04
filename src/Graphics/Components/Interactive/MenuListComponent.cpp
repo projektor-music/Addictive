@@ -95,6 +95,7 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
     // Safe to drop the rows without removing them as children first: each one detaches itself from
     // this component in its own destructor, which juce::Component's base does.
     rows.clear();
+    highlightedRow = -1;
     nodes = newNodes;
     onLeafChosen = std::move(leafChosen);
 
@@ -307,6 +308,44 @@ void MenuListComponent::applyDepthToRows()
         else if (auto* folder = dynamic_cast<MenuFolderComponent*>(row.get()))
             folder->setDeepest(deepest);
     }
+}
+
+void MenuListComponent::applyHighlightToRows()
+{
+    for (int i = 0; i < (int) rows.size(); ++i)
+        if (auto* item = dynamic_cast<MenuItemComponent*>(rows[(size_t) i].get()))
+            item->setKeyboardHighlighted(i == highlightedRow);
+}
+
+void MenuListComponent::moveHighlight(const int delta)
+{
+    const int count = (int) rows.size();
+
+    if (count == 0 || delta == 0)
+        return;
+
+    highlightedRow = highlightedRow < 0 ? (delta < 0 ? count - 1 : 0)
+                                        : juce::jlimit(0, count - 1, highlightedRow + delta);
+    applyHighlightToRows();
+
+    const int rowHeight = itemConfig.getRowHeight();
+    const int rowTop = (highlightedRow / juce::jmax(1, columnCount)) * rowHeight;
+    const int visibleHeight = viewport.getMaximumVisibleHeight();
+
+    if (rowTop < getScrollOffset())
+        setScrollOffset(rowTop);
+    else if (rowTop + rowHeight > getScrollOffset() + visibleHeight)
+        setScrollOffset(rowTop + rowHeight - visibleHeight);
+}
+
+bool MenuListComponent::chooseHighlighted()
+{
+    if (highlightedRow < 0 || highlightedRow >= (int) nodes.size() || nodes[(size_t) highlightedRow].isFolder())
+        return false;
+
+    const auto& node = nodes[(size_t) highlightedRow];
+    rootList().dispatchLeaf(node.id, node.keepOpenOnSelect);
+    return true;
 }
 
 bool MenuListComponent::chainContains(const juce::Point<int> screenPos) const
@@ -526,6 +565,7 @@ void MenuListComponent::hide()
 {
     if (!showing) return;
     closeSubmenu();
+    highlightedRow = -1;
     outsideClickWatcher.stop();
     if (auto* parent = getParentComponent())
         parent->removeChildComponent(this);

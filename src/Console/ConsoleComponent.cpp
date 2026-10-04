@@ -60,6 +60,9 @@ ConsoleComponent::ConsoleComponent(ConfigKeys::ConsoleType key, LogHistory& logT
     entry->onReturnKey = [this] { submit(); };
     entry->addKeyListener(this);
 
+    // Off, so a chosen completion leaves the caret at the end of the line rather than selecting it all.
+    entry->setSelectAllWhenFocused(false);
+
     sendButton = std::make_unique<ButtonIconComponent>(config.getSendButtonKey(), juce::String::charToString(iconCaretRight));
     sendButton->onClick = [this] { submit(); };
 
@@ -184,7 +187,16 @@ bool ConsoleComponent::keyPressed(const juce::KeyPress& key, juce::Component*)
             return true;
         }
 
-        if (key != juce::KeyPress::tabKey && key != juce::KeyPress::upKey && key != juce::KeyPress::downKey)
+        if (key == juce::KeyPress::upKey || key == juce::KeyPress::downKey)
+        {
+            completionMenu->moveHighlight(key == juce::KeyPress::upKey ? -1 : 1);
+            return true;
+        }
+
+        if (key == juce::KeyPress::returnKey && completionMenu->chooseHighlighted())
+            return true;
+
+        if (key != juce::KeyPress::tabKey)
             completionMenu->hide();
     }
 

@@ -156,6 +156,20 @@ public:
     [[nodiscard]] int getColumnCount() const { return columnCount; }
 
     /**
+        Moves the keyboard highlight `delta` rows, stopping at either end, and scrolls it into view.
+
+        With nothing highlighted, a step up lands on the last row and a step down on the first. Only a
+        leaf row paints the highlight; the lists this is used for hold no folders.
+    */
+    void moveHighlight(int delta);
+
+    /** Chooses the highlighted leaf as a click would, returning false and doing nothing when no leaf is highlighted. */
+    bool chooseHighlighted();
+
+    /** The highlighted row's index, or -1 when nothing is highlighted; setNodes() and hide() clear it. */
+    [[nodiscard]] int getHighlightedIndex() const { return highlightedRow; }
+
+    /**
         Re-runs showFor()'s positioning without re-showing, for when the anchor has moved or resized.
 
         Does nothing if the list is not currently showing.
@@ -265,6 +279,9 @@ private:
 
     /** Pushes the current depth answer onto every row, so the highlight follows navigation. */
     void applyDepthToRows();
+
+    /** Pushes highlightedRow onto every leaf row, so exactly that one paints highlighted. */
+    void applyHighlightToRows();
 
     /**
         The row index of the selected leaf in this list's own nodes, or -1 when it holds no such row.
@@ -396,6 +413,9 @@ private:
 
     // Which row owns the open submenu, so clicking that row again can toggle it shut.
     int openFolderRow = -1;
+
+    // The row the arrow keys have reached, or -1.
+    int highlightedRow = -1;
 
     // Set on a submenu, null on a root list. Only a root watches for outside clicks -- a submenu
     // would otherwise dismiss the menu the moment the user moved onto its parent.
