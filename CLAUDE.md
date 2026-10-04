@@ -317,6 +317,7 @@ Python 3, run as `python scripts/<name>.py` from the project root.
 | [`check_warnings.py`](scripts/check_warnings.py) | `clang-tidy` on files changed since `main`, then `claude --print` writes a fix plan to `docs/clang-tidy-check/`. `--since`. |
 | [`check_doc_links.py`](scripts/check_doc_links.py) | Resolves every `](target)` under `docs/`. No build needed; exits 1 on findings. **Run after any `src/` move.** |
 | [`check_comments.py`](scripts/check_comments.py) | Checks `src/` against the "Code comments" convention. Exits 1 on findings; `src/` has been at **0 findings since 2026-07-26**, so treat any result as a regression. Mechanical half only. |
+| [`build_manual_pdf.py`](scripts/build_manual_pdf.py) | Concatenates `res/manual/**` in contents order and renders `build/manual/Addictive Manual.pdf` with pandoc and Typst. |
 | [`generate_enum_names.py`](scripts/generate_enum_names.py) | Writes the enum name tables the console and skins read; run by CMake, never by hand. |
 
 ### Dependencies
@@ -332,6 +333,8 @@ Python 3, run as `python scripts/<name>.py` from the project root.
 | clang-tidy | `check_warnings.py` | Bundled with CLion, or [LLVM](https://llvm.org/releases/) |
 | pluginval | `run_pluginval.py` | [pluginval releases](https://github.com/Tracktion/pluginval/releases), add to PATH |
 | claude CLI | `check_warnings.py` | `irm https://claude.ai/install.ps1 \| iex` |
+| pandoc | Required for `build_manual_pdf.py` | [pandoc.org/installing](https://pandoc.org/installing.html) |
+| Typst | Required for `build_manual_pdf.py` | `winget install --id Typst.Typst` |
 
 MinGW is not used — JUCE 8 blocks it on Windows. If clang-tidy errors on MSVC flags, uncomment the
 `--extra-arg=--driver-mode=cl` line in `check_warnings.py`.

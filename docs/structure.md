@@ -94,6 +94,7 @@ Addictive/
 │   ├── check_warnings.py                # Runs clang-tidy on C++ files changed since main, then has claude --print judge each warning into a dated fix plan under docs/clang-tidy-check/
 │   ├── check_comments.py                # Checks src/ against conventions.md's "Code comments" section (coverage, empty stubs, /* vs /**, banned citations, @param placement, trailing comments); no build needed, exits 1 on findings
 │   ├── check_doc_links.py               # Resolves every ](target) under docs/ against the filesystem (missing, case-mismatch, raw space, non-root-relative); no build needed, exits 1 on findings
+│   ├── build_manual_pdf.py              # Concatenates res/manual/** in contents.md order, pushing headings down by depth and dropping band headings, and renders build/manual/Addictive Manual.pdf with pandoc and Typst
 │   ├── generate_enum_names.py           # Writes src/Core/Reflection/Generated/EnumNames.generated.h from ConfigKeys.h, ColorManager.h and FontManager.h; run by CMake as a custom command, never by hand
 │   ├── build_debug_tests.py             # Shared helper: builds Addictive_Tests (Debug) and locates its exe; imported by run_unit_tests.py/run_screenshot_tests.py/run_null_tests.py
 │   ├── run_unit_tests.py                # Builds Addictive_Tests (Debug) and runs its unittest subcommand
