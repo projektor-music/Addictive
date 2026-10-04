@@ -1302,7 +1302,7 @@ ConfigFactory::ConfigFactory()
                             PianoKey_ScaleMarker,
                             PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 4, 12, 90, 166, 120,
                             KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, VoiceSection,
-                            VoiceTextLabelStatic, KeyboardStrip_Padding));
+                            KeyboardHighlightTextLabelStatic, KeyboardStrip_Padding));
 
     voiceSectionConfigs.emplace(VoiceSection,
         VoiceSectionConfig(VoiceTextLabelStatic, VoiceTextLabelDraggable, VoiceToggleButton, GlideOverlapButton,
@@ -1791,6 +1791,12 @@ ConfigFactory::ConfigFactory()
     textLabelStaticConfigs.emplace(VoiceTextLabelStatic,
         TextLabelStaticConfig(VoiceTextLabelStatic_Text, FontManager::Small, 14, false,
                               juce::Justification::centredLeft,
+                              std::nullopt, std::nullopt, VoiceTextLabelStatic_Margin));
+
+    // Shares the voice captions' text and margin keys, since both sit in the one strip.
+    textLabelStaticConfigs.emplace(KeyboardHighlightTextLabelStatic,
+        TextLabelStaticConfig(VoiceTextLabelStatic_Text, FontManager::Small, 14, false,
+                              juce::Justification::centred,
                               std::nullopt, std::nullopt, VoiceTextLabelStatic_Margin));
 
     textLabelStaticConfigs.emplace(TuningTextLabelStatic,

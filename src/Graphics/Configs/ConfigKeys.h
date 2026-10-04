@@ -618,6 +618,7 @@ namespace ConfigKeys
         ModulationRowTextLabelStatic,           // The label naming which modulator a row in the parameter popup is
         CurveEditorTextLabelStatic,             // Shared style for the labels naming a curve editor's three strip controls
         HarmonicGlobalsTextLabelStatic,         // Shared style for the labels naming the locked slot's three fields
+        KeyboardHighlightTextLabelStatic,       // The "Keyboard Highlight" caption, centred over the scale section
         LfoTextLabelStatic,                     // Shared style for the labels naming the LFO card's three bottom controls
         MusicalScaleTextLabelStatic,            // The descriptor labels naming the scale unit's two menus
         VoiceTextLabelStatic,                   // The Voices and Glide captions
