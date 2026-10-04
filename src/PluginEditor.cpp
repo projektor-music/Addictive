@@ -225,6 +225,23 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mainPanel->addChildComponent(matrixTabButton.get());
     mainPanel->addChildComponent(presetBrowser.get());
 
+    // Mouse-transparent levels over siblings that have no parent of their own to be a level.
+    headerRegion = std::make_unique<NavigationRegionComponent>([this]() -> std::vector<juce::Component*>
+    {
+        return { generateTabButton.get(), mixTabButton.get(), effectTabButton.get(), matrixTabButton.get(),
+                 presetBrowser.get() };
+    });
+
+    tabContentRegion = std::make_unique<NavigationRegionComponent>([this]() -> std::vector<juce::Component*>
+    {
+        return { generateViewport.get(), mixPanel.get(), effectPanel.get(), matrixPanel.get() };
+    });
+
+    mainPanel->addAndMakeVisible(headerRegion.get());
+    mainPanel->addAndMakeVisible(tabContentRegion.get());
+
+    modulatorPanel->setNavigationLevel(true);
+
     addAndMakeVisible(mainPanel.get());
 
     // Added last, so it is the frontmost child and a window draws over every panel. resized()
@@ -246,6 +263,13 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     if (UserSettingsManager::getInstance().isConsoleOpen())
         console->open();
+
+    navigation = std::make_unique<NavigationController>(*this);
+    navigationOverlay = std::make_unique<NavigationOverlayComponent>(*navigation);
+    addAndMakeVisible(navigationOverlay.get());
+
+    // setSize() above ran before the regions and the overlay existed, so they are laid out here.
+    resized();
 }
 
 AddictiveAudioProcessorEditor::~AddictiveAudioProcessorEditor()
@@ -380,8 +404,22 @@ void AddictiveAudioProcessorEditor::relayoutWholeEditor()
     Relayout::wholeTree(*this);
 }
 
+std::vector<Navigable*> AddictiveAudioProcessorEditor::getNavigationChildren()
+{
+    std::vector<Navigable*> children;
+
+    appendResolved(*headerRegion, children);
+    appendResolved(*tabContentRegion, children);
+    appendResolved(*modulatorPanel, children);
+    appendResolved(*keyboardStrip, children);
+
+    return children;
+}
+
 void AddictiveAudioProcessorEditor::mouseDown(const juce::MouseEvent& event)
 {
+    navigation->mousePressed(event.originalComponent);
+
     if (modulationUiState->getArmed() == ModulationSourceId::None)
         return;
 
@@ -413,6 +451,9 @@ bool AddictiveAudioProcessorEditor::keyPressed(const juce::KeyPress& key)
         console->toggle();
         return true;
     }
+
+    if (navigation->keyPressed(key))
+        return true;
 
     // The vision's stated exit from armed mode, and the conventional one: Escape leaves a mode. It
     // is claimed only while something is armed, so an unarmed editor still passes Escape on to
@@ -479,10 +520,23 @@ void AddictiveAudioProcessorEditor::resized()
 
     layoutTabArea(bounds);
 
+    // Null only during the constructor's setSize(), which runs before they are built.
+    if (headerRegion != nullptr)
+    {
+        headerRegion->setBounds(0, 0, getWidth(), Constants::headerHeight);
+        tabContentRegion->setBounds(generateViewport->getBounds());
+    }
+
     // The whole editor, and re-raised on every pass. It is mouse-transparent where it has no window,
     // so covering the tab row and the dock costs nothing and means a window may be dragged over them.
     floatingLayer->setBounds(getLocalBounds());
     floatingLayer->toFront(false);
+
+    if (navigationOverlay != nullptr)
+    {
+        navigationOverlay->setBounds(getLocalBounds());
+        navigationOverlay->toFront(false);
+    }
 
     modulatorPanel->setBounds(modulatorArea);
 

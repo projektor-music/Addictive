@@ -20,6 +20,10 @@
 #include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Graphics/Navigation/Navigable.h"
+#include "Graphics/Navigation/NavigationController.h"
+#include "Graphics/Navigation/NavigationOverlayComponent.h"
+#include "Graphics/Navigation/NavigationRegionComponent.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Util/Constants.h"
 
@@ -53,7 +57,7 @@
     Created and destroyed freely by the host, possibly several times over one processor's life, so it
     must own nothing the processor needs and nothing that cannot be rebuilt.
 */
-class AddictiveAudioProcessorEditor : public juce::AudioProcessorEditor
+class AddictiveAudioProcessorEditor : public juce::AudioProcessorEditor, public Navigable
 {
 public:
     /**
@@ -68,7 +72,8 @@ public:
     ~AddictiveAudioProcessorEditor() override;
 
     /**
-        Routes the floating-window focus shortcut and the console shortcut; refuses every other key.
+        Routes the floating-window focus shortcut, the console shortcut and the navigation keys;
+        refuses every other key.
 
         The shortcut lives here rather than on the layer or on a window, because a window only has
         focus once the key has already been pressed -- the thing being focused cannot be the thing
@@ -84,9 +89,18 @@ public:
         assigns must not also end the mode it is assigning in -- and so is a press on a chip, which
         owns the toggle.
 
+        Also re-seeds keyboard navigation at the pressed component.
+
         @param event the press, in whatever component's coordinates it originated.
     */
     void mouseDown(const juce::MouseEvent& event) override;
+
+    /** The editor itself, as the root level. */
+    [[nodiscard]] juce::Component& asNavigableComponent() override { return *this; }
+    [[nodiscard]] Role getNavigationRole() const override { return Role::Level; }
+
+    /** The four root regions: plugin header, tab content, modulation dock, keyboard strip. */
+    [[nodiscard]] std::vector<Navigable*> getNavigationChildren() override;
 
     /**
         The key that cycles focus into the frontmost floating window and back out.
@@ -302,10 +316,22 @@ private:
 
     std::unique_ptr<PresetBrowserComponent> presetBrowser;
 
+    // The plugin header's navigation level: the four tab buttons and the preset browser.
+    std::unique_ptr<NavigationRegionComponent> headerRegion;
+
+    // The tab content's navigation level: whichever of the four tab areas is showing.
+    std::unique_ptr<NavigationRegionComponent> tabContentRegion;
+
     std::unique_ptr<OvertoneComponent>  testGenerator;
 
     // Declared after floatingLayer, so it is destroyed first and closes its window into a layer that still exists.
     std::unique_ptr<ConsoleController> console;
+
+    // Keyboard navigation's state, rooted at this editor; built last, after every stop it can reach.
+    std::unique_ptr<NavigationController> navigation;
+
+    // Declared after the controller, so it is destroyed first and unhooks its onChanged.
+    std::unique_ptr<NavigationOverlayComponent> navigationOverlay;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessorEditor)
 };
