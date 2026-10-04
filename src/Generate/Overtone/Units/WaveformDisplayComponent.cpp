@@ -245,7 +245,7 @@ void WaveformDisplayComponent::paint(juce::Graphics& g)
 {
     PanelComponent::paint(g);
 
-    const auto& factory = ConfigFactory::getInstance();
+    auto& factory = ConfigFactory::getInstance();
     auto& colours = ColorManager::getInstance();
 
     // The dropdowns' own fill, outline and rounding, so the bar reads as one row of controls.
