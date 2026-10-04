@@ -88,6 +88,12 @@ public:
     /** Stores the computer-keyboard flag for one wrapper; nothing is written to disk. */
     void setQwertyNotesEnabled(bool standalone, bool enabled);
 
+    /** Whether keyboard navigation mode is on in this wrapper; defaults to false in both. */
+    [[nodiscard]] bool isKeyboardNavigationEnabled(bool standalone) const;
+
+    /** Stores the keyboard-navigation flag for one wrapper; nothing is written to disk. */
+    void setKeyboardNavigationEnabled(bool standalone, bool enabled);
+
     /**
         Overlays a settings file's values onto the current ones.
 
@@ -119,4 +125,6 @@ private:
     bool consoleInOsWindow = true;
     bool qwertyNotesStandalone = true;
     bool qwertyNotesPlugin = false;
+    bool keyboardNavigationStandalone = false;
+    bool keyboardNavigationPlugin = false;
 };
