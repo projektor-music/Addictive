@@ -137,6 +137,12 @@ public:
     */
     void mouseUp(const juce::MouseEvent& event) override;
 
+    /** Does what a click does: the picker when empty, the expanded editor over an effect that has one. */
+    bool activate() override;
+
+    /** Opens the move menu, as a right click on the header does. */
+    bool activateAlternative() override;
+
     /**
         The slot's own padding, overriding the PanelConfig's.
 

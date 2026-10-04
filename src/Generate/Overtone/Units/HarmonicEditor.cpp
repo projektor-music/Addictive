@@ -26,6 +26,9 @@ HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key,
       domainState(domainState), watcher(watcher),
       harmonicSliderWidth(config.getZoomDefault())
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationRole(Role::Level);
+
     volumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
     phaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
     jassert(volumeHandle.isValid() && phaseHandle.isValid());

@@ -48,6 +48,9 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
       watcher(watcherReference),
       tap(tapReference)
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationLevel(true);
+
     // Added first, so the bar and its label stay in front of it.
     currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
                                                                   registry, domainState, watcher);

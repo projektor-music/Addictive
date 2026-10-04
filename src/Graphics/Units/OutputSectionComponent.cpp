@@ -31,6 +31,9 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
       domainState(domainStateReference),
       watcher(watcherReference)
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationLevel(true);
+
     auto& apvts = registry.getAudioProcessorValueTreeState();
     auto* volume = apvts.getParameter(ParameterConfigs::oscVolumeID);
 

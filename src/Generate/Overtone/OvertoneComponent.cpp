@@ -33,6 +33,9 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
       outputTap(outputTap),
       config(ConfigFactory::getInstance().getOvertoneConfig(key))
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationLevel(true);
+
     harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, domainState, watcher);
     tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry,
                                                          domainState, watcher, modulation);

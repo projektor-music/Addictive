@@ -17,6 +17,7 @@
 #include "Graphics/Components/General/HeaderComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
+#include <algorithm>
 #include <cmath>
 
 //==============================================================================
@@ -47,6 +48,9 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
       layer(floatingLayer),
       chain(domainStateReference, registryReference)
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationRole(Role::Level);
+
     orderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
     occupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
 
@@ -213,6 +217,22 @@ bool EffectsStripComponent::isFlowRunActive(const int index) const
             return true;
 
     return false;
+}
+
+std::vector<Navigable*> EffectsStripComponent::getNavigationChildren()
+{
+    std::vector<Navigable*> children { lockedSlot.get() };
+    std::vector<InsertSlotComponent*> visibleSlots;
+
+    for (auto& slot : insertSlots)
+        if (slot != nullptr && slot->isVisible())
+            visibleSlots.push_back(slot.get());
+
+    std::sort(visibleSlots.begin(), visibleSlots.end(),
+              [](const InsertSlotComponent* a, const InsertSlotComponent* b) { return a->getX() < b->getX(); });
+
+    children.insert(children.end(), visibleSlots.begin(), visibleSlots.end());
+    return children;
 }
 
 void EffectsStripComponent::resized()

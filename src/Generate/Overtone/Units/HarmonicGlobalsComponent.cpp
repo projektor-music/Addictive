@@ -32,6 +32,9 @@ HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlo
       config(ConfigFactory::getInstance().getHarmonicGlobalsConfig(key)),
       registry(registryReference)
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationLevel(true);
+
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
     auto* phase     = apvts.getParameter(ParameterConfigs::basicsPhaseID);

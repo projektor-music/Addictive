@@ -106,6 +106,9 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
       layer(floatingLayer),
       modulation(modulationState)
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationLevel(true);
+
     occupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
     targetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
 
@@ -381,6 +384,29 @@ void InsertSlotComponent::closeExpandedEditor()
     if (const auto existing = layer->findWindowForOwner(this);
         existing != FloatingLayerComponent::invalidWindowId)
         layer->requestClose(existing);
+}
+
+bool InsertSlotComponent::activate()
+{
+    if (isEmpty())
+    {
+        openPicker();
+        return true;
+    }
+
+    if (description.hasExpandedEditor && layer != nullptr)
+    {
+        openExpandedEditor();
+        return true;
+    }
+
+    return false;
+}
+
+bool InsertSlotComponent::activateAlternative()
+{
+    openMoveMenu();
+    return true;
 }
 
 void InsertSlotComponent::mouseUp(const juce::MouseEvent& event)

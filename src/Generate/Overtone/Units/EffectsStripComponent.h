@@ -191,6 +191,9 @@ public:
     void mouseDrag(const juce::MouseEvent& event) override;
     void mouseUp(const juce::MouseEvent& event) override;
 
+    /** The locked slot and the insert slots in on-screen order, since a reorder moves slots without reordering components. */
+    [[nodiscard]] std::vector<Navigable*> getNavigationChildren() override;
+
     /**
         Which of the six screen slots block `block` currently occupies.
 
