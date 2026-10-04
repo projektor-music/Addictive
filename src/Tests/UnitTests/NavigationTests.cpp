@@ -1,0 +1,383 @@
+/*
+  ==============================================================================
+
+    NavigationTests.cpp
+    Created: 4 Oct 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+
+#include <memory>
+#include <vector>
+
+#include "Graphics/Navigation/Navigable.h"
+#include "Graphics/Navigation/NavigationController.h"
+
+//==============================================================================
+
+namespace
+{
+    /** A navigable test component whose role and answers are set by the test, counting every call the controller makes. */
+    class TestNode  : public juce::Component, public Navigable
+    {
+    public:
+        /** Builds a visible node of `nodeRole` at `bounds`. */
+        TestNode(const Role nodeRole, const juce::Rectangle<int> bounds)
+            : role(nodeRole)
+        {
+            setBounds(bounds);
+            setVisible(true);
+        }
+
+        [[nodiscard]] juce::Component& asNavigableComponent() override { return *this; }
+        [[nodiscard]] Role getNavigationRole() const override { return role; }
+        [[nodiscard]] bool canAdjust() const override { return adjustable; }
+        [[nodiscard]] int getNavigationSubItemCount() const override { return (int) subItems.size(); }
+
+        [[nodiscard]] juce::Rectangle<int> getNavigationSubItemBounds(const int index) const override
+        {
+            return subItems[(size_t) index];
+        }
+
+        bool adjust(const int dx, const int dy, const bool fine) override
+        {
+            ++adjustCalls;
+            lastDx = dx;
+            lastDy = dy;
+            lastFine = fine;
+            return true;
+        }
+
+        bool adjustNavigationSubItem(const int index, const int dx, const int dy, const bool fine) override
+        {
+            ++subItemAdjustCalls;
+            lastSubItem = index;
+            lastDx = dx;
+            lastDy = dy;
+            lastFine = fine;
+            return true;
+        }
+
+        bool activate() override
+        {
+            ++activateCalls;
+            activationSawKeyboard = isKeyboardActivationInProgress();
+            return true;
+        }
+
+        bool activateAlternative() override
+        {
+            ++alternativeCalls;
+            activationSawKeyboard = isKeyboardActivationInProgress();
+            return true;
+        }
+
+        void navigationAdjustEnded() override { ++adjustEndedCalls; }
+
+        Role role;
+        bool adjustable = false;
+        std::vector<juce::Rectangle<int>> subItems;
+
+        int adjustCalls = 0;
+        int subItemAdjustCalls = 0;
+        int activateCalls = 0;
+        int alternativeCalls = 0;
+        int adjustEndedCalls = 0;
+        int lastSubItem = -1;
+        int lastDx = 0;
+        int lastDy = 0;
+        bool lastFine = false;
+        bool activationSawKeyboard = false;
+    };
+
+    /** A root level holding one level of three leaves in a row, the shape most cases need. */
+    struct RowFixture
+    {
+        TestNode root  { Navigable::Role::Level, { 0, 0, 200, 100 } };
+        TestNode level { Navigable::Role::Level, { 10, 10, 180, 40 } };
+        TestNode leaf0 { Navigable::Role::Leaf,  { 0, 0, 20, 20 } };
+        TestNode leaf1 { Navigable::Role::Leaf,  { 40, 0, 20, 20 } };
+        TestNode leaf2 { Navigable::Role::Leaf,  { 80, 0, 20, 20 } };
+
+        RowFixture()
+        {
+            root.addChildComponent(level);
+            level.addChildComponent(leaf0);
+            level.addChildComponent(leaf1);
+            level.addChildComponent(leaf2);
+        }
+    };
+
+    const juce::KeyPress left     { juce::KeyPress::leftKey };
+    const juce::KeyPress right    { juce::KeyPress::rightKey };
+    const juce::KeyPress up       { juce::KeyPress::upKey };
+    const juce::KeyPress pageUp   { juce::KeyPress::pageUpKey };
+    const juce::KeyPress pageDown { juce::KeyPress::pageDownKey };
+    const juce::KeyPress tab      { juce::KeyPress::tabKey };
+    const juce::KeyPress enter    { juce::KeyPress::returnKey };
+    const juce::KeyPress escape   { juce::KeyPress::escapeKey };
+    const juce::KeyPress ctrlUp   { juce::KeyPress::upKey, juce::ModifierKeys::ctrlModifier, 0 };
+    const juce::KeyPress shiftTab { juce::KeyPress::tabKey, juce::ModifierKeys::shiftModifier, 0 };
+    const juce::KeyPress altEnter { juce::KeyPress::returnKey, juce::ModifierKeys::altModifier, 0 };
+
+    /** `node` as a whole-component target. */
+    NavigationTarget at(Navigable& node, const int subItem = -1)
+    {
+        return { &node, subItem };
+    }
+}
+
+/**
+    The keyboard-navigation controller's state machine and its spatial pick.
+
+    State-machine transitions (testing rule 1): which stop each key selects, when adjust mode begins
+    and ends, and what a level remembers.
+
+    Not covered: how the ring looks or whether a step feels right -- both are judged by eye.
+*/
+class NavigationTests  : public juce::UnitTest
+{
+public:
+    NavigationTests() : juce::UnitTest("Navigation", "Graphics") {}
+
+    void runTest() override
+    {
+        using Direction = NavigationController::Direction;
+
+        const std::vector<juce::Rectangle<int>> row { { 0, 0, 10, 10 }, { 20, 0, 10, 10 }, { 40, 0, 10, 10 } };
+
+        beginTest("pickSpatial picks the right-hand neighbour in a row of three");
+        {
+            expectEquals(NavigationController::pickSpatial(row, 0, Direction::Right), 1);
+            expectEquals(NavigationController::pickSpatial(row, 1, Direction::Right), 2);
+            expectEquals(NavigationController::pickSpatial(row, 2, Direction::Left), 1);
+        }
+
+        beginTest("pickSpatial prefers a candidate overlapping the cross axis over a nearer diagonal one");
+        {
+            const std::vector<juce::Rectangle<int>> candidates { { 0, 0, 10, 10 }, { 12, 12, 10, 10 },
+                                                                 { 50, 0, 10, 10 } };
+            expectEquals(NavigationController::pickSpatial(candidates, 0, Direction::Right), 2);
+        }
+
+        beginTest("pickSpatial returns -1 with nothing in the pressed direction");
+        {
+            expectEquals(NavigationController::pickSpatial(row, 2, Direction::Right), -1);
+            expectEquals(NavigationController::pickSpatial(row, 0, Direction::Up), -1);
+        }
+
+        beginTest("pickSpatial breaks an exact tie by the lower index");
+        {
+            const std::vector<juce::Rectangle<int>> candidates { { 0, 0, 10, 20 }, { 20, -5, 10, 10 },
+                                                                 { 20, 15, 10, 10 } };
+            expectEquals(NavigationController::pickSpatial(candidates, 0, Direction::Right), 1);
+        }
+
+        beginTest("Right moves among a level's children and stops at the last");
+        {
+            RowFixture f;
+            NavigationController controller(f.root);
+            controller.select(at(f.leaf0), false);
+
+            expect(controller.keyPressed(right));
+            expect(controller.getSelection() == at(f.leaf1));
+            expect(controller.keyPressed(right));
+            expect(controller.getSelection() == at(f.leaf2));
+            expect(controller.keyPressed(right));
+            expect(controller.getSelection() == at(f.leaf2));
+            expect(controller.keyPressed(left));
+            expect(controller.getSelection() == at(f.leaf1));
+        }
+
+        beginTest("Page Down enters a level, Page Up leaves it, and the level remembers its child");
+        {
+            RowFixture f;
+            NavigationController controller(f.root);
+            controller.select(at(f.level), false);
+
+            expect(controller.keyPressed(pageDown));
+            expect(controller.getSelection() == at(f.leaf0));
+            controller.keyPressed(right);
+            expect(controller.keyPressed(pageUp));
+            expect(controller.getSelection() == at(f.level));
+            expect(controller.keyPressed(pageDown));
+            expect(controller.getSelection() == at(f.leaf1));
+        }
+
+        beginTest("Page Up at a child of the root consumes the key and keeps the selection");
+        {
+            RowFixture f;
+            NavigationController controller(f.root);
+            controller.select(at(f.level), false);
+
+            expect(controller.keyPressed(pageUp));
+            expect(controller.getSelection() == at(f.level));
+        }
+
+        beginTest("Page Down on an adjustable leaf enters adjust mode and Page Up ends it once");
+        {
+            RowFixture f;
+            f.leaf1.adjustable = true;
+            NavigationController controller(f.root);
+            controller.select(at(f.leaf1), false);
+
+            expect(controller.keyPressed(pageDown));
+            expect(controller.getMode() == NavigationController::Mode::Adjusting);
+
+            expect(controller.keyPressed(up));
+            expectEquals(f.leaf1.adjustCalls, 1);
+            expectEquals(f.leaf1.lastDx, 0);
+            expectEquals(f.leaf1.lastDy, 1);
+            expect(! f.leaf1.lastFine);
+
+            expect(controller.keyPressed(ctrlUp));
+            expectEquals(f.leaf1.adjustCalls, 2);
+            expect(f.leaf1.lastFine);
+            expect(controller.getSelection() == at(f.leaf1));
+
+            expect(controller.keyPressed(pageUp));
+            expect(controller.getMode() == NavigationController::Mode::Navigating);
+            expectEquals(f.leaf1.adjustEndedCalls, 1);
+            expect(controller.getSelection() == at(f.leaf1));
+        }
+
+        beginTest("Escape leaves adjust mode and is not consumed while navigating");
+        {
+            RowFixture f;
+            f.leaf0.adjustable = true;
+            NavigationController controller(f.root);
+            controller.select(at(f.leaf0), false);
+            controller.keyPressed(pageDown);
+
+            expect(controller.keyPressed(escape));
+            expect(controller.getMode() == NavigationController::Mode::Navigating);
+            expectEquals(f.leaf0.adjustEndedCalls, 1);
+            expect(! controller.keyPressed(escape));
+        }
+
+        beginTest("Page Down on a non-adjustable leaf consumes the key and stays navigating");
+        {
+            RowFixture f;
+            NavigationController controller(f.root);
+            controller.select(at(f.leaf0), false);
+
+            expect(controller.keyPressed(pageDown));
+            expect(controller.getMode() == NavigationController::Mode::Navigating);
+            expect(controller.getSelection() == at(f.leaf0));
+        }
+
+        beginTest("Tab walks declared order and stops at the last child; Shift+Tab walks back");
+        {
+            RowFixture f;
+            NavigationController controller(f.root);
+            controller.select(at(f.leaf0), false);
+
+            expect(controller.keyPressed(tab));
+            expect(controller.getSelection() == at(f.leaf1));
+            expect(controller.keyPressed(tab));
+            expect(controller.getSelection() == at(f.leaf2));
+            expect(controller.keyPressed(tab));
+            expect(controller.getSelection() == at(f.leaf2));
+            expect(controller.keyPressed(shiftTab));
+            expect(controller.getSelection() == at(f.leaf1));
+        }
+
+        beginTest("A hidden child is skipped by arrows and Tab");
+        {
+            RowFixture f;
+            f.leaf1.setVisible(false);
+            NavigationController controller(f.root);
+
+            controller.select(at(f.leaf0), false);
+            controller.keyPressed(right);
+            expect(controller.getSelection() == at(f.leaf2));
+
+            controller.select(at(f.leaf0), false);
+            controller.keyPressed(tab);
+            expect(controller.getSelection() == at(f.leaf2));
+        }
+
+        beginTest("A Transparent navigable's children are collected into its parent's level");
+        {
+            TestNode root   { Navigable::Role::Level, { 0, 0, 200, 100 } };
+            TestNode level  { Navigable::Role::Level, { 0, 0, 200, 100 } };
+            TestNode group  { Navigable::Role::Transparent, { 0, 0, 100, 50 } };
+            TestNode first  { Navigable::Role::Leaf, { 0, 0, 20, 20 } };
+            TestNode second { Navigable::Role::Leaf, { 40, 0, 20, 20 } };
+
+            root.addChildComponent(level);
+            level.addChildComponent(group);
+            group.addChildComponent(first);
+            group.addChildComponent(second);
+
+            const auto children = level.getNavigationChildren();
+            expectEquals((int) children.size(), 2);
+
+            NavigationController controller(root);
+            controller.select(at(level), false);
+            controller.keyPressed(pageDown);
+            expect(controller.getSelection() == at(first));
+            controller.keyPressed(right);
+            expect(controller.getSelection() == at(second));
+        }
+
+        beginTest("Sub-items are selected, moved between and adjusted");
+        {
+            TestNode root { Navigable::Role::Level, { 0, 0, 200, 100 } };
+            TestNode host { Navigable::Role::Level, { 0, 0, 100, 50 } };
+            host.subItems = { { 0, 0, 10, 10 }, { 30, 0, 10, 10 } };
+            root.addChildComponent(host);
+
+            NavigationController controller(root);
+            controller.select(at(host), false);
+
+            controller.keyPressed(pageDown);
+            expect(controller.getSelection() == at(host, 0));
+            controller.keyPressed(right);
+            expect(controller.getSelection() == at(host, 1));
+
+            controller.keyPressed(pageDown);
+            expect(controller.getMode() == NavigationController::Mode::Adjusting);
+            controller.keyPressed(right);
+            expectEquals(host.subItemAdjustCalls, 1);
+            expectEquals(host.lastSubItem, 1);
+            expectEquals(host.lastDx, 1);
+            expectEquals(host.lastDy, 0);
+            expect(! host.lastFine);
+        }
+
+        beginTest("Enter activates and Alt+Enter activates the alternative, both inside a keyboard activation");
+        {
+            RowFixture f;
+            NavigationController controller(f.root);
+            controller.select(at(f.leaf0), false);
+
+            expect(controller.keyPressed(enter));
+            expectEquals(f.leaf0.activateCalls, 1);
+            expect(f.leaf0.activationSawKeyboard);
+            expect(! Navigable::isKeyboardActivationInProgress());
+
+            f.leaf0.activationSawKeyboard = false;
+            expect(controller.keyPressed(altEnter));
+            expectEquals(f.leaf0.alternativeCalls, 1);
+            expectEquals(f.leaf0.activateCalls, 1);
+            expect(f.leaf0.activationSawKeyboard);
+            expect(! Navigable::isKeyboardActivationInProgress());
+        }
+
+        beginTest("A key with nothing selected seeds the selection to the root");
+        {
+            RowFixture f;
+            NavigationController controller(f.root);
+
+            expect(controller.keyPressed(right));
+            expect(controller.getSelection() == at(f.root));
+            expect(controller.isRingVisible());
+        }
+    }
+};
+
+static NavigationTests navigationTests;
