@@ -12,6 +12,7 @@
 #include "FloatingWindowComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
 
 //==============================================================================
 
@@ -45,6 +46,9 @@ FloatingWindowComponent::FloatingWindowComponent(const ConfigKeys::FloatingWindo
         // Registered on the header AND its children, because the press that starts a drag lands on
         // the strip itself and has to be told apart from a press on the close button.
         strip->addMouseListener(this, true);
+
+        // Moving a window changes the view, so manual mode leaves its title bar working.
+        ManualAnchor::markChrome(*strip);
     }
 
     if (content != nullptr)
@@ -56,6 +60,7 @@ FloatingWindowComponent::FloatingWindowComponent(const ConfigKeys::FloatingWindo
     // what makes a resize below the minimum clamp instead of inverting the window.
     resizeGrip = std::make_unique<juce::ResizableCornerComponent>(this, &constrainer);
     addAndMakeVisible(resizeGrip.get());
+    ManualAnchor::markChrome(*resizeGrip);
 
     // A window takes focus, and KEEPS tab traversal inside itself: a keyboard focus container is
     // what stops Tab walking out of an open editor into the panels behind it, which would make a

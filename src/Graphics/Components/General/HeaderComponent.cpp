@@ -32,6 +32,7 @@ HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
     {
         minimizeButton = std::make_unique<ButtonTextComponent>(config.getMinimizeButtonKey(), "-");
         ManualAnchor::set(*minimizeButton, ManualAnchors::panelMinimize);
+        ManualAnchor::markChrome(*minimizeButton);
         addAndMakeVisible(minimizeButton.get());
         minimizeButton->onClick = [this]() { if (onMinimize) onMinimize(); };
     }

@@ -11,6 +11,7 @@
 #include "ManualViewerComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
 
 //==============================================================================
 
@@ -18,6 +19,9 @@ ManualViewerComponent::ManualViewerComponent(ConfigKeys::ManualType key, ManualL
                                              ManualLevel levelToShow)
     : config(ConfigFactory::getInstance().getManualConfig(key)), library(libraryToShow), level(levelToShow)
 {
+    // Reading the full manual is never intercepted by manual mode.
+    ManualAnchor::markChrome(*this);
+
     detachButton = std::make_unique<ButtonTextComponent>(config.getViewerDetachButtonKey(), "Detach");
     detachButton->onClick = [this]
     {

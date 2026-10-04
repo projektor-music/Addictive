@@ -37,6 +37,7 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
 
     scrollBar = std::make_unique<ScrollBarHorizontalComponent>(config.getScrollBarKey());
     ManualAnchor::set(*scrollBar, ManualAnchors::ampEnvScroll);
+    ManualAnchor::markChrome(*scrollBar);
 
     // Two one-directional wires rather than a shared model: the graph tells the bar where the view
     // is whenever anything moves it, and a bar drag tells the graph where to go. Neither echoes

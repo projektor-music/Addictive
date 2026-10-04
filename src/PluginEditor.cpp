@@ -128,6 +128,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     ManualAnchor::set(*effectTabButton, ManualAnchors::headerTabEffect);
     ManualAnchor::set(*matrixTabButton, ManualAnchors::headerTabAssign);
 
+    // Switching tabs changes the view, not the sound, so manual mode leaves them working.
+    for (auto* tab : { generateTabButton.get(), mixTabButton.get(), effectTabButton.get(), matrixTabButton.get() })
+        ManualAnchor::markChrome(*tab);
+
     presetBrowser = std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain);
 
     // The browser reports the choice; the processor owns what resetting means. Safe to capture the
