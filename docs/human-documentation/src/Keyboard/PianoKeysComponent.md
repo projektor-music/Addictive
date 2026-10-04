@@ -10,9 +10,9 @@ Middle C is C3 as in Ableton, so C0 keeps the bass octaves in reach, and a fixed
 
 Playing only while the keys have focus leaves §10 navigation and text fields their keys everywhere else.
 
-## Why dimming never blocks a key
+## Why the scale marker never blocks a key
 
-The developer chose dimming as a visual guide only, so a dimmed key that stays silent never reads as broken.
+The developer chose a scale highlight as a visual guide only, so an unmarked key that stays silent never reads as broken.
 
 ## Keys fill the strip (2026-10-03)
 
@@ -21,3 +21,7 @@ The developer chose dimming as a visual guide only, so a dimmed key that stays s
 ## Computer keyboard moved out (2026-10-03)
 
 The QWERTY code moved to `QwertyNoteInput`, because notes should play whenever the editor has focus, not only while the keys do.
+
+## A marker replaces dimming (2026-10-04)
+
+Keys inside the scale carry a blue bar along their top instead of the rest being dimmed, because black keys are already dark, so dimming them showed nothing.

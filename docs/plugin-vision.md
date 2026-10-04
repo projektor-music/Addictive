@@ -282,7 +282,7 @@ The modulators are shown at **two levels of detail at once**, because the wide e
 - **Always visible, pinned to the bottom of the interface** (below the modulator panel), revising the earlier "optional strip." Implementing it **extends the base window height** beyond the 1300 × 700 tab reference (§4 base-size note). *Why always-on:* the wheels are keyboard-adjacent, pitch-bend drags up/down naturally, and the pitch work already living here (glide/voice-count) pulls the whole performance surface together in one home.
 - **It owns its performance params — no duplicate controls elsewhere.** Pitch wheel, mod wheel, voice count, legato and glide live here and *only* here. The underlying **§7 voice-model state stays global**; this strip is simply its single UI home (so e.g. voice count set here *is* the §7 voice count, not a copy).
 - **Pitch bend AND mod wheel are AUTOMATABLE (APVTS params), not merely MIDI-assignable** — they join the automatable tier alongside the other bounded continuous controls (2 more pre-allocated params, minor against §16's budget). Host pitch bend and CC1 drive the same two params.
-- **A §8 scale-family member:** it owns its own key/scale/mode and receives scale broadcasts (§8 S1); keys outside its selected scale are dimmed.
+- **A §8 scale-family member:** it owns its own key/scale/mode and receives scale broadcasts (§8 S1); keys inside its selected scale carry a blue bar along their top, replacing dimming because black keys are already dark, so dimming them showed nothing.
 - Chord feature lives in the arpeggiator, not the keyboard.
 
 *Interaction detail grilled 2026-10-03; the whole strip is designed now because it is always visible, and because it is the way to trigger sounds when running standalone debug.*
@@ -301,7 +301,7 @@ The modulators are shown at **two levels of detail at once**, because the wide e
 - **Glide** is a time from 0 to 5000 ms (skewed, default 0 = off), linear in semitones, applied to the note's base pitch; it works in mono and poly, where a new voice glides from the most recently played note.
 - **Glide overlap** is one button whose label flips between **Always** (every note glides) and **Overlap** (glide only when the new note overlaps a held note), a single button because one of the two must always be chosen; Overlap is the default, and Always glides from the last note played even after it has finished sounding; "Fingered", the hardware term, was rejected as sounding strange to users.
 - **Scaled** glide makes the glide time apply per octave, so wider leaps take longer.
-- **Scale section:** a dedicated compact Key + Scale/Mode component rather than the oscillator's `MusicalScaleComponent`, to use a little less width; changes apply instantly and affect only the keyboard; dimming is purely visual and every key stays playable.
+- **Scale section:** a dedicated compact Key + Scale/Mode component rather than the oscillator's `MusicalScaleComponent`, to use a little less width; changes apply instantly and affect only the keyboard; the marker is purely visual and every key stays playable.
 - **Aftertouch** is transmitted from the first build but read by nothing until an aftertouch card exists.
 
 ---
@@ -422,7 +422,7 @@ Not a traditional MIDI arpeggiator — a **semi-intelligent LFO** that outputs a
 ---
 
 ## 8. Global Scale System — **LOCKED (S1–S5, 2026-07-18)**
-*Design settled via grilling (records S1–S5 in `docs/plans/2026-07-17_codebase-cleanup.md`). Resolves the former §23 "global key/scale concept" open item — a shared source of truth that multiple consumers (keyboard out-of-scale dimming §4.7, per-oscillator scale/key-lock, arp quantization, the scale-repeater effect, Random Pitcher) all need.*
+*Design settled via grilling (records S1–S5 in `docs/plans/2026-07-17_codebase-cleanup.md`). Resolves the former §23 "global key/scale concept" open item — a shared source of truth that multiple consumers (keyboard scale marker §4.7, per-oscillator scale/key-lock, arp quantization, the scale-repeater effect, Random Pitcher) all need.*
 
 **Distributed ownership + a broadcast action, not global state (S1 — revised the "single global state" model).** There is **no continuous global scale *state*.** Each scale-related component **owns its own** user-facing settings (key, scale, mode, plus whatever else it needs). Scale components form a **family sharing a base parameter set** (at minimum key / scale / mode) with component-specific params layered on top (e.g. arp quantization's semitone/octave offset) — the same shared-base + extension shape used across the plugin. **"Global scale" = a one-shot broadcast *action*:** a global menu option **sets all active scale components** to a chosen combination of the shared base params at once, then each stays **independently editable** afterward — emulating a global scale while allowing per-component divergence (the intended usage pattern). *Why action-not-state:* it matches the intended workflow (set everything, then tweak individuals) without a persistent global widget, and stays consistent with the plugin's domain-state model. *Accepted consequence:* a scale component added *after* a broadcast doesn't auto-inherit it (there's no state to inherit) — the user re-broadcasts. *Rejected:* a single global observed scale-state every component reads — it would fight per-component divergence.
 
