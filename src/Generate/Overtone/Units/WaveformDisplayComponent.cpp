@@ -48,8 +48,7 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
       watcher(watcherReference),
       tap(tapReference)
 {
-    // Added first, so everything below paints over it. The bar sits in the padding band, which
-    // overlaps the content box this view fills, and JUCE paints children in the order they were added.
+    // Added first, so the bar and its label stay in front of it.
     currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
                                                                   registry, domainState, watcher);
     addAndMakeVisible(*currentView);
@@ -205,14 +204,13 @@ void WaveformDisplayComponent::resized()
         bar.removeFromRight(gap);
     }
 
-    labelArea = bar.withHeight(config.getLabelHeight());
+    labelArea = bar.withHeight(config.getLabelHeight()).withTrimmedLeft(config.getLabelInset());
 
-    // The view gets the content box, which is what makes the padding band keep a full-amplitude peak
-    // stroked whole instead of sliced in half by the border. Starting below getContentTop() is a
-    // no-op while this panel is headerless -- it is here so giving it a header later cannot quietly
-    // put the view behind one.
+    // The view gets the content box below the bar, so no trace or gridline passes behind the view
+    // name or the buttons. Starting below getContentTop() as well is a no-op while this panel is
+    // headerless -- it is here so giving it a header later cannot quietly put the view behind one.
     auto content = getContentBounds();
-    content.setTop(juce::jmax(content.getY(), getContentTop()));
+    content.setTop(juce::jmax(content.getY(), getContentTop(), border.getY() + size));
     currentView->setBounds(content);
 
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this

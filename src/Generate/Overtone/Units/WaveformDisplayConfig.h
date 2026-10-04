@@ -88,6 +88,7 @@ public:
         @param timeCaptionWidth  Width of the Time caption, in pixels.
         @param timeMenuWidth     Width of the Time dropdown, in pixels.
         @param controlGap        Gap between neighbouring controls in the bar, in pixels.
+        @param labelInset        Space between the panel's left border and the view name, in pixels.
     */
     WaveformDisplayConfig(ConfigKeys::PanelType panelKey,
                           ConfigKeys::WaveformComputedViewType computedViewKey,
@@ -102,14 +103,16 @@ public:
                           ConfigKeys::SpectrumMeasuredViewType spectrumViewKey,
                           ConfigKeys::TextLabelStaticType captionKey,
                           int scaleCaptionWidth, int scaleMenuWidth,
-                          int timeCaptionWidth, int timeMenuWidth, int controlGap)
+                          int timeCaptionWidth, int timeMenuWidth, int controlGap,
+                          int labelInset)
         : panelKey(panelKey), computedViewKey(computedViewKey),
           viewButtonKey(viewButtonKey), menuKey(menuKey), viewButtonSize(viewButtonSize),
           measuredViewKey(measuredViewKey), labelKey(labelKey), labelFont(labelFont),
           labelHeight(labelHeight), timeOptionsMilliseconds(std::move(timeOptionsMilliseconds)),
           spectrumViewKey(spectrumViewKey), captionKey(captionKey),
           scaleCaptionWidth(scaleCaptionWidth), scaleMenuWidth(scaleMenuWidth),
-          timeCaptionWidth(timeCaptionWidth), timeMenuWidth(timeMenuWidth), controlGap(controlGap)
+          timeCaptionWidth(timeCaptionWidth), timeMenuWidth(timeMenuWidth), controlGap(controlGap),
+          labelInset(labelInset)
     {
     }
 
@@ -130,6 +133,7 @@ public:
     [[nodiscard]] int getTimeCaptionWidth()  const { return timeCaptionWidth; }
     [[nodiscard]] int getTimeMenuWidth()     const { return timeMenuWidth; }
     [[nodiscard]] int getControlGap()        const { return controlGap; }
+    [[nodiscard]] int getLabelInset()        const { return labelInset; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -162,6 +166,7 @@ public:
             Fields::member("timeCaptionWidth", &WaveformDisplayConfig::timeCaptionWidth, FieldBounds::nonNegative()),
             Fields::member("timeMenuWidth", &WaveformDisplayConfig::timeMenuWidth, FieldBounds::nonNegative()),
             Fields::member("controlGap", &WaveformDisplayConfig::controlGap, FieldBounds::nonNegative()),
+            Fields::member("labelInset", &WaveformDisplayConfig::labelInset, FieldBounds::nonNegative()),
         };
 
         return table;
@@ -185,4 +190,5 @@ private:
     int timeCaptionWidth;
     int timeMenuWidth;
     int controlGap;
+    int labelInset;
 };

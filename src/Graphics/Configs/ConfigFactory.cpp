@@ -1789,7 +1789,7 @@ ConfigFactory::ConfigFactory()
                               std::nullopt, std::nullopt, MusicalScaleTextLabelStatic_Margin));
 
     textLabelStaticConfigs.emplace(WaveformDisplayTextLabelStatic,
-        TextLabelStaticConfig(WaveformDisplay_Label, FontManager::Small, 13, false, juce::Justification::centredRight));
+        TextLabelStaticConfig(WaveformDisplay_Label, FontManager::Small, 13, false, juce::Justification::centred));
 
     textLabelStaticConfigs.emplace(VoiceTextLabelStatic,
         TextLabelStaticConfig(VoiceTextLabelStatic_Text, FontManager::Small, 14, false,
@@ -1943,7 +1943,7 @@ ConfigFactory::ConfigFactory()
                               FontManager::Small, 14,
                               { 20.0, 50.0, 100.0, 500.0, 1000.0 },
                               SpectrumMeasuredViewComponent,
-                              WaveformDisplayTextLabelStatic, 36, 84, 32, 64, 4));
+                              WaveformDisplayTextLabelStatic, 36, 84, 32, 64, 4, 8));
 
     // The arrow's three numbers match the chain strip's flow exactly -- 1.5px of stroke, a 5px
     // arrowhead with 4px of spread -- so the exit reads as the same line leaving rather than as a

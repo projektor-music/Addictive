@@ -38,8 +38,8 @@
     The generator row's third block: a framed panel that hosts one waveform view at a time.
 
     **It is a host, not a picture.** It owns the panel, the padding band and the bar of view buttons
-    and option dropdowns along its top, and it owns exactly one child view which fills the content box the
-    padding leaves over. Everything about what is actually drawn -- the reconstruction, the scale
+    and option dropdowns along its top, and it owns exactly one child view which fills the content box below
+    the bar. Everything about what is actually drawn -- the reconstruction, the scale
     modes, the trace colour and the domain-state watches that keep it current -- belongs to that
     view, and this class reads none of it.
 
@@ -85,9 +85,7 @@ public:
         not read here, and the tap is held for the measured view that will be built when one is
         selected.
 
-        The view is added before the bar, so the bar paints over it. That order is load-bearing
-        rather than incidental: the bar sits in the padding band, which overlaps the content box the
-        view fills, and JUCE paints children in the order they were added.
+        The view is added before the bar, so the bar paints in front of it.
 
         Throws if `key`, or the view key it names, was never registered.
 

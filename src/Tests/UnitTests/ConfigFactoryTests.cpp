@@ -744,7 +744,7 @@ public:
                                                        original.getCaptionKey(),
                                                        original.getScaleCaptionWidth(), original.getScaleMenuWidth(),
                                                        original.getTimeCaptionWidth(), original.getTimeMenuWidth(),
-                                                       original.getControlGap());
+                                                       original.getControlGap(), original.getLabelInset());
                       },
                       original.getViewButtonSize(), original.getViewButtonSize() + 1);
         }
