@@ -74,6 +74,9 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
       floatingLayer(floatingLayerReference),
       modulation(modulationState)
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationLevel(true);
+
     curveEntry    = domainState.resolve(DomainStateConfigs::lfo1CurveID);
     timebaseEntry = domainState.resolve(DomainStateConfigs::lfo1TimebaseID);
     triggerEntry  = domainState.resolve(DomainStateConfigs::lfo1TriggerID);

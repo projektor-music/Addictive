@@ -53,6 +53,9 @@ ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopu
       modulation(modulationToUse),
       target(targetToList)
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationRole(Role::Level);
+
     // The name is mandatory rather than decorative. A thousand near-identical harmonic bars side by
     // side give positional context alone no way to say which one was clicked.
     nameLabel = std::make_unique<TextLabelStaticComponent>(config.getNameKey(), parameter.getName(256));

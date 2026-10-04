@@ -22,6 +22,9 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
                                                DomainStateWatcher& watcher)
     : config(ConfigFactory::getInstance().getKeyboardStripConfig(key))
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationRole(Role::Level);
+
     auto& apvts = registry.getAudioProcessorValueTreeState();
     pitchBendEditable = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::pitchBendID));
     modWheelEditable = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::modWheelID));

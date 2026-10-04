@@ -21,6 +21,9 @@ ModWheelComponent::ModWheelComponent(ConfigKeys::ModWheelType key, ParameterRegi
     : PanelComponent(ConfigFactory::getInstance().getModWheelConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getModWheelConfig(key))
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationLevel(true);
+
     wheel = registry.getRawParameterPointer(ParameterConfigs::modWheelID);
 
     editor = std::make_unique<ModWheelCurveEditorComponent>(config.getEditorKey(), domainState, watcher,

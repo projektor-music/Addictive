@@ -21,6 +21,9 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
     : PanelComponent(ConfigFactory::getInstance().getAhdsrConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getAhdsrConfig(key))
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationLevel(true);
+
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
     graph = std::make_unique<AhdsrGraphComponent>(config.getGraphKey(), registry);
