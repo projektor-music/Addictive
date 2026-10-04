@@ -192,17 +192,16 @@ void WaveformDisplayComponent::resized()
     const bool hasScale = currentView->supportsScaleModes();
     const bool hasTime = currentView->supportsTimeBase();
 
-    // Right to left, so the last view button sits in the corner.
+    // Right to left, so the last view button sits in the corner; the three touch, read as one group.
     for (auto it = viewButtons.rbegin(); it != viewButtons.rend(); ++it)
-    {
         (*it)->setBounds(bar.removeFromRight(size));
-        bar.removeFromRight(gap);
-    }
+
+    bar.removeFromRight(gap);
 
     if (hasTime)
     {
+        // A caption touches the dropdown it names.
         timeMenu->setBounds(bar.removeFromRight(config.getTimeMenuWidth()));
-        bar.removeFromRight(gap);
         timeCaption->setBounds(bar.removeFromRight(config.getTimeCaptionWidth()));
         bar.removeFromRight(gap);
     }
@@ -210,7 +209,6 @@ void WaveformDisplayComponent::resized()
     if (hasScale)
     {
         scaleMenu->setBounds(bar.removeFromRight(config.getScaleMenuWidth()));
-        bar.removeFromRight(gap);
         scaleCaption->setBounds(bar.removeFromRight(config.getScaleCaptionWidth()));
         bar.removeFromRight(gap);
     }
