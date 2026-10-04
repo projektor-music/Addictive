@@ -8,6 +8,7 @@
 
 #include <JuceHeader.h>
 
+#include "Manual/ManualLibrary.h"
 #include "Manual/ManualMarkdown.h"
 
 //==============================================================================
@@ -24,6 +25,7 @@ public:
     void runTest() override
     {
         testParser();
+        testLibrary();
     }
 
 private:
@@ -166,6 +168,104 @@ private:
             expect(result.blocks.back().kind == Kind::CodeBlock);
             expectEquals(result.blocks.back().code, juce::String("code"));
         }
+    }
+
+    /** The problems `files` loads with, as one library would report them. */
+    static juce::StringArray problemsFor(const std::map<juce::String, juce::String>& files)
+    {
+        ManualLibrary library;
+        library.loadFromStrings(files);
+        return library.getProblems();
+    }
+
+    /** A manual of one file whose text is `text`, so a case only writes what it tests. */
+    static std::map<juce::String, juce::String> oneChapter(const juce::String& text)
+    {
+        return { { "contents.md", "- a.md" }, { "a.md", text } };
+    }
+
+    void expectProblemCount(const std::map<juce::String, juce::String>& files, int count, const juce::String& what)
+    {
+        const auto problems = problemsFor(files);
+        expectEquals(problems.size(), count, what + ": " + problems.joinIntoString(" | "));
+    }
+
+    void testLibrary()
+    {
+        beginTest("the library");
+
+        const juce::String chapterA = "# A {#a}\n\n### Beginner\n\nAbout a.\n";
+        const juce::String chapterB = "# B {#b}\n\n### Beginner\n\nAbout b.\n\n"
+                                      "## Entry {#b.entry}\n\n### Expert\n\nOnly experts.\n";
+
+        {
+            ManualLibrary library;
+            library.loadFromStrings({ { "contents.md", "- a.md\n  - b.md" }, { "a.md", chapterA }, { "b.md", chapterB } });
+            expect(library.getProblems().isEmpty(), library.getProblems().joinIntoString(" | "));
+
+            const auto& chapters = library.getChapters();
+            expectEquals(static_cast<int>(chapters.size()), 2);
+            if (chapters.size() == 2)
+            {
+                expectEquals(chapters[0].fileName, juce::String("a.md"));
+                expectEquals(chapters[0].depth, 0);
+                expectEquals(chapters[1].fileName, juce::String("b.md"));
+                expectEquals(chapters[1].depth, 1);
+            }
+
+            expect(! library.isDocumented("b.entry", ManualLevel::Beginner));
+            expect(! library.isDocumented("b.entry", ManualLevel::Advanced));
+            expect(library.isDocumented("b.entry", ManualLevel::Expert));
+
+            expect(library.find("b.entry") != nullptr);
+            if (const auto* entry = library.find("b.entry"))
+                expectEquals(entry->chapterAnchor, juce::String("b"));
+            expect(library.find("missing") == nullptr);
+        }
+
+        {
+            ManualLibrary library;
+            library.loadFromStrings(oneChapter("# A {#a}\n\n### Beginner\n\nIntro.\n\n"
+                                               "## Entry {#a.entry}\n\n### Beginner\n\nFirst.\n\n### Expert\n\nLast.\n"));
+            const auto* entry = library.find("a.entry");
+            expect(entry != nullptr);
+            if (entry != nullptr)
+            {
+                const auto blocks = ManualLibrary::render(*entry, ManualLevel::Expert);
+                expectEquals(static_cast<int>(blocks.size()), 3);
+                if (blocks.size() == 3)
+                {
+                    expect(blocks[0].kind == ManualBlock::Kind::Heading);
+                    expectEquals(blocks[0].headingLevel, 2);
+                    expectEquals(blocks[0].anchor, juce::String("a.entry"));
+                    expectEquals(blocks[1].spans.front().text, juce::String("First."));
+                    expectEquals(blocks[2].spans.front().text, juce::String("Last."));
+                }
+            }
+        }
+
+        expectProblemCount(oneChapter("# A {#a}\n\n## E {#a.e}\n\n### Advanced\n\nX.\n\n### Beginner\n\nY.\n"), 1,
+                           "bands out of order");
+
+        expectProblemCount({ { "contents.md", "- a.md\n- b.md" },
+                             { "a.md", "# A {#a}\n\n### Beginner\n\nX.\n\n## E {#same}\n\n### Beginner\n\nY.\n" },
+                             { "b.md", "# B {#b}\n\n### Beginner\n\nX.\n\n## E {#same}\n\n### Beginner\n\nY.\n" } },
+                           1, "a repeated anchor");
+
+        expectProblemCount({ { "contents.md", "- a.md" }, { "a.md", chapterA }, { "b.md", "# B {#b}\n\n### Beginner\n\nX.\n" } },
+                           1, "a file missing from contents.md");
+
+        expectProblemCount({ { "contents.md", "- a.md\n- nowhere.md" }, { "a.md", chapterA } }, 1,
+                           "a contents line naming no file");
+
+        expectProblemCount(oneChapter("## Not a chapter {#a}\n\n### Beginner\n\nX.\n"), 1,
+                           "a file not opening with a chapter heading");
+
+        expectProblemCount(oneChapter("# A {#a}\n\n### Beginner\n\nX.\n\n## No anchor\n\n### Beginner\n\nY.\n"), 1,
+                           "an entry heading without an anchor");
+
+        expectProblemCount(oneChapter("# A {#a}\n\n### Beginner\n\nX.\n\n## E {#a.e}\n\nStray.\n\n### Beginner\n\nY.\n"), 1,
+                           "text before the first band");
     }
 };
 

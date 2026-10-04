@@ -263,6 +263,7 @@ Addictive/
 │   │   └── KeyboardInput                # Owned by the processor: queues the strip's notes and aftertouch from the message thread, merges them into each block before the engine, and tracks every sounding note from any source so the keys can light
 │   │
 │   ├── Manual/                          # The in-plugin manual: the Markdown-subset parser, the library that loads res/manual/**, and the surfaces that show it
+│   │   ├── ManualLibrary                # Loads every res/manual page (BinaryData, the source folder, or strings in a test), orders chapters by contents.md, splits each file into its overview and entries by their ### bands, indexes anchors, and reports every structure problem; broadcasts after each load
 │   │   ├── ManualLevel.h                # Header-only: the Beginner/Advanced/Expert enum, its band-heading names, and a clamping conversion from a stored index
 │   │   └── ManualMarkdown               # The Markdown-subset parser: headings with {#anchor}, paragraphs, bold/italic/code/#links, flat lists, fenced code, pipe tables and images; anything else stays as text and is reported as "line N: reason"
 │   │
