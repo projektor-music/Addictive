@@ -32,7 +32,7 @@
 
 /**
     The keyboard strip's voice section, in three rows: Voices and Legato; Glide and Scaled; then the
-    computer-keyboard toggle and Always / Overlap.
+    computer-keyboard toggle, boxed with its caption as a control of its own, and Always / Overlap.
 
     Legato is enabled at every voice count, since a poly note can continue a held voice too. The Always / Overlap
     button flips its own label rather than latching, since one of the two is always chosen.
@@ -49,6 +49,9 @@ public:
 
     /** Three rows of fixed cells, left-aligned, from the config's widths. */
     void resized() override;
+
+    /** Draws the box grouping the Keyboard caption and its toggle. */
+    void paint(juce::Graphics& g) override;
 
     /** Fired with the new state when the user flips the computer-keyboard toggle. */
     std::function<void(bool)> onKeyboardToggled;
@@ -81,4 +84,7 @@ private:
     std::unique_ptr<ButtonTextComponent> scaledButton;
     std::unique_ptr<ButtonTextComponent> overlapButton;
     std::unique_ptr<ButtonIconComponent> keyboardButton;
+
+    // The Keyboard caption and toggle's shared box from the last resized(), for paint().
+    juce::Rectangle<int> keyboardBox;
 };

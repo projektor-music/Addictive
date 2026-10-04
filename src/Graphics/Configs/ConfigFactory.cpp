@@ -609,6 +609,8 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(BendRangeTextLabelDraggable_ValueDisplay,
         StateColorConfig(ColorManager::Text_main, { {Hover, ColorManager::Text_header} }));
 
+    stateColorConfigs.emplace(VoiceKeyboardBox_Background, StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(VoiceKeyboardBox_Outline,    StateColorConfig(ColorManager::Foreground_2));
     // The voice section copies the scale unit's toggle and caption and the LFO's value field, under its own keys.
     stateColorConfigs.emplace(VoiceToggleButton_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
@@ -1306,7 +1308,8 @@ ConfigFactory::ConfigFactory()
 
     voiceSectionConfigs.emplace(VoiceSection,
         VoiceSectionConfig(VoiceTextLabelStatic, VoiceTextLabelDraggable, VoiceToggleButton, GlideOverlapButton,
-                           VoiceKeyboardButtonIcon, 58, 48, 56, 22, 3));
+                           VoiceKeyboardButtonIcon, VoiceKeyboardBox_Background, VoiceKeyboardBox_Outline,
+                           58, 48, 56, 22, 3, 2, 1.0f, 3.0f));
 
     wheelConfigs.emplace(KeyboardWheel,
         WheelConfig(KeyboardWheel_Track, KeyboardWheel_Thumb, KeyboardWheel_Outline, 10, 1.0f, 3.0f));

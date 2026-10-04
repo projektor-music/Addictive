@@ -340,6 +340,8 @@ namespace ConfigKeys
         BendRangeTextLabelDraggable_Background,      // The bend range labels' fill
         BendRangeTextLabelDraggable_Outline,         // The bend range labels' outline
         BendRangeTextLabelDraggable_ValueDisplay,    // The bend range labels' value text
+        VoiceKeyboardBox_Background,                 // The box grouping the Keyboard caption and its toggle
+        VoiceKeyboardBox_Outline,                    // That box's outline
         VoiceToggleButton_Background,                // The voice section's buttons' fill; Select while latched
         VoiceToggleButton_Outline,                   // The voice section's buttons' outline
         VoiceToggleButton_Text,                      // The voice section's buttons' label

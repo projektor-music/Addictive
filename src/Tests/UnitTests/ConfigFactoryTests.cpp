@@ -341,9 +341,14 @@ public:
                           return VoiceSectionConfig(original.getCaptionKey(), original.getValueKey(),
                                                     original.getToggleKey(), original.getModeKey(),
                                                     original.getKeyboardKey(),
+                                                    original.getKeyboardBoxBackgroundKey(),
+                                                    original.getKeyboardBoxOutlineKey(),
                                                     original.getCaptionWidth(), original.getValueWidth(),
                                                     original.getToggleWidth(),
-                                                    original.getRowHeight(), rowGap);
+                                                    original.getRowHeight(), rowGap,
+                                                    original.getKeyboardBoxInset(),
+                                                    original.getKeyboardBoxOutlineWidth(),
+                                                    original.getKeyboardBoxRounding());
                       },
                       original.getRowGap(), original.getRowGap() + 1);
         }

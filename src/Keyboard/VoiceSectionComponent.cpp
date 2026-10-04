@@ -111,9 +111,24 @@ void VoiceSectionComponent::resized()
     glideField->setBounds(secondRow.removeFromLeft(config.getValueWidth()));
     scaledButton->setBounds(secondRow.removeFromLeft(config.getToggleWidth()));
 
-    keyboardCaption->setBounds(thirdRow.removeFromLeft(config.getCaptionWidth()));
-    keyboardButton->setBounds(thirdRow.removeFromLeft(config.getValueWidth()));
+    keyboardBox = thirdRow.removeFromLeft(config.getCaptionWidth() + config.getValueWidth());
+    auto boxContent = keyboardBox.reduced(config.getKeyboardBoxInset());
+    keyboardCaption->setBounds(boxContent.removeFromLeft(config.getCaptionWidth() - config.getKeyboardBoxInset()));
+    keyboardButton->setBounds(boxContent);
     overlapButton->setBounds(thirdRow.removeFromLeft(config.getToggleWidth()));
+}
+
+void VoiceSectionComponent::paint(juce::Graphics& g)
+{
+    auto& factory = ConfigFactory::getInstance();
+    const auto width = config.getKeyboardBoxOutlineWidth();
+    // Inset by half the outline so the stroke lands inside the box.
+    const auto box = keyboardBox.toFloat().reduced(width * 0.5f);
+
+    g.setColour(factory.getStateColorConfig(config.getKeyboardBoxBackgroundKey()).getColor(std::nullopt));
+    g.fillRoundedRectangle(box, config.getKeyboardBoxRounding());
+    g.setColour(factory.getStateColorConfig(config.getKeyboardBoxOutlineKey()).getColor(std::nullopt));
+    g.drawRoundedRectangle(box, config.getKeyboardBoxRounding(), width);
 }
 
 void VoiceSectionComponent::setKeyboardEnabled(bool enabled)
