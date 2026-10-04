@@ -134,6 +134,14 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     presetBrowser = std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain);
 
+    // Phosphor's "question" glyph.
+    manualModeButton = std::make_unique<ButtonIconComponent>(ConfigKeys::ManualModeButtonIcon,
+                                                             juce::String::charToString((juce::juce_wchar) 0xE3E8));
+    manualModeButton->setTitle("Manual Mode");
+    ManualAnchor::set(*manualModeButton, ManualAnchors::headerManualMode);
+    ManualAnchor::markChrome(*manualModeButton);
+    manualModeButton->onToggle = [this](bool on) { manualMode->setArmed(on); };
+
     // The browser reports the choice; the processor owns what resetting means. Safe to capture the
     // processor by reference: it outlives its editor by construction.
     presetBrowser->onInitPreset = [this]() { audioProcessor.resetToDefaultState(); };
@@ -163,6 +171,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         userSettings.setManualLevel(static_cast<int>(level));
         userSettings.save(getSettingsFile());
         manualViewer->setLevel(level);
+        manualMode->setLevel(level);
     };
 
     presetBrowser->setKeyboardNavigationChecked(UserSettingsManager::getInstance().isKeyboardNavigationEnabled(isStandalone(p)));
@@ -272,12 +281,13 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mainPanel->addChildComponent(effectTabButton.get());
     mainPanel->addChildComponent(matrixTabButton.get());
     mainPanel->addChildComponent(presetBrowser.get());
+    mainPanel->addAndMakeVisible(manualModeButton.get());
 
     // Mouse-transparent levels over siblings that have no parent of their own to be a level.
     headerRegion = std::make_unique<NavigationRegionComponent>([this]() -> std::vector<juce::Component*>
     {
         return { generateTabButton.get(), mixTabButton.get(), effectTabButton.get(), matrixTabButton.get(),
-                 presetBrowser.get() };
+                 presetBrowser.get(), manualModeButton.get() };
     });
 
     tabContentRegion = std::make_unique<NavigationRegionComponent>([this]() -> std::vector<juce::Component*>
@@ -319,10 +329,26 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     manualViewer = std::make_unique<ManualViewerController>(ManualLibrary::getInstance(), *floatingLayer,
                                                             [] { UserSettingsManager::getInstance().save(getSettingsFile()); });
 
+    manualMode = std::make_unique<ManualModeController>(*this, ManualLibrary::getInstance(),
+                                                        [this](const juce::String& anchor) { manualViewer->open(anchor); });
+
     navigation = std::make_unique<NavigationController>(*this);
     navigation->setEnabled(UserSettingsManager::getInstance().isKeyboardNavigationEnabled(isStandalone(p)));
     navigationOverlay = std::make_unique<NavigationOverlayComponent>(*navigation);
     addAndMakeVisible(navigationOverlay.get());
+
+    // Manual mode is read-only, so arming it ends any modulation assignment and any adjusting.
+    manualMode->onArmedChanged = [this](bool armed)
+    {
+        manualModeButton->setToggleState(armed, juce::dontSendNotification);
+        modulationUiState->disarm();
+        navigation->cancelAdjust();
+
+        if (armed)
+            navigation->manualInterceptor = [this](juce::Component& c, bool alt) { return manualMode->activateFromKeyboard(c, alt); };
+        else
+            navigation->manualInterceptor = nullptr;
+    };
 
     // setSize() above ran before the regions and the overlay existed, so they are laid out here.
     resized();
@@ -482,6 +508,15 @@ void AddictiveAudioProcessorEditor::addNavigablePopup(juce::Component& popup)
 
 void AddictiveAudioProcessorEditor::mouseDown(const juce::MouseEvent& event)
 {
+    // Chrome keeps working in manual mode, so its own entry is reached by a right-click.
+    if (manualMode != nullptr && manualMode->isArmed() && event.mods.isPopupMenu()
+        && ManualAnchor::isWithinChrome(event.originalComponent)
+        && ! manualMode->getOverlay().isParentOf(event.originalComponent))
+    {
+        manualMode->showEntryFor(*event.originalComponent);
+        return;
+    }
+
     navigation->mousePressed(event.originalComponent);
 
     if (modulationUiState->getArmed() == ModulationSourceId::None)
@@ -516,8 +551,23 @@ bool AddictiveAudioProcessorEditor::keyPressed(const juce::KeyPress& key)
         return true;
     }
 
+    if (key == manualModeKey())
+    {
+        manualMode->toggle();
+        return true;
+    }
+
     if (navigation->keyPressed(key))
         return true;
+
+    // Escape steps out of manual mode one layer at a time: the tooltip first, then the mode.
+    if (key == juce::KeyPress::escapeKey && manualMode->isArmed())
+    {
+        if (! manualMode->closeTooltip())
+            manualMode->setArmed(false);
+
+        return true;
+    }
 
     // The vision's stated exit from armed mode, and the conventional one: Escape leaves a mode. It
     // is claimed only while something is armed, so an unarmed editor still passes Escape on to
@@ -558,6 +608,8 @@ void AddictiveAudioProcessorEditor::resized()
     // Handed the tab row's full height deliberately. The browser carries its own margin and insets
     // itself inside this slot, so reducing the slot here would apply that inset twice.
     const auto& presetBrowserConfig = ConfigFactory::getInstance().getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent);
+    const auto& manualModeButtonConfig = ConfigFactory::getInstance().getButtonIconConfig(ConfigKeys::ManualModeButtonIcon);
+    manualModeButton->setBounds(tabrow.removeFromRight(manualModeButtonConfig.getFixedWidth().value_or(Constants::headerHeight)));
     presetBrowser->setBounds(tabrow.removeFromRight(*presetBrowserConfig.getFixedWidth()));
 
     // Every region but the tab area comes off first, in the order verticalRegionsFor() states, and
@@ -595,6 +647,12 @@ void AddictiveAudioProcessorEditor::resized()
     // so covering the tab row and the dock costs nothing and means a window may be dragged over them.
     floatingLayer->setBounds(getLocalBounds());
     floatingLayer->toFront(false);
+
+    if (manualMode != nullptr)
+    {
+        manualMode->getOverlay().setBounds(getLocalBounds());
+        manualMode->getOverlay().toFront(false);
+    }
 
     if (navigationOverlay != nullptr)
     {

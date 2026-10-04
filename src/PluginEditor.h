@@ -31,6 +31,7 @@
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Keyboard/KeyboardStripComponent.h"
 #include "Keyboard/QwertyNoteInput.h"
+#include "Manual/ManualModeController.h"
 #include "Manual/ManualViewerController.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Lfo/LfoComponent.h"
@@ -74,7 +75,8 @@ public:
     ~AddictiveAudioProcessorEditor() override;
 
     /**
-        Routes the floating-window focus shortcut, the console shortcut and the navigation keys;
+        Routes the floating-window focus shortcut, the console shortcut, the manual-mode key and the
+        navigation keys, and while manual mode is armed Escape closes its tooltip or else disarms it;
         refuses every other key.
 
         The shortcut lives here rather than on the layer or on a window, because a window only has
@@ -91,7 +93,8 @@ public:
         assigns must not also end the mode it is assigning in -- and so is a press on a chip, which
         owns the toggle.
 
-        Also re-seeds keyboard navigation at the pressed component.
+        Also re-seeds keyboard navigation at the pressed component. While manual mode is armed, a
+        right-click on chrome shows that chrome's manual entry and goes no further.
 
         @param event the press, in whatever component's coordinates it originated.
     */
@@ -129,6 +132,9 @@ public:
     {
         return juce::KeyPress('L', juce::ModifierKeys::ctrlModifier | juce::ModifierKeys::shiftModifier, 0);
     }
+
+    /** The key that arms and disarms manual mode; F1 is the platform-conventional help key. */
+    [[nodiscard]] static juce::KeyPress manualModeKey() { return juce::KeyPress(juce::KeyPress::F1Key); }
 
     void paint(juce::Graphics&) override;
     void resized() override;
@@ -327,6 +333,9 @@ private:
 
     std::unique_ptr<PresetBrowserComponent> presetBrowser;
 
+    // The global header's latching manual-mode toggle, right of the preset browser's menu button.
+    std::unique_ptr<ButtonIconComponent> manualModeButton;
+
     // The plugin header's navigation level: the four tab buttons and the preset browser.
     std::unique_ptr<NavigationRegionComponent> headerRegion;
 
@@ -340,6 +349,9 @@ private:
 
     // Declared after floatingLayer, so it is destroyed first and closes its window into a layer that still exists.
     std::unique_ptr<ManualViewerController> manualViewer;
+
+    // Built after the viewer it opens entries in; its overlay sits above the floating layer and below the navigation ring.
+    std::unique_ptr<ManualModeController> manualMode;
 
     // Keyboard navigation's state, rooted at this editor; built last, after every stop it can reach.
     std::unique_ptr<NavigationController> navigation;
