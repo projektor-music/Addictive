@@ -53,7 +53,9 @@ Addictive/
 │   │   └── phosphor/                    # Phosphor regular-weight webfont source + its MIT license
 │   ├── manual/                          # The in-plugin manual's Markdown pages and images, also the PDF's source; manual.reload re-reads this folder live
 │   │   ├── contents.md                  # Orders the manual's files as a nested bullet list, two spaces per depth
-│   │   └── interface.md                 # The top-level chapter: what Addictive is
+│   │   ├── interface.md                 # The top-level chapter: what Addictive is
+│   │   ├── keyboard-navigation.md       # The keyboard navigation key list, which replaced the old Help window
+│   │   └── manual.md                    # How manual mode, F1 and the Manual Level menu work
 │   └── Skins/
 │       ├── Default.json                 # Default skin loaded on startup by GraphicsImporter
 │       └── old_dark.json                # Legacy dark skin kept for reference

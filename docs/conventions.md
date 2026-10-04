@@ -642,7 +642,8 @@ The §10 grammar's open sub-decisions, settled in one grilling session; the plan
 - One overlay draws the ring: `Color_1` while navigating, the dark-blue `Color_2` and thicker while adjusting, so the two modes differ by colour and shape.
 - Keyboard navigation is a mode the preset menu's checkbox switches, off by default and remembered per host type; while on, the ring always shows and a press lands in adjust mode on an adjustable stop.
 - Selection is real keyboard focus, and the editor hands navigation only keys the focused component declined.
-- Every navigable component carries a screen-reader handler for its kind, and the preset browser's menu offers a "Help" entry opening the key list, which will grow into the whole manual.
+- Every navigable component carries a screen-reader handler for its kind.
+- The global menu's Manual entry opens the full manual, whose Keyboard Navigation chapter holds the key list.
 - A root region's ring is drawn inside it, because the regions reach the window's edge.
 - Navigation scrolls a viewport to centre the selection, clamped to the content, and no viewport consumes a key.
 - While a modulator is armed, plain arrows in adjust mode move its depth, as an armed drag does.
