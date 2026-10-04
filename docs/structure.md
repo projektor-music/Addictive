@@ -232,7 +232,6 @@ Addictive/
 │   │   │   ├── NavigationAccessibility  # The screen-reader handlers for the three kinds of stop: a slider over an EditableParameter, a button or toggle pressing through performClick(), and a combo box over a dropdown
 │   │   │   ├── Navigable                # The mixin a component implements to be a navigation stop (Transparent, Level or Leaf); Component-free so the slider family can carry it
 │   │   │   ├── NavigationHost           # What the editor implements so a popup raised inside it can find it, ask whether keyboard navigation mode is on, and be added behind the ring
-│   │   │   ├── NavigationHelpComponent  # The key scheme as a two-column table, shown in the floating window the preset menu's "Help" entry opens
 │   │   │   ├── NavigationController     # Selection, adjust mode, per-level memory and every navigation key; selection is real keyboard focus
 │   │   │   ├── NavigationOverlayComponent # The one overlay drawing the ring: Color_1 while navigating, Color_2 and thicker while adjusting
 │   │   │   ├── NavigationRegionComponent # A mouse-transparent level over siblings with no parent of their own, such as the tab row and the preset browser
@@ -267,9 +266,9 @@ Addictive/
 │   │
 │   ├── Manual/                          # The in-plugin manual: the Markdown-subset parser, the library that loads res/manual/**, and the surfaces that show it
 │   │   ├── ManualConfig.h               # Header-only: the one config family every manual surface reads -- the document's colours, fonts and spacing, and the viewer's header, sidebar and OS-window size
-│   │   ├── ManualLibrary                # Loads every res/manual page (BinaryData, the source folder, or strings in a test), orders chapters by contents.md, splits each file into its overview and entries by their ### bands, indexes anchors, and reports every structure problem; broadcasts after each load
 │   │   ├── ManualDocumentComponent      # Draws parsed manual blocks top to bottom on skin colours and fonts -- word-wrapped text, list markers, code fills, pipe tables, images scaled down to fit -- and reports each heading's anchor Y and each link's click area
 │   │   ├── ManualLevel.h                # Header-only: the Beginner/Advanced/Expert enum, its band-heading names, and a clamping conversion from a stored index
+│   │   ├── ManualLibrary                # Loads every res/manual page (BinaryData, the source folder, or strings in a test), orders chapters by contents.md, splits each file into its overview and entries by their ### bands, indexes anchors, and reports every structure problem; broadcasts after each load
 │   │   ├── ManualMarkdown               # The Markdown-subset parser: headings with {#anchor}, paragraphs, bold/italic/code/#links, flat lists, fenced code, pipe tables and images; anything else stays as text and is reported as "line N: reason"
 │   │   ├── ManualViewerComponent        # The full manual: a header strip with a Detach/Attach button, a contents sidebar inset by depth, and the whole manual at the current level scrolled to a requested anchor; re-renders on a reload
 │   │   └── ManualViewerController       # Owned by the editor: opens the viewer at an anchor in a floating window or its own OS window, remembers which in settings.json, and defers a swap asked from inside the viewer

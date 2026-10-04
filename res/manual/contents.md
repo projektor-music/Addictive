@@ -1,1 +1,3 @@
 - interface.md
+- manual.md
+- keyboard-navigation.md
