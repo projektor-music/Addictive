@@ -478,7 +478,9 @@ Not a traditional MIDI arpeggiator — a **semi-intelligent LFO** that outputs a
 - Rendering is the plugin's own Markdown-subset renderer (headings, paragraphs, bold/italic, inline and block code in the Mono font, bullet and numbered lists, pipe tables, images, `#anchor` links) on skin colours and fonts. *Rejected:* `WebBrowserComponent` (WebView2 runtime dependency, ignores skins) and a build-time pre-render step.
 - Manual mode is toggled by a latching button beside the global header's menu button and by F1 anywhere in the editor; Escape closes the tooltip first, then leaves the mode.
 - While armed, one overlay outlines every element documented at the current level and strengthens the hovered one; undocumented areas ignore clicks, and a click on a panel's background opens that chapter's overview.
-- View-changing chrome keeps working in manual mode — tab buttons, viewport scrolling, the dock's minimize button and the manual toggle itself — and its own entry is reached by right-click or Alt+Enter. *Rejected:* a modifier that operates any control (Ctrl+click is already multi-select) and strict read-only (no way to reach another tab).
+- View-changing chrome keeps working in manual mode — tab buttons, scrolling (wheel and scrollbars), every header's minimize button, floating-window title bars and resize grips, the manual viewer and the manual toggle itself — and its own entry is reached by right-click or Alt+Enter.
+- In keyboard navigation, pressing Enter again on a stop whose tooltip is showing opens that entry in the full manual.
+- Outlines of elements sharing one anchor under one parent merge into one, so a domain-state array outlines as one region. *Rejected:* a modifier that operates any control (Ctrl+click is already multi-select) and strict read-only (no way to reach another tab).
 - The QWERTY keyboard still plays notes in manual mode, since a note is not a control edit.
 - In keyboard navigation, Enter or Space on a stop shows its tooltip and adjust mode is unavailable.
 - The tooltip is a fixed-width popup beside the control, growing to a capped height and scrolling past it, with an "Open in Manual" link at the bottom; clicking another element moves it, and opening the manual leaves the mode armed. *Rejected:* a resizable floating window and a level-scaled popup.
@@ -488,7 +490,8 @@ Not a traditional MIDI arpeggiator — a **semi-intelligent LFO** that outputs a
 - A `manual.reload` console command re-reads `res/manual/` from the source folder on disk when it exists, refreshing any open tooltip or viewer; a shipped plugin always reads BinaryData.
 - The coverage check is one `ManualCoverageTests` unit suite that builds a real editor, collects every anchor and fails on missing entries, orphan anchors, chapters absent from `contents.md`, non-monotonic coverage and out-of-subset syntax. *Rejected:* a Python script that would guess at what is on screen with a second parser.
 - First content: a drafted Beginner band and a raw Expert band (what the code does, ranges, arithmetic) for every current element, with Advanced as a one-line placeholder.
-- The PDF script (pandoc, new dependency) produces one PDF in which each element's three bands are consecutive paragraphs under its heading.
+- The PDF script (pandoc with the Typst engine, new dependencies) produces one PDF in which each element's three bands are consecutive paragraphs under its heading.
+- The work is the sequenced plan set `docs/plans/2026-10-04_manual-1` … `manual-6`.
 
 **Deferred/flagged:** full-manual **search** (deferred to the same `MenuFolderComponent` + search-field wave as the effects add-menu and preset folders); **localization** (a parallel `res/manual/<lang>/…` tree reusing the same anchors, with a generated PDF per language); **accessibility / screen-reader tie-in** (left separate for now — JUCE's built-in a11y supplies short labels; whether manual content ever feeds readback is undecided).
 
