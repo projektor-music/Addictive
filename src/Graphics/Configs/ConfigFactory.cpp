@@ -431,6 +431,14 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(InsertSlot_Dummy,
         StateColorConfig(ColorManager::Foreground_2));
 
+    // The LFO's pop-out colours, under the slot's own keys.
+    stateColorConfigs.emplace(InsertSlotButtonIcon_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3} }));
+    stateColorConfigs.emplace(InsertSlotButtonIcon_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3} }));
+    stateColorConfigs.emplace(InsertSlotButtonIcon_Icon,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header} }));
+
     stateColorConfigs.emplace(HarmonicGlobalsPanel_Background,
         StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(HarmonicGlobalsPanel_OutlineMain,
@@ -1028,6 +1036,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(FloatingWindowComponent_Padding, EdgeConfig(6));
     edgeConfigs.emplace(InsertSlotComponent_Padding, EdgeConfig(5));
     edgeConfigs.emplace(InsertSlotButtonText_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(InsertSlotButtonIcon_Margin, EdgeConfig(2));
     edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2, 0));
@@ -1147,6 +1156,11 @@ ConfigFactory::ConfigFactory()
         ButtonIconConfig(LfoButtonIcon_Background, LfoButtonIcon_Outline, LfoButtonIcon_Icon,
                          FontManager::Icon, 12, 1.0f, 3.0f,
                          std::nullopt, std::nullopt, LfoButtonIcon_Margin));
+
+    buttonIconConfigs.emplace(InsertSlotButtonIcon,
+        ButtonIconConfig(InsertSlotButtonIcon_Background, InsertSlotButtonIcon_Outline, InsertSlotButtonIcon_Icon,
+                         FontManager::Icon, 12, 1.0f, 3.0f,
+                         std::nullopt, std::nullopt, InsertSlotButtonIcon_Margin));
 
     buttonIconConfigs.emplace(AhdsrGraphButtonIcon,
         ButtonIconConfig(AhdsrGraphButtonIcon_Background, AhdsrGraphButtonIcon_Outline, AhdsrGraphButtonIcon_Icon,
@@ -1866,7 +1880,7 @@ ConfigFactory::ConfigFactory()
     insertSlotConfigs.emplace(InsertSlotComponent,
         InsertSlotConfig(InsertSlotPanel, InsertSlotMenuDropdown, InsertSlotToggleButton,
                          InsertSlotTextLabelDraggable, InsertSlot_Disabled, InsertSlot_Dummy,
-                         28, 18, 24, 4, 12, 24, InsertSlotComponent_Padding));
+                         28, 18, 24, 4, 12, 24, InsertSlotButtonIcon, 18, InsertSlotComponent_Padding));
 
     // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.
     // 14 + 18 of rows is 32, which leaves 44px of slack inside a 76px slot, split evenly above and

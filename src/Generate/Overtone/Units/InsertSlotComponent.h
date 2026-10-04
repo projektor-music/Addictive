@@ -25,6 +25,7 @@
 
 #include "Modulation/ModulationUiState.h"
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
@@ -72,14 +73,9 @@
     an A/B on a target returns the exact value the user set. The depth is an APVTS parameter and
     binds straight to its field; the toggle is domain state and is therefore polled through a watch.
 
-    **The preview band is the click target, not a button.** There is no component in it, which keeps
-    "empty is painted, not built" true of both states and means an effect whose type supplies no
-    painter still has a click target rather than a hole.
-
-    **It is also the ONLY way into the expanded editor.** The header carried a pop-out caret for it
-    until 2026-09-10; once the band opened the same window, the caret was a second control for one
-    action, spending 18px of an 18px-tall strip that three target toggles were already competing
-    for.
+    **The preview band is a click target, and a pop-out button sits in its top-right corner.** The
+    band keeps the click; the button exists because the keyboard cannot click a band, and the
+    developer wants keyboard navigation to reach the editor through a button.
 
     **The header's close button REMOVES THE EFFECT, it does not close the panel.** PanelComponent
     wires the header's close to its own close(), which under a non-editor parent detaches and deletes
@@ -137,7 +133,7 @@ public:
     */
     void mouseUp(const juce::MouseEvent& event) override;
 
-    /** Does what a click does: the picker when empty, the expanded editor over an effect that has one. */
+    /** Opens the picker when empty; an occupied slot does nothing, since its pop-out button opens the editor. */
     bool activate() override;
 
     /** Opens the move menu, as a right click on the header does. */
@@ -333,6 +329,9 @@ private:
 
     /** The move menu, built once and shown on demand. Shares the picker's style. */
     std::unique_ptr<MenuListComponent> moveMenu;
+
+    // Shown only over an occupant with an expanded editor; the keyboard's way into that editor, since a key cannot click the band.
+    std::unique_ptr<ButtonIconComponent> popOutButton;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (InsertSlotComponent)
 };

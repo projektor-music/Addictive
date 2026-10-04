@@ -106,6 +106,7 @@ namespace ConfigKeys
         WaveformDisplayButtonIcon,      // The waveform display's options button, which opens its scale menu
         LfoButtonIcon,                  // The LFO card's pop-out button, which opens its curve in a floating window
         ModulationRowButtonIcon,        // The delete icon on a modulator row in the parameter popup -- the ONE way an assignment is removed
+        InsertSlotButtonIcon,           // An insert slot's pop-out button, which opens the effect's expanded editor
         VoiceKeyboardButtonIcon,        // The voice section's computer-keyboard toggle
     };
 
@@ -177,6 +178,7 @@ namespace ConfigKeys
         InsertSlotComponent_Padding,        // Inset between an insert slot's own border and its three columns
         InsertSlotButtonText_Margin,        // Spacing around each of an insert slot's three target toggles
         InsertSlotTextLabelDraggable_Margin,// Spacing around each of an insert slot's three depth fields
+        InsertSlotButtonIcon_Margin,        // Spacing around an insert slot's pop-out button
         HarmonicGlobalsTextLabelDraggable_Margin, // Spacing around each of the locked slot's three value fields
         HarmonicGlobalsTextLabelStatic_Margin,    // Spacing around each of the locked slot's three descriptor labels
         CurveEditorTextLabelStatic_Margin,        // Spacing around each of a curve editor's three strip labels
@@ -387,6 +389,9 @@ namespace ConfigKeys
         InsertSlotTextLabelDraggable_ValueDisplay,     // Text color of an insert slot's three depth fields
         InsertSlot_Disabled,                           // Label color of a target the occupying effect cannot reach -- painted, since no widget has a disabled state
         InsertSlot_Dummy,                              // Color of the "+" an EMPTY insert slot draws
+        InsertSlotButtonIcon_Background,               // An insert slot's pop-out button fill color
+        InsertSlotButtonIcon_Outline,                  // An insert slot's pop-out button outline color
+        InsertSlotButtonIcon_Icon,                     // An insert slot's pop-out button glyph color
         CurveEditor_Background,                        // A curve editor's plotting area fill color
         CurveEditor_Outline,                           // A curve editor's plotting area border color
         CurveEditor_Grid,                              // A curve editor's reference lines -- the remap's octave gridlines and its neutral-level line

@@ -14,6 +14,7 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Navigation/Navigable.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
 
 //==============================================================================
@@ -25,6 +26,9 @@ namespace
 
     /** How often the occupant and toggle watches are polled, as a divisor of the watcher's rate. */
     constexpr int watchRateDivisor = 4;
+
+    // The LFO's pop-out glyph (Phosphor, see res/Fonts/Icon.otf).
+    constexpr juce::juce_wchar iconExpand = 0xE136;
 
     // Leaf ids for the move menu. Stable strings rather than positional indices, for the same reason
     // the waveform display's menu uses them: an index is silently wrong the moment a row is added.
@@ -132,6 +136,12 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
         strip->onClose = [this] { chain.remove(block); rebuildFace(); };
         strip->onContextClick = [this](juce::Point<int>) { openMoveMenu(); };
     }
+
+    popOutButton = std::make_unique<ButtonIconComponent>(config.getPopOutButtonKey(),
+                                                          juce::String::charToString(iconExpand));
+    popOutButton->onClick = [this] { openExpandedEditor(); };
+    popOutButton->setTitle("Pop Out");
+    addChildComponent(popOutButton.get());
 
     rebuildFace();
 
@@ -364,6 +374,10 @@ void InsertSlotComponent::openExpandedEditor()
         existing != FloatingLayerComponent::invalidWindowId)
     {
         layer->bringToFront(existing);
+
+        if (Navigable::isKeyboardActivationInProgress())
+            layer->focusWindow(existing);
+
         return;
     }
 
@@ -374,7 +388,11 @@ void InsertSlotComponent::openExpandedEditor()
     if (editor == nullptr)
         return;
 
-    layer->open(std::move(editor), description.name, this);
+    const auto id = layer->open(std::move(editor), description.name, this);
+
+    // A key press opened it, so the selection follows into the window.
+    if (Navigable::isKeyboardActivationInProgress())
+        layer->focusWindow(id);
 }
 
 void InsertSlotComponent::closeExpandedEditor()
@@ -395,12 +413,7 @@ bool InsertSlotComponent::activate()
         return true;
     }
 
-    if (description.hasExpandedEditor && layer != nullptr)
-    {
-        openExpandedEditor();
-        return true;
-    }
-
+    // An occupied slot is a level; its pop-out button is the stop that opens the editor.
     return false;
 }
 
@@ -587,6 +600,12 @@ void InsertSlotComponent::resized()
         layoutRow(field, columnAt(row, index));
     }
 
+    const auto preview = getPreviewBounds();
+    const int side = config.getPopOutButtonSize();
+
+    std::vector<LayoutParticipant*> button { popOutButton.get() };
+    layoutRow(button, { preview.getRight() - side, preview.getY(), side, side });
+
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this
     // method has just set, and running it first would hide everything still sitting at y = 0.
     PanelComponent::resized();
@@ -596,4 +615,7 @@ void InsertSlotComponent::resized()
     // here rather than only at build time.
     if (auto* strip = getHeader())
         strip->setVisible(! isEmpty());
+
+    // After the base's visibility pass, which would otherwise show it over an effect with no editor.
+    popOutButton->setVisible(! isEmpty() && description.hasExpandedEditor && layer != nullptr);
 }

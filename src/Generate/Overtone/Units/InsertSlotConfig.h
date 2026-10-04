@@ -62,6 +62,8 @@ public:
                              inside of their shared edges, exactly as the locked slot's is.
         @param dummyPlusSize Pixel length of each arm of the empty state's "+".
         @param dummySquareSize Side of the square an empty slot draws, in pixels.
+        @param popOutButtonKey Key for the pop-out button in the preview band's top-right corner.
+        @param popOutButtonSize Side of that square button, in pixels.
         @param paddingKey    Key for the slot's padding -- the band inside its own border that the
                              columns are laid out within -- or std::nullopt for none.
     */
@@ -73,12 +75,14 @@ public:
                      ConfigKeys::StateColorType dummyKey,
                      int accessoryWidth, int depthHeight, int previewMinHeight, int columnGap,
                      int dummyPlusSize, int dummySquareSize,
+                     ConfigKeys::ButtonIconType popOutButtonKey, int popOutButtonSize,
                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : panelKey(panelKey), pickerKey(pickerKey), toggleKey(toggleKey), depthKey(depthKey),
           disabledKey(disabledKey), dummyKey(dummyKey),
           accessoryWidth(accessoryWidth), depthHeight(depthHeight),
           previewMinHeight(previewMinHeight), columnGap(columnGap),
-          dummyPlusSize(dummyPlusSize), dummySquareSize(dummySquareSize), paddingKey(paddingKey)
+          dummyPlusSize(dummyPlusSize), dummySquareSize(dummySquareSize),
+          popOutButtonKey(popOutButtonKey), popOutButtonSize(popOutButtonSize), paddingKey(paddingKey)
     {
     }
 
@@ -125,6 +129,8 @@ public:
         middle cell about 25px tall. Retune it by eye; nothing computes from it.
     */
     [[nodiscard]] int getDummySquareSize() const { return dummySquareSize; }
+    [[nodiscard]] ConfigKeys::ButtonIconType getPopOutButtonKey() const { return popOutButtonKey; }
+    [[nodiscard]] int getPopOutButtonSize() const { return popOutButtonSize; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
     /**
@@ -151,6 +157,8 @@ public:
             Fields::member("columnGap", &InsertSlotConfig::columnGap, FieldBounds::nonNegative()),
             Fields::member("dummyPlusSize", &InsertSlotConfig::dummyPlusSize, FieldBounds::nonNegative()),
             Fields::member("dummySquareSize", &InsertSlotConfig::dummySquareSize, FieldBounds::nonNegative()),
+            Fields::member("popOutButtonKey", &InsertSlotConfig::popOutButtonKey),
+            Fields::member("popOutButtonSize", &InsertSlotConfig::popOutButtonSize, FieldBounds::nonNegative()),
             Fields::member("paddingKey", &InsertSlotConfig::paddingKey),
         };
 
@@ -170,5 +178,7 @@ private:
     int columnGap;
     int dummyPlusSize;
     int dummySquareSize;
+    ConfigKeys::ButtonIconType popOutButtonKey;
+    int popOutButtonSize;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };
