@@ -32,7 +32,7 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(AhdsrTextLabelDraggable_ValueDisplay,
         StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(AhdsrTextLabelStatic_Text,
-        StateColorConfig(ColorManager::Text_alt));
+        StateColorConfig(ColorManager::Text_main));
 
     stateColorConfigs.emplace(AhdsrGraphButtonIcon_Background,
         StateColorConfig(ColorManager::Background_2));
@@ -450,14 +450,14 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Text_alt));
 
     stateColorConfigs.emplace(HarmonicGlobalsTextLabelStatic_Text,
-        StateColorConfig(ColorManager::Text_alt));
+        StateColorConfig(ColorManager::Text_main));
 
     // The locked slot's label colour verbatim on both: a second label colour in one plugin would
     // read as a second kind of label.
     stateColorConfigs.emplace(LfoTextLabelStatic_Text,
-        StateColorConfig(ColorManager::Text_alt));
+        StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(CurveEditorTextLabelStatic_Text,
-        StateColorConfig(ColorManager::Text_alt));
+        StateColorConfig(ColorManager::Text_main));
 
     // An insert slot's target toggle verbatim, Select entry and all: a latching toggle with no
     // Select colour looks identical latched and unlatched, which is why snap read as doing nothing.
@@ -488,7 +488,7 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Text_alt));
 
     stateColorConfigs.emplace(OutputTextLabelStatic_Text,
-        StateColorConfig(ColorManager::Text_alt));
+        StateColorConfig(ColorManager::Text_main));
 
     // The only role in this group whose Select state is load-bearing: these two toggles latch, and
     // Select is what a latched one paints. Hover is declared too, because the state ordering puts
@@ -618,6 +618,9 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Color_1} }));
     stateColorConfigs.emplace(VoiceToggleButton_Text,
         StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+    // Its own text key, so the momentary switch reads in the descriptor colour while the two toggles keep theirs.
+    stateColorConfigs.emplace(GlideOverlapButton_Text,
+        StateColorConfig(ColorManager::Text_main, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
     stateColorConfigs.emplace(VoiceTextLabelDraggable_Background,
         StateColorConfig(ColorManager::Textfield, { {Hover, ColorManager::Background_3} }));
     stateColorConfigs.emplace(VoiceTextLabelDraggable_Outline,
@@ -794,10 +797,9 @@ ConfigFactory::ConfigFactory()
     // graph's button and the preset browser's menu do, and they are still separate keys: rule 7
     // shares a colour key only between owners co-located by design, which a waveform display and a
     // preset browser are not. Restyling one must not silently restyle the other.
-    // Text_alt rather than Text_main: the label sits over the trace and names the view rather than
-    // being content, so it reads as chrome instead of competing with the line it labels.
+    // Text_main, the tuning and scale labels' colour, so every descriptor label reads alike.
     stateColorConfigs.emplace(WaveformDisplay_Label,
-        StateColorConfig(ColorManager::Text_alt));
+        StateColorConfig(ColorManager::Text_main));
 
     stateColorConfigs.emplace(WaveformDisplayButtonIcon_Background,
         StateColorConfig(ColorManager::Background_2));
@@ -1197,7 +1199,7 @@ ConfigFactory::ConfigFactory()
 
     // Momentary: its label says which mode is chosen, so it never shows a latched state.
     buttonTextConfigs.emplace(GlideOverlapButton,
-        ButtonTextConfig(VoiceToggleButton_Background, VoiceToggleButton_Outline, VoiceToggleButton_Text,
+        ButtonTextConfig(VoiceToggleButton_Background, VoiceToggleButton_Outline, GlideOverlapButton_Text,
                          FontManager::Small, 11, 1.0f, 3.0f, false,
                          std::nullopt, std::nullopt, VoiceToggleButton_Margin));
 

@@ -345,6 +345,7 @@ namespace ConfigKeys
         VoiceToggleButton_Background,                // The voice section's buttons' fill; Select while latched
         VoiceToggleButton_Outline,                   // The voice section's buttons' outline
         VoiceToggleButton_Text,                      // The voice section's buttons' label
+        GlideOverlapButton_Text,                     // The Always / Overlap switch's label
         VoiceTextLabelDraggable_Background,          // The Voices and Glide values' fill
         VoiceTextLabelDraggable_Outline,             // The Voices and Glide values' outline
         VoiceTextLabelDraggable_ValueDisplay,        // The Voices and Glide values' text
