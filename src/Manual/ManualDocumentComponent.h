@@ -61,6 +61,7 @@ private:
 
         Kind kind = Kind::Text;
         juce::Rectangle<float> area;
+
         // Text only.
         juce::TextLayout layout;
 

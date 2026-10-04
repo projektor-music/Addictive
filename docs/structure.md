@@ -270,7 +270,9 @@ Addictive/
 │   │   ├── ManualLibrary                # Loads every res/manual page (BinaryData, the source folder, or strings in a test), orders chapters by contents.md, splits each file into its overview and entries by their ### bands, indexes anchors, and reports every structure problem; broadcasts after each load
 │   │   ├── ManualDocumentComponent      # Draws parsed manual blocks top to bottom on skin colours and fonts -- word-wrapped text, list markers, code fills, pipe tables, images scaled down to fit -- and reports each heading's anchor Y and each link's click area
 │   │   ├── ManualLevel.h                # Header-only: the Beginner/Advanced/Expert enum, its band-heading names, and a clamping conversion from a stored index
-│   │   └── ManualMarkdown               # The Markdown-subset parser: headings with {#anchor}, paragraphs, bold/italic/code/#links, flat lists, fenced code, pipe tables and images; anything else stays as text and is reported as "line N: reason"
+│   │   ├── ManualMarkdown               # The Markdown-subset parser: headings with {#anchor}, paragraphs, bold/italic/code/#links, flat lists, fenced code, pipe tables and images; anything else stays as text and is reported as "line N: reason"
+│   │   ├── ManualViewerComponent        # The full manual: a header strip with a Detach/Attach button, a contents sidebar inset by depth, and the whole manual at the current level scrolled to a requested anchor; re-renders on a reload
+│   │   └── ManualViewerController       # Owned by the editor: opens the viewer at an anchor in a floating window or its own OS window, remembers which in settings.json, and defers a swap asked from inside the viewer
 │   │
 │   ├── Modulation/                      # The Modulation section's folder (flat per-tab layout), created 2026-08-23 for the anchor AHDSR
 │   │   ├── EnvelopeCurve.h              # Header-only namespace: the one bend function every envelope stage is both drawn with and rendered from, plus its closed-form inverse. Depends on neither the DSP nor the graphics, so the drawn line and the heard envelope cannot disagree

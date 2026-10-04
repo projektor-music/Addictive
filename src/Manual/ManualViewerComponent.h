@@ -10,13 +10,72 @@
 
 #pragma once
 
+#include <JuceHeader.h>
+#include <functional>
+#include <memory>
+#include <vector>
+
+#include "Graphics/Components/BaseComponent.h"
+#include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
+#include "Manual/ManualDocumentComponent.h"
+#include "Manual/ManualLevel.h"
+#include "Manual/ManualLibrary.h"
+
 //==============================================================================
 
-class ManualViewerComponent
+/**
+    The full manual: a header strip with the Detach button, a contents sidebar, and the document scrolled to a requested anchor.
+
+    Message thread only.
+*/
+class ManualViewerComponent  : public BaseComponent, private juce::ChangeListener
 {
 public:
-    ManualViewerComponent();
-    ~ManualViewerComponent();
+    /** Builds every child from `key`'s config and renders `library` at `level`; `library` must outlive this. */
+    ManualViewerComponent(ConfigKeys::ManualType key, ManualLibrary& library, ManualLevel level);
+
+    /** Stops listening to the library. */
+    ~ManualViewerComponent() override;
+
+    /** Scrolls the document so the heading carrying `anchor` is at the top; does nothing for an unknown anchor. */
+    void scrollToAnchor(const juce::String& anchor);
+
+    /** Re-renders at `level`, keeping the overview at the top of the view in place. */
+    void setLevel(ManualLevel level);
+
+    /** Labels the header button "Attach" when detached, "Detach" otherwise. */
+    void setDetached(bool isDetached);
+
+    /** Fired when the header button is pressed. */
+    std::function<void()> onDetachToggled;
+
+    void paint(juce::Graphics& g) override;
+    void resized() override;
 
 private:
+    /** Re-renders on a reload. */
+    void changeListenerCallback(juce::ChangeBroadcaster* source) override;
+
+    /** Rebuilds the sidebar rows and the document from the library at the current level. */
+    void rebuild();
+
+    /** The overview anchor whose heading is nearest above the top of the view, or empty. */
+    [[nodiscard]] juce::String overviewAtTopOfView() const;
+
+    const ManualConfig& config;
+    ManualLibrary& library;
+    ManualLevel level;
+
+    std::unique_ptr<ButtonTextComponent> detachButton;
+    std::unique_ptr<ViewportVerticalComponent> sidebarViewport;
+    juce::Component sidebarHolder;
+    std::vector<std::unique_ptr<ButtonTextComponent>> sidebarRows;
+    std::unique_ptr<ViewportVerticalComponent> documentViewport;
+    std::unique_ptr<ManualDocumentComponent> document;
+
+    // An anchor asked for before the document had a width, applied by the next resized().
+    juce::String pendingAnchor;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ManualViewerComponent)
 };

@@ -10,12 +10,158 @@
 
 #include "ManualViewerComponent.h"
 
+#include "Graphics/Configs/ConfigFactory.h"
+
 //==============================================================================
 
-ManualViewerComponent::ManualViewerComponent()
+ManualViewerComponent::ManualViewerComponent(ConfigKeys::ManualType key, ManualLibrary& libraryToShow,
+                                             ManualLevel levelToShow)
+    : config(ConfigFactory::getInstance().getManualConfig(key)), library(libraryToShow), level(levelToShow)
 {
+    detachButton = std::make_unique<ButtonTextComponent>(config.getViewerDetachButtonKey(), "Detach");
+    detachButton->onClick = [this]
+    {
+        if (onDetachToggled)
+            onDetachToggled();
+    };
+    addAndMakeVisible(*detachButton);
+
+    sidebarViewport = std::make_unique<ViewportVerticalComponent>(config.getViewportKey());
+    sidebarViewport->setViewedComponent(&sidebarHolder, false);
+    addAndMakeVisible(*sidebarViewport);
+
+    document = std::make_unique<ManualDocumentComponent>(key, library);
+    document->onLinkClicked = [this](const juce::String& anchor) { scrollToAnchor(anchor); };
+
+    documentViewport = std::make_unique<ViewportVerticalComponent>(config.getViewportKey());
+    documentViewport->setViewedComponent(document.get(), false);
+    addAndMakeVisible(*documentViewport);
+
+    library.addChangeListener(this);
+    rebuild();
 }
 
 ManualViewerComponent::~ManualViewerComponent()
 {
+    library.removeChangeListener(this);
+}
+
+void ManualViewerComponent::scrollToAnchor(const juce::String& anchor)
+{
+    // Before the first layout the document has no width, so its anchors are not where they will be.
+    if (documentViewport->getWidth() <= 0)
+    {
+        pendingAnchor = anchor;
+        return;
+    }
+
+    if (const auto y = document->getAnchorY(anchor))
+        documentViewport->setViewPosition(0, *y);
+}
+
+void ManualViewerComponent::setLevel(ManualLevel newLevel)
+{
+    if (newLevel == level)
+        return;
+
+    const auto anchor = overviewAtTopOfView();
+    level = newLevel;
+    rebuild();
+
+    if (anchor.isNotEmpty())
+        scrollToAnchor(anchor);
+}
+
+void ManualViewerComponent::setDetached(bool isDetached)
+{
+    detachButton->setLabel(isDetached ? "Attach" : "Detach");
+}
+
+void ManualViewerComponent::paint(juce::Graphics& g)
+{
+    auto& factory = ConfigFactory::getInstance();
+    auto area = getLocalBounds();
+
+    g.setColour(factory.getStateColorConfig(config.getViewerHeaderBackgroundKey()).getColor(std::nullopt));
+    g.fillRect(area.removeFromTop(config.getViewerHeaderHeight()));
+
+    g.setColour(factory.getStateColorConfig(config.getViewerSidebarBackgroundKey()).getColor(std::nullopt));
+    g.fillRect(area.removeFromLeft(config.getViewerSidebarWidth()));
+}
+
+void ManualViewerComponent::resized()
+{
+    auto area = getLocalBounds();
+
+    auto header = area.removeFromTop(config.getViewerHeaderHeight());
+    detachButton->setBounds(header.removeFromRight(config.getViewerDetachButtonWidth()));
+
+    sidebarViewport->setBounds(area.removeFromLeft(config.getViewerSidebarWidth()));
+    documentViewport->setBounds(area);
+
+    const auto rowHeight = config.getViewerSidebarRowHeight();
+    sidebarViewport->layOutContent(static_cast<int>(sidebarRows.size()) * rowHeight);
+
+    const auto& chapters = library.getChapters();
+    for (size_t i = 0; i < sidebarRows.size(); ++i)
+    {
+        // Each depth step insets the row by listIndent.
+        const auto inset = i < chapters.size() ? chapters[i].depth * config.getListIndent() : 0;
+        sidebarRows[i]->setBounds(inset, static_cast<int>(i) * rowHeight,
+                                  juce::jmax(0, sidebarHolder.getWidth() - inset), rowHeight);
+    }
+
+    documentViewport->layOutContent(document->getHeightForWidth(documentViewport->getWidth()));
+
+    if (pendingAnchor.isNotEmpty() && documentViewport->getWidth() > 0)
+    {
+        const auto anchor = pendingAnchor;
+        pendingAnchor.clear();
+        scrollToAnchor(anchor);
+    }
+}
+
+void ManualViewerComponent::changeListenerCallback(juce::ChangeBroadcaster*)
+{
+    const auto anchor = overviewAtTopOfView();
+    rebuild();
+
+    if (anchor.isNotEmpty())
+        scrollToAnchor(anchor);
+}
+
+void ManualViewerComponent::rebuild()
+{
+    sidebarRows.clear();
+
+    for (const auto& chapter : library.getChapters())
+    {
+        auto row = std::make_unique<ButtonTextComponent>(config.getViewerSidebarButtonKey(),
+                                                         chapter.overview.title.toStdString());
+        const auto anchor = chapter.overview.anchor;
+        row->onClick = [this, anchor] { scrollToAnchor(anchor); };
+        sidebarHolder.addAndMakeVisible(*row);
+        sidebarRows.push_back(std::move(row));
+    }
+
+    document->setBlocks(library.renderAll(level));
+    resized();
+    repaint();
+}
+
+juce::String ManualViewerComponent::overviewAtTopOfView() const
+{
+    const auto viewTop = documentViewport->getViewPositionY();
+    juce::String best;
+    int bestY = -1;
+
+    for (const auto& chapter : library.getChapters())
+    {
+        if (const auto y = document->getAnchorY(chapter.overview.anchor); y.has_value() && *y <= viewTop && *y > bestY)
+        {
+            bestY = *y;
+            best = chapter.overview.anchor;
+        }
+    }
+    return best;
 }
