@@ -22,7 +22,6 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Navigation/Navigable.h"
 #include "Graphics/Navigation/NavigationController.h"
-#include "Graphics/Navigation/NavigationHelpComponent.h"
 #include "Graphics/Navigation/NavigationHost.h"
 #include "Graphics/Navigation/NavigationOverlayComponent.h"
 #include "Graphics/Navigation/NavigationRegionComponent.h"
@@ -32,6 +31,7 @@
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Keyboard/KeyboardStripComponent.h"
 #include "Keyboard/QwertyNoteInput.h"
+#include "Manual/ManualViewerController.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Lfo/LfoComponent.h"
 #include "Modulation/ModWheel/ModWheelComponent.h"
@@ -338,14 +338,14 @@ private:
     // Declared after floatingLayer, so it is destroyed first and closes its window into a layer that still exists.
     std::unique_ptr<ConsoleController> console;
 
+    // Declared after floatingLayer, so it is destroyed first and closes its window into a layer that still exists.
+    std::unique_ptr<ManualViewerController> manualViewer;
+
     // Keyboard navigation's state, rooted at this editor; built last, after every stop it can reach.
     std::unique_ptr<NavigationController> navigation;
 
     // Declared after the controller, so it is destroyed first and unhooks its onChanged.
     std::unique_ptr<NavigationOverlayComponent> navigationOverlay;
-
-    // The open help window, so a second open brings it forward instead of stacking another.
-    FloatingLayerComponent::WindowId keyboardHelpWindow = FloatingLayerComponent::invalidWindowId;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessorEditor)
 };

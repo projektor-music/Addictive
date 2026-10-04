@@ -36,6 +36,12 @@ PanelComponent::~PanelComponent()
 {
 }
 
+void PanelComponent::setOpenManualHandler(std::function<void()> handler)
+{
+    if (header != nullptr)
+        header->setOpenManualHandler(std::move(handler));
+}
+
 void PanelComponent::paint (juce::Graphics& g)
 {
     g.setOpacity(1);

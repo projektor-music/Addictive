@@ -20,6 +20,7 @@
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
+#include "Manual/ManualLevel.h"
 
 //==============================================================================
 /**
@@ -91,14 +92,20 @@ public:
     */
     std::function<void()> onOpenConsole;
 
-    /** Fired when the "Help" entry is chosen; the entry is offered only when this is set. */
-    std::function<void()> onOpenKeyboardHelp;
-
     /** Fired with the new state when the "Keyboard Navigation" checkbox is toggled; the entry is offered only when this is set. */
     std::function<void(bool)> onKeyboardNavigationToggled;
 
     /** Sets the "Keyboard Navigation" checkbox without firing onKeyboardNavigationToggled. */
     void setKeyboardNavigationChecked(bool checked);
+
+    /** Fired when the "Manual" entry is chosen; the entry is offered only when this is set. */
+    std::function<void()> onOpenManual;
+
+    /** Fired with the chosen level when a "Manual Level" entry is chosen; the folder is offered only when this is set. */
+    std::function<void(ManualLevel)> onManualLevelChosen;
+
+    /** Ticks the "Manual Level" entry for `level` without firing onManualLevelChosen. */
+    void setManualLevel(ManualLevel level);
 
     /**
         Fired with the chosen row's index when a preset is picked from the dropdown.
@@ -146,6 +153,7 @@ private:
     std::unique_ptr<MenuListComponent> menu;
 
     bool keyboardNavigationChecked = false;
+    ManualLevel manualLevel = ManualLevel::Beginner;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetBrowserComponent)
 };

@@ -133,16 +133,18 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // Built at the end of this constructor, after the floating layer it may open into.
     presetBrowser->onOpenConsole = [this]() { console->open(); };
 
-    presetBrowser->onOpenKeyboardHelp = [this]()
-    {
-        if (keyboardHelpWindow != FloatingLayerComponent::invalidWindowId)
-        {
-            floatingLayer->bringToFront(keyboardHelpWindow);
-            return;
-        }
+    // Built at the end of this constructor too, beside the console.
+    presetBrowser->onOpenManual = [this]() { manualViewer->open({}); };
 
-        keyboardHelpWindow = floatingLayer->open(std::make_unique<NavigationHelpComponent>(), "Keyboard Navigation",
-                                                 nullptr, [this] { keyboardHelpWindow = FloatingLayerComponent::invalidWindowId; });
+    presetBrowser->setManualLevel(manualLevelFromIndex(UserSettingsManager::getInstance().getManualLevel()));
+
+    presetBrowser->onManualLevelChosen = [this](ManualLevel level)
+    {
+        auto& userSettings = UserSettingsManager::getInstance();
+
+        userSettings.setManualLevel(static_cast<int>(level));
+        userSettings.save(getSettingsFile());
+        manualViewer->setLevel(level);
     };
 
     presetBrowser->setKeyboardNavigationChecked(UserSettingsManager::getInstance().isKeyboardNavigationEnabled(isStandalone(p)));
@@ -173,6 +175,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     {
         audioProcessor.resetScopeToDefaultState(ParameterScope::Oscillator1);
     };
+
+    // Each component header's Manual entry opens that component's own part of the manual.
+    testGenerator->setOpenManualHandler([this] { manualViewer->open("overtone"); });
+    modulatorPanel->setOpenManualHandler([this] { manualViewer->open("modulation"); });
 
     modulatorPanel->onInitPreset = [this]()
     {
@@ -291,6 +297,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     if (UserSettingsManager::getInstance().isConsoleOpen())
         console->open();
+
+    manualViewer = std::make_unique<ManualViewerController>(ManualLibrary::getInstance(), *floatingLayer,
+                                                            [] { UserSettingsManager::getInstance().save(getSettingsFile()); });
 
     navigation = std::make_unique<NavigationController>(*this);
     navigation->setEnabled(UserSettingsManager::getInstance().isKeyboardNavigationEnabled(isStandalone(p)));

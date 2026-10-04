@@ -39,7 +39,8 @@ namespace
     const juce::String initPresetId = "init-preset";
     const juce::String resetInterfaceSizeId = "reset-interface-size";
     const juce::String openConsoleId = "open-console";
-    const juce::String openKeyboardHelpId = "open-keyboard-help";
+    const juce::String openManualId = "open-manual";
+    const juce::String manualLevelIdPrefix = "manual-level-";
     const juce::String toggleKeyboardNavigationId = "toggle-keyboard-navigation";
 
     /**
@@ -144,8 +145,21 @@ void PresetBrowserComponent::rebuildMenu()
         nodes.push_back(toggle);
     }
 
-    if (onOpenKeyboardHelp)
-        nodes.push_back({ "Help", openKeyboardHelpId, {} });
+    if (onOpenManual)
+        nodes.push_back({ "Manual", openManualId, {} });
+
+    if (onManualLevelChosen)
+    {
+        MenuNode folder { "Manual Level", {}, {} };
+        for (int index = 0; index < manualLevelCount; ++index)
+        {
+            const auto level = manualLevelFromIndex(index);
+            MenuNode leaf { manualLevelName(level), manualLevelIdPrefix + juce::String(index), {} };
+            leaf.checked = level == manualLevel;
+            folder.children.push_back(leaf);
+        }
+        nodes.push_back(folder);
+    }
 
     menu->setNodes(nodes, [this](const juce::String& id, bool)
     {
@@ -170,8 +184,15 @@ void PresetBrowserComponent::rebuildMenu()
             onResetInterfaceSize();
         else if (id == openConsoleId && onOpenConsole)
             onOpenConsole();
-        else if (id == openKeyboardHelpId && onOpenKeyboardHelp)
-            onOpenKeyboardHelp();
+        else if (id == openManualId && onOpenManual)
+            onOpenManual();
+        else if (id.startsWith(manualLevelIdPrefix))
+        {
+            manualLevel = manualLevelFromIndex(id.fromFirstOccurrenceOf(manualLevelIdPrefix, false, false).getIntValue());
+
+            if (onManualLevelChosen)
+                onManualLevelChosen(manualLevel);
+        }
     });
 }
 
@@ -179,6 +200,11 @@ void PresetBrowserComponent::setKeyboardNavigationChecked(const bool checked)
 {
     keyboardNavigationChecked = checked;
     menu->setLeafChecked(toggleKeyboardNavigationId, checked);
+}
+
+void PresetBrowserComponent::setManualLevel(const ManualLevel level)
+{
+    manualLevel = level;
 }
 
 void PresetBrowserComponent::toggleMenu()

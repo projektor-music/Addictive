@@ -146,6 +146,9 @@ public:
     */
     std::function<void()> onInitPreset;
 
+    /** Offers a "Manual" entry in this panel's header's preset menu that calls `handler`; an empty function removes it. Does nothing without a preset browser. */
+    void setOpenManualHandler(std::function<void()> handler);
+
     /**
         The outline's width in whole pixels -- exactly what paint() strokes with.
 

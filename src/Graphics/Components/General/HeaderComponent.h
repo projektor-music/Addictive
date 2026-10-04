@@ -102,6 +102,9 @@ public:
     */
     std::function<void()> onInitPreset;
 
+    /** Offers a "Manual" entry in this header's preset menu that calls `handler`; an empty function removes it. Does nothing without a preset browser. */
+    void setOpenManualHandler(std::function<void()> handler);
+
     /**
         Components the OWNER wants laid out inside this strip, left of the header's own buttons.
 
