@@ -19,8 +19,8 @@
 //==============================================================================
 
 /**
-    Style and layout data for every manual surface: the document's colours, fonts and spacing, and
-    the viewer's header, sidebar and OS-window size.
+    Style and layout data for every manual surface: the document's colours, fonts and spacing, the
+    viewer's header, sidebar and OS-window size, and manual mode's tooltip and outlines.
 */
 class ManualConfig
 {
@@ -56,6 +56,17 @@ public:
         @param viewerSidebarBackgroundKey Key for the sidebar's fill.
         @param viewerOsWindowWidth        Width the viewer's OS window opens at.
         @param viewerOsWindowHeight       Height the viewer's OS window opens at.
+        @param tooltipWidth               The manual tooltip's fixed width in pixels.
+        @param tooltipMaxHeight           The tallest the tooltip grows before it scrolls, in pixels.
+        @param tooltipGap                 Gap in pixels between the tooltip and the element it explains.
+        @param tooltipOutlineKey          Key for the tooltip's outline.
+        @param tooltipOutlineWidth        Width in pixels of the tooltip's outline.
+        @param tooltipLinkButtonKey       Key for the tooltip's "Open in Manual" button.
+        @param tooltipLinkRowHeight       Height in pixels of the row that button sits in.
+        @param overlayOutlineKey          Key for the outlines manual mode draws; its Hover colour marks the hovered element.
+        @param overlayOutlineWidth        Width in pixels of an outline.
+        @param overlayHoverOutlineWidth   Width in pixels of the hovered element's outline.
+        @param overlayRefreshHz           How many times a second the outlines are recomputed.
         @param paddingKey                 Key for the inset between a document's edge and its text, or std::nullopt for none.
     */
     ManualConfig(ConfigKeys::StateColorType backgroundKey,
@@ -88,6 +99,17 @@ public:
                  ConfigKeys::StateColorType viewerSidebarBackgroundKey,
                  int viewerOsWindowWidth,
                  int viewerOsWindowHeight,
+                 int tooltipWidth,
+                 int tooltipMaxHeight,
+                 int tooltipGap,
+                 ConfigKeys::StateColorType tooltipOutlineKey,
+                 float tooltipOutlineWidth,
+                 ConfigKeys::ButtonTextType tooltipLinkButtonKey,
+                 int tooltipLinkRowHeight,
+                 ConfigKeys::StateColorType overlayOutlineKey,
+                 float overlayOutlineWidth,
+                 float overlayHoverOutlineWidth,
+                 int overlayRefreshHz,
                  std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), textKey(textKey), headingKey(headingKey), linkKey(linkKey),
           codeBackgroundKey(codeBackgroundKey), tableLineKey(tableLineKey), bodyFont(bodyFont),
@@ -101,7 +123,12 @@ public:
           viewerSidebarWidth(viewerSidebarWidth), viewerSidebarRowHeight(viewerSidebarRowHeight),
           viewerSidebarButtonKey(viewerSidebarButtonKey),
           viewerSidebarBackgroundKey(viewerSidebarBackgroundKey), viewerOsWindowWidth(viewerOsWindowWidth),
-          viewerOsWindowHeight(viewerOsWindowHeight), paddingKey(paddingKey)
+          viewerOsWindowHeight(viewerOsWindowHeight), tooltipWidth(tooltipWidth),
+          tooltipMaxHeight(tooltipMaxHeight), tooltipGap(tooltipGap), tooltipOutlineKey(tooltipOutlineKey),
+          tooltipOutlineWidth(tooltipOutlineWidth), tooltipLinkButtonKey(tooltipLinkButtonKey),
+          tooltipLinkRowHeight(tooltipLinkRowHeight), overlayOutlineKey(overlayOutlineKey),
+          overlayOutlineWidth(overlayOutlineWidth), overlayHoverOutlineWidth(overlayHoverOutlineWidth),
+          overlayRefreshHz(overlayRefreshHz), paddingKey(paddingKey)
     {
     }
 
@@ -135,6 +162,17 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getViewerSidebarBackgroundKey() const { return viewerSidebarBackgroundKey; }
     [[nodiscard]] int getViewerOsWindowWidth() const { return viewerOsWindowWidth; }
     [[nodiscard]] int getViewerOsWindowHeight() const { return viewerOsWindowHeight; }
+    [[nodiscard]] int getTooltipWidth() const { return tooltipWidth; }
+    [[nodiscard]] int getTooltipMaxHeight() const { return tooltipMaxHeight; }
+    [[nodiscard]] int getTooltipGap() const { return tooltipGap; }
+    [[nodiscard]] ConfigKeys::StateColorType getTooltipOutlineKey() const { return tooltipOutlineKey; }
+    [[nodiscard]] float getTooltipOutlineWidth() const { return tooltipOutlineWidth; }
+    [[nodiscard]] ConfigKeys::ButtonTextType getTooltipLinkButtonKey() const { return tooltipLinkButtonKey; }
+    [[nodiscard]] int getTooltipLinkRowHeight() const { return tooltipLinkRowHeight; }
+    [[nodiscard]] ConfigKeys::StateColorType getOverlayOutlineKey() const { return overlayOutlineKey; }
+    [[nodiscard]] float getOverlayOutlineWidth() const { return overlayOutlineWidth; }
+    [[nodiscard]] float getOverlayHoverOutlineWidth() const { return overlayHoverOutlineWidth; }
+    [[nodiscard]] int getOverlayRefreshHz() const { return overlayRefreshHz; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
     /** Field-by-field equality, so the round-trip tests compare a whole config in one expression. */
@@ -174,6 +212,17 @@ public:
             Fields::member("viewerSidebarBackgroundKey", &ManualConfig::viewerSidebarBackgroundKey),
             Fields::member("viewerOsWindowWidth", &ManualConfig::viewerOsWindowWidth, FieldBounds::nonNegative()),
             Fields::member("viewerOsWindowHeight", &ManualConfig::viewerOsWindowHeight, FieldBounds::nonNegative()),
+            Fields::member("tooltipWidth", &ManualConfig::tooltipWidth, FieldBounds::nonNegative()),
+            Fields::member("tooltipMaxHeight", &ManualConfig::tooltipMaxHeight, FieldBounds::nonNegative()),
+            Fields::member("tooltipGap", &ManualConfig::tooltipGap, FieldBounds::nonNegative()),
+            Fields::member("tooltipOutlineKey", &ManualConfig::tooltipOutlineKey),
+            Fields::member("tooltipOutlineWidth", &ManualConfig::tooltipOutlineWidth, FieldBounds::nonNegative()),
+            Fields::member("tooltipLinkButtonKey", &ManualConfig::tooltipLinkButtonKey),
+            Fields::member("tooltipLinkRowHeight", &ManualConfig::tooltipLinkRowHeight, FieldBounds::nonNegative()),
+            Fields::member("overlayOutlineKey", &ManualConfig::overlayOutlineKey),
+            Fields::member("overlayOutlineWidth", &ManualConfig::overlayOutlineWidth, FieldBounds::nonNegative()),
+            Fields::member("overlayHoverOutlineWidth", &ManualConfig::overlayHoverOutlineWidth, FieldBounds::nonNegative()),
+            Fields::member("overlayRefreshHz", &ManualConfig::overlayRefreshHz, FieldBounds::nonNegative()),
             Fields::member("paddingKey", &ManualConfig::paddingKey),
         };
 
@@ -211,5 +260,16 @@ private:
     ConfigKeys::StateColorType viewerSidebarBackgroundKey;
     int viewerOsWindowWidth;
     int viewerOsWindowHeight;
+    int tooltipWidth;
+    int tooltipMaxHeight;
+    int tooltipGap;
+    ConfigKeys::StateColorType tooltipOutlineKey;
+    float tooltipOutlineWidth;
+    ConfigKeys::ButtonTextType tooltipLinkButtonKey;
+    int tooltipLinkRowHeight;
+    ConfigKeys::StateColorType overlayOutlineKey;
+    float overlayOutlineWidth;
+    float overlayHoverOutlineWidth;
+    int overlayRefreshHz;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };

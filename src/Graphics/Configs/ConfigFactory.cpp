@@ -617,6 +617,16 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
     stateColorConfigs.emplace(ManualViewerButton_Text,
         StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+    stateColorConfigs.emplace(ManualTooltip_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(ManualOverlay_Outline,
+        StateColorConfig(ColorManager::Color_1, { {Hover, ColorManager::Color_2} }));
+    stateColorConfigs.emplace(ManualModeButtonIcon_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(ManualModeButtonIcon_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
+    stateColorConfigs.emplace(ManualModeButtonIcon_Icon,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
     stateColorConfigs.emplace(ConsoleTextTerminal_Text,
         StateColorConfig(ColorManager::Text_main));
 
@@ -1156,6 +1166,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ConsoleTextEntry_Padding, EdgeConfig(1, 2, 1, 3));
     edgeConfigs.emplace(ConsoleTextTerminal_Padding, EdgeConfig(4));
     edgeConfigs.emplace(Manual_Padding, EdgeConfig(10));
+    edgeConfigs.emplace(ManualModeButtonIcon_Margin, EdgeConfig(3));
     edgeConfigs.emplace(KeyboardStrip_Padding, EdgeConfig(4));
     edgeConfigs.emplace(BendRangeTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(VoiceToggleButton_Margin, EdgeConfig(2, 1));
@@ -1202,6 +1213,10 @@ ConfigFactory::ConfigFactory()
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
                          FontManager::Icon, 14, 2.0f, 4.0f,
                          std::nullopt, std::nullopt, PresetBrowserButtonIcon_Margin));
+
+    buttonIconConfigs.emplace(ManualModeButtonIcon,
+        ButtonIconConfig(ManualModeButtonIcon_Background, ManualModeButtonIcon_Outline, ManualModeButtonIcon_Icon,
+                         FontManager::Icon, 14, 2.0f, 4.0f, 28, 28, ManualModeButtonIcon_Margin, true));
 
     buttonIconConfigs.emplace(WaveformDisplayButtonIcon,
         ButtonIconConfig(WaveformDisplayButtonIcon_Background, WaveformDisplayButtonIcon_Outline, WaveformDisplayButtonIcon_Icon,
@@ -1298,6 +1313,9 @@ ConfigFactory::ConfigFactory()
     buttonTextConfigs.emplace(ManualViewerDetachButton,
         ButtonTextConfig(ManualViewerButton_Background, ManualViewerButton_Outline, ManualViewerButton_Text,
                          FontManager::Main, 13, 1.0f, 3.0f));
+    buttonTextConfigs.emplace(ManualTooltipLinkButton,
+        ButtonTextConfig(ManualViewerButton_Background, ManualViewerButton_Outline, ManualViewerButton_Text,
+                         FontManager::Main, 13, 1.0f, 3.0f));
 
     // No close and no minimize button, and no preset browser: a locked slot has nothing to remove
     // and nothing to pop out, which is what "locked" means here. 18px rather than the 20 the two
@@ -1349,7 +1367,9 @@ ConfigFactory::ConfigFactory()
                      Manual_TableLine, FontManager::Header, FontManager::Header_italic, FontManager::Main,
                      FontManager::Mono, FontManager::Header_italic, 14.0f, 22.0f, 18.0f, 15.0f, 1.25f, 8, 16, 4,
                      ManualViewport, 26, ManualViewerHeader_Background, ManualViewerDetachButton, 80, 200, 22,
-                     ManualViewerSidebarButton, ManualViewerSidebar_Background, 900, 640, Manual_Padding));
+                     ManualViewerSidebarButton, ManualViewerSidebar_Background, 900, 640,
+                     320, 360, 6, ManualTooltip_Outline, 1.0f, ManualTooltipLinkButton, 24,
+                     ManualOverlay_Outline, 1.0f, 2.0f, 10, Manual_Padding));
 
     // 18px keys from C-1 (MIDI 12, middle C being C3), widening once the whole range fits; the three side widths are final so later sections never move the keys.
     keyboardStripConfigs.emplace(KeyboardStrip,

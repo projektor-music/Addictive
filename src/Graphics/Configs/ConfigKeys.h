@@ -108,6 +108,7 @@ namespace ConfigKeys
         ModulationRowButtonIcon,        // The delete icon on a modulator row in the parameter popup -- the ONE way an assignment is removed
         InsertSlotButtonIcon,           // An insert slot's pop-out button, which opens the effect's expanded editor
         VoiceKeyboardButtonIcon,        // The voice section's computer-keyboard toggle
+        ManualModeButtonIcon,           // The global header's latching manual-mode toggle
     };
 
     enum ButtonTextType
@@ -127,6 +128,7 @@ namespace ConfigKeys
         TabButton,                      // The Generate/Mix/Effect/Assign tab buttons
         ManualViewerSidebarButton,      // One row of the manual viewer's contents sidebar
         ManualViewerDetachButton,       // The manual viewer header's Detach/Attach button
+        ManualTooltipLinkButton,        // The manual tooltip's "Open in Manual" button
     };
 
     //==============================================================================
@@ -212,6 +214,7 @@ namespace ConfigKeys
         WaveformDisplayButtonIcon_Margin,   // Spacing around the waveform display's options button
         WaveformDisplayMenuItem_Padding,    // Left inset of a waveform-display menu row's label text from its own edge
         Manual_Padding,                     // Inset between a manual document's edge and its text
+        ManualModeButtonIcon_Margin,        // Spacing around the global header's manual-mode toggle
     };
 
     enum HeaderType
@@ -609,6 +612,11 @@ namespace ConfigKeys
         ManualViewerButton_Background,                  // Shared fill color for the manual viewer's buttons
         ManualViewerButton_Outline,                     // Shared outline color for the manual viewer's buttons
         ManualViewerButton_Text,                        // Shared label color for the manual viewer's buttons
+        ManualTooltip_Outline,                          // The manual tooltip's outline
+        ManualOverlay_Outline,                          // Manual mode's outlines; Hover marks the hovered element
+        ManualModeButtonIcon_Background,                // The manual-mode toggle's fill; Select while armed
+        ManualModeButtonIcon_Outline,                   // The manual-mode toggle's outline
+        ManualModeButtonIcon_Icon,                      // The manual-mode toggle's glyph
     };
 
     enum TextEntryType
