@@ -17,3 +17,7 @@ Legato is no longer disabled above one voice, since it now means something in po
 ## The keyboard box (2026-10-04)
 
 The Keyboard caption and toggle share an outlined box with a darker background, showing they are a separate control from the voice settings (the developer's reasoning).
+
+## Keyboard navigation (2026-10-04)
+
+- The computer-keyboard button carries a Title Case title, since it shows only an icon.

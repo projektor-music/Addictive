@@ -181,3 +181,4 @@ in stays unbounded, since there is no point at which more detail is meaningless.
 
 - The graph is a level of its seven handles, which the developer chose to make stops that arrows move in X and Y while adjusting; an axis a handle does not drive does nothing.
 - One press moves a handle as far as the key step's screen pixels would, so keys and drag agree, and each press is one host gesture on every parameter it writes.
+- The fit button carries a Title Case title, since it shows only an icon.

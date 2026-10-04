@@ -115,3 +115,4 @@ Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interac
 ## Keyboard navigation (2026-10-04)
 
 - A dropdown is a leaf whose Enter opens its list under keyboard navigation, or closes it when open.
+- A screen reader sees a combo box whose value is the selected entry's text.

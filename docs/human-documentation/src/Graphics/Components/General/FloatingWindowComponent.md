@@ -113,3 +113,4 @@ hidden as "inside the header" and never shown again. Nothing failed; the grip si
 ## Keyboard navigation (2026-10-04)
 
 - A navigation level outside the editor's tree, which makes each window a root of its own.
+- The level carries a Title Case title, which a screen reader announces as the group's name.

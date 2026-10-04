@@ -67,3 +67,4 @@ A latching config makes a click flip `toggledOn`, shown as Select and reported t
 ## Keyboard navigation (2026-10-04)
 
 - A button is a leaf that Enter or Space presses and that is never stepped into, as the developer chose.
+- A screen reader sees a button, or a checkable toggle when the config latches; a text button's label is also its title.

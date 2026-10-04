@@ -110,3 +110,4 @@ The developer asked for a chip's right-click to remove all of its modulator's as
 ## Keyboard navigation (2026-10-04)
 
 - A chip is a leaf: Enter arms it as a click does, and Alt+Enter opens its assignment menu as a right click does.
+- A screen reader sees a toggle button that is on while the chip's modulator is armed.

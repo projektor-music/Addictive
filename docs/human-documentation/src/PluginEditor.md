@@ -378,3 +378,4 @@ The bottom-right resize grip is gone, because the standalone window's frame and 
 
 - The editor is the root level, holding the four regions the developer chose: plugin header, tab content, modulation dock and keyboard strip.
 - Navigation keys reach the controller only after the focused component declined them, and every mouse press re-seeds the selection through the editor's catch-all `mouseDown`.
+- The editor wires the "Keyboard Navigation" entry to one help window, bringing an open one forward instead of stacking another, and titles its regions for screen readers.

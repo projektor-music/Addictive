@@ -21,3 +21,4 @@ The strip passes `getScaleCaptionKey()` to its scale section.
 ## Keyboard navigation (2026-10-04)
 
 - A navigation level; the developer chose to leave the piano keys out of it, since playing from the computer keyboard is the QWERTY toggle's job.
+- The level carries a Title Case title, which a screen reader announces as the group's name.

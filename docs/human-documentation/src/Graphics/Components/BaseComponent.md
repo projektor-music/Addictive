@@ -89,3 +89,4 @@ Every member of `BaseComponent`, one line each:
 ## Keyboard navigation (2026-10-04)
 
 - Every widget is now a `Navigable`, Transparent by default, which fills the keyboard-focus slot this class had reserved; `setNavigationRole()` also makes a stop want keyboard focus.
+- A level reports the group role, a Transparent component the ignored role so its children are promoted, and a leaf its own kind's role.

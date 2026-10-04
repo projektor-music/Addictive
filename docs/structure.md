@@ -226,7 +226,9 @@ Addictive/
 │   │   │       ├── EdgeConfig           # Four per-edge ints (top/right/bottom/left) with CSS-style 0/1/2/4-arg shorthands; the margin/padding box model, keyed by ConfigKeys::EdgeType
 │   │   │       └── StateColorConfig     # Named group of ColorManager::Type colours (mandatory base + an open-ended state map, today Hover/Select) for one visual role; keyed by ConfigKeys::StateColorType
 │   │   ├── Navigation/                  # Keyboard navigation: arrows within a level, Page Down/Up inward and outward, Enter to activate
+│   │   │   ├── NavigationAccessibility  # The screen-reader handlers for the three kinds of stop: a slider over an EditableParameter, a button or toggle pressing through performClick(), and a combo box over a dropdown
 │   │   │   ├── Navigable                # The mixin a component implements to be a navigation stop (Transparent, Level or Leaf); Component-free so the slider family can carry it
+│   │   │   ├── NavigationHelpComponent  # The key scheme as a two-column table, shown in the floating window the preset menu's "Keyboard Navigation" entry opens
 │   │   │   ├── NavigationController     # Selection, adjust mode, per-level memory and every navigation key; selection is real keyboard focus
 │   │   │   ├── NavigationOverlayComponent # The one overlay drawing the ring: Color_1 while navigating, Color_2 and thicker while adjusting
 │   │   │   ├── NavigationRegionComponent # A mouse-transparent level over siblings with no parent of their own, such as the tab row and the preset browser

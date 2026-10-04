@@ -22,3 +22,7 @@ The field sits at the console's bottom edge, so a list hanging below it would ha
 
 While the completion list shows, Up and Down move its highlight instead of browsing the history, and Enter on a highlighted row chooses it as a click would; Enter with no highlight still runs the line.
 The command field no longer selects all its text on gaining focus, so a clicked candidate leaves the caret at the end of the line.
+
+## Keyboard navigation (2026-10-04)
+
+- The menu and send buttons carry Title Case titles, since they show only icons.

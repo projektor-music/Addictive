@@ -100,3 +100,4 @@ at the same speed.
 ## Keyboard navigation (2026-10-04)
 
 - Arrows adjust a knob by two drag pixels of its own sensitivity per press, Shift+arrow moves a modulation depth as a Shift drag does, and Enter raises the parameter popup because a parameter has no click action.
+- A screen reader sees a slider named and valued by the parameter, as the popup shows it.

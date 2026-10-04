@@ -121,3 +121,4 @@ each other, and the component both sit on is the only thing that knows it has bo
 ## Keyboard navigation (2026-10-04)
 
 - A navigation level outside the editor's tree, which makes the popup a root of its own.
+- The level carries a Title Case title, which a screen reader announces as the group's name.

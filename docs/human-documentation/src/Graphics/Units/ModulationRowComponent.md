@@ -138,3 +138,7 @@ File-local to the `.cpp`: `iconCross`, `watchRateDivisor`, `depthDecimals`, `dep
 - [`src/Modulation/ModulationRouter.h`](src/Modulation/ModulationRouter.h)
 - [`src/Core/Parameters/DomainStateEditableParameter.h`](src/Core/Parameters/DomainStateEditableParameter.h)
 - [`src/Tests/UnitTests/ParameterPopupModulationTests.cpp`](src/Tests/UnitTests/ParameterPopupModulationTests.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- The remove button carries a Title Case title, since it shows only an icon.

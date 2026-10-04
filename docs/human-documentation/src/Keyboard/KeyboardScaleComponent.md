@@ -9,3 +9,7 @@ The developer wanted a dedicated component that takes a little less width; the m
 ## The "Keyboard Highlight" caption (2026-10-03)
 
 The section is three equal rows, the caption over Key over Scale.
+
+## Keyboard navigation (2026-10-04)
+
+- Both menus carry Title Case titles for screen readers.

@@ -12,3 +12,4 @@ The editor's keyboard-navigation state, built 2026-10-04.
 - A mouse press seeds the selection silently and hides the ring, which shows again on the next navigation key, so a mouse user never sees it.
 - A target outside the editor's tree, such as a floating window, takes its outermost Level ancestor as its own root.
 - Focus moving to a container of the selection is ignored, because a stop that does not want focus hands it to its parent.
+- After every key adjust that moved something, the controller announces a value change, so a screen reader speaks each step.

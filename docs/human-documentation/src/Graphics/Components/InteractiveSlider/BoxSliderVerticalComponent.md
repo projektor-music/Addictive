@@ -61,3 +61,4 @@ Everything else — Ctrl-for-finer-control implementation, unread `modulatable`/
 ## Keyboard navigation (2026-10-04)
 
 - Arrows adjust the bar through onDragStart and onDragEnd, exactly as a drag does, and Enter raises the parameter popup.
+- A screen reader sees a slider over the bound parameter, and JUCE's own slider handler while none is bound.

@@ -301,3 +301,4 @@ say anything the single lit colour does not already say.
 ## Keyboard navigation (2026-10-04)
 
 - A navigation level that declares its slots in on-screen order, because a drag reorders the slots without reordering the components.
+- The level carries a Title Case title, which a screen reader announces as the group's name.
