@@ -828,7 +828,7 @@ ConfigFactory::ConfigFactory()
                     AhdsrTextLabelDraggable, AhdsrTextLabelDraggable_Sustain, AhdsrTextLabelStatic,
                     AhdsrScrollBarHorizontal,
                     0.62f, 14, 18, 10,
-                    420, 209, AhdsrCard_Padding));
+                    357, 209, AhdsrCard_Padding));
 
     // Most numbers here are still first drafts for the interface-approval gate rather than settled
     // values. The two describing the horizontal axis are the ones worth understanding, and they are
@@ -1491,7 +1491,7 @@ ConfigFactory::ConfigFactory()
         PanelConfig(std::nullopt,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
                     ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f,
-                    420, 209, Panel_Padding));
+                    357, 209, Panel_Padding));
 
     // No fixed height here even though the dock has one. Constants::modulatorPanelHeight owns that
     // number, because Constants::minHeight is derived from it at compile time and a config read at
