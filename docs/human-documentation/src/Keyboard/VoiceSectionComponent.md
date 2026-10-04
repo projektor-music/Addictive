@@ -13,3 +13,7 @@ A third row holds the "Keyboard" caption, the latching keyboard icon toggle and 
 ## Legato at every voice count (2026-10-03)
 
 Legato is no longer disabled above one voice, since it now means something in poly too.
+
+## The keyboard box (2026-10-04)
+
+The Keyboard caption and toggle share an outlined box with a darker background, showing they are a separate control from the voice settings (the developer's reasoning).

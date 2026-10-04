@@ -369,3 +369,7 @@ The console opens into the editor's floating layer and re-lays out the editor's 
 ## Computer-keyboard notes (2026-10-03)
 
 The editor owns a `QwertyNoteInput` as a key listener, so notes play whichever child has focus, and saves the voice section's toggle per host type through `UserSettingsManager`.
+
+## No corner grip (2026-10-04)
+
+The bottom-right resize grip is gone, because the standalone window's frame and a host's own window frame already resize the editor.
