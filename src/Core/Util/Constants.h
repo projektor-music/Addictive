@@ -175,6 +175,9 @@ public:
     */
     static constexpr int modulationDragPixels = 200;
 
+    /** Drag pixels one arrow press stands for when a navigation key adjusts a value, on every control. */
+    static constexpr int navigationKeyStepPixels = 2;
+
     /**
         How far a ButtonTextComponent darkens while the pointer is over it, as juce::Colour::darker's
         0..1 amount.

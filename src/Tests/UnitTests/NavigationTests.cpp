@@ -15,6 +15,7 @@
 
 #include "Graphics/Navigation/Navigable.h"
 #include "Graphics/Navigation/NavigationController.h"
+#include "Graphics/Navigation/NavigationStep.h"
 
 //==============================================================================
 
@@ -134,7 +135,7 @@ namespace
     The keyboard-navigation controller's state machine and its spatial pick.
 
     State-machine transitions (testing rule 1): which stop each key selects, when adjust mode begins
-    and ends, and what a level remembers.
+    and ends, and what a level remembers. Also the key-step arithmetic every value leaf shares.
 
     Not covered: how the ring looks or whether a step feels right -- both are judged by eye.
 */
@@ -376,6 +377,27 @@ public:
             expect(controller.keyPressed(right));
             expect(controller.getSelection() == at(f.root));
             expect(controller.isRingVisible());
+        }
+
+        beginTest("NavigationStep::pixels is the key step, divided by the fine ratio under Ctrl");
+        {
+            expectEquals(NavigationStep::pixels(false), (float) Constants::navigationKeyStepPixels);
+            expectEquals(NavigationStep::pixels(true),
+                         (float) Constants::navigationKeyStepPixels / (float) Constants::ctrlFineDragRatio);
+        }
+
+        beginTest("NavigationStep::isDiscrete is true only for whole intervals of at least one");
+        {
+            expect(NavigationStep::isDiscrete({ 0.0f, 10.0f, 1.0f }));
+            expect(! NavigationStep::isDiscrete({ 0.0f, 10.0f, 0.0f }));
+            expect(! NavigationStep::isDiscrete({ 0.0f, 10.0f, 0.01f }));
+        }
+
+        beginTest("NavigationStep::discreteStep moves one interval and clamps at the end");
+        {
+            const juce::NormalisableRange<float> range { 0.0f, 10.0f, 1.0f };
+            expectWithinAbsoluteError(NavigationStep::discreteStep(range, 0.5f, 1), 0.6f, 1.0e-6f);
+            expectWithinAbsoluteError(NavigationStep::discreteStep(range, 1.0f, 1), 1.0f, 1.0e-6f);
         }
     }
 };
