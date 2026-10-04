@@ -168,7 +168,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     const int restoredHeight = juce::jlimit(Constants::minHeight, Constants::maxHeight, userSettings.getEditorHeight());
 
     setSize(restoredWidth, restoredHeight);
-    setResizable(true, true);
+    // No corner grip: the standalone window's frame and a host's own frame resize the editor.
+    setResizable(true, false);
     setResizeLimits(Constants::minWidth, Constants::minHeight, Constants::maxWidth, Constants::maxHeight);
 
     // The panel is the viewport's viewed component, so it stays visible for the editor's whole
