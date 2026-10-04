@@ -117,3 +117,7 @@ The console is interface-wide, so like Reset Interface Size it belongs only on t
 ## Computer Keyboard Notes removed (2026-10-03)
 
 The menu entry is gone because the toggle moved to the keyboard strip's voice section.
+
+## Keyboard navigation (2026-10-04)
+
+- A menu opened by a key takes keyboard focus; one opened by the mouse does not.

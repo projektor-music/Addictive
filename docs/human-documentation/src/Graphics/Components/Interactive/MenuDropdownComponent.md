@@ -111,3 +111,7 @@ Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interac
 ## Opening upward (2026-10-03)
 
 `listAreaInLocalSpace()` hangs an upward list above the border box instead of below it.
+
+## Keyboard navigation (2026-10-04)
+
+- A dropdown is a leaf whose Enter opens its list under keyboard navigation, or closes it when open.

@@ -362,3 +362,9 @@ An upward list sizes against the room above its bottom edge and stays pinned to 
 ## Keyboard highlight (2026-10-04)
 
 `moveHighlight()` steps a highlighted row up or down, stopping at either end and scrolling it into view, and `chooseHighlighted()` dispatches that leaf through the root exactly as its click would; `setNodes()` and `hide()` clear the highlight.
+
+## Keyboard navigation (2026-10-04)
+
+- An open menu is a level the developer chose to drive by keys: arrows move the highlight, Page Down or Enter opens a folder or chooses a leaf, Page Up leaves a folder and closes the menu at the top, Escape closes it.
+- A list drives its own keys while it holds focus, reusing its existing highlight, so the navigation ring is never drawn over a menu.
+- A list takes focus only when a key opened it, so a mouse user never sees a highlighted row appear, and it hands focus back on closing unless it is being destroyed.

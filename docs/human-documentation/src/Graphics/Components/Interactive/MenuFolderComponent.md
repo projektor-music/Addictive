@@ -47,3 +47,7 @@ A row that opens a submenu rather than being selectable: a menu item plus a trai
 ## Source files
 - [`src/Graphics/Components/Interactive/MenuFolderComponent.h`](src/Graphics/Components/Interactive/MenuFolderComponent.h)
 - [`src/Graphics/Components/Interactive/MenuFolderComponent.cpp`](src/Graphics/Components/Interactive/MenuFolderComponent.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- A folder row shows its keyboard highlight exactly as a leaf row does, so the highlight never vanishes on a folder.

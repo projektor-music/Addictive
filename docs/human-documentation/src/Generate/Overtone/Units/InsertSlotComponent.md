@@ -314,3 +314,7 @@ whole job now lives.
 `HeaderComponent` keeps the capability. No config declares one as of this change, but it is one of
 four optional children built only when named — the same shape as the minimize button, which most
 headers also go without.
+
+## Keyboard navigation (2026-10-04)
+
+- The picker and the move menu take keyboard focus when a key opened them, and only then.

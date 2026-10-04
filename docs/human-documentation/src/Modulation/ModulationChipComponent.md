@@ -106,3 +106,7 @@ Exhaustive.
 ## The right-click menu
 
 The developer asked for a chip's right-click to remove all of its modulator's assignments or a specific one; a right-click never arms.
+
+## Keyboard navigation (2026-10-04)
+
+- A chip is a leaf: Enter arms it as a click does, and Alt+Enter opens its assignment menu as a right click does.
