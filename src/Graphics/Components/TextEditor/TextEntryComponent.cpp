@@ -112,7 +112,7 @@ void TextEntryComponent::takeFocusWhenShowing()
     // drops the grab and only says so through an assertion that fires under a debugger, and the
     // field sits there unfocused until the user clicks it. Being parented is the other half of the
     // same event, which is why both callbacks route here and why the test is isShowing().
-    if (hasTakenFocus || ! isShowing())
+    if (! takesFocusWhenShown || hasTakenFocus || ! isShowing())
         return;
 
     // Captured at the moment focus actually moves, not at the visibility change -- with the grab now
@@ -177,4 +177,10 @@ void TextEntryComponent::returnFocus()
         previouslyFocused->grabKeyboardFocus();
 
     previouslyFocused = nullptr;
+}
+
+bool TextEntryComponent::activate()
+{
+    grabKeyboardFocus();
+    return true;
 }

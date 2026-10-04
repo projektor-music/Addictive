@@ -15,6 +15,7 @@
 #include "Graphics/Configs/Components/TextEntryConfig.h"
 
 #include "Graphics/Components/BaseTextEditorComponent.h"
+#include "Graphics/Navigation/Navigable.h"
 
 //==============================================================================
 /**
@@ -52,7 +53,7 @@
         user tab or arrow onto it, because the focus-order substrate that would allow it belongs to
         the keyboard-navigation work rather than here.
 */
-class TextEntryComponent  : public BaseTextEditorComponent
+class TextEntryComponent  : public BaseTextEditorComponent, public Navigable
 {
 public:
     /**
@@ -102,6 +103,21 @@ public:
     /** Takes keyboard focus if being parented is what made this field showing. */
     void parentHierarchyChanged() override;
 
+    /** This field as a component. */
+    [[nodiscard]] juce::Component& asNavigableComponent() override { return *this; }
+
+    /** A leaf: Enter starts typing into it. */
+    [[nodiscard]] Role getNavigationRole() const override { return Role::Leaf; }
+
+    /** False: selecting the field leaves arrows to navigation until Enter starts typing. */
+    [[nodiscard]] bool takesFocusWhenSelected() const override { return false; }
+
+    /** Enter or Space: takes keyboard focus, so typing begins. */
+    bool activate() override;
+
+    /** Whether the field takes keyboard focus as soon as it is showing; call before it is shown. */
+    void setTakesFocusWhenShown(bool takesFocus) { takesFocusWhenShown = takesFocus; }
+
 private:
     /**
         Pushes every config colour and the resolved font onto juce::TextEditor.
@@ -139,6 +155,9 @@ private:
     // moment the field starts showing route through the same grab, and a hierarchy change can fire
     // long afterwards -- without this, a field the user had clicked away from would take focus back.
     bool hasTakenFocus = false;
+
+    // False for a field that waits for Enter instead of grabbing focus when shown.
+    bool takesFocusWhenShown = true;
 
     // The colour existing text was last painted with. juce::TextEditor's textColourId only affects
     // text added afterwards, so recolouring what is already there takes a separate call -- and that
