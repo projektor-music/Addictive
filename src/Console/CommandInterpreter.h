@@ -67,7 +67,7 @@ public:
     /** Completes the last word of `line` by one step: a command name, a config path, a value after `=`, or a skin name. */
     [[nodiscard]] Completion complete(const juce::String& line) const;
 
-    /** "config.get", "config.list", "help", "log.save", "repaint", "skin.load", "skin.reload", "skin.save". */
+    /** "config.get", "config.list", "help", "log.save", "manual.reload", "repaint", "skin.load", "skin.reload", "skin.save". */
     [[nodiscard]] static juce::StringArray getCommandNames();
 
 private:
@@ -94,6 +94,9 @@ private:
 
     /** Runs `log.save`; an empty name gets a timestamped one. */
     void runLogSave(const juce::String& name);
+
+    /** Runs manual.reload. */
+    void runManualReload();
 
     /** Runs `help`. */
     void runHelp();

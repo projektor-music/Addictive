@@ -13,6 +13,7 @@
 #include "Core/Managers/UserSettingsManager.h"
 #include "Graphics/Configs/ConfigRegistry.h"
 #include "Graphics/Configs/SkinManager.h"
+#include "Manual/ManualLibrary.h"
 
 //==============================================================================
 
@@ -110,14 +111,15 @@ void CommandInterpreter::execute(const juce::String& line)
     const auto command = split < 0 ? trimmed : trimmed.substring(0, split);
     const auto argument = split < 0 ? juce::String() : unquote(trimmed.substring(split).trim());
 
-    if      (command == "config.get")  runGet(argument);
-    else if (command == "config.list") runList(argument);
-    else if (command == "repaint")     runRepaint();
-    else if (command == "skin.load")   runSkinLoad(argument);
-    else if (command == "skin.save")   runSkinSave(argument);
-    else if (command == "skin.reload") runSkinReload();
-    else if (command == "log.save")    runLogSave(argument);
-    else if (command == "help")        runHelp();
+    if      (command == "config.get")    runGet(argument);
+    else if (command == "config.list")   runList(argument);
+    else if (command == "repaint")       runRepaint();
+    else if (command == "skin.load")     runSkinLoad(argument);
+    else if (command == "skin.save")     runSkinSave(argument);
+    else if (command == "skin.reload")   runSkinReload();
+    else if (command == "log.save")      runLogSave(argument);
+    else if (command == "manual.reload") runManualReload();
+    else if (command == "help")          runHelp();
     else
         log(LogLevel::Error, "Unknown command '" + command + "'; type help");
 }
@@ -196,7 +198,7 @@ CommandInterpreter::Completion CommandInterpreter::complete(const juce::String& 
 
 juce::StringArray CommandInterpreter::getCommandNames()
 {
-    return { "config.get", "config.list", "help", "log.save", "repaint", "skin.load", "skin.reload", "skin.save" };
+    return { "config.get", "config.list", "help", "log.save", "manual.reload", "repaint", "skin.load", "skin.reload", "skin.save" };
 }
 
 void CommandInterpreter::runWrite(const juce::String& line)
@@ -434,6 +436,22 @@ void CommandInterpreter::runLogSave(const juce::String& name)
         log(LogLevel::Error, "The log could not be saved to " + file.getFullPathName());
 }
 
+void CommandInterpreter::runManualReload()
+{
+    auto& library = ManualLibrary::getInstance();
+    const auto folder = ManualLibrary::getSourceFolder();
+
+    if (! library.loadFromFolder(folder))
+    {
+        log(LogLevel::Error, "No manual found at " + folder.getFullPathName());
+        return;
+    }
+
+    log(LogLevel::Info, "Manual reloaded: " + juce::String(library.getFileCount()) + " files");
+    for (const auto& problem : library.getProblems())
+        log(LogLevel::Warning, problem);
+}
+
 void CommandInterpreter::runHelp()
 {
     for (const auto* text : { "config.<Family>.<Key>.<field> = <value>  writes a config value",
@@ -445,6 +463,7 @@ void CommandInterpreter::runHelp()
                               "skin.save <name>  saves every changed value as a skin",
                               "skin.reload  loads the active skin again",
                               "log.save [name]  writes this log to the logs folder",
+                              "manual.reload  re-reads the manual from the source folder",
                               "help  prints this list" })
         log(LogLevel::Info, text);
 }
