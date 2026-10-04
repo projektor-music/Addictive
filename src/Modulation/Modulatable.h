@@ -86,6 +86,12 @@ public:
     */
     [[nodiscard]] ModulationUiState* getModulationState() const noexcept { return state; }
 
+    /** Whether a modulator is armed while this widget is wired, so a key step assigns it as an armed drag does. */
+    [[nodiscard]] bool isArmedForModulation() const noexcept
+    {
+        return state != nullptr && target != ModTarget::None && state->getArmed() != ModulationSourceId::None;
+    }
+
     /**
         Moves a modulation depth on this target by `steps` key presses of `pixelsPerStep` drag pixels each,
         exactly as a drag would: the armed modulator's entry, created on the first press, else the

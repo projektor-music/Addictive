@@ -150,6 +150,9 @@ public:
     /** Moves a modulation depth on this knob by one key step. @see Modulatable::nudgeModulationDepth */
     bool adjustModulation(int steps, bool fine) override;
 
+    /** Whether a modulator is armed on this control. @see Modulatable::isArmedForModulation */
+    [[nodiscard]] bool isModulationArmed() const override { return isArmedForModulation(); }
+
     /** Raises the parameter popup, since a parameter has no click action of its own. */
     bool activate() override { return raiseParameterPopup(); }
 

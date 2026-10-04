@@ -352,7 +352,8 @@ bool NavigationController::keyPressed(const juce::KeyPress& key)
 
             bool changed = false;
 
-            if (modifiers.isShiftDown())
+            // An armed modulator turns plain arrows into its depth, as it turns a plain drag into one.
+            if (modifiers.isShiftDown() || selection.navigable->isModulationArmed())
                 changed = selection.navigable->adjustModulation(dx + dy, fine);
             else if (selection.subItem >= 0)
                 changed = selection.navigable->adjustNavigationSubItem(selection.subItem, dx, dy, fine);

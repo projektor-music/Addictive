@@ -78,6 +78,15 @@ namespace
 
         void navigationAdjustEnded() override { ++adjustEndedCalls; }
 
+        [[nodiscard]] bool isModulationArmed() const override { return armed; }
+
+        bool adjustModulation(const int steps, const bool) override
+        {
+            ++modulationCalls;
+            lastModulationSteps = steps;
+            return true;
+        }
+
         Role role;
         bool adjustable = false;
         std::vector<juce::Rectangle<int>> subItems;
@@ -92,6 +101,9 @@ namespace
         int lastDy = 0;
         bool lastFine = false;
         bool activationSawKeyboard = false;
+        bool armed = false;
+        int modulationCalls = 0;
+        int lastModulationSteps = 0;
     };
 
     /** A root level holding one level of three leaves in a row, the shape most cases need. */
@@ -454,6 +466,21 @@ public:
             target.setBounds(980, 0, 10, 10);
             NavigationController::revealInViewports(target, target.getLocalBounds());
             expectEquals(viewport.getViewPositionX(), 1000 - viewport.getViewWidth());
+        }
+
+        beginTest("Arrows move the modulation depth instead of the value while a modulator is armed");
+        {
+            RowFixture f;
+            f.leaf1.adjustable = true;
+            f.leaf1.armed = true;
+            NavigationController controller(f.root);
+            controller.select(at(f.leaf1), false);
+            controller.keyPressed(pageDown);
+
+            expect(controller.keyPressed(up));
+            expectEquals(f.leaf1.modulationCalls, 1);
+            expectEquals(f.leaf1.lastModulationSteps, 1);
+            expectEquals(f.leaf1.adjustCalls, 0);
         }
 
         beginTest("NavigationStep::pixels is the key step, divided by the fine ratio under Ctrl");

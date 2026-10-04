@@ -65,6 +65,9 @@ public:
     /** One modulation-depth step, the Shift+arrow counterpart of adjust(); returns whether the key was consumed. */
     virtual bool adjustModulation(int steps, bool fine);
 
+    /** Whether a modulator is armed on this stop, so plain arrows while adjusting move its depth as an armed drag does. */
+    [[nodiscard]] virtual bool isModulationArmed() const { return false; }
+
     /** Called once when adjust mode on this leaf ends, however it ends. */
     virtual void navigationAdjustEnded() {}
 
