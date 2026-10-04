@@ -313,7 +313,8 @@ void InsertSlotComponent::openPicker()
     // with the slot's top edge at the slot's width, which is the geometry of a header expanding
     // rather than a menu appearing. An anchor's width is only a FLOOR on the column width -- see
     // MenuListComponent::showFor() -- so the narrow anchor costs the rows nothing.
-    picker->showFor(*this, getDummyBounds());
+    if (picker->showFor(*this, getDummyBounds()) && Navigable::isKeyboardActivationInProgress())
+        picker->beginKeyboardNavigation();
 }
 
 void InsertSlotComponent::openMoveMenu()
@@ -343,7 +344,8 @@ void InsertSlotComponent::openMoveMenu()
     });
 
     if (auto* strip = getHeader())
-        moveMenu->showFor(*strip, strip->getLocalBounds());
+        if (moveMenu->showFor(*strip, strip->getLocalBounds()) && Navigable::isKeyboardActivationInProgress())
+            moveMenu->beginKeyboardNavigation();
 }
 
 void InsertSlotComponent::openExpandedEditor()

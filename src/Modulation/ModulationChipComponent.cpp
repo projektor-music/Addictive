@@ -26,6 +26,7 @@ ModulationChipComponent::ModulationChipComponent(const ConfigKeys::ModulationChi
         name = description->name;
 
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
+    setNavigationRole(Role::Leaf);
 
     assignmentMenu = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuDropdownKey()));
@@ -105,7 +106,8 @@ void ModulationChipComponent::showAssignmentMenu()
         removeChosen(id);
     });
 
-    assignmentMenu->showFor(*this, getLocalBounds());
+    if (assignmentMenu->showFor(*this, getLocalBounds()) && Navigable::isKeyboardActivationInProgress())
+        assignmentMenu->beginKeyboardNavigation();
 }
 
 void ModulationChipComponent::removeChosen(const juce::String& id)

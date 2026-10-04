@@ -76,6 +76,12 @@ public:
     [[nodiscard]] std::optional<int> getFixedWidth()  const override { return config.getFixedWidth();  }
     [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
+    /** Arms or disarms this modulator, as a click does. */
+    bool activate() override { performClick(); return true; }
+
+    /** Opens the assignment menu, as a right click does. */
+    bool activateAlternative() override { showAssignmentMenu(); return true; }
+
 protected:
     /** Remembers whether this press is a right-click, and opens the removal menu when it is. */
     void pressBegan(const juce::MouseEvent& e) override;

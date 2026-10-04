@@ -35,6 +35,7 @@ MenuDropdownComponent::MenuDropdownComponent(ConfigKeys::MenuDropdownType key, s
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
+    setNavigationRole(Role::Leaf);
 
     onClick = [this] { toggle(); };
 
@@ -94,6 +95,16 @@ juce::String MenuDropdownComponent::getSelectedText() const
     if (const auto* node = findLeafById(nodes, selectedId))
         return node->label;
     return {};
+}
+
+bool MenuDropdownComponent::activate()
+{
+    toggle();
+
+    if (isOpened())
+        list->beginKeyboardNavigation();
+
+    return true;
 }
 
 bool MenuDropdownComponent::isOpened() const

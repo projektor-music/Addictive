@@ -124,6 +124,9 @@ public:
     */
     void open();
 
+    /** Opens the list under keyboard navigation, or closes it when open. */
+    bool activate() override;
+
     /**
         Closes the list, detaching it from the top-level component and stopping the global watcher.
 
