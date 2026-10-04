@@ -300,11 +300,15 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 ### Manual mode
 
-*(manual system, not yet built)* — A single plugin-wide toggle (in the global header) that arms a **read-only** exploration mode: while armed, clicking or keyboard-selecting any control surfaces its manual tooltip instead of changing its value. There is **no per-header manual button** (revises the earlier per-header design — see `docs/conventions.md` "Manual & preset system"). See MAN11/MAN15.
+*(manual system, not yet built)* — A single plugin-wide toggle (in the global header) that arms a **read-only** exploration mode: while armed, clicking or keyboard-selecting any control surfaces its manual tooltip instead of changing its value; view-changing chrome (tabs, scrolling, minimize) keeps working. Toggled by the global header's manual button or F1. There is **no per-component-header manual button** (revises the earlier per-header design — see `docs/conventions.md` "Manual & preset system"). See MAN11/MAN15.
+
+### Manual anchor
+
+*(manual system, not yet built)* — The stable string that ties an on-screen element to its manual entry: a parameter or domain-state ID for a widget bound to one, otherwise an explicit dotted string its owner sets in the component's componentID.
 
 ### Expertise level
 
-*(L1/L2/L3; manual system, not yet built)* — A machine-global **Beginner / Advanced / Expert** preference that renders both the manual-mode tooltip and the full manual at that depth, showing **only that level's content band** (not a cumulative superset). L3 = mathematical / constants-level reasoning; the constants system is Expert-only. A preset may optionally bake in a transient level as an overlay. See MAN3/MAN4/MAN9.
+*(L1/L2/L3; manual system, not yet built)* — A machine-global **Beginner / Advanced / Expert** preference that renders both the manual-mode tooltip and the full manual at that depth, showing that level's band **plus every band below it** (cumulative since 2026-10-04, each level expanding on the previous). L3 = mathematical / constants-level reasoning; the constants system is Expert-only. A preset may optionally bake in a transient level as an overlay. See MAN3/MAN4/MAN9.
 
 ### Monotonic coverage
 
