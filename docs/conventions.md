@@ -623,6 +623,27 @@ How the interface should behave, so interactions stay consistent as the plugin g
 - **Auto-pan/zoom to the target.** On a zoomable/pannable surface, selecting an element automatically pans/zooms the canvas to keep it visible — this is what satisfies §10's "every node keyboard-targetable regardless of zoom."
 - **Auto-focused popup.** A popup opened by a keyboard action grabs keyboard focus automatically (the effects-patcher popups, the scale "Set all" popup, modulation popups all do this); the recurring shape is worth a shared helper.
 
+### Keyboard navigation (settled 2026-10-04)
+
+The §10 grammar's open sub-decisions, settled in one grilling session; the plan set `docs/plans/2026-10-04_nav-*` builds them.
+
+- The grammar reaches the whole editor: tab row, preset browser, generator, dock, keyboard strip, menus, popups and floating windows.
+- The root level is four regions: plugin header, tab content, modulation dock, keyboard strip.
+- A level is a bordered panel or card, and the groups inside one are flattened into it.
+- Arrows pick the nearest element on screen in the pressed direction, and do nothing when there is none, so they never leave the level.
+- Page Down into a level selects the child last selected there, else the first in declared order.
+- Tab and Shift+Tab walk the level in declared order and stop at its ends.
+- A button is a leaf that Enter or Space presses and that is never stepped into; Alt+Enter performs a component's right-click action.
+- One arrow press moves a continuous value as far as two pixels of that control's own drag, Ctrl four times finer; a whole-interval value moves exactly one interval.
+- Shift+arrow while adjusting moves a modulation depth exactly as a Shift or armed drag does.
+- An open menu is a level: arrows move the highlight, Page Down or Enter opens a folder, Page Up leaves one and closes the menu at the top, Escape closes it.
+- A graph's handles and points are stops that arrows move in X and Y while adjusting; bending and adding or deleting points stay mouse-only.
+- The keyboard strip's piano keys are not navigable; the QWERTY toggle plays notes.
+- One overlay draws the ring: `Color_1` while navigating, the dark-blue `Color_2` and thicker while adjusting, so the two modes differ by colour and shape.
+- A mouse press seeds the selection silently; the ring shows on the next navigation key and hides on the next mouse press.
+- Selection is real keyboard focus, and the editor hands navigation only keys the focused component declined.
+- Every navigable component carries a screen-reader handler for its kind, and the preset browser's menu offers a "Keyboard Navigation" window listing the keys.
+
 **Manual & preset system (planned — settled via grilling 2026-07-18; supersedes the earlier per-header design).** Headers gain a **preset browser** and a **menu button** — and *no* standalone manual or randomize buttons (both fold into the menu). Details:
 - **Presets** are scoped to the component the header belongs to (e.g. the `OvertoneComponent`), capturing values for all that component's relevant child parameters/components — local to the component, not global. (Unchanged.)
 - **Manual mode is a single GLOBAL toggle** in the global header (not a per-header button): it arms a **read-only** exploration mode plugin-wide, where clicking or keyboard-selecting any control surfaces its manual tooltip instead of changing its value. Exit the mode to operate normally.

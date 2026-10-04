@@ -244,6 +244,14 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 *(cross-cutting keyboard pattern, planned)* — A recurring hierarchical pattern: select an *outer* element (a matrix cell, a patcher node), then move **inward** to adjust its value/mode or enter its popup, and **outward** to return to element-level navigation. Flagged across the effects-patcher node-select + node-popup and the mixer-matrix cells as a plugin-wide pattern to generalize when the keyboard system is designed. See `docs/conventions.md` "Usability & design practices"; Mixer M7, Effects-Patcher branches 10–11.
 
+### Navigation level
+
+*(keyboard navigation, settled 2026-10-04)* — A container Page Down steps into and Page Up steps out of: a bordered panel or card, or one of the editor's four root regions. See `docs/conventions.md` → "Keyboard navigation".
+
+### Adjust mode
+
+*(keyboard navigation, settled 2026-10-04)* — The state in which arrows change the selected value or move the selected graph handle instead of moving the selection; entered with Page Down on an adjustable leaf, left with Page Up or Escape, and drawn with the thicker `Color_2` ring.
+
 ### Preset version-gating
 
 *(cross-cutting serialization, planned)* — Presets are **not** retroactively compatible across plugin versions: each preset carries a version stamp, and loading a preset from a *newer* version than the running plugin is **blocked outright** rather than attempted. The accepted trade for being able to freely tweak structural maximum-constants (bus counts, slot counts) between versions. **Not the same as the "version tracker" idea recorded 2026-08-19**, which would *repair* an older preset after a parameter-range change; gating *blocks* a newer one. Neither is built. See `docs/plugin-vision.md` §12 and `docs/conventions.md` → "Preset storage today"; flagged in Mixer M6.
