@@ -184,6 +184,20 @@ public:
             expectEquals(ParameterFormats::format(ParameterFormats::Unit::Octaves, 2.0, 0), juce::String("2"));
         }
 
+        beginTest("adaptive decimals print two places under 10, one under 100 and none from 100");
+        {
+            const auto ms = ParameterFormats::Unit::Milliseconds;
+            const auto adaptive = ParameterFormats::adaptiveDecimals;
+
+            expectEquals(ParameterFormats::format(ms, 0.0, adaptive), juce::String("0.00"));
+            expectEquals(ParameterFormats::format(ms, 5.256, adaptive), juce::String("5.26"));
+            expectEquals(ParameterFormats::format(ms, 9.996, adaptive), juce::String("10.0"));
+            expectEquals(ParameterFormats::format(ms, 45.26, adaptive), juce::String("45.3"));
+            expectEquals(ParameterFormats::format(ms, 99.96, adaptive), juce::String("100"));
+            expectEquals(ParameterFormats::format(ms, 450.4, adaptive), juce::String("450"));
+            expectEquals(ParameterFormats::format(ms, 16000.0, adaptive), juce::String("16000"));
+        }
+
         beginTest("a float parameter prints its value and its unit, and reads both back");
         {
             const auto selfRef = ParameterFormats::makeSelfRef();

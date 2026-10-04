@@ -51,8 +51,8 @@ public:
 
             expectPresentation(processor, ParameterConfigs::ampEnvAttackID, "Attack", "ms", "2.00");
             expectPresentation(processor, ParameterConfigs::ampEnvHoldID, "Hold", "ms", "0.00");
-            expectPresentation(processor, ParameterConfigs::ampEnvDecayID, "Decay", "ms", "500.00");
-            expectPresentation(processor, ParameterConfigs::ampEnvReleaseID, "Release", "ms", "50.00");
+            expectPresentation(processor, ParameterConfigs::ampEnvDecayID, "Decay", "ms", "500");
+            expectPresentation(processor, ParameterConfigs::ampEnvReleaseID, "Release", "ms", "50.0");
 
             // The other half of the defect: the card printed "-12.0" where it meant decibels, and
             // sustain is the one parameter in the group that is a level rather than a duration.
@@ -96,7 +96,7 @@ public:
             auto& attack = parameterFor(processor, ParameterConfigs::ampEnvAttackID);
             attack.setValueNotifyingHost(attack.getValueForText("1/8"));
 
-            expectEquals(attack.getText(attack.getValue(), 0), juce::String("250.00"));
+            expectEquals(attack.getText(attack.getValue(), 0), juce::String("250"));
         }
 
         beginTest("text a parameter cannot read leaves it exactly where it was");

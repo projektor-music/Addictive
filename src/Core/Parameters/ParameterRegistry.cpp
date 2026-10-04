@@ -218,10 +218,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     juce::String ampEnvSustainName = ParameterConfigs::ampEnvSustainID;
     juce::String ampEnvReleaseName = ParameterConfigs::ampEnvReleaseID;
 
-    // Every envelope time shares one step, so they share one decimal count by construction rather
-    // than by four numbers agreeing. The tempo reaches only these four: a note value is a duration,
+    // Every envelope time prints three significant digits, keeping the fields short, while the 0.01 ms
+    // step keeps short times exact. The tempo reaches only these four: a note value is a duration,
     // and nothing else in the plugin measures one.
-    const int ampEnvTimeDecimals = decimalsForStep(ParameterConfigs::ampEnvTimeStepMs);
+    const int ampEnvTimeDecimals = ParameterFormats::adaptiveDecimals;
 
     auto ampEnvAttackSelfRef = ParameterFormats::makeSelfRef();
     push(ParameterScope::Modulation,
@@ -387,7 +387,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     auto glideTimeSelfRef = ParameterFormats::makeSelfRef();
     push(ParameterScope::Global,
          makeParameter<juce::AudioParameterFloat>(glideTimeSelfRef, juce::ParameterID(ParameterConfigs::glideTimeID), "Glide", glideTimeRange, ParameterConfigs::glideTimeDefaultMs,
-                                                  ParameterFormats::milliseconds(glideTimeSelfRef, tempo, decimalsForStep(ParameterConfigs::glideTimeStepMs))));
+                                                  ParameterFormats::milliseconds(glideTimeSelfRef, tempo, ParameterFormats::adaptiveDecimals)));
 
     return { parameters.begin(), parameters.end() };
 }

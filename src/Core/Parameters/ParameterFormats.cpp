@@ -267,6 +267,20 @@ juce::String ParameterFormats::format(Unit unit, double value, int decimals)
     if (unit == Unit::Decibels && value <= silenceFloorDb)
         return silenceText;
 
+    if (decimals == adaptiveDecimals)
+    {
+        const double magnitude = std::abs(value);
+
+        if (std::round(magnitude * 100.0) < 1000.0)
+            return juce::String(value, 2);
+
+        if (std::round(magnitude * 10.0) < 1000.0)
+            return juce::String(value, 1);
+
+        // juce::String(value, 0) would fall back to the default format, so a whole number is printed as an integer.
+        return juce::String(juce::roundToInt(value));
+    }
+
     return juce::String(value, decimals);
 }
 

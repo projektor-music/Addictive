@@ -92,6 +92,12 @@ public:
     };
 
     /**
+        A `decimals` value that prints two places below 10, one below 100 and none from 100, judged
+        on the rounded value, so a field keeps three significant digits however large it grows.
+    */
+    static constexpr int adaptiveDecimals = -1;
+
+    /**
         Parses `text` as a quantity in `unit`'s own units, or returns nullopt if it cannot.
 
         The UI's validation entry point: a caller that can refuse bad input -- the plugin's own
@@ -138,7 +144,7 @@ public:
 
         @param unit     the quantity `value` is expressed in.
         @param value    the value, already denormalised into `unit`'s own units.
-        @param decimals places to print; 0 means "as few as the value needs".
+        @param decimals places to print; 0 means "as few as the value needs"; adaptiveDecimals picks them from the value's size.
     */
     [[nodiscard]] static juce::String format(Unit unit, double value, int decimals);
 
