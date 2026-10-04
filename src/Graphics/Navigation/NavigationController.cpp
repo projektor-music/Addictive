@@ -339,12 +339,17 @@ bool NavigationController::keyPressed(const juce::KeyPress& key)
             const int dx = code == juce::KeyPress::rightKey ? 1 : (code == juce::KeyPress::leftKey ? -1 : 0);
             const int dy = code == juce::KeyPress::upKey    ? 1 : (code == juce::KeyPress::downKey ? -1 : 0);
 
+            bool changed = false;
+
             if (modifiers.isShiftDown())
-                selection.navigable->adjustModulation(dx + dy, fine);
+                changed = selection.navigable->adjustModulation(dx + dy, fine);
             else if (selection.subItem >= 0)
-                selection.navigable->adjustNavigationSubItem(selection.subItem, dx, dy, fine);
+                changed = selection.navigable->adjustNavigationSubItem(selection.subItem, dx, dy, fine);
             else
-                selection.navigable->adjust(dx, dy, fine);
+                changed = selection.navigable->adjust(dx, dy, fine);
+
+            if (changed)
+                selection.navigable->notifyAccessibilityValueChanged();
 
             // A moved sub-item carries its ring without its component moving.
             notifyChanged();

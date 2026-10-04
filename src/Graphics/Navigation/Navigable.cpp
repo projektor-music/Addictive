@@ -57,6 +57,12 @@ bool Navigable::activateAlternative()
     return false;
 }
 
+void Navigable::notifyAccessibilityValueChanged()
+{
+    if (auto* handler = asNavigableComponent().getAccessibilityHandler())
+        handler->notifyAccessibilityEvent(juce::AccessibilityEvent::valueChanged);
+}
+
 std::vector<Navigable*> Navigable::collectNavigables(juce::Component& root)
 {
     std::vector<Navigable*> out;

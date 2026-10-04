@@ -74,6 +74,9 @@ public:
     /** Alt+Enter: what a right click does; returns whether anything happened. */
     virtual bool activateAlternative();
 
+    /** Tells a listening screen reader this stop's value just changed. */
+    void notifyAccessibilityValueChanged();
+
     /** Every navigable stop under `root` that is not Transparent, in child order, skipping hidden children. */
     [[nodiscard]] static std::vector<Navigable*> collectNavigables(juce::Component& root);
 
