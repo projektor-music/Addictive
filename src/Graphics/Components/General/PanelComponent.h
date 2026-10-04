@@ -159,6 +159,9 @@ public:
     */
     [[nodiscard]] int getOutlineWidth() const { return static_cast<int>(config.getOutlineWidth()); }
 
+    /** Makes this panel a navigation level; a panel is Transparent until told. */
+    void setNavigationLevel(bool isLevel) { setNavigationRole(isLevel ? Role::Level : Role::Transparent); }
+
     /** Whether this panel is currently floating. The panel is the source of truth for that state. */
     [[nodiscard]] bool isFloating() const { return floating; }
 

@@ -66,6 +66,9 @@ public:
     /** Whether the button is latched on. */
     [[nodiscard]] bool getToggleState() const noexcept { return toggledOn; }
 
+    /** Presses the button exactly as a click does. */
+    bool activate() override { performClick(); return true; }
+
 private:
     /** Flips the latched state and fires onToggle, only when the config latches. */
     void clicked() override;

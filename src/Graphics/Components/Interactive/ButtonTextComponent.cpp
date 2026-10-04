@@ -33,6 +33,7 @@ ButtonTextComponent::ButtonTextComponent(ConfigKeys::ButtonTextType key, const s
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
+    setNavigationRole(Role::Leaf);
 }
 
 void ButtonTextComponent::setLabel(const juce::String& newLabel)

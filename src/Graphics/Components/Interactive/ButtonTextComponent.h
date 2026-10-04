@@ -113,6 +113,9 @@ public:
     /** Whether this button is currently latched. False for a button that has never been set. */
     [[nodiscard]] bool getToggleState() const noexcept;
 
+    /** Presses the button exactly as a click does. */
+    bool activate() override { performClick(); return true; }
+
     /** This widget, so the modulation overlay can be measured over it. @see Modulatable */
     [[nodiscard]] juce::Component* asModulatableComponent() override { return this; }
 

@@ -23,6 +23,12 @@ void BaseComponent::applyFixedSizeFromConfig()
     setSize(getFixedWidth().value_or(getWidth()), getFixedHeight().value_or(getHeight()));
 }
 
+void BaseComponent::setNavigationRole(const Role role)
+{
+    navigationRole = role;
+    setWantsKeyboardFocus(role != Role::Transparent);
+}
+
 void BaseComponent::layoutRow(const std::vector<LayoutParticipant*>& children, juce::Rectangle<int> bounds,
                               juce::FlexBox::Direction direction, juce::FlexItem::AlignSelf fixedChildAlignment)
 {

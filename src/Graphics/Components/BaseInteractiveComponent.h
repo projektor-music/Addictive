@@ -93,6 +93,9 @@ public:
     */
     std::function<void(const juce::MouseEvent&)> onMouseDown;
 
+    /** Runs exactly what a completed mouse click runs: clicked(), then onClick, surviving a handler that destroys this. */
+    void performClick();
+
     void mouseDown  (const juce::MouseEvent&) override final;
     void mouseUp    (const juce::MouseEvent&) override final;
     void mouseEnter (const juce::MouseEvent&) override final;

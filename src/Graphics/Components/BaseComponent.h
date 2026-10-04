@@ -13,6 +13,7 @@
 #include <vector>
 
 #include "Graphics/Components/LayoutParticipant.h"
+#include "Graphics/Navigation/Navigable.h"
 
 //==============================================================================
 /**
@@ -38,16 +39,14 @@
     juce::Component, so there is exactly one Component subobject and no virtual inheritance
     anywhere.
 
-    Keyboard-focus and accessibility identification are designed but deliberately absent here for
-    now -- JUCE's own accessibility API, with setWantsKeyboardFocus plus a per-component
-    AccessibilityHandler and an explicit focus order. Inheritance makes adding it here cheap
-    later, so it waits until the components it would describe are stable.
+    Every widget is a Navigable, Transparent by default; a subclass that is a stop calls
+    setNavigationRole(), which also makes it want keyboard focus.
 
     This class queries; it never acts on its own bounds. A component's size is decided by its
     parent's resized() and nowhere else, so nothing here calls setBounds() on itself and nothing
     here hijacks resized().
 */
-class BaseComponent  : public juce::Component, public LayoutParticipant
+class BaseComponent  : public juce::Component, public LayoutParticipant, public Navigable
 {
 public:
     /**
@@ -85,6 +84,12 @@ public:
     /** This component as a juce::Component, for LayoutParticipant's box maths. */
     [[nodiscard]] juce::Component&       asComponent()       override { return *this; }
     [[nodiscard]] const juce::Component& asComponent() const override { return *this; }
+
+    /** This component as a navigable. */
+    [[nodiscard]] juce::Component& asNavigableComponent() override { return *this; }
+
+    /** Transparent until a subclass says otherwise. */
+    [[nodiscard]] Role getNavigationRole() const override { return navigationRole; }
 
     /**
         Lays `children` out along `direction`'s main axis within `bounds`, via juce::FlexBox.
@@ -169,6 +174,11 @@ protected:
     */
     void applyFixedSizeFromConfig();
 
+    /** Sets this component's role; any role but Transparent also makes it want keyboard focus. */
+    void setNavigationRole(Role role);
+
 private:
+    Role navigationRole = Role::Transparent;
+
     JUCE_DECLARE_NON_COPYABLE (BaseComponent)
 };

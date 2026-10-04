@@ -20,6 +20,7 @@ ButtonIconComponent::ButtonIconComponent(ConfigKeys::ButtonIconType key, const j
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
+    setNavigationRole(Role::Leaf);
 }
 
 void ButtonIconComponent::paint (juce::Graphics& g)
