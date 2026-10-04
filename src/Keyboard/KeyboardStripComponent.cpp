@@ -89,8 +89,9 @@ void KeyboardStripComponent::resized()
     voiceSection = bounds.removeFromRight(config.getVoiceSectionWidth());
 
     keys->setBounds(bounds);
-    scale->setBounds(scaleSection);
-    voices->setBounds(voiceSection);
+    // The 1 is the divider paint() draws at the scale section's left edge.
+    scale->setBounds(scaleSection.withTrimmedLeft(1 + config.getSectionGap()));
+    voices->setBounds(voiceSection.withTrimmedRight(config.getSectionGap()));
 
     auto wheels = wheelSection;
     auto labelColumn = wheels.removeFromLeft(config.getRangeLabelWidth());

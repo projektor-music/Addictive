@@ -293,6 +293,7 @@ public:
                                                      original.getWheelWidth(), original.getWheelGap(),
                                                      original.getRangeLabelWidth(), original.getRangeLabelHeight(),
                                                      original.getVoiceSectionKey(), original.getScaleCaptionKey(),
+                                                     original.getSectionGap(),
                                                      original.getPaddingKey());
                       },
                       original.getWhiteKeyWidth(), original.getWhiteKeyWidth() + 1);

@@ -1302,11 +1302,11 @@ ConfigFactory::ConfigFactory()
                             PianoKey_ScaleMarker,
                             PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 4, 12, 90, 166, 120,
                             KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, VoiceSection,
-                            KeyboardHighlightTextLabelStatic, KeyboardStrip_Padding));
+                            KeyboardHighlightTextLabelStatic, 4, KeyboardStrip_Padding));
 
     voiceSectionConfigs.emplace(VoiceSection,
         VoiceSectionConfig(VoiceTextLabelStatic, VoiceTextLabelDraggable, VoiceToggleButton, GlideOverlapButton,
-                           VoiceKeyboardButtonIcon, 58, 48, 60, 22, 3));
+                           VoiceKeyboardButtonIcon, 58, 48, 56, 22, 3));
 
     wheelConfigs.emplace(KeyboardWheel,
         WheelConfig(KeyboardWheel_Track, KeyboardWheel_Thumb, KeyboardWheel_Outline, 10, 1.0f, 3.0f));

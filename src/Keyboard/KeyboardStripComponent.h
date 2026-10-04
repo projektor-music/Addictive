@@ -57,6 +57,7 @@ public:
         Takes the wheel section off the left, then the scale and voice sections off the right; the keys get what is left.
 
         The wheel section holds, left to right, the range labels' column, then each wheel after its gap.
+        The scale and voice sections each keep the config's section gap clear of the divider between them.
     */
     void resized() override;
 
