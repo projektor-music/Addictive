@@ -304,7 +304,11 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 ### Manual anchor
 
-*(manual system, not yet built)* — The stable string that ties an on-screen element to its manual entry: a parameter or domain-state ID for a widget bound to one, otherwise an explicit dotted string its owner sets in the component's componentID.
+*(manual system)* — The stable string that ties an on-screen element to its manual entry: a parameter or domain-state ID for a widget bound to one, otherwise an explicit dotted string its owner sets in the component's componentID; every hand-written anchor lives in `src/Manual/ManualAnchors.h`.
+
+### Chrome (manual mode)
+
+*(manual system)* — A view-changing control, such as a tab button, a scrollbar or a floating window's title bar, that keeps working while manual mode is armed.
 
 ### Manual chapter
 
