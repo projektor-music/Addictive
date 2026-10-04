@@ -18,3 +18,8 @@ The editor's keyboard-navigation state, built 2026-10-04.
 ## Navigation as a mode (2026-10-04)
 
 The controller can be disabled, which passes every key through and hides the ring; while enabled the ring always shows, a press on an adjustable stop lands straight in adjust mode, and `isRootChild()` tells the overlay which rings to draw inside.
+
+
+## Centred scrolling and armed arrows (2026-10-04)
+
+`revealInViewports()` centres the selection, clamped to the content, so the view holds still until the selection crosses the middle (the developer's described behaviour); while a modulator is armed, plain arrows in adjust mode move its depth.

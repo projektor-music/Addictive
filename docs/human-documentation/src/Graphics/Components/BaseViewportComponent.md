@@ -52,3 +52,8 @@ Every member of `BaseViewportComponent`, one line each:
 - [`src/Graphics/Components/BaseInteractiveSliderComponent.cpp`](src/Graphics/Components/BaseInteractiveSliderComponent.cpp)
 - [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.h`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.h)
 - [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp)
+
+
+## Declines every key (2026-10-04)
+
+The viewport declines every key, because `juce::Viewport` would otherwise scroll on navigation keys whenever a scrollbar shows and the view would slide under the selection.

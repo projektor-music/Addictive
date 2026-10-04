@@ -148,3 +148,8 @@ component's own drags, which merely costs a redundant repaint.
 
 - A field is an adjustable leaf whose key step runs through the drag's own skew, so a press and two pixels of drag land on one value; Enter raises the parameter popup.
 - A screen reader sees a slider named and valued by the parameter, as the popup shows it.
+
+
+## isModulationArmed (2026-10-04)
+
+The field forwards `isModulationArmed()` to `Modulatable::isArmedForModulation()`, so arrows assign an armed modulator.

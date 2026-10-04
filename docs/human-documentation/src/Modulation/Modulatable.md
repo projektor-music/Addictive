@@ -166,3 +166,8 @@ Exhaustive.
 ## Keyboard navigation (2026-10-04)
 
 - `nudgeModulationDepth()` is the Shift+arrow counterpart of the Shift and armed drags, and takes its step in pixels from its caller because `Modulation/` must not depend on `Graphics/`.
+
+
+## isArmedForModulation (2026-10-04)
+
+`isArmedForModulation()` answers whether a modulator is armed while the widget is wired, so a key step can assign it.

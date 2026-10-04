@@ -12,3 +12,8 @@ The one overlay drawing the navigation ring, built 2026-10-04.
 ## Inside ring for a root region (2026-10-04)
 
 A root region's ring is drawn inside its bounds, because the regions reach the window's edge where an outside ring is cut off.
+
+
+## Ring clipped to viewports (2026-10-04)
+
+The ring is clipped to every viewport above its target, widened by the ring's reach, so a stop scrolled out of view never draws over its neighbours.

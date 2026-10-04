@@ -620,3 +620,6 @@ A `ScrollBar` inside a `TextEditor` does not inherit colours set on the editor; 
 
 ### 2026-10-03 · #build,cmake,msvc · CMakeLists.txt
 juce::juce_recommended_lto_flags (/GL) makes every Release object carry full-program IL (~70 MB each because ConfigFactory.h pulls every config header), pushing Addictive_SharedCode.lib past the 4 GB COFF limit (LNK1248), so the target links without it.
+
+### 2026-10-04 · #juce,navigation,viewport · src/Graphics/Components/BaseViewportComponent.h
+juce::Viewport::keyPressed() consumes arrows, Page Up/Down, Home and End whenever a scrollbar shows, so a key on a child bubbles into a scroll before the editor sees it.
