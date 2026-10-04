@@ -10,6 +10,8 @@
 
 #include "WheelComponent.h"
 
+#include "Graphics/Navigation/NavigationStep.h"
+
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
@@ -22,6 +24,8 @@ WheelComponent::WheelComponent(ConfigKeys::WheelType key, EditableParameter& par
 
     shownValue = parameter.getValue();
     startTimer(pollIntervalMs);
+
+    setNavigationRole(Role::Leaf);
 }
 
 void WheelComponent::paint(juce::Graphics& g)
@@ -69,6 +73,39 @@ void WheelComponent::mouseDrag(const juce::MouseEvent& event)
 
 void WheelComponent::mouseUp(const juce::MouseEvent&)
 {
+    if (springsBack)
+        parameter.setValueNotifyingHost(parameter.getDefaultValue());
+
+    parameter.endChangeGesture();
+    dragging = false;
+    repaint();
+}
+
+bool WheelComponent::adjust(const int dx, const int dy, const bool fine)
+{
+    const int steps = dx + dy;
+
+    if (steps == 0)
+        return false;
+
+    // Open until adjust mode ends, the key counterpart of a held drag, so a spring-back wheel stays bent.
+    if (! dragging)
+    {
+        dragging = true;
+        parameter.beginChangeGesture();
+    }
+
+    const auto travel = juce::jmax(1.0f, (float) (getContentBounds().getHeight() - config.getThumbHeight()));
+    parameter.setValueNotifyingHost(
+        juce::jlimit(0.0f, 1.0f, parameter.getValue() + (float) steps * NavigationStep::pixels(fine) / travel));
+    return true;
+}
+
+void WheelComponent::navigationAdjustEnded()
+{
+    if (! dragging)
+        return;
+
     if (springsBack)
         parameter.setValueNotifyingHost(parameter.getDefaultValue());
 

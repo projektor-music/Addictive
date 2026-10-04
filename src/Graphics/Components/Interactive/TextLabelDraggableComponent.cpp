@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "TextLabelDraggableComponent.h"
 
+#include "Graphics/Navigation/NavigationStep.h"
+
 #include <cmath>
 
 #include "Graphics/Configs/ConfigFactory.h"
@@ -38,6 +40,8 @@ TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDr
     // The base's four mouse handlers are final, so the right-click raise hangs off its own callback
     // rather than an override -- which is the escape hatch that base documents for exactly this.
     onMouseDown = [this](const juce::MouseEvent& e) { handleParameterPopupClick(e); };
+
+    setNavigationRole(Role::Leaf);
 
     // The base fires onClick from its own final mouseUp, so this doubles as the gesture-end hook.
     // It fires on EVERY mouse-up though, including one with no drag in between, so the guard below
@@ -181,6 +185,38 @@ void TextLabelDraggableComponent::mouseDrag(const juce::MouseEvent& e)
 
     parameter.setValueNotifyingHost(newValue);
     repaint();
+}
+
+bool TextLabelDraggableComponent::adjust(const int dx, const int dy, const bool fine)
+{
+    const int steps = dx + dy;
+
+    if (steps == 0)
+        return false;
+
+    const auto range = parameter.getNormalisableRange();
+    const float current = parameter.getValue();
+    const float travel = (float) steps * NavigationStep::pixels(fine) * config.getSensitivity();
+    const float skew = config.getDragSkewExponent();
+
+    float value;
+
+    // The same two branches as mouseDrag(), so a key press and two pixels of drag land on one value.
+    if (NavigationStep::isDiscrete(range))
+        value = NavigationStep::discreteStep(range, current, steps);
+    else if (juce::approximatelyEqual(skew, 1.0f))
+        value = juce::jlimit(0.0f, 1.0f, current + travel);
+    else
+        value = std::pow(juce::jlimit(0.0f, 1.0f, std::pow(current, 1.0f / skew) + travel), skew);
+
+    const bool moved = NavigationStep::write(parameter, value);
+    repaint();
+    return moved;
+}
+
+bool TextLabelDraggableComponent::adjustModulation(const int steps, const bool fine)
+{
+    return nudgeModulationDepth(steps, NavigationStep::pixels(fine));
 }
 
 void TextLabelDraggableComponent::mouseDoubleClick(const juce::MouseEvent&)

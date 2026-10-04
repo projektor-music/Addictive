@@ -38,6 +38,15 @@ public:
     void mouseUp(const juce::MouseEvent& event) override;
     void mouseDoubleClick(const juce::MouseEvent& event) override;
 
+    /** Always true: a wheel is a value that Page Down begins adjusting. */
+    [[nodiscard]] bool canAdjust() const override { return true; }
+
+    /** Moves the wheel one key step, holding one host gesture open for the whole of adjust mode. */
+    bool adjust(int dx, int dy, bool fine) override;
+
+    /** Closes the gesture adjust() opened, springing a spring-back wheel to its default first. */
+    void navigationAdjustEnded() override;
+
     /** How often the parameter is re-read. */
     static constexpr int pollIntervalMs = 33;
 

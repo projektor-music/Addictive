@@ -119,6 +119,21 @@ public:
     /** Resets the parameter to its default, as one complete host gesture. */
     void mouseDoubleClick(const juce::MouseEvent&) override;
 
+    /** Always true: a field is a value that Page Down begins adjusting. */
+    [[nodiscard]] bool canAdjust() const override { return true; }
+
+    /** Moves the value one key step through the drag's own skew, or one whole interval, as one host gesture. */
+    bool adjust(int dx, int dy, bool fine) override;
+
+    /** Moves a modulation depth on this field by one key step. @see Modulatable::nudgeModulationDepth */
+    bool adjustModulation(int steps, bool fine) override;
+
+    /** Raises the parameter popup, since a parameter has no click action of its own. */
+    bool activate() override { return raiseParameterPopup(); }
+
+    /** Raises the parameter popup, as a right click does. */
+    bool activateAlternative() override { return raiseParameterPopup(); }
+
 protected:
     /**
         Claims the press for a modulation gesture, before the owner's own onMouseDown runs.
