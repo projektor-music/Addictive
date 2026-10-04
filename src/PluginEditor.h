@@ -22,6 +22,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Navigation/Navigable.h"
 #include "Graphics/Navigation/NavigationController.h"
+#include "Graphics/Navigation/NavigationHelpComponent.h"
 #include "Graphics/Navigation/NavigationOverlayComponent.h"
 #include "Graphics/Navigation/NavigationRegionComponent.h"
 #include "Core/Parameters/DomainStateWatcher.h"
@@ -332,6 +333,9 @@ private:
 
     // Declared after the controller, so it is destroyed first and unhooks its onChanged.
     std::unique_ptr<NavigationOverlayComponent> navigationOverlay;
+
+    // The open help window, so a second open brings it forward instead of stacking another.
+    FloatingLayerComponent::WindowId keyboardHelpWindow = FloatingLayerComponent::invalidWindowId;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessorEditor)
 };

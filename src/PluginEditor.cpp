@@ -133,6 +133,18 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // Built at the end of this constructor, after the floating layer it may open into.
     presetBrowser->onOpenConsole = [this]() { console->open(); };
 
+    presetBrowser->onOpenKeyboardHelp = [this]()
+    {
+        if (keyboardHelpWindow != FloatingLayerComponent::invalidWindowId)
+        {
+            floatingLayer->bringToFront(keyboardHelpWindow);
+            return;
+        }
+
+        keyboardHelpWindow = floatingLayer->open(std::make_unique<NavigationHelpComponent>(), "Keyboard Navigation",
+                                                 nullptr, [this] { keyboardHelpWindow = FloatingLayerComponent::invalidWindowId; });
+    };
+
     // Stored per host type, so the standalone and a plugin instance remember their own choice.
     keyboardStrip->onQwertyToggled = [this](bool on)
     {

@@ -91,6 +91,9 @@ public:
     */
     std::function<void()> onOpenConsole;
 
+    /** Fired when the "Keyboard Navigation" entry is chosen; the entry is offered only when this is set. */
+    std::function<void()> onOpenKeyboardHelp;
+
     /**
         Fired with the chosen row's index when a preset is picked from the dropdown.
 

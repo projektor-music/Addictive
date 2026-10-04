@@ -39,6 +39,7 @@ namespace
     const juce::String initPresetId = "init-preset";
     const juce::String resetInterfaceSizeId = "reset-interface-size";
     const juce::String openConsoleId = "open-console";
+    const juce::String openKeyboardHelpId = "open-keyboard-help";
 
     /**
         Placeholder menu content, replacing an earlier hardcoded flat list of three names.
@@ -132,6 +133,9 @@ void PresetBrowserComponent::rebuildMenu()
     if (onOpenConsole)
         nodes.push_back({ "Console", openConsoleId, {} });
 
+    if (onOpenKeyboardHelp)
+        nodes.push_back({ "Keyboard Navigation", openKeyboardHelpId, {} });
+
     menu->setNodes(nodes, [this](const juce::String& id, bool)
     {
         // Closed before the callback rather than after: a handler resets the whole plugin, and a
@@ -144,6 +148,8 @@ void PresetBrowserComponent::rebuildMenu()
             onResetInterfaceSize();
         else if (id == openConsoleId && onOpenConsole)
             onOpenConsole();
+        else if (id == openKeyboardHelpId && onOpenKeyboardHelp)
+            onOpenKeyboardHelp();
     });
 }
 
