@@ -116,6 +116,51 @@ bool Modulatable::handleModulationMouseDrag(const juce::MouseEvent& e)
     return true;
 }
 
+bool Modulatable::nudgeModulationDepth(const int steps, const float pixelsPerStep)
+{
+    if (state == nullptr || target == ModTarget::None)
+        return false;
+
+    auto& router = state->getRouter();
+    const auto armed = state->getArmed();
+
+    ModulationSourceId source = ModulationSourceId::None;
+    float startDepth = 0.0f;
+    bool bipolar = false;
+
+    if (armed != ModulationSourceId::None)
+    {
+        source = armed;
+
+        if (const int existing = router.findAssignment(armed, target); existing >= 0)
+        {
+            startDepth = router.getAssignment(existing).depth;
+            bipolar = router.getAssignment(existing).bipolar;
+        }
+    }
+    else
+    {
+        const auto assignment = state->focusedAssignmentFor(target);
+
+        if (! assignment.has_value())
+            return true;
+
+        source = state->getFocused();
+        startDepth = assignment->depth;
+        bipolar = assignment->bipolar;
+    }
+
+    const float depth = juce::jlimit(-1.0f, 1.0f,
+                                     startDepth + (float) steps * pixelsPerStep / (float) Constants::modulationDragPixels);
+
+    router.assign(source, target, depth, bipolar);
+
+    if (auto* component = asModulatableComponent())
+        component->repaint();
+
+    return true;
+}
+
 void Modulatable::handleModulationMouseUp()
 {
     gesture = Gesture::None;

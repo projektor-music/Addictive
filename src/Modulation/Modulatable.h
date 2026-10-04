@@ -86,6 +86,16 @@ public:
     */
     [[nodiscard]] ModulationUiState* getModulationState() const noexcept { return state; }
 
+    /**
+        Moves a modulation depth on this target by `steps` key presses of `pixelsPerStep` drag pixels each,
+        exactly as a drag would: the armed modulator's entry, created on the first press, else the
+        focused modulator's existing entry, else nothing.
+
+        Returns false only when this control is not wired for modulation; a press with nothing to move is
+        consumed, matching the Shift drag.
+    */
+    bool nudgeModulationDepth(int steps, float pixelsPerStep);
+
 protected:
     /**
         Call from mouseDown, after handleParameterPopupClick.
