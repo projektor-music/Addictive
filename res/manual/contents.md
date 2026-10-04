@@ -1,3 +1,27 @@
 - interface.md
-- manual.md
-- keyboard-navigation.md
+  - manual.md
+  - keyboard-navigation.md
+  - header.md
+    - preset-browser.md
+  - panel.md
+  - generate.md
+    - overtone.md
+      - musical-scale.md
+      - tuning.md
+      - harmonic-editor.md
+      - waveform.md
+      - output.md
+      - effects-strip.md
+        - harmonic-globals.md
+        - insert-slot.md
+        - remap.md
+  - modulation.md
+    - amp-envelope.md
+    - lfo.md
+    - mod-wheel.md
+    - parameter-popup.md
+      - modulation-row.md
+  - keyboard.md
+    - voices.md
+    - keyboard-scale.md
+  - console.md

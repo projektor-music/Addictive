@@ -16,3 +16,11 @@ Keyboard navigation is switched on and off with the Keyboard Navigation entry in
 | Shift+Arrows | Modulation depth while adjusting |
 | Escape | Stop adjusting, or close |
 | F6 | Into a floating window and back |
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+One selection moves through levels: arrows pick the nearest stop in that direction among the current level's children, Page Down steps into a level or starts adjusting, and whether the mode is on is stored per wrapper in settings.json.
