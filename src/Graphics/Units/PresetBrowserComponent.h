@@ -91,8 +91,14 @@ public:
     */
     std::function<void()> onOpenConsole;
 
-    /** Fired when the "Keyboard Navigation" entry is chosen; the entry is offered only when this is set. */
+    /** Fired when the "Help" entry is chosen; the entry is offered only when this is set. */
     std::function<void()> onOpenKeyboardHelp;
+
+    /** Fired with the new state when the "Keyboard Navigation" checkbox is toggled; the entry is offered only when this is set. */
+    std::function<void(bool)> onKeyboardNavigationToggled;
+
+    /** Sets the "Keyboard Navigation" checkbox without firing onKeyboardNavigationToggled. */
+    void setKeyboardNavigationChecked(bool checked);
 
     /**
         Fired with the chosen row's index when a preset is picked from the dropdown.
@@ -138,6 +144,8 @@ private:
     // holds its options list: showFor() reparents it onto the top-level component when it opens, so
     // it is not a child of this one and cannot be laid out here.
     std::unique_ptr<MenuListComponent> menu;
+
+    bool keyboardNavigationChecked = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetBrowserComponent)
 };

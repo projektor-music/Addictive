@@ -40,6 +40,7 @@ namespace
     const juce::String resetInterfaceSizeId = "reset-interface-size";
     const juce::String openConsoleId = "open-console";
     const juce::String openKeyboardHelpId = "open-keyboard-help";
+    const juce::String toggleKeyboardNavigationId = "toggle-keyboard-navigation";
 
     /**
         Placeholder menu content, replacing an earlier hardcoded flat list of three names.
@@ -133,11 +134,32 @@ void PresetBrowserComponent::rebuildMenu()
     if (onOpenConsole)
         nodes.push_back({ "Console", openConsoleId, {} });
 
+    if (onKeyboardNavigationToggled)
+    {
+        MenuNode toggle { "Keyboard Navigation", toggleKeyboardNavigationId, {} };
+
+        // Stays open, so the tick it just changed is seen.
+        toggle.keepOpenOnSelect = true;
+        toggle.checked = keyboardNavigationChecked;
+        nodes.push_back(toggle);
+    }
+
     if (onOpenKeyboardHelp)
-        nodes.push_back({ "Keyboard Navigation", openKeyboardHelpId, {} });
+        nodes.push_back({ "Help", openKeyboardHelpId, {} });
 
     menu->setNodes(nodes, [this](const juce::String& id, bool)
     {
+        if (id == toggleKeyboardNavigationId)
+        {
+            keyboardNavigationChecked = ! keyboardNavigationChecked;
+            menu->setLeafChecked(id, keyboardNavigationChecked);
+
+            if (onKeyboardNavigationToggled)
+                onKeyboardNavigationToggled(keyboardNavigationChecked);
+
+            return;
+        }
+
         // Closed before the callback rather than after: a handler resets the whole plugin, and a
         // menu left open over a UI that has just been rebuilt underneath it reads as a hang.
         menu->hide();
@@ -151,6 +173,12 @@ void PresetBrowserComponent::rebuildMenu()
         else if (id == openKeyboardHelpId && onOpenKeyboardHelp)
             onOpenKeyboardHelp();
     });
+}
+
+void PresetBrowserComponent::setKeyboardNavigationChecked(const bool checked)
+{
+    keyboardNavigationChecked = checked;
+    menu->setLeafChecked(toggleKeyboardNavigationId, checked);
 }
 
 void PresetBrowserComponent::toggleMenu()

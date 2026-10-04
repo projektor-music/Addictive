@@ -145,6 +145,18 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
                                                  nullptr, [this] { keyboardHelpWindow = FloatingLayerComponent::invalidWindowId; });
     };
 
+    presetBrowser->setKeyboardNavigationChecked(UserSettingsManager::getInstance().isKeyboardNavigationEnabled(isStandalone(p)));
+
+    // Stored per host type, like the QWERTY toggle.
+    presetBrowser->onKeyboardNavigationToggled = [this](bool on)
+    {
+        auto& userSettings = UserSettingsManager::getInstance();
+
+        userSettings.setKeyboardNavigationEnabled(isStandalone(audioProcessor), on);
+        userSettings.save(getSettingsFile());
+        navigation->setEnabled(on);
+    };
+
     // Stored per host type, so the standalone and a plugin instance remember their own choice.
     keyboardStrip->onQwertyToggled = [this](bool on)
     {
@@ -281,6 +293,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         console->open();
 
     navigation = std::make_unique<NavigationController>(*this);
+    navigation->setEnabled(UserSettingsManager::getInstance().isKeyboardNavigationEnabled(isStandalone(p)));
     navigationOverlay = std::make_unique<NavigationOverlayComponent>(*navigation);
     addAndMakeVisible(navigationOverlay.get());
 
