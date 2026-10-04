@@ -10,6 +10,7 @@
 #include "ParameterEditable.h"
 
 #include "Core/Timing/TempoSource.h"
+#include "Graphics/Navigation/NavigationHost.h"
 #include "Graphics/Units/ParameterPopupComponent.h"
 #include "Modulation/Modulatable.h"
 
@@ -33,7 +34,10 @@ bool ParameterEditable::raiseParameterPopup()
     if (component == nullptr || editable == nullptr)
         return false;
 
-    auto* top = component->getTopLevelComponent();
+    // Inside the navigation host when there is one: a host window or plugin wrapper above the
+    // editor never passes keys down to it, so a popup parented there would be out of navigation's reach.
+    auto* host = NavigationHost::findFor(*component);
+    auto* top = host != nullptr ? &host->asNavigationHostComponent() : component->getTopLevelComponent();
 
     // A component rendered in isolation is its own top-level component, and parenting a popup to
     // the very thing it is raised from would nest it inside the control. Returning false rather
@@ -70,6 +74,10 @@ bool ParameterEditable::raiseParameterPopup()
 
     popup->setBounds(area);
 
+    // In keyboard navigation mode the popup opens as a level to step into rather than straight into typing.
+    const bool keyboardMode = host != nullptr && host->isKeyboardNavigationEnabled();
+    popup->setKeyboardMode(keyboardMode);
+
     // Hopped rather than destroyed inline: onDismiss fires from inside the popup's own handlers, so
     // deleting it here would be deleting an object that is still executing.
     //
@@ -78,17 +86,37 @@ bool ParameterEditable::raiseParameterPopup()
     // widget being destroyed between a dismissal and the message loop getting to it.
     juce::Component::SafePointer<juce::Component> safeAnchor(component);
 
-    popup->onDismiss = [this, safeAnchor]
+    popup->onDismiss = [this, safeAnchor, keyboardMode]
     {
-        juce::MessageManager::callAsync([this, safeAnchor]
+        juce::MessageManager::callAsync([this, safeAnchor, keyboardMode]
         {
-            if (safeAnchor != nullptr)
-                dismissParameterPopup();
+            if (safeAnchor == nullptr)
+                return;
+
+            // Escape or Enter leaves focus inside the popup; a click elsewhere has already moved it.
+            const bool focusWasInPopup = popup != nullptr && popup->hasKeyboardFocus(true);
+
+            dismissParameterPopup();
+
+            // The selection returns to the control that raised the popup.
+            if (keyboardMode && focusWasInPopup && safeAnchor->isShowing())
+                safeAnchor->grabKeyboardFocus();
         });
     };
 
-    top->addAndMakeVisible(popup.get());
-    popup->toFront(false);
+    if (host != nullptr)
+    {
+        host->addNavigablePopup(*popup);
+    }
+    else
+    {
+        top->addAndMakeVisible(popup.get());
+        popup->toFront(false);
+    }
+
+    // Focus on the popup as a whole, so navigation selects it as a level.
+    if (keyboardMode)
+        popup->grabKeyboardFocus();
 
     return true;
 }

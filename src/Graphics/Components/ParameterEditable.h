@@ -40,8 +40,8 @@ class TempoSource;
 
     Threading: message thread only.
 
-    Ownership & lifetime: the popup is created on demand, parented to the top-level component, and
-    destroyed on dismissal -- nothing is held between raises. An implementer that is destroyed while
+    Ownership & lifetime: the popup is created on demand, parented to the navigation host, else to
+    the top-level component, and destroyed on dismissal -- nothing is held between raises. An implementer that is destroyed while
     its popup is open takes the popup with it, since it owns the pointer.
 */
 class ParameterEditable
@@ -92,8 +92,8 @@ public:
         Opens the parameter popup over this widget, and returns whether one was opened.
 
         Message thread only. Returns false and does nothing when getEditableParameter() is null, or
-        when the widget has no top-level component to parent the popup to -- which is the case in a
-        harness that renders a component in isolation.
+        when the widget has neither a navigation host nor a top-level component to parent the popup
+        to -- which is the case in a harness that renders a component in isolation.
 
         Raising while a popup is already open replaces it, so the two can never both exist.
     */

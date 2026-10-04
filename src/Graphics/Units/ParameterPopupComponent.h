@@ -129,6 +129,22 @@ public:
     */
     [[nodiscard]] juce::Rectangle<int> getValueRowBounds() const;
 
+    /**
+        Opens as a level to step into rather than straight into typing: the value field waits for
+        Enter, Escape closes the popup, and focus leaving the popup closes it. Call before the popup
+        is added to a parent.
+    */
+    void setKeyboardMode(bool shouldUseKeyboard);
+
+    /** Escape closes the popup in keyboard mode; every other key is declined. */
+    bool keyPressed(const juce::KeyPress& key) override;
+
+    /** Closes the popup in keyboard mode once focus has left it. */
+    void focusOfChildComponentChanged(FocusChangeType cause) override;
+
+    /** Closes the popup in keyboard mode once focus has left it. */
+    void focusLost(FocusChangeType cause) override;
+
     /** This popup's margin and padding keys, forwarded straight from its config. */
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const override { return config.getMarginKey();  }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
@@ -140,6 +156,9 @@ public:
     void resized() override;
 
 private:
+    /** Fires onDismiss in keyboard mode when nothing in the popup holds focus. */
+    void dismissIfFocusLeft();
+
     /**
         Reads the field, and either commits the value or refuses and stays open.
 
@@ -196,6 +215,8 @@ private:
     ModulationUiState* modulation = nullptr;
 
     ModTarget target = ModTarget::None;
+
+    bool keyboardMode = false;
 
     // Hidden entirely when there are no rows, so an unmodulated control's popup looks exactly as it
     // did before this section existed.

@@ -323,3 +323,37 @@ void ParameterPopupComponent::editableValueChanged()
     // left to protect against.
     refreshFromParameter();
 }
+
+void ParameterPopupComponent::setKeyboardMode(const bool shouldUseKeyboard)
+{
+    keyboardMode = shouldUseKeyboard;
+    valueField->setTakesFocusWhenShown(! shouldUseKeyboard);
+}
+
+bool ParameterPopupComponent::keyPressed(const juce::KeyPress& key)
+{
+    if (keyboardMode && key == juce::KeyPress::escapeKey && onDismiss)
+    {
+        onDismiss();
+        return true;
+    }
+
+    return false;
+}
+
+void ParameterPopupComponent::focusOfChildComponentChanged(FocusChangeType)
+{
+    dismissIfFocusLeft();
+}
+
+void ParameterPopupComponent::focusLost(FocusChangeType)
+{
+    dismissIfFocusLeft();
+}
+
+void ParameterPopupComponent::dismissIfFocusLeft()
+{
+    // The field holds no focus here, so its focus-lost commit never fires and leaving must close the popup instead.
+    if (keyboardMode && ! hasKeyboardFocus(true) && onDismiss)
+        onDismiss();
+}
