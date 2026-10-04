@@ -113,6 +113,15 @@ public:
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;
 
+    /** Moves the value one key step, as far as two drag pixels would or one whole interval, through onDragStart and onDragEnd. */
+    bool adjust(int dx, int dy, bool fine) override;
+
+    /** Raises the parameter popup, since a parameter has no click action of its own. */
+    bool activate() override { return raiseParameterPopup(); }
+
+    /** Raises the parameter popup, as a right click does. */
+    bool activateAlternative() override { return raiseParameterPopup(); }
+
     void paint (juce::Graphics&) override;
 
 private:

@@ -12,6 +12,11 @@
 
 //==============================================================================
 
+BaseInteractiveSliderComponent::BaseInteractiveSliderComponent()
+{
+    setWantsKeyboardFocus(true);
+}
+
 BaseInteractiveSliderComponent::~BaseInteractiveSliderComponent()
 {
 }

@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "BoxSliderVerticalComponent.h"
 
+#include "Graphics/Navigation/NavigationStep.h"
+
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Core/Util/Constants.h"
 
@@ -43,6 +45,35 @@ void BoxSliderVerticalComponent::mouseDown(const juce::MouseEvent& e)
     BaseInteractiveSliderComponent::mouseDown(e);
     lastDragPos = e.position;
     dragProportion = valueToProportionOfLength(getValue());
+}
+
+bool BoxSliderVerticalComponent::adjust(const int dx, const int dy, const bool fine)
+{
+    const int steps = dx + dy;
+
+    if (steps == 0)
+        return false;
+
+    if (onDragStart)
+        onDragStart();
+
+    if (getInterval() >= 1.0)
+    {
+        setValue(getValue() + steps * getInterval(), juce::sendNotificationSync);
+    }
+    else
+    {
+        const double proportion = juce::jlimit(0.0, 1.0, valueToProportionOfLength(getValue())
+                                                          + steps * (double) NavigationStep::pixels(fine)
+                                                                  / (double) config.getDragSensitivity());
+        setValue(proportionOfLengthToValue(proportion), juce::sendNotificationSync);
+    }
+
+    if (onDragEnd)
+        onDragEnd();
+
+    repaint();
+    return true;
 }
 
 void BoxSliderVerticalComponent::mouseDrag(const juce::MouseEvent& e)

@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "KnobComponent.h"
 
+#include "Graphics/Navigation/NavigationStep.h"
+
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Core/Util/Constants.h"
 
@@ -215,6 +217,31 @@ void KnobComponent::mouseDrag(const juce::MouseEvent& e)
     const float newValue = juce::jlimit(0.0f, 1.0f, dragStartValue + dy / sensitivity);
     parameter.setValueNotifyingHost(newValue);
     repaint();
+}
+
+bool KnobComponent::adjust(const int dx, const int dy, const bool fine)
+{
+    const int steps = dx + dy;
+
+    if (steps == 0)
+        return false;
+
+    const auto range = editable.getNormalisableRange();
+    const float current = editable.getValue();
+
+    const float value = NavigationStep::isDiscrete(range)
+                            ? NavigationStep::discreteStep(range, current, steps)
+                            : juce::jlimit(0.0f, 1.0f, current + (float) steps * NavigationStep::pixels(fine)
+                                                                 / (float) config.getDragSensitivity());
+
+    const bool moved = NavigationStep::write(editable, value);
+    repaint();
+    return moved;
+}
+
+bool KnobComponent::adjustModulation(const int steps, const bool fine)
+{
+    return nudgeModulationDepth(steps, NavigationStep::pixels(fine));
 }
 
 void KnobComponent::mouseDoubleClick(const juce::MouseEvent&)

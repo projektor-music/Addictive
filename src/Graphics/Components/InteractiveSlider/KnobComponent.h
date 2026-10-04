@@ -141,6 +141,18 @@ public:
     /** Resets the parameter to its default, as one complete host gesture. */
     void mouseDoubleClick(const juce::MouseEvent&) override;
 
+    /** Moves the value one key step, as far as two drag pixels would or one whole interval, as one host gesture. */
+    bool adjust(int dx, int dy, bool fine) override;
+
+    /** Moves a modulation depth on this knob by one key step. @see Modulatable::nudgeModulationDepth */
+    bool adjustModulation(int steps, bool fine) override;
+
+    /** Raises the parameter popup, since a parameter has no click action of its own. */
+    bool activate() override { return raiseParameterPopup(); }
+
+    /** Raises the parameter popup, as a right click does. */
+    bool activateAlternative() override { return raiseParameterPopup(); }
+
     void paint (juce::Graphics&) override;
 
 protected:

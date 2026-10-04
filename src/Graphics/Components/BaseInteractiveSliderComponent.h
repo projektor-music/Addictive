@@ -14,6 +14,7 @@
 #include "Graphics/Components/LayoutParticipant.h"
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
+#include "Graphics/Navigation/Navigable.h"
 
 //==============================================================================
 /**
@@ -37,16 +38,26 @@
     drag-start capture and value updates, chaining to this class's implementation first. An
     override that forgets to chain loses the press state and therefore the Select colour.
     mouseEnter/mouseExit need no override anywhere, so they stay final.
+
+    Every slider is an adjustable navigation leaf, and wants keyboard focus so navigation can select it.
 */
-class BaseInteractiveSliderComponent  : public juce::Slider, public LayoutParticipant
+class BaseInteractiveSliderComponent  : public juce::Slider, public LayoutParticipant, public Navigable
 {
 public:
-    BaseInteractiveSliderComponent() = default;
+    BaseInteractiveSliderComponent();
     ~BaseInteractiveSliderComponent() override;
 
     /** This slider as a juce::Component, for LayoutParticipant's box maths. */
     [[nodiscard]] juce::Component&       asComponent()       override { return *this; }
     [[nodiscard]] const juce::Component& asComponent() const override { return *this; }
+
+    /** This slider as a navigable. */
+    [[nodiscard]] juce::Component& asNavigableComponent() override { return *this; }
+    [[nodiscard]] Role getNavigationRole() const override { return Role::Leaf; }
+    [[nodiscard]] bool canAdjust() const override { return true; }
+
+    /** Declines every key, so juce::Slider's own arrow handling never runs and navigation keys reach the editor. */
+    bool keyPressed(const juce::KeyPress&) override { return false; }
 
     void mouseDown  (const juce::MouseEvent&) override;
     void mouseUp    (const juce::MouseEvent&) override;
