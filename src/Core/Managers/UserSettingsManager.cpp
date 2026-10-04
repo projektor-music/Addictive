@@ -98,6 +98,26 @@ void UserSettingsManager::setKeyboardNavigationEnabled(bool standalone, bool ena
     (standalone ? keyboardNavigationStandalone : keyboardNavigationPlugin) = enabled;
 }
 
+int UserSettingsManager::getManualLevel() const
+{
+    return manualLevel;
+}
+
+void UserSettingsManager::setManualLevel(int level)
+{
+    manualLevel = juce::jlimit(0, 2, level);
+}
+
+bool UserSettingsManager::isManualViewerInOsWindow() const
+{
+    return manualViewerInOsWindow;
+}
+
+void UserSettingsManager::setManualViewerInOsWindow(bool inOsWindow)
+{
+    manualViewerInOsWindow = inOsWindow;
+}
+
 bool UserSettingsManager::load(const juce::File& file)
 {
     auto data = JsonFileLoader::loadObject(file);
@@ -119,6 +139,8 @@ bool UserSettingsManager::load(const juce::File& file)
     qwertyNotesPlugin = static_cast<bool>(data->getProperty("qwertyNotesPlugin", qwertyNotesPlugin));
     keyboardNavigationStandalone = static_cast<bool>(data->getProperty("keyboardNavigationStandalone", keyboardNavigationStandalone));
     keyboardNavigationPlugin = static_cast<bool>(data->getProperty("keyboardNavigationPlugin", keyboardNavigationPlugin));
+    manualLevel = juce::jlimit(0, 2, static_cast<int>(data->getProperty("manualLevel", manualLevel)));
+    manualViewerInOsWindow = static_cast<bool>(data->getProperty("manualViewerInOsWindow", manualViewerInOsWindow));
 
     return true;
 }
@@ -140,6 +162,8 @@ bool UserSettingsManager::save(const juce::File& file) const
     obj->setProperty("qwertyNotesPlugin", qwertyNotesPlugin);
     obj->setProperty("keyboardNavigationStandalone", keyboardNavigationStandalone);
     obj->setProperty("keyboardNavigationPlugin", keyboardNavigationPlugin);
+    obj->setProperty("manualLevel", manualLevel);
+    obj->setProperty("manualViewerInOsWindow", manualViewerInOsWindow);
 
     return file.replaceWithText(juce::JSON::toString(juce::var(obj)));
 }

@@ -262,6 +262,9 @@ Addictive/
 │   │   ├── WheelConfig                  # Style for a wheel: its slot, thumb and outline colours and the thumb's size
 │   │   └── KeyboardInput                # Owned by the processor: queues the strip's notes and aftertouch from the message thread, merges them into each block before the engine, and tracks every sounding note from any source so the keys can light
 │   │
+│   ├── Manual/                          # The in-plugin manual: the Markdown-subset parser, the library that loads res/manual/**, and the surfaces that show it
+│   │   └── ManualLevel.h                # Header-only: the Beginner/Advanced/Expert enum, its band-heading names, and a clamping conversion from a stored index
+│   │
 │   ├── Modulation/                      # The Modulation section's folder (flat per-tab layout), created 2026-08-23 for the anchor AHDSR
 │   │   ├── EnvelopeCurve.h              # Header-only namespace: the one bend function every envelope stage is both drawn with and rendered from, plus its closed-form inverse. Depends on neither the DSP nor the graphics, so the drawn line and the heard envelope cannot disagree
 │   │   ├── ModulatedRead.h              # Header-only: one consumer's cached route to a modulated value -- where the base lives, where the resolved row lives, and how many assignments drive it. Cached once and held forever, since every address is fixed for the router's life. The branch is the cheap half of the design: an unmodulated target costs one relaxed load and one predictable compare, so the router's cost is proportional to what is ASSIGNED rather than to how many targets exist. An unresolved read answers zero rather than faulting, which is what lets a target number be declared before its owner exists

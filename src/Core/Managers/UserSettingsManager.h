@@ -94,6 +94,18 @@ public:
     /** Stores the keyboard-navigation flag for one wrapper; nothing is written to disk. */
     void setKeyboardNavigationEnabled(bool standalone, bool enabled);
 
+    /** The manual's expertise level as 0 Beginner, 1 Advanced, 2 Expert; defaults to 0. */
+    [[nodiscard]] int getManualLevel() const;
+
+    /** Stores the manual level, clamped to 0..2; nothing is written to disk. */
+    void setManualLevel(int level);
+
+    /** Whether the manual viewer lives in its own OS window rather than the editor; defaults to false. */
+    [[nodiscard]] bool isManualViewerInOsWindow() const;
+
+    /** Stores which host the manual viewer lives in; nothing is written to disk. */
+    void setManualViewerInOsWindow(bool inOsWindow);
+
     /**
         Overlays a settings file's values onto the current ones.
 
@@ -127,4 +139,6 @@ private:
     bool qwertyNotesPlugin = false;
     bool keyboardNavigationStandalone = false;
     bool keyboardNavigationPlugin = false;
+    int manualLevel = 0;
+    bool manualViewerInOsWindow = false;
 };

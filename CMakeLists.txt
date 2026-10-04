@@ -76,13 +76,15 @@ add_custom_command(
 target_sources(Addictive PRIVATE ${ENUM_NAMES_HEADER})
 
 # ---------------------------------------------------------------------------
-# Binary resources — fonts (.otf, .ttf) and skin config (.json)
+# Binary resources — fonts (.otf, .ttf), skin config (.json), manual pages (.md) and images (.png)
 # Drop a file in res/ and rebuild; BinaryData.h gets a new symbol for it.
 # ---------------------------------------------------------------------------
 file(GLOB_RECURSE BINARY_RESOURCES CONFIGURE_DEPENDS
      "${CMAKE_CURRENT_SOURCE_DIR}/res/*.otf"
      "${CMAKE_CURRENT_SOURCE_DIR}/res/*.ttf"
-     "${CMAKE_CURRENT_SOURCE_DIR}/res/*.json")
+     "${CMAKE_CURRENT_SOURCE_DIR}/res/*.json"
+     "${CMAKE_CURRENT_SOURCE_DIR}/res/*.md"
+     "${CMAKE_CURRENT_SOURCE_DIR}/res/*.png")
 
 if(BINARY_RESOURCES)
     juce_add_binary_data(BinaryData SOURCES ${BINARY_RESOURCES})
@@ -103,6 +105,7 @@ target_compile_definitions(Addictive PUBLIC
     JUCE_VST3_CAN_REPLACE_VST2=0
     JUCE_STRICT_REFCOUNTEDPOINTER=1
     JUCE_DISPLAY_SPLASH_SCREEN=0
+    ADDICTIVE_MANUAL_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/res/manual"
 )
 
 # ---------------------------------------------------------------------------
