@@ -52,10 +52,34 @@ Addictive/
 │   │   ├── jetbrains_mono/              # JetBrains Mono NL Regular + its SIL OFL 1.1 licence
 │   │   └── phosphor/                    # Phosphor regular-weight webfont source + its MIT license
 │   ├── manual/                          # The in-plugin manual's Markdown pages and images, also the PDF's source; manual.reload re-reads this folder live
+│   │   ├── amp-envelope.md              # The anchor amplitude envelope and its graph
+│   │   ├── console.md                   # The console window and every command
 │   │   ├── contents.md                  # Orders the manual's files as a nested bullet list, two spaces per depth
+│   │   ├── effects-strip.md             # The insert chain as a whole
+│   │   ├── generate.md                  # The Generate tab
+│   │   ├── harmonic-editor.md           # The harmonic volume and phase arrays, zoom and slope
+│   │   ├── harmonic-globals.md          # The locked slot's phase, randomize and count
+│   │   ├── header.md                    # The tab row and the manual-mode button
+│   │   ├── insert-slot.md               # One insert slot's targets, depths and pop-out
 │   │   ├── interface.md                 # The top-level chapter: what Addictive is
 │   │   ├── keyboard-navigation.md       # The keyboard navigation key list, which replaced the old Help window
-│   │   └── manual.md                    # How manual mode, F1 and the Manual Level menu work
+│   │   ├── keyboard-scale.md            # The keyboard strip's highlight scale
+│   │   ├── keyboard.md                  # The keyboard strip, its wheels, bend ranges and keys
+│   │   ├── lfo.md                       # The LFO card
+│   │   ├── manual.md                    # How manual mode, F1 and the Manual Level menu work
+│   │   ├── mod-wheel.md                 # The mod wheel card and its remap curve
+│   │   ├── modulation-row.md            # One assignment row inside that popup
+│   │   ├── modulation.md                # The modulation dock and its chips
+│   │   ├── musical-scale.md             # The oscillator's key, scale and two lock toggles
+│   │   ├── output.md                    # Volume, mute, invert and the two clips
+│   │   ├── overtone.md                  # The additive oscillator as a whole
+│   │   ├── panel.md                     # The close, minimize and pop-out buttons every panel header shares
+│   │   ├── parameter-popup.md           # The right-click parameter popup
+│   │   ├── preset-browser.md            # The preset browser and its menu entries
+│   │   ├── remap.md                     # The remap effect
+│   │   ├── tuning.md                    # Octave, semitone, cent, coarse pitch and frequency offset
+│   │   ├── voices.md                    # Voice count, glide, legato and the computer keyboard
+│   │   └── waveform.md                  # The computed, measured and spectrum views and their options
 │   └── Skins/
 │       ├── Default.json                 # Default skin loaded on startup by GraphicsImporter
 │       └── old_dark.json                # Legacy dark skin kept for reference
