@@ -77,3 +77,8 @@ The contract a widget implements to say "I edit a parameter, and it can be typed
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h)
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)
 - [`src/Core/Timing/TempoSource.h`](src/Core/Timing/TempoSource.h)
+
+
+## Parented to the navigation host (2026-10-04)
+
+The popup is parented to the navigation host when there is one, opens in keyboard mode while navigation mode is on, and returns focus to the raising control when closed by Escape or Enter.

@@ -122,3 +122,8 @@ each other, and the component both sit on is the only thing that knows it has bo
 
 - A navigation level outside the editor's tree, which makes the popup a root of its own.
 - The level carries a Title Case title, which a screen reader announces as the group's name.
+
+
+## Keyboard mode (2026-10-04)
+
+In keyboard navigation mode the popup opens as a level rather than straight into typing (the developer's call), Escape closes it, and focus leaving it closes it.

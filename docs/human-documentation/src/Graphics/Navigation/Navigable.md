@@ -18,3 +18,8 @@ The contract a component implements to take part in keyboard navigation, built 2
 ## isModulationArmed (2026-10-04)
 
 `isModulationArmed()` lets the controller send plain arrows to `adjustModulation()` while a modulator is armed, as an armed drag does.
+
+
+## takesFocusWhenSelected (2026-10-04)
+
+`takesFocusWhenSelected()` lets a text field be selected without taking focus, so arrows stay with navigation until Enter starts typing.

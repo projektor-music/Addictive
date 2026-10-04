@@ -646,6 +646,7 @@ The §10 grammar's open sub-decisions, settled in one grilling session; the plan
 - A root region's ring is drawn inside it, because the regions reach the window's edge.
 - Navigation scrolls a viewport to centre the selection, clamped to the content, and no viewport consumes a key.
 - While a modulator is armed, plain arrows in adjust mode move its depth, as an armed drag does.
+- In navigation mode a parameter popup opens as a level, its value field waiting for Enter, and closing it returns the selection to its control.
 
 **Manual & preset system (planned — settled via grilling 2026-07-18; supersedes the earlier per-header design).** Headers gain a **preset browser** and a **menu button** — and *no* standalone manual or randomize buttons (both fold into the menu). Details:
 - **Presets** are scoped to the component the header belongs to (e.g. the `OvertoneComponent`), capturing values for all that component's relevant child parameters/components — local to the component, not global. (Unchanged.)

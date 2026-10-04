@@ -384,3 +384,8 @@ The bottom-right resize grip is gone, because the standalone window's frame and 
 ## Keyboard navigation wiring (2026-10-04)
 
 The editor applies the stored keyboard-navigation flag to the controller right after building it, and the preset menu's checkbox stores and applies a new one.
+
+
+## The editor as a NavigationHost (2026-10-04)
+
+The editor implements `NavigationHost`, so parameter popups are parented to it, below the ring, where navigation keys reach them.
