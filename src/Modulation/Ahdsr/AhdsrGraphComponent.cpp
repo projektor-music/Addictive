@@ -14,6 +14,7 @@
 #include "Core/Managers/ColorManager.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Graphics/Navigation/NavigationStep.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Modulation/EnvelopeCurve.h"
 
@@ -40,6 +41,9 @@ AhdsrGraphComponent::AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, Paramet
     : config(ConfigFactory::getInstance().getAhdsrGraphConfig(key)),
       visibleMs(config.getDefaultVisibleMs())
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationRole(Role::Level);
+
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
     const std::array<juce::String, ParamCount> ids {
@@ -411,6 +415,9 @@ void AhdsrGraphComponent::mouseDown(const juce::MouseEvent& e)
 {
     grabbed = handleAt(e.position);
 
+    if (grabbed != Handle::None)
+        lastGrabbedHandle = (int) grabbed - 1;
+
     // Cleared rather than set: the anchor needs the stage's own start and end levels to mean
     // anything, and the switch that resolves those lives in dragVertically(). So the first drag
     // frame captures it, and this only says that the last gesture's anchor is stale.
@@ -451,6 +458,90 @@ void AhdsrGraphComponent::mouseUp(const juce::MouseEvent&)
     }
 
     grabbed = Handle::None;
+}
+
+juce::Rectangle<int> AhdsrGraphComponent::getNavigationSubItemBounds(const int index) const
+{
+    const auto plot = getContentBounds().toFloat();
+    const auto positions = handlePositions(plot, currentWidths(plot), currentTimes());
+    const float side = 2.0f * config.getGrabRadius();
+
+    return juce::Rectangle<float>(side, side).withCentre(positions[(size_t) index]).toNearestInt();
+}
+
+bool AhdsrGraphComponent::adjustNavigationSubItem(const int index, const int dx, const int dy, const bool fine)
+{
+    const auto handle = (Handle) (index + 1);
+    const auto plot = getContentBounds().toFloat();
+    const float pixels = NavigationStep::pixels(fine);
+    bool moved = false;
+
+    // One complete host gesture per write, so automation records every press.
+    const auto write = [this, &moved](const int param, const float value)
+    {
+        parameters[(size_t) param]->beginChangeGesture();
+        setRangedParameter(param, value);
+        parameters[(size_t) param]->endChangeGesture();
+        moved = true;
+    };
+
+    if (dx != 0)
+    {
+        int stage = -1;
+
+        switch (handle)
+        {
+            case Handle::AttackEnd:  stage = Attack;  break;
+            case Handle::HoldEnd:    stage = Hold;    break;
+            case Handle::DecayEnd:   stage = Decay;   break;
+            case Handle::ReleaseEnd: stage = Release; break;
+            default:                 break;
+        }
+
+        if (stage >= 0)
+            write(stage, parameterValue(stage) + (float) dx * pixels * effectiveMsPerPixel(plot));
+    }
+
+    if (dy != 0)
+    {
+        const auto times = currentTimes();
+
+        if (handle == Handle::DecayEnd)
+        {
+            const float level = juce::jlimit(0.0f, 1.0f, times.sustainLevel + (float) dy * pixels / plot.getHeight());
+            write(Sustain, juce::Decibels::gainToDecibels(level, ParameterConfigs::ampEnvSustainMinDb));
+        }
+
+        int param = -1;
+        float startLevel = 0.0f;
+        float endLevel = 1.0f;
+
+        switch (handle)
+        {
+            case Handle::AttackTension:
+                param = AttackTensionParam;  startLevel = 0.0f;               endLevel = 1.0f;               break;
+            case Handle::DecayTension:
+                param = DecayTensionParam;   startLevel = 1.0f;               endLevel = times.sustainLevel; break;
+            case Handle::ReleaseTension:
+                param = ReleaseTensionParam; startLevel = times.sustainLevel; endLevel = 0.0f;               break;
+            default:
+                break;
+        }
+
+        // A flat stage has no bend to move, exactly as dragVertically() refuses it.
+        if (param >= 0 && std::abs(endLevel - startLevel) >= flatStageEpsilon)
+        {
+            const float progression = shapeDragProgression(1.0f - parameterValue(param))
+                                    + (float) dy * pixels / (plot.getHeight() * (endLevel - startLevel));
+
+            write(param, EnvelopeCurve::shapeForMidpointHeight(shapeDragResponse(juce::jlimit(0.0f, 1.0f, progression))));
+        }
+    }
+
+    if (moved)
+        repaint();
+
+    return moved;
 }
 
 void AhdsrGraphComponent::setRangedParameter(int index, float value)

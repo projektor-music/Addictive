@@ -232,6 +232,18 @@ public:
     /** Grabs the nearest handle within the config's grab radius, and opens its change gesture. */
     void mouseDown(const juce::MouseEvent& e) override;
 
+    /** The seven handles, as navigation sub-items in handlePositions()'s order. */
+    [[nodiscard]] int getNavigationSubItemCount() const override { return 7; }
+
+    /** Handle `index`'s grab square, in this component's coordinates. */
+    [[nodiscard]] juce::Rectangle<int> getNavigationSubItemBounds(int index) const override;
+
+    /** Moves handle `index` one key step on each axis it drives, each write one host gesture; false when nothing moved. */
+    bool adjustNavigationSubItem(int index, int dx, int dy, bool fine) override;
+
+    /** The handle the last press grabbed, as a sub-item index, or -1. */
+    [[nodiscard]] int getLastInteractedSubItem() const override { return lastGrabbedHandle; }
+
     /**
         Applies the drag to whichever handle was grabbed, or does nothing if none was.
 
@@ -402,6 +414,9 @@ private:
     float viewStartMs = 0.0f;
 
     Handle grabbed = Handle::None;
+
+    // The handle the last press grabbed, as a sub-item index, so a key continues from it.
+    int lastGrabbedHandle = -1;
 
     // Where the current tension drag is measured from: the cursor's progression at the anchor, and
     // the handle's own progression there. A pair rather than a single offset because the two live in
