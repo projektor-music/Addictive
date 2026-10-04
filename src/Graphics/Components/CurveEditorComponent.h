@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include <array>
 #include <optional>
 
 #include "Core/Parameters/DomainStateEditableParameter.h"
@@ -206,6 +207,18 @@ public:
     /** Lays the three grid controls across the strip; does nothing on an editor with no grid. */
     void resized() override;
 
+    /** The grid strip's three columns -- divisions X, divisions Y, snap -- label band included, in local coordinates; all empty without a grid. */
+    [[nodiscard]] std::array<juce::Rectangle<int>, 3> getGridColumns() const;
+
+    /**
+        The band the curve is drawn in: the content bounds, starting one top padding below the grid
+        strip's bottom.
+
+        Every mapping between a pixel and a curve value goes through this rather than through
+        getContentBounds(), so reserving the strip cannot move the picture and the hit testing apart.
+    */
+    [[nodiscard]] juce::Rectangle<int> getPlotBounds() const;
+
     /** Forwards the config's margin and padding keys. */
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const override { return config.getMarginKey();  }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
@@ -232,15 +245,6 @@ protected:
         @param values appended to, never cleared by the implementer.
     */
     virtual void appendReferenceValues(std::vector<float>& values) const;
-
-    /**
-        The band the curve is drawn in: the content bounds, starting one top padding below the grid
-        strip's bottom.
-
-        Every mapping between a pixel and a curve value goes through this rather than through
-        getContentBounds(), so reserving the strip cannot move the picture and the hit testing apart.
-    */
-    [[nodiscard]] juce::Rectangle<int> getPlotBounds() const;
 
 private:
     /** What a press grabbed: one of the control points, one of the segments, or nothing. */

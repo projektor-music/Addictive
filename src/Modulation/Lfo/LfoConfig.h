@@ -54,8 +54,8 @@ public:
         @param popOutButtonKey   Key for the button that opens the curve in a floating window.
         @param controlRowHeight  Pixel height of the card's bottom control row. The editor takes
                                  whatever the row and its gap leave over.
-        @param controlRowGap     Pixel gap between the control row and the editor above it, and
-                                 between the row's own controls.
+        @param controlRowGap     Pixel gap between the control row and the editor above it, and the
+                                 pop-out button's inset from the graph's corner.
         @param popOutButtonWidth Pixel width of the pop-out button, which is square.
         @param fixedWidth        Pixel width the card keeps on that axis, or std::nullopt if it flexes.
         @param fixedHeight       Pixel height, same rule as fixedWidth.

@@ -35,7 +35,7 @@
 
 //==============================================================================
 /**
-    The LFO's card: a curve editor filling the face, one control row beneath it, and a pop-out button.
+    The LFO's card: a curve editor filling the face, one control row beneath it, and a pop-out button on the graph.
 
     **The pop-out hosts the same editor component rather than a second one.** Both bind the same
     curve entry, so there is no syncing to get wrong -- the shape the effects patcher's compact face

@@ -17,6 +17,7 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Navigation/Navigable.h"
 
 #include "Modulation/Lfo/LfoTiming.h"
 
@@ -241,6 +242,10 @@ void LfoComponent::togglePopOut()
         existing != FloatingLayerComponent::invalidWindowId)
     {
         floatingLayer.bringToFront(existing);
+
+        if (Navigable::isKeyboardActivationInProgress())
+            floatingLayer.focusWindow(existing);
+
         return;
     }
 
@@ -256,7 +261,11 @@ void LfoComponent::togglePopOut()
         ? ConfigFactory::getInstance().getHeaderConfig(panelConfig.getHeaderKey()).getName()
         : juce::String();
 
-    floatingLayer.open(std::move(popOut), title, this);
+    const auto id = floatingLayer.open(std::move(popOut), title, this);
+
+    // A key press opened it, so the selection follows into the window.
+    if (Navigable::isKeyboardActivationInProgress())
+        floatingLayer.focusWindow(id);
 }
 
 //==============================================================================
@@ -290,57 +299,37 @@ void LfoComponent::resized()
     std::vector<LayoutParticipant*> editorRow { editor.get() };
     layoutRow(editorRow, editorArea);
 
-    // The button is taken off the right first so it keeps its square regardless of what the three
-    // controls to its left need, since it is the one child whose shape is its meaning. It sits in
-    // off the right edge by one gap, so the row's last control is not flush against the card's
-    // padding while everything else in the row is spaced.
-    auto row = content;
-    row.removeFromRight(rowGap);
-    const auto buttonArea = row.removeFromRight(config.getPopOutButtonWidth());
-    row.removeFromRight(rowGap);
+    // On the graph's top-right corner, so the button reads as part of the picture it opens.
+    const auto plot = getLocalArea(editor.get(), editor->getPlotBounds());
+    const int side = config.getPopOutButtonWidth();
 
     std::vector<LayoutParticipant*> buttonRow { popOutButton.get() };
-    layoutRow(buttonRow, buttonArea);
+    layoutRow(buttonRow, { plot.getRight() - rowGap - side, plot.getY() + rowGap, side, side });
 
-    // Equal thirds of what is left, with the same gap between each pair, so each column lands on
-    // the width the grid strip's columns take and the two rows line up down the card.
-    const int columnWidth = juce::jmax(0, (row.getWidth() - 2 * rowGap) / 3);
-
-    const auto triggerArea = row.removeFromLeft(columnWidth);
-    row.removeFromLeft(rowGap);
-    const auto timebaseArea = row.removeFromLeft(columnWidth);
-    row.removeFromLeft(rowGap);
-    const auto rateArea = row.removeFromLeft(columnWidth);
-
-    // The same three removals and gaps the control row makes, so each label is exactly the width of
-    // the control beneath it. The pop-out button's column is left label-less.
-    auto labels = labelRow;
-    labels.removeFromRight(rowGap);
-    labels.removeFromRight(config.getPopOutButtonWidth());
-    labels.removeFromRight(rowGap);
-
-    const auto triggerLabelArea = labels.removeFromLeft(columnWidth);
-    labels.removeFromLeft(rowGap);
-    const auto timebaseLabelArea = labels.removeFromLeft(columnWidth);
-    labels.removeFromLeft(rowGap);
-    const auto rateLabelArea = labels.removeFromLeft(columnWidth);
+    // Each column takes the x-extent of the grid strip column above it, so the two rows line up down the card.
+    const auto columns = editor->getGridColumns();
+    const auto columnIn = [this, &columns](const juce::Rectangle<int> band, const int index)
+    {
+        const auto column = getLocalArea(editor.get(), columns[(size_t) index]);
+        return juce::Rectangle<int>(column.getX(), band.getY(), column.getWidth(), band.getHeight());
+    };
 
     std::vector<LayoutParticipant*> triggerLabelRow { triggerLabel.get() };
     std::vector<LayoutParticipant*> timebaseLabelRow { timebaseLabel.get() };
     std::vector<LayoutParticipant*> rateLabelRow { rateLabel.get() };
-    layoutRow(triggerLabelRow, triggerLabelArea);
-    layoutRow(timebaseLabelRow, timebaseLabelArea);
-    layoutRow(rateLabelRow, rateLabelArea);
+    layoutRow(triggerLabelRow, columnIn(labelRow, 0));
+    layoutRow(timebaseLabelRow, columnIn(labelRow, 1));
+    layoutRow(rateLabelRow, columnIn(labelRow, 2));
 
     std::vector<LayoutParticipant*> triggerRow { triggerMenu.get() };
     std::vector<LayoutParticipant*> timebaseRow { timebaseMenu.get() };
-    layoutRow(triggerRow, triggerArea);
-    layoutRow(timebaseRow, timebaseArea);
+    layoutRow(triggerRow, columnIn(content, 0));
+    layoutRow(timebaseRow, columnIn(content, 1));
 
     if (rateField != nullptr)
     {
         std::vector<LayoutParticipant*> rateRow { rateField.get() };
-        layoutRow(rateRow, rateArea);
+        layoutRow(rateRow, columnIn(content, 2));
     }
 
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this

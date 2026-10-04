@@ -904,7 +904,7 @@ ConfigFactory::ConfigFactory()
     // A 22px control row and the editor takes the rest -- one row of widgets and nothing more,
     // because the card's object is the curve. 4px of gap, used both between the row and the graph
     // and between the row's own three controls, so the row reads as three controls rather than one
-    // bar. The button is square; the three controls divide what it leaves.
+    // bar. The button is square and sits on the graph; the three controls line up under the grid strip's columns.
     lfoConfigs.emplace(Lfo,
         LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, LfoButtonIcon,
                   22, 4, 22,

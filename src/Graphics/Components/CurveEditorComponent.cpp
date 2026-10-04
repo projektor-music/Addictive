@@ -212,6 +212,30 @@ juce::Rectangle<int> CurveEditorComponent::getGridStripBounds() const
     return { content.getX(), getBorderBounds().getY(), content.getWidth(), height };
 }
 
+std::array<juce::Rectangle<int>, 3> CurveEditorComponent::getGridColumns() const
+{
+    if (! grid.has_value())
+        return {};
+
+    auto strip = getGridStripBounds();
+
+    // A multiple of the control row's height, which is the strip less its label band.
+    const int rowHeight = juce::jmax(0, strip.getHeight() - config.getLabelHeight());
+    const int width = juce::jmin(strip.getWidth(), rowHeight * gridControlWidthInStripHeights);
+
+    std::array<juce::Rectangle<int>, 3> columns;
+    columns[0] = strip.removeFromLeft(width);
+    strip.removeFromLeft(gridControlGap);
+    columns[1] = strip.removeFromLeft(width);
+    strip.removeFromLeft(gridControlGap);
+
+    // The remainder rather than a third: "Grid Snap" is the longest of the three labels, and the two
+    // division fields are the two that have to stay the same width as each other.
+    columns[2] = strip;
+
+    return columns;
+}
+
 int CurveEditorComponent::topPaddingOf() const
 {
     return getContentBounds().getY() - getBorderBounds().getY();
@@ -254,33 +278,18 @@ void CurveEditorComponent::resized()
     if (! grid.has_value())
         return;
 
-    auto strip = getGridStripBounds();
+    auto columns = getGridColumns();
 
     // The label band first, so a column is a label above a control -- the same arrangement the LFO
     // card's bottom row uses, and the reason the strip's authored height carries the band on top of
     // a full control row rather than sharing one.
-    auto labels = strip.removeFromTop(config.getLabelHeight());
+    divisionsXLabel->setBounds(columns[0].removeFromTop(config.getLabelHeight()));
+    divisionsYLabel->setBounds(columns[1].removeFromTop(config.getLabelHeight()));
+    snapLabel->setBounds(columns[2].removeFromTop(config.getLabelHeight()));
 
-    // Measured against what is LEFT of the strip, not the strip as authored: the width is a multiple
-    // of the control row's height, and the label band is not part of that row.
-    const int width = juce::jmin(strip.getWidth(),
-                                 strip.getHeight() * gridControlWidthInStripHeights);
-
-    divisionsXField->setBounds(strip.removeFromLeft(width));
-    strip.removeFromLeft(gridControlGap);
-    divisionsYField->setBounds(strip.removeFromLeft(width));
-    strip.removeFromLeft(gridControlGap);
-
-    // The remainder rather than a third: "Grid Snap" is the longest of the three labels, and the two
-    // division fields are the two that have to stay the same width as each other.
-    snapToggle->setBounds(strip);
-
-    // The same removals and gaps, so each label is exactly the width of the control beneath it.
-    divisionsXLabel->setBounds(labels.removeFromLeft(width));
-    labels.removeFromLeft(gridControlGap);
-    divisionsYLabel->setBounds(labels.removeFromLeft(width));
-    labels.removeFromLeft(gridControlGap);
-    snapLabel->setBounds(labels);
+    divisionsXField->setBounds(columns[0]);
+    divisionsYField->setBounds(columns[1]);
+    snapToggle->setBounds(columns[2]);
 }
 
 void CurveEditorComponent::appendReferencePositions(std::vector<float>&) const
