@@ -39,7 +39,7 @@ Addictive/
 ├── lib/
 │   └── JUCE/                            # JUCE 8 (git submodule → juce-framework/JUCE); entry point: #include <JuceHeader.h>
 │
-├── res/                                 # Binary resources; all *.otf and *.json are auto-compiled into BinaryData by CMake
+├── res/                                 # Binary resources; all *.otf, *.ttf, *.json, *.md and *.png are auto-compiled into BinaryData by CMake, so file names must be unique across res/
 │   ├── Fonts/
 │   │   ├── FONTS.txt                    # Notes which exact family/weight each active alias below is a copy of
 │   │   ├── Header.otf                   # Active alias → FontManager::Header (= creato_display/CreatoDisplay-Light.otf)
@@ -51,6 +51,9 @@ Addictive/
 │   │   ├── creato_display/              # Full Creato Display family (source files; four weights aliased above)
 │   │   ├── jetbrains_mono/              # JetBrains Mono NL Regular + its SIL OFL 1.1 licence
 │   │   └── phosphor/                    # Phosphor regular-weight webfont source + its MIT license
+│   ├── manual/                          # The in-plugin manual's Markdown pages and images, also the PDF's source; manual.reload re-reads this folder live
+│   │   ├── contents.md                  # Orders the manual's files as a nested bullet list, two spaces per depth
+│   │   └── interface.md                 # The top-level chapter: what Addictive is
 │   └── Skins/
 │       ├── Default.json                 # Default skin loaded on startup by GraphicsImporter
 │       └── old_dark.json                # Legacy dark skin kept for reference

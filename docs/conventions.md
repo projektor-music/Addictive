@@ -97,7 +97,7 @@ six rules are what stops it growing back.
 5. The unit-test suite may not exceed its cap without the developer saying so, and adding one means
    naming which category in rule 1 it falls under. The cap was 39 and was raised to 50 on 2026-09-30 for
    the command window, because the developer lets it grow slowly as complexity jumps, provided every
-   test follows rule 1 and is written before the code it verifies. It was raised to 51 on 2026-10-03 for the keyboard strip's `KeyboardInputTests`. It was raised to 52 on 2026-10-04 for the keyboard-navigation controller's `NavigationTests`.
+   test follows rule 1 and is written before the code it verifies. It was raised to 51 on 2026-10-03 for the keyboard strip's `KeyboardInputTests`. It was raised to 52 on 2026-10-04 for the keyboard-navigation controller's `NavigationTests`. It was raised to 53 on 2026-10-04 for the manual system's `ManualCoverageTests`.
 6. A plan states "not testable" once per chapter, never per checkbox.
 
 - **One `juce::UnitTest` subclass per system under test**, under `src/Tests/UnitTests/`, named
@@ -654,6 +654,7 @@ The §10 grammar's open sub-decisions, settled in one grilling session; the plan
 - **Manual access and randomize are entries in the preset-browser's menu button**, not dedicated buttons: a *component's* menu opens *its* manual chapter and its randomization modes; the *global* menu opens the full manual and global randomization. The manual ships as an **in-plugin Markdown viewer plus a generated PDF** (both, single-sourced from `res/manual/**` `.md`).
 - **Three-tier expertise (Beginner / Advanced / Expert)** is a machine-global preference driving both the tooltip and the full manual; each level shows **its own band plus every band below it**, because each band is written as an expansion of the previous one (revised 2026-10-04 from exclusive bands). One authored per-target entry serves both surfaces (single source, two presentations).
 - **The manual system's implementation design is settled in `docs/plugin-vision.md` §9 "Implementation design" (2026-10-04)**: explicit anchors, heading-based `.md` format, `contents.md` order, own subset renderer, header toggle + F1, outlined documented elements, chrome stays live, fixed scrolling tooltip, detachable viewer, live-tree coverage test.
+- **Manual file format:** a file opens with one `# Title {#anchor}` chapter heading holding its overview, each `## Name {#anchor}` opens an entry, `### Beginner` / `### Advanced` / `### Expert` open its bands in that order, and `res/manual/contents.md` orders the chapters as a nested bullet list.
 - **Monotonic coverage rule:** the set of *documented elements* must be non-decreasing with expertise level — every element covered at a lower level is covered at all higher ones, and the constants system is Expert-only. So no beginner is shown a constants control and no expert finds an obvious parameter undocumented; content per element still differs by level.
 - **Menu capabilities this needs** (shared with the effects add-menu and scale broadcast): a `MenuItemComponent` "don't close on select" flag (rapid re-fire of a randomize/broadcast mode; toggle manual mode in place), the not-yet-built `MenuFolderComponent` for nested submenus, and (later) menu items hosting arbitrary child components (e.g. a Vary-amount slider).
 

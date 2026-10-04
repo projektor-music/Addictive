@@ -306,6 +306,18 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 *(manual system, not yet built)* — The stable string that ties an on-screen element to its manual entry: a parameter or domain-state ID for a widget bound to one, otherwise an explicit dotted string its owner sets in the component's componentID.
 
+### Manual chapter
+
+*(manual system)* — One `res/manual/` file: its `#` heading and overview, then its entries, placed in the manual by `contents.md`.
+
+### Manual entry
+
+*(manual system)* — One documented element under a `##` heading carrying the element's anchor, holding up to three bands.
+
+### Band
+
+*(manual system)* — One level's text inside a manual entry, opened by `### Beginner`, `### Advanced` or `### Expert`.
+
 ### Expertise level
 
 *(L1/L2/L3; manual system, not yet built)* — A machine-global **Beginner / Advanced / Expert** preference that renders both the manual-mode tooltip and the full manual at that depth, showing that level's band **plus every band below it** (cumulative since 2026-10-04, each level expanding on the previous). L3 = mathematical / constants-level reasoning; the constants system is Expert-only. A preset may optionally bake in a transient level as an overlay. See MAN3/MAN4/MAN9.
