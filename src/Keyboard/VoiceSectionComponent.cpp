@@ -13,6 +13,8 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -34,6 +36,8 @@ VoiceSectionComponent::VoiceSectionComponent(ConfigKeys::VoiceSectionType key, P
       domainState(domainStateReference),
       watcher(watcherReference)
 {
+    ManualAnchor::set(*this, ManualAnchors::voices);
+
     voiceCountHandle = domainState.resolve(DomainStateConfigs::voiceCountID);
     legatoHandle = domainState.resolve(DomainStateConfigs::legatoID);
     overlapHandle = domainState.resolve(DomainStateConfigs::glideOverlapID);
@@ -55,6 +59,10 @@ VoiceSectionComponent::VoiceSectionComponent(ConfigKeys::VoiceSectionType key, P
     overlapButton = std::make_unique<ButtonTextComponent>(config.getModeKey(), "Always");
     keyboardButton = std::make_unique<ButtonIconComponent>(config.getKeyboardKey(),
                                                            juce::String::charToString(iconKeyboard));
+    ManualAnchor::set(*legatoButton, DomainStateConfigs::legatoID);
+    ManualAnchor::set(*scaledButton, DomainStateConfigs::glideScaledID);
+    ManualAnchor::set(*overlapButton, DomainStateConfigs::glideOverlapID);
+    ManualAnchor::set(*keyboardButton, ManualAnchors::voicesQwerty);
     keyboardButton->setTitle("Computer Keyboard");
 
     for (auto* child : std::initializer_list<juce::Component*> { voicesCaption.get(), glideCaption.get(),

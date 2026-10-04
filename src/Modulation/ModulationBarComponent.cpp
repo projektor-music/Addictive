@@ -12,6 +12,8 @@
 #include "ModulationBarComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -22,6 +24,7 @@ ModulationBarComponent::ModulationBarComponent(const ConfigKeys::ModulationBarTy
     for (const auto& description : ModulationUiState::getSources())
     {
         auto chip = std::make_unique<ModulationChipComponent>(config.getChipKey(), state, description.id);
+        ManualAnchor::set(*chip, ManualAnchors::modulationChip);
 
         addAndMakeVisible(chip.get());
         chips.push_back(std::move(chip));

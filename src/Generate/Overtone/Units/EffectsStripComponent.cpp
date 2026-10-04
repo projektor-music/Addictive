@@ -19,6 +19,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -48,6 +50,8 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
       layer(floatingLayer),
       chain(domainStateReference, registryReference)
 {
+    ManualAnchor::set(*this, ManualAnchors::effectsStrip);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationRole(Role::Level);
     setTitle("Effects");

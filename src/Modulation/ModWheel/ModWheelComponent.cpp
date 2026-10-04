@@ -13,6 +13,8 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -21,6 +23,8 @@ ModWheelComponent::ModWheelComponent(ConfigKeys::ModWheelType key, ParameterRegi
     : PanelComponent(ConfigFactory::getInstance().getModWheelConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getModWheelConfig(key))
 {
+    ManualAnchor::set(*this, ManualAnchors::modWheelCard);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
     setTitle("Mod Wheel");

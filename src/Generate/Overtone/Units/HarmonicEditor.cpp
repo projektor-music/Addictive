@@ -17,6 +17,8 @@
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -26,6 +28,8 @@ HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key,
       domainState(domainState), watcher(watcher),
       harmonicSliderWidth(config.getZoomDefault())
 {
+    ManualAnchor::set(*this, ManualAnchors::harmonicEditor);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationRole(Role::Level);
     setTitle("Harmonics");
@@ -374,6 +378,7 @@ void HarmonicEditor::createControls()
     addAndMakeVisible(zoomLabel.get());
 
     zoomSlider = std::make_unique<BoxSliderHorizontalComponent>(ConfigKeys::ControlBoxSliderHorizontal);
+    ManualAnchor::set(*zoomSlider, ManualAnchors::harmonicEditorZoom);
     // The step of 1.0 is not configured: a zoom value is a column width in whole pixels, and the
     // onValueChange below casts it into an int, so a fractional step could not survive the cast.
     zoomSlider->setRange(config.getZoomMin(), config.getZoomMax(), 1.0);
@@ -391,6 +396,7 @@ void HarmonicEditor::createControls()
     addAndMakeVisible(slopeLabel.get());
 
     slopeSlider = std::make_unique<BoxSliderHorizontalComponent>(ConfigKeys::ControlBoxSliderHorizontal);
+    ManualAnchor::set(*slopeSlider, ManualAnchors::harmonicEditorSlope);
     // The 0.0..1.0 domain is not configured: calculateSlopedSliderValue() is defined on a 0..1
     // slopeAmount and its midpoint snap fires only at exactly 1.0, so any other bound would put
     // the transform outside its own domain and silently disable the snap.

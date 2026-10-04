@@ -16,6 +16,8 @@
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Navigation/Navigable.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -110,6 +112,8 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
       layer(floatingLayer),
       modulation(modulationState)
 {
+    ManualAnchor::set(*this, ManualAnchors::insertSlot);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
     setTitle("Insert " + juce::String(blockIndex + 1));
@@ -141,6 +145,7 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
                                                           juce::String::charToString(iconExpand));
     popOutButton->onClick = [this] { openExpandedEditor(); };
     popOutButton->setTitle("Pop Out");
+    ManualAnchor::set(*popOutButton, ManualAnchors::insertSlotPopOut);
     addChildComponent(popOutButton.get());
 
     rebuildFace();
@@ -259,6 +264,12 @@ void InsertSlotComponent::rebuildFace()
             // The toggle is NOT added here. It goes to the header as an accessory below, which is
             // what buys the preview the 14px a toggle row of its own would have cost.
             addAndMakeVisible(depth.get());
+
+            // The depth overrides its block's parameter ID, so every slot's depth reads as one entry.
+            ManualAnchor::set(*toggle, std::array { ManualAnchors::insertSlotTargetVolume, ManualAnchors::insertSlotTargetPhase,
+                                                    ManualAnchors::insertSlotTargetRatio }[(size_t) index]);
+            ManualAnchor::set(*depth, std::array { ManualAnchors::insertSlotDepthVolume, ManualAnchors::insertSlotDepthPhase,
+                                                   ManualAnchors::insertSlotDepthRatio }[(size_t) index]);
 
             toggles[(size_t) index] = std::move(toggle);
             depths[(size_t) index] = std::move(depth);

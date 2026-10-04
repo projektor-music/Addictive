@@ -17,6 +17,8 @@
 #include "Core/FileHandling/UserFolders.h"
 #include "Graphics/Components/Relayout.h"
 #include "Graphics/Configs/SkinManager.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -50,12 +52,19 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     UserSettingsManager::getInstance().setActiveSkin(skins.getActiveSkinName());
 
     mainPanel = std::make_unique<PanelComponent>(ConfigKeys::MainPanel);
+    ManualAnchor::set(*mainPanel, ManualAnchors::interfaceChapter);
 
     // All four tab panels share the headerless TabPanel config.
     generatePanel = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
     mixPanel      = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
     effectPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
     matrixPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
+
+    // A placeholder tab has no manual section of its own yet, so it reads as its tab button's entry.
+    ManualAnchor::set(*generatePanel, ManualAnchors::generate);
+    ManualAnchor::set(*mixPanel, ManualAnchors::headerTabMix);
+    ManualAnchor::set(*effectPanel, ManualAnchors::headerTabEffect);
+    ManualAnchor::set(*matrixPanel, ManualAnchors::headerTabAssign);
 
     generateViewport = std::make_unique<ViewportVerticalComponent>(ConfigKeys::TabAreaViewportVertical);
 
@@ -74,6 +83,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     modulationBar = std::make_unique<ModulationBarComponent>(ConfigKeys::ModulationBar, *modulationUiState);
 
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
+    ManualAnchor::set(*modulatorPanel, ManualAnchors::modulation);
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
 
     // Before setSize() below, whose resized() lays it out.
@@ -113,6 +123,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Mix");
     effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Effect");
     matrixTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Assign");
+    ManualAnchor::set(*generateTabButton, ManualAnchors::headerTabGenerate);
+    ManualAnchor::set(*mixTabButton, ManualAnchors::headerTabMix);
+    ManualAnchor::set(*effectTabButton, ManualAnchors::headerTabEffect);
+    ManualAnchor::set(*matrixTabButton, ManualAnchors::headerTabAssign);
 
     presetBrowser = std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain);
 
@@ -177,8 +191,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     };
 
     // Each component header's Manual entry opens that component's own part of the manual.
-    testGenerator->setOpenManualHandler([this] { manualViewer->open("overtone"); });
-    modulatorPanel->setOpenManualHandler([this] { manualViewer->open("modulation"); });
+    testGenerator->setOpenManualHandler([this] { manualViewer->open(ManualAnchors::overtone); });
+    modulatorPanel->setOpenManualHandler([this] { manualViewer->open(ManualAnchors::modulation); });
 
     modulatorPanel->onInitPreset = [this]()
     {

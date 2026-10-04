@@ -16,6 +16,8 @@
 #include "Core/Util/Constants.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Units/TuningComponent.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -42,6 +44,8 @@ MusicalScaleComponent::MusicalScaleComponent(const ConfigKeys::MusicalScaleType 
       domainState(domainStateReference),
       watcher(watcherReference)
 {
+    ManualAnchor::set(*this, ManualAnchors::musicalScale);
+
     keyLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Key");
     scaleLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Scale");
     lockLabel = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Lock");
@@ -53,7 +57,9 @@ MusicalScaleComponent::MusicalScaleComponent(const ConfigKeys::MusicalScaleType 
                                                         buildScaleNodes(juce::roundToInt(domainState.get(keyHandle, 0))),
                                                         scaleLeafId(MusicalScale::Off, 0));
     keyMenu->setTitle("Key");
+    ManualAnchor::set(*keyMenu, DomainStateConfigs::oscScaleKeyID);
     scaleMenu->setTitle("Scale");
+    ManualAnchor::set(*scaleMenu, DomainStateConfigs::oscScaleTypeID);
 
     // "Coarse" and "Freq" name the two tuning fields these lock, which is how a reader connects a
     // toggle here to the control it governs in the tuning unit directly below. They were one
@@ -62,6 +68,8 @@ MusicalScaleComponent::MusicalScaleComponent(const ConfigKeys::MusicalScaleType 
     // decode would have been the worse of the two ways to make it fit.
     coarseToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Coarse");
     frequencyToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Freq");
+    ManualAnchor::set(*coarseToggle, DomainStateConfigs::oscScaleCoarseID);
+    ManualAnchor::set(*frequencyToggle, DomainStateConfigs::oscScaleFreqOffsetID);
 
     addAndMakeVisible(keyLabel.get());
     addAndMakeVisible(scaleLabel.get());

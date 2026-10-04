@@ -13,6 +13,8 @@
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -49,6 +51,8 @@ ModulationRowComponent::ModulationRowComponent(const ConfigKeys::ModulationRowTy
       source(sourceToEdit),
       target(targetToEdit)
 {
+    ManualAnchor::set(*this, ManualAnchors::modulationRow);
+
     auto& router = state.getRouter();
     auto& domainState = router.getDomainStateRegistry();
 
@@ -81,8 +85,10 @@ ModulationRowComponent::ModulationRowComponent(const ConfigKeys::ModulationRowTy
     sourceName->setInterceptsMouseClicks(false, false);
 
     depthField = std::make_unique<TextLabelDraggableComponent>(config.getDepthFieldKey(), *depthEditable);
+    ManualAnchor::set(*depthField, ManualAnchors::modulationRowDepth);
 
     bipolarToggle = std::make_unique<ButtonTextComponent>(config.getBipolarKey(), "+/-");
+    ManualAnchor::set(*bipolarToggle, ManualAnchors::modulationRowBipolar);
     bipolarToggle->onToggle = [this](const bool on)
     {
         // Re-assigning the same pair rather than writing the bipolar lane directly, so flipping
@@ -96,6 +102,7 @@ ModulationRowComponent::ModulationRowComponent(const ConfigKeys::ModulationRowTy
 
     removeButton = std::make_unique<ButtonIconComponent>(config.getRemoveKey(),
                                                           juce::String::charToString(iconCross));
+    ManualAnchor::set(*removeButton, ManualAnchors::modulationRowRemove);
     removeButton->onClick = [this] { removeAssignment(); };
     removeButton->setTitle("Remove Assignment");
 

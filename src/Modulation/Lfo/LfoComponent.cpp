@@ -20,6 +20,8 @@
 #include "Graphics/Navigation/Navigable.h"
 
 #include "Modulation/Lfo/LfoTiming.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -75,6 +77,8 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
       floatingLayer(floatingLayerReference),
       modulation(modulationState)
 {
+    ManualAnchor::set(*this, ManualAnchors::lfo);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
     setTitle("LFO");
@@ -97,6 +101,7 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
     addAndMakeVisible(editor.get());
 
     triggerMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), triggerLabels, 0);
+    ManualAnchor::set(*triggerMenu, DomainStateConfigs::lfo1TriggerID);
     triggerMenu->onSelect = [this](const juce::String& id)
     {
         if (const auto index = indexOfLabel(triggerLabels, id); index >= 0)
@@ -106,6 +111,7 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
     addAndMakeVisible(triggerMenu.get());
 
     timebaseMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), timebaseLabels, 0);
+    ManualAnchor::set(*timebaseMenu, DomainStateConfigs::lfo1TimebaseID);
     timebaseMenu->onSelect = [this](const juce::String& id)
     {
         if (const auto index = indexOfLabel(timebaseLabels, id); index >= 0)
@@ -134,6 +140,7 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
 
     popOutButton = std::make_unique<ButtonIconComponent>(config.getPopOutButtonKey(),
                                                           juce::String::charToString(iconExpand));
+    ManualAnchor::set(*popOutButton, ManualAnchors::lfoPopOut);
     popOutButton->onClick = [this] { togglePopOut(); };
     popOutButton->setTitle("Pop Out");
     addAndMakeVisible(popOutButton.get());

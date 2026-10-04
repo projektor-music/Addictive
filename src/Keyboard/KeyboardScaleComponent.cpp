@@ -12,6 +12,8 @@
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Graphics/Units/MusicalScaleComponent.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -29,6 +31,8 @@ KeyboardScaleComponent::KeyboardScaleComponent(ConfigKeys::MenuDropdownType menu
                                                DomainStateWatcher& watcherReference)
     : domainState(domainStateReference), watcher(watcherReference)
 {
+    ManualAnchor::set(*this, ManualAnchors::keyboardScale);
+
     keyHandle = domainState.resolve(DomainStateConfigs::keyboardScaleKeyID);
     scaleHandle = domainState.resolve(DomainStateConfigs::keyboardScaleTypeID);
     modeHandle = domainState.resolve(DomainStateConfigs::keyboardScaleModeID);
@@ -37,9 +41,11 @@ KeyboardScaleComponent::KeyboardScaleComponent(ConfigKeys::MenuDropdownType menu
 
     caption = std::make_unique<TextLabelStaticComponent>(captionKey, "Keyboard Highlight");
     keyMenu = std::make_unique<MenuDropdownComponent>(menuKey, MusicalScaleComponent::buildKeyNodes(), "0");
+    ManualAnchor::set(*keyMenu, DomainStateConfigs::keyboardScaleKeyID);
     scaleMenu = std::make_unique<MenuDropdownComponent>(
         menuKey, MusicalScaleComponent::buildScaleNodes(juce::roundToInt(domainState.get(keyHandle, 0))),
         MusicalScaleComponent::scaleLeafId(MusicalScale::Off, 0));
+    ManualAnchor::set(*scaleMenu, DomainStateConfigs::keyboardScaleTypeID);
     keyMenu->setTitle("Highlight Key");
     scaleMenu->setTitle("Highlight Scale");
 

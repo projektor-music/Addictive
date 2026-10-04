@@ -14,6 +14,8 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -31,6 +33,8 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
       domainState(domainStateReference),
       watcher(watcherReference)
 {
+    ManualAnchor::set(*this, ManualAnchors::output);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
     setTitle("Output");
@@ -58,6 +62,10 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     clipPanel = std::make_unique<PanelComponent>(config.getClipPanelKey());
     hardClipToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Hard Clip");
     softClipToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Soft Clip");
+    ManualAnchor::set(*muteToggle, DomainStateConfigs::oscMuteID);
+    ManualAnchor::set(*invertToggle, DomainStateConfigs::oscPolarityID);
+    ManualAnchor::set(*hardClipToggle, DomainStateConfigs::oscHardClipID);
+    ManualAnchor::set(*softClipToggle, DomainStateConfigs::oscSoftClipID);
 
     // Named here rather than looked up by string at runtime: this class is the only thing that
     // knows which value each of its controls edits.

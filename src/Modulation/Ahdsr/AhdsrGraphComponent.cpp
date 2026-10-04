@@ -17,6 +17,8 @@
 #include "Graphics/Navigation/NavigationStep.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Modulation/EnvelopeCurve.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -71,6 +73,7 @@ AhdsrGraphComponent::AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, Paramet
     // say. frame-corners reads as "fit this into view", which is the whole of what pressing it does.
     fitButton = std::make_unique<ButtonIconComponent>(config.getFitButtonKey(),
                                                       juce::String::charToString(iconFrameCorners));
+    ManualAnchor::set(*fitButton, ManualAnchors::ampEnvFit);
     fitButton->onClick = [this] { fitToEnvelope(); };
     fitButton->setTitle("Fit Envelope");
     addAndMakeVisible(*fitButton);

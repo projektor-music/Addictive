@@ -15,6 +15,8 @@
 #include "Core/Util/Constants.h"
 
 #include "Generate/Overtone/Inserts/RemapInsert.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -39,6 +41,8 @@ RemapEditorComponent::RemapEditorComponent(const ConfigKeys::CurveEditorType key
     : CurveEditorComponent(key, domainState, watcher,
                            domainState.resolve(DomainStateConfigs::insertCurveID(block)))
 {
+    ManualAnchor::set(*this, ManualAnchors::remap);
+
 }
 
 void RemapEditorComponent::appendReferencePositions(std::vector<float>& positions) const

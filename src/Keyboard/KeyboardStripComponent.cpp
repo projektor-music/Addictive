@@ -14,6 +14,8 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -22,6 +24,8 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
                                                DomainStateWatcher& watcher)
     : config(ConfigFactory::getInstance().getKeyboardStripConfig(key))
 {
+    ManualAnchor::set(*this, ManualAnchors::keyboard);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationRole(Role::Level);
     setTitle("Keyboard");
@@ -38,6 +42,8 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
 
     pitchWheel = std::make_unique<WheelComponent>(config.getWheelKey(), *pitchBendEditable, true);
     modWheel = std::make_unique<WheelComponent>(config.getWheelKey(), *modWheelEditable, false);
+    ManualAnchor::set(*pitchWheel, ParameterConfigs::pitchBendID);
+    ManualAnchor::set(*modWheel, ParameterConfigs::modWheelID);
     bendUpLabel = std::make_unique<TextLabelDraggableComponent>(config.getRangeLabelKey(), *bendUpEditable);
     bendDownLabel = std::make_unique<TextLabelDraggableComponent>(config.getRangeLabelKey(), *bendDownEditable);
 
@@ -47,6 +53,7 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
     addAndMakeVisible(bendDownLabel.get());
 
     keys = std::make_unique<PianoKeysComponent>(config, input);
+    ManualAnchor::set(*keys, ManualAnchors::keyboardKeys);
     addAndMakeVisible(keys.get());
 
     scale = std::make_unique<KeyboardScaleComponent>(config.getScaleMenuKey(), config.getScaleCaptionKey(),

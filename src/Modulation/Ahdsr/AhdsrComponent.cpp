@@ -13,6 +13,8 @@
 
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -21,6 +23,8 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
     : PanelComponent(ConfigFactory::getInstance().getAhdsrConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getAhdsrConfig(key))
 {
+    ManualAnchor::set(*this, ManualAnchors::ampEnv);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
     setTitle("Amp Envelope");
@@ -28,9 +32,11 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
     graph = std::make_unique<AhdsrGraphComponent>(config.getGraphKey(), registry);
+    ManualAnchor::set(*graph, ManualAnchors::ampEnvGraph);
     addAndMakeVisible(graph.get());
 
     scrollBar = std::make_unique<ScrollBarHorizontalComponent>(config.getScrollBarKey());
+    ManualAnchor::set(*scrollBar, ManualAnchors::ampEnvScroll);
 
     // Two one-directional wires rather than a shared model: the graph tells the bar where the view
     // is whenever anything moves it, and a bar drag tells the graph where to go. Neither echoes

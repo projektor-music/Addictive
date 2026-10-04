@@ -15,6 +15,9 @@
 #include "Graphics/Configs/ConfigFactory.h"
 
 #include <cmath>
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
+#include "Core/Parameters/ParameterConfigs.h"
 
 //==============================================================================
 
@@ -33,6 +36,8 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
       outputTap(outputTap),
       config(ConfigFactory::getInstance().getOvertoneConfig(key))
 {
+    ManualAnchor::set(*this, ManualAnchors::overtone);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
     setTitle("Overtone");

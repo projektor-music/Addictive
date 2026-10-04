@@ -15,6 +15,8 @@
 
 #include <algorithm>
 #include <vector>
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -42,7 +44,10 @@ ConsoleComponent::ConsoleComponent(ConfigKeys::ConsoleType key, LogHistory& logT
     : config(ConfigFactory::getInstance().getConsoleConfig(key)),
       log(logToShow), interpreter(interpreterToUse), history(historyToUse)
 {
+    ManualAnchor::set(*this, ManualAnchors::console);
+
     menuButton = std::make_unique<ButtonIconComponent>(config.getMenuButtonKey(), juce::String::charToString(iconList));
+    ManualAnchor::set(*menuButton, ManualAnchors::consoleMenu);
     menuButton->onClick = [this] { toggleMenu(); };
     menuButton->setTitle("Menu");
 
@@ -56,8 +61,10 @@ ConsoleComponent::ConsoleComponent(ConfigKeys::ConsoleType key, LogHistory& logT
     completionMenu->onDismiss = [this] { completionMenu->hide(); };
 
     terminal = std::make_unique<TextTerminalComponent>(config.getTerminalKey());
+    ManualAnchor::set(*terminal, ManualAnchors::consoleTerminal);
 
     entry = std::make_unique<TextEntryComponent>(config.getEntryKey());
+    ManualAnchor::set(*entry, ManualAnchors::consoleEntry);
     entry->onReturnKey = [this] { submit(); };
     entry->addKeyListener(this);
 
@@ -65,6 +72,7 @@ ConsoleComponent::ConsoleComponent(ConfigKeys::ConsoleType key, LogHistory& logT
     entry->setSelectAllWhenFocused(false);
 
     sendButton = std::make_unique<ButtonIconComponent>(config.getSendButtonKey(), juce::String::charToString(iconCaretRight));
+    ManualAnchor::set(*sendButton, ManualAnchors::consoleSend);
     sendButton->onClick = [this] { submit(); };
     sendButton->setTitle("Send");
 

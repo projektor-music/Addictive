@@ -16,6 +16,8 @@
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -50,6 +52,8 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
       watcher(watcherReference),
       tap(tapReference)
 {
+    ManualAnchor::set(*this, ManualAnchors::waveform);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
     setTitle("Waveform");
@@ -67,6 +71,7 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
                                                                    juce::String::charToString(viewIcons[index]));
         viewButtons[index]->onClick = [this, type] { switchToView(type); };
         viewButtons[index]->setTitle(std::array<const char*, 3> { "Computed", "Measured", "Spectrum" }[index]);
+        ManualAnchor::set(*viewButtons[index], std::array { ManualAnchors::waveformViewComputed, ManualAnchors::waveformViewMeasured, ManualAnchors::waveformViewSpectrum }[index]);
         addAndMakeVisible(*viewButtons[index]);
     }
 
@@ -79,6 +84,7 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
         setScaleMode(id == scaleAbsoluteId ? ScaleMode::Absolute : ScaleMode::Normalised);
     };
     scaleMenu->setTitle("Scale");
+    ManualAnchor::set(*scaleMenu, ManualAnchors::waveformScale);
 
     std::vector<MenuNode> timeNodes;
 
@@ -87,6 +93,7 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
 
     timeMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), std::move(timeNodes));
     timeMenu->setTitle("Time");
+    ManualAnchor::set(*timeMenu, ManualAnchors::waveformTime);
     timeMenu->onSelect = [this](const juce::String& id)
     {
         if (id.startsWith(timeIdPrefix))

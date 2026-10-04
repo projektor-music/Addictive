@@ -12,6 +12,8 @@
 #include "PresetBrowserComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 namespace
 {
@@ -82,18 +84,23 @@ namespace
 PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
     : config(ConfigFactory::getInstance().getPresetBrowserConfig(type))
 {
+    ManualAnchor::set(*this, ManualAnchors::presetBrowser);
+
     backButton = std::make_unique<ButtonIconComponent>(config.getButtonIconKey(), juce::String::charToString(iconCaretLeft));
     backButton->setTitle("Previous Preset");
+    ManualAnchor::set(*backButton, ManualAnchors::presetBrowserPrevious);
     addAndMakeVisible(backButton.get());
     backButton->onClick = [this]() { if (onBack) onBack(); };
 
     forwardButton = std::make_unique<ButtonIconComponent>(config.getButtonIconKey(), juce::String::charToString(iconCaretRight));
     forwardButton->setTitle("Next Preset");
+    ManualAnchor::set(*forwardButton, ManualAnchors::presetBrowserNext);
     addAndMakeVisible(forwardButton.get());
     forwardButton->onClick = [this]() { if (onForward) onForward(); };
 
     menuButton = std::make_unique<ButtonIconComponent>(config.getButtonIconKey(), juce::String::charToString(iconList));
     menuButton->setTitle("Menu");
+    ManualAnchor::set(*menuButton, ManualAnchors::presetBrowserMenu);
     addAndMakeVisible(menuButton.get());
     menuButton->onClick = [this]()
     {
@@ -117,6 +124,7 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
     presetDropdown = std::make_unique<MenuDropdownComponent>(config.getMenuDropdownKey(),
         makeStubPresetMenu(), "default");
     presetDropdown->setTitle("Preset");
+    ManualAnchor::set(*presetDropdown, ManualAnchors::presetBrowserPreset);
     addAndMakeVisible(presetDropdown.get());
     presetDropdown->onSelect = [this](const juce::String& id) { if (onPresetSelected) onPresetSelected(id); };
 

@@ -24,6 +24,7 @@
 // shared arithmetic, sitting a tab apart in one plugin under one modifier ruleset.
 #include "Modulation/Ahdsr/AhdsrGraphComponent.h"
 #include "Modulation/EnvelopeCurve.h"
+#include "Manual/ManualAnchor.h"
 
 //==============================================================================
 
@@ -69,6 +70,9 @@ CurveEditorComponent::CurveEditorComponent(const ConfigKeys::CurveEditorType key
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationRole(Role::Level);
 
+    // The curve entry's ID by default; an owner with a manual section of its own overrides it.
+    ManualAnchor::set(*this, domainState.getId(curveHandle));
+
     reloadFromState();
 
     // Polled rather than pushed to, so a preset load and a modulator writing the same entry both
@@ -91,6 +95,7 @@ CurveEditorComponent::CurveEditorComponent(const ConfigKeys::CurveEditorType key
                                                                    *divisionsYEditable);
 
     snapToggle = std::make_unique<ButtonTextComponent>(config.getSnapToggleKey(), "Off");
+    ManualAnchor::set(*snapToggle, domainState.getId(grid->snapEnabled));
     snapToggle->onToggle = [this](const bool on)
     {
         domainState.set(grid->snapEnabled, 0, on ? 1.0f : 0.0f);

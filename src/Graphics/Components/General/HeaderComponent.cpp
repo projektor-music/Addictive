@@ -13,6 +13,8 @@
 
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -22,12 +24,14 @@ HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
     if (config.hasCloseButton())
     {
         closeButton = std::make_unique<ButtonTextComponent>(config.getCloseButtonKey(), "X");
+        ManualAnchor::set(*closeButton, ManualAnchors::panelClose);
         addAndMakeVisible(closeButton.get());
         closeButton->onClick = [this]() { if (onClose) onClose(); };
     }
     if (config.hasMinimizeButton())
     {
         minimizeButton = std::make_unique<ButtonTextComponent>(config.getMinimizeButtonKey(), "-");
+        ManualAnchor::set(*minimizeButton, ManualAnchors::panelMinimize);
         addAndMakeVisible(minimizeButton.get());
         minimizeButton->onClick = [this]() { if (onMinimize) onMinimize(); };
     }
@@ -47,6 +51,7 @@ HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
         // No config declares one as of 2026-09-10 -- the insert slot's moved onto its preview band --
         // so this branch is the capability rather than a live path.
         popOutButton = std::make_unique<ButtonTextComponent>(config.getPopOutButtonKey(), "^");
+        ManualAnchor::set(*popOutButton, ManualAnchors::panelPopOut);
         addAndMakeVisible(popOutButton.get());
         popOutButton->onClick = [this]() { if (onPopOut) onPopOut(); };
     }

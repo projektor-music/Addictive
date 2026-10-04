@@ -13,6 +13,8 @@
 
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -32,6 +34,8 @@ HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlo
       config(ConfigFactory::getInstance().getHarmonicGlobalsConfig(key)),
       registry(registryReference)
 {
+    ManualAnchor::set(*this, ManualAnchors::harmonicGlobals);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
     setTitle("Basics");

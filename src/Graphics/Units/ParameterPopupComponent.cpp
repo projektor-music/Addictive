@@ -12,6 +12,8 @@
 #include "Core/Managers/ColorManager.h"
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
@@ -53,6 +55,8 @@ ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopu
       modulation(modulationToUse),
       target(targetToList)
 {
+    ManualAnchor::set(*this, ManualAnchors::parameterPopup);
+
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationRole(Role::Level);
     setTitle("Parameter");
@@ -61,6 +65,7 @@ ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopu
     // side give positional context alone no way to say which one was clicked.
     nameLabel = std::make_unique<TextLabelStaticComponent>(config.getNameKey(), parameter.getName(256));
     valueField = std::make_unique<TextEntryComponent>(config.getValueKey());
+    ManualAnchor::set(*valueField, ManualAnchors::parameterPopupValue);
     unitLabel = std::make_unique<TextLabelStaticComponent>(config.getUnitKey(), parameter.getLabel());
 
     // Both endpoints through the parameter's own formatter, which is nearly free once the parameter

@@ -13,6 +13,9 @@
 
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
+#include "Core/Parameters/ParameterConfigs.h"
 
 //==============================================================================
 
@@ -20,6 +23,8 @@ TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& 
                                  ModulationUiState* modulation) :
 	config(ConfigFactory::getInstance().getTuningConfig(key)), registry(registry)
 {
+    ManualAnchor::set(*this, ManualAnchors::tuning);
+
     // Every getParameter() result below is dereferenced immediately, so all five tuning parameters
     // have to be registered before this runs. The registry populates its layout at construction, so
     // in practice that means: construct the registry first.
