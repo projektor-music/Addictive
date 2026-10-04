@@ -300,7 +300,7 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 ### Manual mode
 
-*(manual system, not yet built)* — A single plugin-wide toggle (in the global header) that arms a **read-only** exploration mode: while armed, clicking or keyboard-selecting any control surfaces its manual tooltip instead of changing its value; view-changing chrome (tabs, scrolling, minimize) keeps working. Toggled by the global header's manual button or F1. There is **no per-component-header manual button** (revises the earlier per-header design — see `docs/conventions.md` "Manual & preset system"). See MAN11/MAN15.
+*(manual system)* — A single plugin-wide toggle (in the global header) that arms a **read-only** exploration mode, drawn by `ManualModeOverlayComponent` and answered with a `ManualTooltipComponent`: while armed, clicking or keyboard-selecting any control surfaces its manual tooltip instead of changing its value; view-changing chrome (tabs, scrolling, minimize) keeps working. Toggled by the global header's manual button or F1. There is **no per-component-header manual button** (revises the earlier per-header design — see `docs/conventions.md` "Manual & preset system"). See MAN11/MAN15.
 
 ### Manual anchor
 
