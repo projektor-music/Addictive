@@ -182,6 +182,18 @@ public:
     */
     void mouseDown(const juce::MouseEvent& e) override;
 
+    /** One navigation sub-item per control point, in the curve's order. */
+    [[nodiscard]] int getNavigationSubItemCount() const override { return curve.getPointCount(); }
+
+    /** Point `index`'s grab square, in this component's coordinates. */
+    [[nodiscard]] juce::Rectangle<int> getNavigationSubItemBounds(int index) const override;
+
+    /** Moves point `index` one key step on each axis, one grid division when snapping; false when no axis is pressed. */
+    bool adjustNavigationSubItem(int index, int dx, int dy, bool fine) override;
+
+    /** The point the last press grabbed, or -1. */
+    [[nodiscard]] int getLastInteractedSubItem() const override { return lastGrabbedPoint; }
+
     /** Applies the drag to whichever handle was grabbed, or does nothing if none was. */
     void mouseDrag(const juce::MouseEvent& e) override;
 
@@ -329,6 +341,9 @@ private:
 
     Grab grabbed = Grab::None;
     int grabbedIndex = -1;
+
+    // The point the last press grabbed, so a key continues from it.
+    int lastGrabbedPoint = -1;
 
     // A bend drag is RELATIVE where a point drag is positional, so it needs an anchor -- see
     // shapeForBendDrag(). Re-taken on the Ctrl transition as well as at the start of the gesture,

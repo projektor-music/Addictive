@@ -15,6 +15,7 @@
 
 #include "Core/Managers/ColorManager.h"
 #include "Core/Util/Constants.h"
+#include "Graphics/Navigation/NavigationStep.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
 
@@ -65,6 +66,9 @@ CurveEditorComponent::CurveEditorComponent(const ConfigKeys::CurveEditorType key
       curveHandle(curveEntry),
       grid(gridBinding)
 {
+    // A navigation level: a bordered section the keyboard steps into.
+    setNavigationRole(Role::Level);
+
     reloadFromState();
 
     // Polled rather than pushed to, so a preset load and a modulator writing the same entry both
@@ -334,6 +338,34 @@ int CurveEditorComponent::bendAt(const juce::Point<float> position) const
     return -1;
 }
 
+juce::Rectangle<int> CurveEditorComponent::getNavigationSubItemBounds(const int index) const
+{
+    const float side = 2.0f * config.getGrabRadius();
+    return juce::Rectangle<float>(side, side).withCentre(pointCentre(index)).toNearestInt();
+}
+
+bool CurveEditorComponent::adjustNavigationSubItem(const int index, const int dx, const int dy, const bool fine)
+{
+    if (dx == 0 && dy == 0)
+        return false;
+
+    const auto plot = getPlotBounds().toFloat();
+    const bool snapping = isSnapping();
+
+    const float stepX = snapping ? 1.0f / (float) juce::jmax(1, divisionsFor(grid->divisionsX))
+                                 : NavigationStep::pixels(fine) / juce::jmax(1.0f, plot.getWidth());
+    const float stepY = snapping ? 1.0f / (float) juce::jmax(1, divisionsFor(grid->divisionsY))
+                                 : NavigationStep::pixels(fine) / juce::jmax(1.0f, plot.getHeight());
+
+    const auto point = curve.getPoint(index);
+    const auto target = snapped({ point.x + (float) dx * stepX, point.y + (float) dy * stepY });
+
+    curve.movePoint(index, juce::jlimit(0.0f, 1.0f, target.x), juce::jlimit(0.0f, 1.0f, target.y));
+    pushToState();
+    repaint();
+    return true;
+}
+
 juce::Point<float> CurveEditorComponent::snapped(const juce::Point<float> curvePoint) const
 {
     if (! isSnapping())
@@ -512,6 +544,7 @@ void CurveEditorComponent::mouseDown(const juce::MouseEvent& e)
     {
         grabbed = Grab::Point;
         grabbedIndex = point;
+        lastGrabbedPoint = point;
 
         return;
     }
