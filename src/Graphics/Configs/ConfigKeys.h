@@ -125,6 +125,8 @@ namespace ConfigKeys
         InsertSlotToggleButton,         // Shared style for an insert slot's three latching target toggles
         OutputToggleButton,             // Shared style for the oscillator output module's mute and invert toggles
         TabButton,                      // The Generate/Mix/Effect/Assign tab buttons
+        ManualViewerSidebarButton,      // One row of the manual viewer's contents sidebar
+        ManualViewerDetachButton,       // The manual viewer header's Detach/Attach button
     };
 
     //==============================================================================
@@ -209,6 +211,7 @@ namespace ConfigKeys
         WaveformDisplay_Padding,            // Inset between the waveform display's border and its trace, so a peak is not clipped by the frame
         WaveformDisplayButtonIcon_Margin,   // Spacing around the waveform display's options button
         WaveformDisplayMenuItem_Padding,    // Left inset of a waveform-display menu row's label text from its own edge
+        Manual_Padding,                     // Inset between a manual document's edge and its text
     };
 
     enum HeaderType
@@ -595,6 +598,17 @@ namespace ConfigKeys
         WaveformDisplayPanel_OutlineAccent,             // Waveform-display panel accent color
         WaveformDisplayPanel_Selected,                  // Selected-state color passed down to the waveform-display panel's children
         WaveformDisplayPanel_BackgroundHover,           // Hover background color passed down to the waveform-display panel's children
+        Manual_Background,                              // Fill behind a manual document
+        Manual_Text,                                    // A manual document's body text
+        Manual_Heading,                                 // A manual document's heading text
+        Manual_Link,                                    // A manual document's link text
+        Manual_CodeBackground,                          // Fill behind a manual document's code blocks
+        Manual_TableLine,                               // The lines around and between a manual table's cells
+        ManualViewerSidebar_Background,                 // Fill behind the manual viewer's contents sidebar
+        ManualViewerHeader_Background,                  // Fill behind the manual viewer's header strip
+        ManualViewerButton_Background,                  // Shared fill color for the manual viewer's buttons
+        ManualViewerButton_Outline,                     // Shared outline color for the manual viewer's buttons
+        ManualViewerButton_Text,                        // Shared label color for the manual viewer's buttons
     };
 
     enum TextEntryType
@@ -651,6 +665,7 @@ namespace ConfigKeys
     enum ViewportVerticalType
     {
         TabAreaViewportVertical,        // The vertical viewport wrapping the generate tab's panel
+        ManualViewport,                 // The manual viewer's document and sidebar, and the manual tooltip's document
     };
 
     //==============================================================================
@@ -688,6 +703,12 @@ namespace ConfigKeys
     enum ConsoleType
     {
         ConsoleComponent,               // The logging and command window
+    };
+
+    /** Which manual style to draw. */
+    enum ManualType
+    {
+        Manual,                         // The manual's document, viewer, tooltip and overlay
     };
 
     /** Which keyboard strip style to draw. */

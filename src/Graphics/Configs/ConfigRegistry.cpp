@@ -260,6 +260,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("KeyboardStrip",        &ConfigFactory::getKeyboardStripConfig,        &ConfigFactory::setKeyboardStripConfig);
     addFamily("Knob",                 &ConfigFactory::getKnobConfig,                 &ConfigFactory::setKnobConfig);
     addFamily("Lfo",                  &ConfigFactory::getLfoConfig,                  &ConfigFactory::setLfoConfig);
+    addFamily("Manual",               &ConfigFactory::getManualConfig,               &ConfigFactory::setManualConfig);
     addFamily("MenuDropdown",         &ConfigFactory::getMenuDropdownConfig,         &ConfigFactory::setMenuDropdownConfig);
     addFamily("MenuItem",             &ConfigFactory::getMenuItemConfig,             &ConfigFactory::setMenuItemConfig);
     addFamily("ModWheel",             &ConfigFactory::getModWheelConfig,             &ConfigFactory::setModWheelConfig);

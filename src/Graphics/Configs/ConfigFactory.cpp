@@ -595,6 +595,28 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Foreground_1));
     stateColorConfigs.emplace(ConsoleHeader_Background,
         StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(Manual_Background,
+        StateColorConfig(ColorManager::Background_popup));
+    stateColorConfigs.emplace(Manual_Text,
+        StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(Manual_Heading,
+        StateColorConfig(ColorManager::Text_header));
+    stateColorConfigs.emplace(Manual_Link,
+        StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(Manual_CodeBackground,
+        StateColorConfig(ColorManager::Textfield));
+    stateColorConfigs.emplace(Manual_TableLine,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(ManualViewerSidebar_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(ManualViewerHeader_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(ManualViewerButton_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(ManualViewerButton_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
+    stateColorConfigs.emplace(ManualViewerButton_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
     stateColorConfigs.emplace(ConsoleTextTerminal_Text,
         StateColorConfig(ColorManager::Text_main));
 
@@ -1133,6 +1155,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ConsoleTextEntry_Margin, EdgeConfig(1, 2));
     edgeConfigs.emplace(ConsoleTextEntry_Padding, EdgeConfig(1, 2, 1, 3));
     edgeConfigs.emplace(ConsoleTextTerminal_Padding, EdgeConfig(4));
+    edgeConfigs.emplace(Manual_Padding, EdgeConfig(10));
     edgeConfigs.emplace(KeyboardStrip_Padding, EdgeConfig(4));
     edgeConfigs.emplace(BendRangeTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(VoiceToggleButton_Margin, EdgeConfig(2, 1));
@@ -1269,6 +1292,13 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
                          FontManager::Main, 14, 2.0f, 4.0f));
 
+    buttonTextConfigs.emplace(ManualViewerSidebarButton,
+        ButtonTextConfig(ManualViewerButton_Background, ManualViewerButton_Outline, ManualViewerButton_Text,
+                         FontManager::Main, 13, 1.0f, 3.0f));
+    buttonTextConfigs.emplace(ManualViewerDetachButton,
+        ButtonTextConfig(ManualViewerButton_Background, ManualViewerButton_Outline, ManualViewerButton_Text,
+                         FontManager::Main, 13, 1.0f, 3.0f));
+
     // No close and no minimize button, and no preset browser: a locked slot has nothing to remove
     // and nothing to pop out, which is what "locked" means here. 18px rather than the 20 the two
     // panel headers use, because this strip sits on a 76px slot rather than a full panel.
@@ -1313,6 +1343,13 @@ ConfigFactory::ConfigFactory()
                       ConsoleMenuButtonIcon, ConsoleMenuDropdown, ConsoleCompletionMenuDropdown, 10,
                       ConsoleTextEntry, ConsoleButtonIcon,
                       24, 26, 640, 360, ConsoleComponent_Padding));
+
+    manualConfigs.emplace(Manual,
+        ManualConfig(Manual_Background, Manual_Text, Manual_Heading, Manual_Link, Manual_CodeBackground,
+                     Manual_TableLine, FontManager::Header, FontManager::Header_italic, FontManager::Main,
+                     FontManager::Mono, FontManager::Header_italic, 14.0f, 22.0f, 18.0f, 15.0f, 1.25f, 8, 16, 4,
+                     ManualViewport, 26, ManualViewerHeader_Background, ManualViewerDetachButton, 80, 200, 22,
+                     ManualViewerSidebarButton, ManualViewerSidebar_Background, 900, 640, Manual_Padding));
 
     // 18px keys from C-1 (MIDI 12, middle C being C3), widening once the whole range fits; the three side widths are final so later sections never move the keys.
     keyboardStripConfigs.emplace(KeyboardStrip,
@@ -1830,6 +1867,8 @@ ConfigFactory::ConfigFactory()
     // makes a wheel gesture feel the same wherever it lands.
     viewportVerticalConfigs.emplace(TabAreaViewportVertical,
         ViewportVerticalConfig(150.0f));
+    viewportVerticalConfigs.emplace(ManualViewport,
+        ViewportVerticalConfig(150.0f));
 
     // Scrim opacity 0.72: the truncated bars have to stay legible enough to drag -- shaping a
     // spectrum above the count and then raising it is the whole point of a wash rather than a
@@ -2059,6 +2098,11 @@ const KeyboardStripConfig& ConfigFactory::getKeyboardStripConfig(ConfigKeys::Key
     return keyboardStripConfigs.at(key);
 }
 
+const ManualConfig& ConfigFactory::getManualConfig(ConfigKeys::ManualType key)
+{
+    return manualConfigs.at(key);
+}
+
 const WheelConfig& ConfigFactory::getWheelConfig(ConfigKeys::WheelType key)
 {
     return wheelConfigs.at(key);
@@ -2277,6 +2321,11 @@ void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const Ah
 void ConfigFactory::setConsoleConfig(ConfigKeys::ConsoleType key, const ConsoleConfig& config)
 {
     consoleConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setManualConfig(ConfigKeys::ManualType key, const ManualConfig& config)
+{
+    manualConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setKeyboardStripConfig(ConfigKeys::KeyboardStripType key, const KeyboardStripConfig& config)

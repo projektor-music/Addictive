@@ -51,6 +51,7 @@
 #include "Keyboard/KeyboardStripConfig.h"
 #include "Keyboard/VoiceSectionConfig.h"
 #include "Keyboard/WheelConfig.h"
+#include "Manual/ManualConfig.h"
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
 #include "Modulation/Lfo/LfoConfig.h"
@@ -104,6 +105,8 @@ public:
     [[nodiscard]] const ConsoleConfig&             getConsoleConfig(ConfigKeys::ConsoleType key);
     /** The KeyboardStripConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const KeyboardStripConfig&       getKeyboardStripConfig(ConfigKeys::KeyboardStripType key);
+    /** The ManualConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ManualConfig&              getManualConfig(ConfigKeys::ManualType key);
     /** The WheelConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const WheelConfig&               getWheelConfig(ConfigKeys::WheelType key);
     /** The VoiceSectionConfig registered for `key`. Throws if that key was never populated. */
@@ -201,6 +204,8 @@ public:
     void setConsoleConfig(ConfigKeys::ConsoleType key, const ConsoleConfig& config);
     /** Registers or replaces `key`'s KeyboardStripConfig. Existing references to it see the new value. */
     void setKeyboardStripConfig(ConfigKeys::KeyboardStripType key, const KeyboardStripConfig& config);
+    /** Registers or replaces `key`'s ManualConfig. Existing references to it see the new value. */
+    void setManualConfig(ConfigKeys::ManualType key, const ManualConfig& config);
     /** Registers or replaces `key`'s WheelConfig. Existing references to it see the new value. */
     void setWheelConfig(ConfigKeys::WheelType key, const WheelConfig& config);
     /** Registers or replaces `key`'s VoiceSectionConfig. Existing references to it see the new value. */
@@ -304,6 +309,7 @@ private:
     std::map<ConfigKeys::AhdsrGraphType,          AhdsrGraphConfig>          ahdsrGraphConfigs;
     std::map<ConfigKeys::ConsoleType,             ConsoleConfig>             consoleConfigs;
     std::map<ConfigKeys::KeyboardStripType,       KeyboardStripConfig>       keyboardStripConfigs;
+    std::map<ConfigKeys::ManualType,              ManualConfig>              manualConfigs;
     std::map<ConfigKeys::WheelType,               WheelConfig>               wheelConfigs;
     std::map<ConfigKeys::VoiceSectionType,        VoiceSectionConfig>        voiceSectionConfigs;
     std::map<ConfigKeys::CurveEditorType,         CurveEditorConfig>         curveEditorConfigs;
