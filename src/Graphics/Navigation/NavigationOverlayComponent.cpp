@@ -10,6 +10,8 @@
 
 #include "NavigationOverlayComponent.h"
 
+#include <cmath>
+
 #include "Core/Managers/ColorManager.h"
 #include "Core/Util/Constants.h"
 
@@ -66,6 +68,16 @@ void NavigationOverlayComponent::paint(juce::Graphics& g)
     const auto area = controller.isRootChild(selection) ? bounds.reduced(gap) : bounds.expanded(gap);
 
     const bool adjusting = controller.getMode() == NavigationController::Mode::Adjusting;
+
+    // Clipped to every viewport above the target, widened by the ring's reach, so a stop scrolled
+    // out of view never draws its ring over its neighbours.
+    const int reach = Constants::navigationRingGap + (int) std::ceil(Constants::navigationRingAdjustWidth);
+
+    for (auto* parent = component.getParentComponent(); parent != nullptr; parent = parent->getParentComponent())
+        if (auto* viewport = dynamic_cast<juce::Viewport*>(parent))
+            g.reduceClipRegion(getLocalArea(viewport, juce::Rectangle<int>(viewport->getMaximumVisibleWidth(),
+                                                                           viewport->getMaximumVisibleHeight()))
+                                   .expanded(reach));
 
     g.setColour(ColorManager::getInstance().get(adjusting ? ColorManager::Color_2 : ColorManager::Color_1));
     g.drawRoundedRectangle(area, Constants::navigationRingCornerRadius,

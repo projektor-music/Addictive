@@ -47,5 +47,8 @@ public:
     */
     using LayoutParticipant::getContentBounds;
 
+    /** Declines every key, so a navigation key on a stop inside reaches the editor; navigation scrolls the view itself. */
+    bool keyPressed(const juce::KeyPress&) override { return false; }
+
     JUCE_DECLARE_NON_COPYABLE (BaseViewportComponent)
 };

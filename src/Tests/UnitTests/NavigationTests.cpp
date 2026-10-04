@@ -430,6 +430,32 @@ public:
             expect(! controller.isRootChild(at(f.root)));
         }
 
+        beginTest("revealInViewports centres the target, clamped at both ends of the content");
+        {
+            juce::Viewport viewport;
+            juce::Component content;
+            juce::Component target;
+
+            viewport.setBounds(0, 0, 200, 100);
+            content.setBounds(0, 0, 1000, 50);
+            content.addAndMakeVisible(target);
+            viewport.setViewedComponent(&content, false);
+
+            const int half = viewport.getViewWidth() / 2;
+
+            target.setBounds(500, 0, 10, 10);
+            NavigationController::revealInViewports(target, target.getLocalBounds());
+            expectEquals(viewport.getViewPositionX(), 505 - half);
+
+            target.setBounds(20, 0, 10, 10);
+            NavigationController::revealInViewports(target, target.getLocalBounds());
+            expectEquals(viewport.getViewPositionX(), 0);
+
+            target.setBounds(980, 0, 10, 10);
+            NavigationController::revealInViewports(target, target.getLocalBounds());
+            expectEquals(viewport.getViewPositionX(), 1000 - viewport.getViewWidth());
+        }
+
         beginTest("NavigationStep::pixels is the key step, divided by the fine ratio under Ctrl");
         {
             expectEquals(NavigationStep::pixels(false), (float) Constants::navigationKeyStepPixels);

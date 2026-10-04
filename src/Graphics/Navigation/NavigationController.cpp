@@ -153,13 +153,12 @@ void NavigationController::revealInViewports(juce::Component& component, const j
         const auto area = viewed->getLocalArea(&component, localArea);
         const auto view = viewport->getViewArea();
 
-        int x = view.getX();
-        int y = view.getY();
-
-        if (area.getRight() > x + view.getWidth())   x = area.getRight() - view.getWidth();
-        if (area.getX() < x)                         x = area.getX();
-        if (area.getBottom() > y + view.getHeight()) y = area.getBottom() - view.getHeight();
-        if (area.getY() < y)                         y = area.getY();
+        // Centred and clamped, so the view holds still until the selection crosses the middle and
+        // lets it drift to the edge only at either end of the content.
+        const int x = juce::jlimit(0, juce::jmax(0, viewed->getWidth() - view.getWidth()),
+                                   area.getCentreX() - view.getWidth() / 2);
+        const int y = juce::jlimit(0, juce::jmax(0, viewed->getHeight() - view.getHeight()),
+                                   area.getCentreY() - view.getHeight() / 2);
 
         viewport->setViewPosition(x, y);
     }

@@ -85,7 +85,7 @@ public:
     /** `target`'s bounds in its own component's local coordinates. */
     [[nodiscard]] static juce::Rectangle<int> localBoundsOf(NavigationTarget target);
 
-    /** Scrolls every juce::Viewport above `component` just enough to show `localArea`. */
+    /** Scrolls every juce::Viewport above `component` to centre `localArea`, clamped to the viewed content. */
     static void revealInViewports(juce::Component& component, juce::Rectangle<int> localArea);
 
 private:
