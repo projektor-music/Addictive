@@ -18,7 +18,8 @@
 //==============================================================================
 /**
     Draws the navigation ring over the whole editor: Color_1 while navigating, Color_2 and thicker
-    while adjusting, nothing while the ring is hidden or the target is not showing.
+    while adjusting, nothing while the ring is hidden or the target is not showing, drawn inside a
+    root region and outside everything else.
 
     Mouse-transparent everywhere. Must be the editor's frontmost child.
     Threading: message thread only.

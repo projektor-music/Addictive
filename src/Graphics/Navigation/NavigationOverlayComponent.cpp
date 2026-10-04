@@ -59,9 +59,11 @@ void NavigationOverlayComponent::paint(juce::Graphics& g)
     if (! component.isShowing() || &component == getParentComponent())
         return;
 
-    const auto area = getLocalArea(&component, NavigationController::localBoundsOf(selection))
-                          .toFloat()
-                          .expanded((float) Constants::navigationRingGap);
+    const auto bounds = getLocalArea(&component, NavigationController::localBoundsOf(selection)).toFloat();
+    const float gap = (float) Constants::navigationRingGap;
+
+    // A root region reaches the window's edge, where a ring drawn outside it would be cut off.
+    const auto area = controller.isRootChild(selection) ? bounds.reduced(gap) : bounds.expanded(gap);
 
     const bool adjusting = controller.getMode() == NavigationController::Mode::Adjusting;
 
