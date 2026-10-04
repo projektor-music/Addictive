@@ -274,6 +274,9 @@ Addictive/
 │   │   ├── ManualLevel.h                # Header-only: the Beginner/Advanced/Expert enum, its band-heading names, and a clamping conversion from a stored index
 │   │   ├── ManualLibrary                # Loads every res/manual page (BinaryData, the source folder, or strings in a test), orders chapters by contents.md, splits each file into its overview and entries by their ### bands, indexes anchors, and reports every structure problem; broadcasts after each load
 │   │   ├── ManualMarkdown               # The Markdown-subset parser: headings with {#anchor}, paragraphs, bold/italic/code/#links, flat lists, fenced code, pipe tables and images; anything else stays as text and is reported as "line N: reason"
+│   │   ├── ManualModeController         # Owns manual mode: armed or not, the level it shows, the overlay it adds to the editor and the one open tooltip; resolves a component to the nearest documented anchor and routes the keyboard's Return, Space and Alt+Return
+│   │   ├── ManualModeOverlayComponent   # Covers the editor while manual mode is armed: outlines every documented element (merging one array's elements), lets chrome's clicks through, turns every other press into a tooltip and hands the wheel to whatever is beneath
+│   │   ├── ManualTooltipComponent       # One entry in a fixed-width popup beside its element, scrolling past a capped height, over an "Open in Manual" button; placeBeside() picks right, left, below or above
 │   │   ├── ManualViewerComponent        # The full manual: a header strip with a Detach/Attach button, a contents sidebar inset by depth, and the whole manual at the current level scrolled to a requested anchor; re-renders on a reload
 │   │   └── ManualViewerController       # Owned by the editor: opens the viewer at an anchor in a floating window or its own OS window, remembers which in settings.json, and defers a swap asked from inside the viewer
 │   │

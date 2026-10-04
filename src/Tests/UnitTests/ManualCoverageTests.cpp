@@ -383,8 +383,8 @@ private:
 
         layer.setVisible(false);
 
-        child.setInterceptsMouseClicks(true, false);
-        expect(beneath(root, 25, 25) == &child, "a child that keeps its children's clicks");
+        child.setInterceptsMouseClicks(false, false);
+        expect(beneath(root, 25, 25) == &root, "a child that takes no clicks, nor lets its children take any");
         child.setInterceptsMouseClicks(true, true);
 
         expect(beneath(root, 160, 160, &sibling) == &root, "the excluded child is skipped");
