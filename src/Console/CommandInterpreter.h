@@ -70,9 +70,6 @@ public:
     /** "config.get", "config.list", "help", "log.save", "repaint", "skin.load", "skin.reload", "skin.save". */
     [[nodiscard]] static juce::StringArray getCommandNames();
 
-    /** How many paths config.list prints before summarising the rest. */
-    static constexpr int listLimit = 200;
-
 private:
     /** Runs `config.<path> = <value>`; `line` still holds the "config." prefix. */
     void runWrite(const juce::String& line);
@@ -80,7 +77,7 @@ private:
     /** Runs `config.get`. */
     void runGet(const juce::String& argument);
 
-    /** Runs `config.list`. */
+    /** Runs `config.list`: the families, or the keys of the family the argument names, never fields. */
     void runList(const juce::String& argument);
 
     /** Runs `repaint`. */

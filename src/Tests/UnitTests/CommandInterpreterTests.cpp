@@ -70,6 +70,20 @@ public:
             expect(lastEntry(log).text.endsWith("= 9 (int)"), lastEntry(log).text);
         }
 
+        beginTest("config.list prints a family's matching keys on one line");
+        {
+            interpreter.execute("config.list Edge.TextEntry_");
+            expectEquals(lastEntry(log).text, juce::String("TextEntry_Margin, TextEntry_Padding"));
+            expect(lastEntry(log).level == LogLevel::Info, lastEntry(log).text);
+        }
+
+        beginTest("config.list refuses a path past the key and names config.get");
+        {
+            interpreter.execute("config.list Edge.TextEntry_Margin.top");
+            expect(lastEntry(log).level == LogLevel::Warning, lastEntry(log).text);
+            expect(lastEntry(log).text.contains("config.get"), lastEntry(log).text);
+        }
+
         beginTest("a refused write logs an error and changes nothing");
         {
             interpreter.execute("config.Edge.TextEntry_Margin.top = abc");

@@ -260,32 +260,60 @@ void CommandInterpreter::runList(const juce::String& argument)
 {
     auto& registry = ConfigRegistry::getInstance();
 
-    if (argument.isEmpty())
+    if (! argument.containsChar('.'))
     {
-        for (const auto& name : registry.complete({}).candidates)
-            if (const auto* family = registry.findFamily(name))
-                log(LogLevel::Info, name + " (" + juce::String(family->getKeyNames().size()) + " keys)");
+        if (const auto* family = registry.findFamily(argument))
+        {
+            log(LogLevel::Info, family->getKeyNames().joinIntoString(", "));
+            return;
+        }
 
+        bool any = false;
+
+        for (const auto& name : registry.complete({}).candidates)
+        {
+            if (! name.startsWith(argument))
+                continue;
+
+            if (const auto* family = registry.findFamily(name))
+            {
+                log(LogLevel::Info, name + " (" + juce::String(family->getKeyNames().size()) + " keys)");
+                any = true;
+            }
+        }
+
+        if (! any)
+            log(LogLevel::Warning, "No config families start with '" + argument + "'");
+
+        return;
+    }
+
+    const auto familyName = argument.upToFirstOccurrenceOf(".", false, false);
+    const auto partial = argument.fromFirstOccurrenceOf(".", false, false);
+    const auto* family = registry.findFamily(familyName);
+
+    if (family == nullptr)
+    {
+        log(LogLevel::Warning, "No config family is named '" + familyName + "'");
+        return;
+    }
+
+    if (partial.containsChar('.'))
+    {
+        log(LogLevel::Warning, "config.list stops at keys; config.get <Family>.<Key> prints a key's fields");
         return;
     }
 
     juce::StringArray matching;
 
-    for (const auto& path : registry.getAllPaths())
-        if (path.startsWith(argument))
-            matching.add(path);
+    for (const auto& key : family->getKeyNames())
+        if (key.startsWith(partial))
+            matching.add(key);
 
     if (matching.isEmpty())
-    {
-        log(LogLevel::Warning, "No config paths start with '" + argument + "'");
-        return;
-    }
-
-    for (int i = 0; i < juce::jmin(matching.size(), listLimit); ++i)
-        log(LogLevel::Info, describePath(matching[i]));
-
-    if (matching.size() > listLimit)
-        log(LogLevel::Info, "... and " + juce::String(matching.size() - listLimit) + " more");
+        log(LogLevel::Warning, "No config keys start with '" + argument + "'");
+    else
+        log(LogLevel::Info, matching.joinIntoString(", "));
 }
 
 void CommandInterpreter::runRepaint()
@@ -411,7 +439,7 @@ void CommandInterpreter::runHelp()
     for (const auto* text : { "config.<Family>.<Key>.<field> = <value>  writes a config value",
                               "config.Color.<Name> = <RRGGBB>  writes a palette colour",
                               "config.get <path>  prints a value and its type, or every field of a key",
-                              "config.list [prefix]  lists the families, or every path starting with the prefix",
+                              "config.list [prefix]  lists the families, or the keys of the family the prefix names",
                               "repaint  re-lays out and repaints the editor",
                               "skin.load <name>  loads a skin from the skins folder; Default resets to the defaults",
                               "skin.save <name>  saves every changed value as a skin",
