@@ -37,6 +37,21 @@ void MenuFolderComponent::setDeepest(const bool isDeepest)
     repaint();
 }
 
+void MenuFolderComponent::setKeyboardHighlighted(const bool isHighlighted)
+{
+    if (keyboardHighlighted == isHighlighted) return;
+    keyboardHighlighted = isHighlighted;
+    repaint();
+}
+
+std::optional<StateColorConfig::State> MenuFolderComponent::currentState() const
+{
+    if (const auto state = BaseInteractiveComponent::currentState())
+        return state;
+
+    return keyboardHighlighted ? std::optional(StateColorConfig::State::Hover) : std::nullopt;
+}
+
 void MenuFolderComponent::paint (juce::Graphics& g)
 {
     // The background, divider and label are drawn exactly as MenuItemComponent draws them, and that

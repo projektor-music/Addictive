@@ -158,13 +158,28 @@ public:
     /**
         Moves the keyboard highlight `delta` rows, stopping at either end, and scrolls it into view.
 
-        With nothing highlighted, a step up lands on the last row and a step down on the first. Only a
-        leaf row paints the highlight; the lists this is used for hold no folders.
+        With nothing highlighted, a step up lands on the last row and a step down on the first. Leaf
+        and folder rows both paint the highlight.
     */
     void moveHighlight(int delta);
 
     /** Chooses the highlighted leaf as a click would, returning false and doing nothing when no leaf is highlighted. */
     bool chooseHighlighted();
+
+    /**
+        Takes keyboard focus and highlights the selected row, else the first, so the keys keyPressed()
+        handles drive this list until it hides; hiding hands focus back to whatever held it here.
+
+        Call it only after showFor() succeeded, and only for a list a key opened.
+    */
+    void beginKeyboardNavigation();
+
+    /**
+        Up and Down move the highlight one visual row, Left and Right within a row; Page Down, Return or
+        Space open a highlighted folder or choose a highlighted leaf; Page Up closes this list (the whole
+        menu at the top); Escape closes the whole menu. Tab is consumed; every other key is declined.
+    */
+    bool keyPressed(const juce::KeyPress& key) override;
 
     /** The highlighted row's index, or -1 when nothing is highlighted; setNodes() and hide() clear it. */
     [[nodiscard]] int getHighlightedIndex() const { return highlightedRow; }
@@ -314,6 +329,9 @@ private:
     /** Closes the open submenu and everything below it. No-op when none is open. */
     void closeSubmenu();
 
+    /** Opens the highlighted folder's submenu under keyboard navigation; false when the highlight is not a folder. */
+    bool openHighlightedFolder();
+
     /**
         Whether `screenPos` falls inside this list or any submenu open below it.
 
@@ -431,6 +449,10 @@ private:
     juce::Component* anchorComponent = nullptr;
 
     bool showing = false;
+
+    // What held focus when beginKeyboardNavigation() took it; null for a list the mouse opened.
+    juce::Component::SafePointer<juce::Component> focusToRestore;
+
     OutsideClickWatcher outsideClickWatcher;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MenuListComponent)

@@ -83,7 +83,9 @@ MenuListComponent::~MenuListComponent()
 {
     // Must run before member destruction: it detaches this list from whatever it was floating over,
     // which would otherwise be left holding a pointer to a destroyed child, and stops the global
-    // mouse listener while this object is still a valid target for it.
+    // mouse listener while this object is still a valid target for it. A list being destroyed hands
+    // focus to nothing, since whatever destroys it decides where focus goes.
+    focusToRestore = nullptr;
     hide();
 }
 
@@ -313,8 +315,98 @@ void MenuListComponent::applyDepthToRows()
 void MenuListComponent::applyHighlightToRows()
 {
     for (int i = 0; i < (int) rows.size(); ++i)
+    {
         if (auto* item = dynamic_cast<MenuItemComponent*>(rows[(size_t) i].get()))
             item->setKeyboardHighlighted(i == highlightedRow);
+        else if (auto* folder = dynamic_cast<MenuFolderComponent*>(rows[(size_t) i].get()))
+            folder->setKeyboardHighlighted(i == highlightedRow);
+    }
+}
+
+void MenuListComponent::beginKeyboardNavigation()
+{
+    focusToRestore = juce::Component::getCurrentlyFocusedComponent();
+    setWantsKeyboardFocus(true);
+
+    const int selectedRow = indexOfSelectedRow();
+    highlightedRow = selectedRow >= 0 ? selectedRow : (rows.empty() ? -1 : 0);
+    applyHighlightToRows();
+
+    if (juce::Component::isShowing())
+        grabKeyboardFocus();
+}
+
+bool MenuListComponent::keyPressed(const juce::KeyPress& key)
+{
+    const int code = key.getKeyCode();
+    const int columns = juce::jmax(1, columnCount);
+
+    if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey)
+    {
+        moveHighlight(code == juce::KeyPress::upKey ? -columns : columns);
+        return true;
+    }
+
+    if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey)
+    {
+        const int neighbour = highlightedRow + (code == juce::KeyPress::leftKey ? -1 : 1);
+
+        if (columns > 1 && highlightedRow >= 0 && neighbour >= 0 && neighbour < (int) rows.size()
+            && neighbour / columns == highlightedRow / columns)
+            moveHighlight(neighbour - highlightedRow);
+
+        return true;
+    }
+
+    if (code == juce::KeyPress::pageDownKey || code == juce::KeyPress::returnKey || code == juce::KeyPress::spaceKey)
+    {
+        // Choosing may rebuild or destroy this list, so nothing touches it afterwards.
+        if (! openHighlightedFolder())
+            chooseHighlighted();
+
+        return true;
+    }
+
+    if (code == juce::KeyPress::pageUpKey && parentList != nullptr)
+    {
+        // Closing destroys this list, so the parent is held in a local and nothing touches `this` after.
+        auto* parent = parentList;
+        parent->closeSubmenu();
+        return true;
+    }
+
+    if (code == juce::KeyPress::pageUpKey || code == juce::KeyPress::escapeKey)
+    {
+        // Copied first: the owner may destroy the whole chain, this list and its callback included.
+        auto dismiss = rootList().onDismiss;
+
+        if (dismiss)
+            dismiss();
+
+        return true;
+    }
+
+    return code == juce::KeyPress::tabKey;
+}
+
+bool MenuListComponent::openHighlightedFolder()
+{
+    if (highlightedRow < 0 || highlightedRow >= (int) rows.size())
+        return false;
+
+    auto* folder = dynamic_cast<MenuFolderComponent*>(rows[(size_t) highlightedRow].get());
+
+    if (folder == nullptr)
+        return false;
+
+    // openSubmenu() toggles, so a folder already open is entered rather than closed.
+    if (openFolderRow != folder->getIndex())
+        openSubmenu(nodes[(size_t) highlightedRow], *folder);
+
+    if (submenu != nullptr)
+        submenu->beginKeyboardNavigation();
+
+    return true;
 }
 
 void MenuListComponent::moveHighlight(const int delta)
@@ -571,6 +663,13 @@ void MenuListComponent::hide()
         parent->removeChildComponent(this);
     anchorComponent = nullptr;
     showing = false;
+
+    setWantsKeyboardFocus(false);
+
+    if (auto* restore = focusToRestore.getComponent(); restore != nullptr && restore->isShowing())
+        restore->grabKeyboardFocus();
+
+    focusToRestore = nullptr;
 }
 
 void MenuListComponent::updateBoundsFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea)

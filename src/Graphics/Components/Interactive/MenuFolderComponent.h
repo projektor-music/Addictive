@@ -59,6 +59,12 @@ public:
     /** Whether this row is currently drawing with the innermost-submenu fill. */
     [[nodiscard]] bool isDeepest() const { return deepest; }
 
+    /** Marks this row as the one the arrow keys have reached, which paints it in its hover colour. */
+    void setKeyboardHighlighted(bool isHighlighted);
+
+    /** Whether the arrow keys have reached this row. */
+    [[nodiscard]] bool isKeyboardHighlighted() const { return keyboardHighlighted; }
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
@@ -66,8 +72,12 @@ public:
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
 
 private:
+    /** Hover while the arrow keys have reached this row and the pointer is not pressing it. */
+    [[nodiscard]] std::optional<StateColorConfig::State> currentState() const override;
+
     const MenuItemConfig& config;
     bool deepest = false;
+    bool keyboardHighlighted = false;
     juce::String label;
     int index;
 

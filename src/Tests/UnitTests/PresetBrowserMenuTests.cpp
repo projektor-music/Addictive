@@ -88,6 +88,52 @@ public:
             expectEquals(initFired, 1, "the init entry did not report");
             expectEquals(sizeFired, 1);
         }
+
+        beginTest("keys choose the highlighted entry");
+        {
+            Fixture fixture;
+            int initFired = 0;
+            int sizeFired = 0;
+
+            fixture.browser.onInitPreset = [&initFired] { ++initFired; };
+            fixture.browser.onResetInterfaceSize = [&sizeFired] { ++sizeFired; };
+
+            fixture.openMenu();
+
+            auto* menu = findMenu(fixture.parent);
+            expect(menu != nullptr, "the menu did not open");
+
+            if (menu != nullptr)
+            {
+                menu->beginKeyboardNavigation();
+                menu->keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+                menu->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+            }
+
+            expectEquals(sizeFired, 1, "the highlighted entry did not report");
+            expectEquals(initFired, 0, "the wrong entry fired");
+            expect(findMenu(fixture.parent) == nullptr, "the menu stayed open over its own handler");
+        }
+
+        beginTest("Escape closes the menu without choosing");
+        {
+            Fixture fixture;
+            int fired = 0;
+
+            fixture.browser.onInitPreset = [&fired] { ++fired; };
+            fixture.browser.onResetInterfaceSize = [&fired] { ++fired; };
+
+            fixture.openMenu();
+
+            if (auto* menu = findMenu(fixture.parent))
+            {
+                menu->beginKeyboardNavigation();
+                expect(menu->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey)));
+            }
+
+            expectEquals(fired, 0, "Escape chose an entry");
+            expect(findMenu(fixture.parent) == nullptr, "Escape left the menu open");
+        }
     }
 
 private:
