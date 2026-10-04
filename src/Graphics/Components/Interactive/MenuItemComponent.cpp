@@ -16,9 +16,9 @@
 //==============================================================================
 
 MenuItemComponent::MenuItemComponent(ConfigKeys::MenuItemType key, const juce::String& label, int index,
-                                     bool keepOpenOnSelect)
+                                     bool keepOpenOnSelect, std::optional<bool> checked)
     : config(ConfigFactory::getInstance().getMenuItemConfig(key)), label(label), index(index),
-      keepOpenOnSelect(keepOpenOnSelect)
+      keepOpenOnSelect(keepOpenOnSelect), checked(checked)
 {
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
@@ -35,6 +35,13 @@ void MenuItemComponent::setKeyboardHighlighted(const bool isHighlighted)
 {
     if (keyboardHighlighted == isHighlighted) return;
     keyboardHighlighted = isHighlighted;
+    repaint();
+}
+
+void MenuItemComponent::setChecked(const bool isChecked)
+{
+    if (! checked.has_value() || *checked == isChecked) return;
+    checked = isChecked;
     repaint();
 }
 
@@ -67,7 +74,23 @@ void MenuItemComponent::paint (juce::Graphics& g)
 
     g.setColour (resolveColor(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
-    g.drawText (label, getContentBounds(), juce::Justification::centredLeft, true);
+    auto content = getContentBounds();
+
+    // A square of the text height at the left, as a folder reserves one at its right for the caret.
+    if (checked.has_value())
+    {
+        const int side = juce::roundToInt(resolveTextHeight(config.getTextHeight()));
+        const auto box = content.removeFromLeft(side).withSizeKeepingCentre(side, side).toFloat().reduced(2.0f);
+
+        g.drawRect(box, 1.0f);
+
+        if (*checked)
+            g.fillRect(box.reduced(2.0f));
+
+        content.removeFromLeft(side / 2);
+    }
+
+    g.drawText (label, content, juce::Justification::centredLeft, true);
 }
 
 void MenuItemComponent::resized()

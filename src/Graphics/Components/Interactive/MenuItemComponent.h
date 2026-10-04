@@ -38,11 +38,13 @@ public:
         dropdown maps back to a selection -- so it must match that list's ordering. One config
         styles every row built from the same key.
 
+        `checked` draws a checkbox in that state in front of the label; std::nullopt draws none.
+
         Holds the config by reference for this object's lifetime. Throws if `key` was never
         registered.
     */
     MenuItemComponent(ConfigKeys::MenuItemType key, const juce::String& label, int index,
-                      bool keepOpenOnSelect = false);
+                      bool keepOpenOnSelect = false, std::optional<bool> checked = std::nullopt);
 
     /** This row's position in its dropdown's item list, as passed to the constructor. */
     [[nodiscard]] int getIndex() const { return index; }
@@ -73,6 +75,12 @@ public:
     /** Whether the arrow keys have reached this row. */
     [[nodiscard]] bool isKeyboardHighlighted() const { return keyboardHighlighted; }
 
+    /** Ticks or clears this row's checkbox; does nothing on a row built without one. */
+    void setChecked(bool isChecked);
+
+    /** This row's checkbox state, or std::nullopt when it has none. */
+    [[nodiscard]] std::optional<bool> getChecked() const { return checked; }
+
     void paint (juce::Graphics&) override;
     void resized() override;
 
@@ -89,6 +97,7 @@ private:
     juce::String label;
     int index;
     bool keepOpenOnSelect;
+    std::optional<bool> checked;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (MenuItemComponent)
 };

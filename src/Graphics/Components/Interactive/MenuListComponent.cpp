@@ -128,7 +128,7 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
         else
         {
             auto row = std::make_unique<MenuItemComponent>(dropdownConfig.getItemKey(), node.label, i,
-                                                          node.keepOpenOnSelect);
+                                                          node.keepOpenOnSelect, node.checked);
             const auto id = node.id;
             const auto keepOpen = node.keepOpenOnSelect;
             // Dispatched through the root rather than through this list's own callback: a handler
@@ -182,12 +182,30 @@ int MenuListComponent::measureColumnWidth() const
         if (node.isFolder())
             width += itemConfig.getTextHeight();
 
+        // A checkable row reserves its box and half a box of gap at its left edge.
+        if (node.checked.has_value())
+            width += itemConfig.getTextHeight() + itemConfig.getTextHeight() / 2;
+
         widest = juce::jmax(widest, width);
     }
 
     return juce::jlimit(dropdownConfig.getMinColumnWidth(),
                         juce::jmax(dropdownConfig.getMinColumnWidth(), dropdownConfig.getMaxColumnWidth()),
                         widest + padding);
+}
+
+void MenuListComponent::setLeafChecked(const juce::String& id, const bool isChecked)
+{
+    for (size_t i = 0; i < nodes.size(); ++i)
+    {
+        if (nodes[i].isFolder() || nodes[i].id != id || ! nodes[i].checked.has_value())
+            continue;
+
+        nodes[i].checked = isChecked;
+
+        if (auto* row = dynamic_cast<MenuItemComponent*>(rows[i].get()))
+            row->setChecked(isChecked);
+    }
 }
 
 MenuListComponent& MenuListComponent::rootList() noexcept

@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include <optional>
+
 //==============================================================================
 /**
     One entry in a menu: either a leaf the user can choose, or a folder that opens a submenu.
@@ -56,6 +58,9 @@ struct MenuNode
         per-entry content the menu has.
     */
     bool keepOpenOnSelect = false;
+
+    /** Whether this leaf draws a checkbox in front of its label, and its state; std::nullopt draws none. */
+    std::optional<bool> checked;
 
     /** Whether this entry opens a submenu rather than being selectable. */
     [[nodiscard]] bool isFolder() const { return ! children.empty(); }

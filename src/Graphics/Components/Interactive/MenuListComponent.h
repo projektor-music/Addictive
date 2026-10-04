@@ -68,6 +68,9 @@ public:
     */
     void setNodes(const std::vector<MenuNode>& nodes, std::function<void(const juce::String&, bool)> onLeafChosen);
 
+    /** Ticks or clears the checkbox on this list's leaf `id` in place, keeping the list open; submenus are not searched. */
+    void setLeafChecked(const juce::String& id, bool isChecked);
+
     /**
         The height every row would need if nothing constrained it.
 
