@@ -409,7 +409,15 @@ bool NavigationController::keyPressed(const juce::KeyPress& key)
         return true;
     }
 
-    // Return or Space. The activated stop may destroy itself, so nothing below touches it.
+    // Return or Space. Manual mode answers it with the stop's manual entry instead.
+    if (manualInterceptor && manualInterceptor(selection.navigable->asNavigableComponent(),
+                                               code == juce::KeyPress::returnKey && modifiers.isAltDown()))
+    {
+        notifyChanged();
+        return true;
+    }
+
+    // The activated stop may destroy itself, so nothing below touches it.
     {
         const Navigable::ScopedKeyboardActivation activation;
 
@@ -480,8 +488,12 @@ bool NavigationController::stepInward()
     const auto selection = resolvedSelection();
     auto* navigable = selection.navigable;
 
+    // Manual mode never edits a value, so it never adjusts one.
     if (selection.subItem >= 0)
     {
+        if (manualInterceptor)
+            return false;
+
         mode = Mode::Adjusting;
         notifyChanged();
         return true;
@@ -514,7 +526,7 @@ bool NavigationController::stepInward()
         return true;
     }
 
-    if (navigable->canAdjust())
+    if (navigable->canAdjust() && ! manualInterceptor)
     {
         mode = Mode::Adjusting;
         notifyChanged();
@@ -522,6 +534,11 @@ bool NavigationController::stepInward()
     }
 
     return false;
+}
+
+void NavigationController::cancelAdjust()
+{
+    endAdjust();
 }
 
 bool NavigationController::stepOutward()
@@ -585,7 +602,7 @@ void NavigationController::mousePressed(juce::Component* originalComponent)
         const bool adjustable = target.subItem >= 0
                              || (roleOf(navigable) == Navigable::Role::Leaf && navigable->canAdjust());
 
-        if (enabled && adjustable)
+        if (enabled && adjustable && ! manualInterceptor)
             mode = Mode::Adjusting;
     }
 

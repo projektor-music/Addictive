@@ -54,7 +54,7 @@ public:
     /** Handles a navigation key; returns whether it was consumed. */
     bool keyPressed(const juce::KeyPress& key);
 
-    /** A mouse press on `originalComponent`: selects there without taking focus, straight into adjust mode on an adjustable stop while enabled. */
+    /** A mouse press on `originalComponent`: selects there without taking focus, straight into adjust mode on an adjustable stop while enabled and no manualInterceptor is set. */
     void mousePressed(juce::Component* originalComponent);
 
     /** Selects `target` in navigating mode, taking keyboard focus when `takeFocus` and the target is showing. */
@@ -77,6 +77,18 @@ public:
 
     /** Fired after the selection, the mode or the ring's visibility changes, and after every adjust step. */
     std::function<void()> onChanged;
+
+    /**
+        While set, Return, Space and Alt+Return on the selection call this instead of activating it, and
+        Page Down never begins adjusting; returning false lets that press activate as usual.
+
+        @param target      the selected stop's component.
+        @param alternative true for Alt+Return.
+    */
+    std::function<bool(juce::Component& target, bool alternative)> manualInterceptor;
+
+    /** Leaves adjust mode now, as Page Up would; does nothing while navigating. */
+    void cancelAdjust();
 
     /** The candidate nearest `candidates[fromIndex]` in `direction`, or -1; see the .cpp for the ranking. */
     [[nodiscard]] static int pickSpatial(const std::vector<juce::Rectangle<int>>& candidates, int fromIndex,

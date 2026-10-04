@@ -523,9 +523,10 @@ public:
             expect(controller.getMode() == NavigationController::Mode::Navigating);
             expectEquals(f.leaf1.adjustEndedCalls, 0);
 
+            // The level remembers leaf1, selected last, so stepping in lands there.
             controller.select(at(f.level), false);
             expect(controller.keyPressed(pageDown));
-            expect(controller.getSelection() == at(f.leaf0));
+            expect(controller.getSelection() == at(f.leaf1));
         }
 
         beginTest("NavigationStep::pixels is the key step, divided by the fine ratio under Ctrl");
