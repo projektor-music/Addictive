@@ -26,6 +26,7 @@ public:
     {
         testParser();
         testLibrary();
+        testShippedManual();
     }
 
 private:
@@ -266,6 +267,16 @@ private:
 
         expectProblemCount(oneChapter("# A {#a}\n\n### Beginner\n\nX.\n\n## E {#a.e}\n\nStray.\n\n### Beginner\n\nY.\n"), 1,
                            "text before the first band");
+    }
+
+    void testShippedManual()
+    {
+        beginTest("the shipped manual");
+
+        ManualLibrary library;
+        library.loadFromBinaryData();
+        expect(library.getProblems().isEmpty(), library.getProblems().joinIntoString(" | "));
+        expect(! library.getChapters().empty());
     }
 };
 
