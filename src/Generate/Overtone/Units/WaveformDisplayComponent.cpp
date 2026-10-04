@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "WaveformDisplayComponent.h"
 
+#include <vector>
+
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
 #include "Graphics/Configs/ConfigFactory.h"
@@ -200,6 +202,7 @@ void WaveformDisplayComponent::resized()
     if (hasTime)
     {
         timeMenu->setBounds(bar.removeFromRight(config.getTimeMenuWidth()));
+        bar.removeFromRight(gap);
         timeCaption->setBounds(bar.removeFromRight(config.getTimeCaptionWidth()));
         bar.removeFromRight(gap);
     }
@@ -207,11 +210,18 @@ void WaveformDisplayComponent::resized()
     if (hasScale)
     {
         scaleMenu->setBounds(bar.removeFromRight(config.getScaleMenuWidth()));
+        bar.removeFromRight(gap);
         scaleCaption->setBounds(bar.removeFromRight(config.getScaleCaptionWidth()));
         bar.removeFromRight(gap);
     }
 
-    labelArea = bar.withHeight(config.getLabelHeight()).withTrimmedLeft(config.getLabelInset());
+    // The full bar height, so the name centres level with the captions.
+    const auto font = FontManager::getInstance().get(config.getLabelFont())
+                          .withHeight(resolveTextHeight((float) config.getLabelHeight()));
+    const int nameWidth = juce::GlyphArrangement::getStringWidthInt(font, currentView->getDisplayName());
+
+    labelBox = bar.withWidth(juce::jmin(bar.getWidth(), nameWidth + 2 * config.getLabelInset()));
+    labelArea = labelBox.withTrimmedLeft(config.getLabelInset());
 
     // The view gets the content box below the bar, so no trace or gridline passes behind the view
     // name or the buttons. Starting below getContentTop() as well is a no-op while this panel is
@@ -231,16 +241,47 @@ void WaveformDisplayComponent::resized()
     timeMenu->setVisible(hasTime);
 }
 
+void WaveformDisplayComponent::paint(juce::Graphics& g)
+{
+    PanelComponent::paint(g);
+
+    const auto& factory = ConfigFactory::getInstance();
+    auto& colours = ColorManager::getInstance();
+
+    // The dropdowns' own fill, outline and rounding, so the bar reads as one row of controls.
+    const auto& menu = factory.getMenuDropdownConfig(config.getMenuKey());
+    const auto fill = colours.get(factory.getStateColorConfig(menu.getBackgroundKey()).getBase());
+    const auto outline = colours.get(factory.getStateColorConfig(menu.getOutlineKey()).getBase());
+
+    std::vector<juce::Rectangle<int>> boxes { labelBox };
+
+    if (scaleCaption->isVisible())
+        boxes.push_back(scaleCaption->getBounds());
+
+    if (timeCaption->isVisible())
+        boxes.push_back(timeCaption->getBounds());
+
+    for (const auto& box : boxes)
+    {
+        const auto area = box.toFloat().reduced(menu.getOutlineWidth() * 0.5f);
+
+        g.setColour(fill);
+        g.fillRoundedRectangle(area, menu.getOutlineRounding());
+        g.setColour(outline);
+        g.drawRoundedRectangle(area, menu.getOutlineRounding(), menu.getOutlineWidth());
+    }
+
+    const auto& panel = factory.getPanelConfig(config.getPanelKey());
+    const auto border = getBorderBounds().toFloat();
+    const float lineY = border.getY() + (float) config.getViewButtonSize() - panel.getOutlineWidth() * 0.5f;
+
+    g.setColour(colours.get(factory.getStateColorConfig(panel.getOutlineMainKey()).getBase()));
+    g.drawLine(border.getX(), lineY, border.getRight(), lineY, panel.getOutlineWidth());
+}
+
 void WaveformDisplayComponent::paintOverChildren(juce::Graphics& g)
 {
-    // Drawn by the block rather than as a child label component: the view fills the whole content
-    // box, so a sibling label would either have to be kept in front of it by add order or steal a
-    // strip of the picture. Painting here costs no layout and no child.
-    //
-    // **paintOverChildren() and not paint()** -- JUCE runs a parent's paint() before its children,
-    // so a label drawn there would be covered by the trace.
-    //
-    // Into whatever width resized() left the bar after the view buttons and dropdowns.
+    // Painted by the block rather than as a child label, into the box resized() sized to the name.
 
     g.setFont(FontManager::getInstance().get(config.getLabelFont())
                   .withHeight(resolveTextHeight((float) config.getLabelHeight())));

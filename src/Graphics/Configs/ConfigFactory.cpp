@@ -1040,7 +1040,7 @@ ConfigFactory::ConfigFactory()
     // and bottom of the content box exactly, so with no padding a full-amplitude sample would be
     // stroked half outside the border -- the same reason the envelope graph carries one.
     edgeConfigs.emplace(WaveformDisplay_Padding, EdgeConfig(6));
-    edgeConfigs.emplace(WaveformDisplayButtonIcon_Margin, EdgeConfig(3));
+    edgeConfigs.emplace(WaveformDisplayButtonIcon_Margin, EdgeConfig(0));
     edgeConfigs.emplace(WaveformDisplayMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     edgeConfigs.emplace(ModulationChipMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     edgeConfigs.emplace(OutputTextLabelDraggable_Margin, EdgeConfig(2));

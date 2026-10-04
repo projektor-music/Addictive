@@ -165,6 +165,9 @@ public:
     */
     void refreshCurrentView();
 
+    /** Paints the panel, then the boxes behind the bar's three labels and the line under the bar. */
+    void paint(juce::Graphics&) override;
+
     /**
         Draws the current view's name over the trace.
 
@@ -223,6 +226,9 @@ private:
 
     // What resized() left of the bar for the view's name.
     juce::Rectangle<int> labelArea;
+
+    // The box behind the view name: the name's width plus the inset on each side, the bar's full height.
+    juce::Rectangle<int> labelBox;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (WaveformDisplayComponent)
 };

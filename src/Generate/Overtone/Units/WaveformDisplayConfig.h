@@ -88,7 +88,7 @@ public:
         @param timeCaptionWidth  Width of the Time caption, in pixels.
         @param timeMenuWidth     Width of the Time dropdown, in pixels.
         @param controlGap        Gap between neighbouring controls in the bar, in pixels.
-        @param labelInset        Space between the panel's left border and the view name, in pixels.
+        @param labelInset        Space on each side of the view name inside its box, which starts at the panel's left border, in pixels.
     */
     WaveformDisplayConfig(ConfigKeys::PanelType panelKey,
                           ConfigKeys::WaveformComputedViewType computedViewKey,
