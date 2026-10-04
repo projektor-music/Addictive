@@ -119,6 +119,9 @@ public:
     /** Resets the parameter to its default, as one complete host gesture. */
     void mouseDoubleClick(const juce::MouseEvent&) override;
 
+    /** A slider reading and writing this field's parameter. */
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
     /** Always true: a field is a value that Page Down begins adjusting. */
     [[nodiscard]] bool canAdjust() const override { return true; }
 

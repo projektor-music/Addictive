@@ -55,6 +55,7 @@ VoiceSectionComponent::VoiceSectionComponent(ConfigKeys::VoiceSectionType key, P
     overlapButton = std::make_unique<ButtonTextComponent>(config.getModeKey(), "Always");
     keyboardButton = std::make_unique<ButtonIconComponent>(config.getKeyboardKey(),
                                                            juce::String::charToString(iconKeyboard));
+    keyboardButton->setTitle("Computer Keyboard");
 
     for (auto* child : std::initializer_list<juce::Component*> { voicesCaption.get(), glideCaption.get(),
                                                                  voicesField.get(), glideField.get(),

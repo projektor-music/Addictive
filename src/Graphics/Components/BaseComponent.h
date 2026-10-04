@@ -91,6 +91,9 @@ public:
     /** Transparent until a subclass says otherwise. */
     [[nodiscard]] Role getNavigationRole() const override { return navigationRole; }
 
+    /** A level is a group, a Transparent component is ignored so its children are promoted, and a leaf keeps JUCE's default until it overrides this. */
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
     /**
         Lays `children` out along `direction`'s main axis within `bounds`, via juce::FlexBox.
 

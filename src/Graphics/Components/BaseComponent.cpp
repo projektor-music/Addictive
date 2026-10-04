@@ -27,6 +27,21 @@ void BaseComponent::setNavigationRole(const Role role)
 {
     navigationRole = role;
     setWantsKeyboardFocus(role != Role::Transparent);
+
+    // The handler is built lazily from the role, so one built before this call would report the old one.
+    invalidateAccessibilityHandler();
+}
+
+std::unique_ptr<juce::AccessibilityHandler> BaseComponent::createAccessibilityHandler()
+{
+    switch (navigationRole)
+    {
+        case Role::Level:       return std::make_unique<juce::AccessibilityHandler>(*this, juce::AccessibilityRole::group);
+        case Role::Transparent: return createIgnoredAccessibilityHandler(*this);
+        case Role::Leaf:        break;
+    }
+
+    return juce::Component::createAccessibilityHandler();
 }
 
 void BaseComponent::layoutRow(const std::vector<LayoutParticipant*>& children, juce::Rectangle<int> bounds,

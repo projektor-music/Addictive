@@ -76,6 +76,7 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
+    setTitle("LFO");
 
     curveEntry    = domainState.resolve(DomainStateConfigs::lfo1CurveID);
     timebaseEntry = domainState.resolve(DomainStateConfigs::lfo1TimebaseID);
@@ -100,6 +101,7 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
         if (const auto index = indexOfLabel(triggerLabels, id); index >= 0)
             domainState.set(triggerEntry, 0, (float) index);
     };
+    triggerMenu->setTitle("Trigger");
     addAndMakeVisible(triggerMenu.get());
 
     timebaseMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), timebaseLabels, 0);
@@ -108,6 +110,7 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
         if (const auto index = indexOfLabel(timebaseLabels, id); index >= 0)
             domainState.set(timebaseEntry, 0, (float) index);
     };
+    timebaseMenu->setTitle("Timebase");
     addAndMakeVisible(timebaseMenu.get());
 
     // Both adapters are built once and kept, so a timebase switch rebuilds only the widget over them.
@@ -131,6 +134,7 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
     popOutButton = std::make_unique<ButtonIconComponent>(config.getPopOutButtonKey(),
                                                           juce::String::charToString(iconExpand));
     popOutButton->onClick = [this] { togglePopOut(); };
+    popOutButton->setTitle("Pop Out");
     addAndMakeVisible(popOutButton.get());
 
     triggerLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Trigger");

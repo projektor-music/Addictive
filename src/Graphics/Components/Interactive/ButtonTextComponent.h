@@ -116,6 +116,9 @@ public:
     /** Presses the button exactly as a click does. */
     bool activate() override { performClick(); return true; }
 
+    /** A button, or a toggle button reporting its state when the config latches. */
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
     /** This widget, so the modulation overlay can be measured over it. @see Modulatable */
     [[nodiscard]] juce::Component* asModulatableComponent() override { return this; }
 

@@ -69,6 +69,9 @@ public:
     /** Presses the button exactly as a click does. */
     bool activate() override { performClick(); return true; }
 
+    /** A button, or a toggle button reporting its state when the config latches. */
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
 private:
     /** Flips the latched state and fires onToggle, only when the config latches. */
     void clicked() override;

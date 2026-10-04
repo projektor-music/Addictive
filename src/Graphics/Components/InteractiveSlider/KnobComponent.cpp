@@ -12,6 +12,7 @@
 #include "KnobComponent.h"
 
 #include "Graphics/Navigation/NavigationStep.h"
+#include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Core/Util/Constants.h"
@@ -315,4 +316,9 @@ void KnobComponent::paint (juce::Graphics& g)
 
     // Last, so the excursion band and its marker sit over the value arc rather than under it.
     paintModulation(g);
+}
+
+std::unique_ptr<juce::AccessibilityHandler> KnobComponent::createAccessibilityHandler()
+{
+    return std::make_unique<ParameterAccessibilityHandler>(*this, editable);
 }

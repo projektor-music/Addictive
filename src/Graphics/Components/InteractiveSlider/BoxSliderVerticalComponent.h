@@ -89,7 +89,11 @@ public:
 
         @param parameterToEdit The editable, or nullptr to unset.
     */
-    void setEditableParameter(EditableParameter* parameterToEdit) { editableParameter = parameterToEdit; }
+    void setEditableParameter(EditableParameter* parameterToEdit)
+    {
+        editableParameter = parameterToEdit;
+        invalidateAccessibilityHandler();
+    }
 
     /** This bar and the value it edits, so ParameterEditable can raise the popup over it. */
     [[nodiscard]] juce::Component* asEditableComponent() override { return this; }
@@ -112,6 +116,9 @@ public:
     */
     void mouseDown(const juce::MouseEvent& e) override;
     void mouseDrag(const juce::MouseEvent& e) override;
+
+    /** A slider over the bound parameter, or juce::Slider's own handler while none is bound. */
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
 
     /** Moves the value one key step, as far as two drag pixels would or one whole interval, through onDragStart and onDragEnd. */
     bool adjust(int dx, int dy, bool fine) override;

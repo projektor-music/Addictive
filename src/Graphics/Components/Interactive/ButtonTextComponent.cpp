@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "ButtonTextComponent.h"
+#include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Core/Util/Constants.h"
 #include "Graphics/Configs/ConfigFactory.h"
@@ -34,11 +35,13 @@ ButtonTextComponent::ButtonTextComponent(ConfigKeys::ButtonTextType key, const s
     setMouseCursor(juce::MouseCursor::PointingHandCursor);
     setInterceptsMouseClicks(true, false);
     setNavigationRole(Role::Leaf);
+    setTitle(juce::String(label));
 }
 
 void ButtonTextComponent::setLabel(const juce::String& newLabel)
 {
     label = newLabel.toStdString();
+    setTitle(newLabel);
 
     repaint();
 }
@@ -157,4 +160,12 @@ void ButtonTextComponent::paint (juce::Graphics& g)
 
 void ButtonTextComponent::resized()
 {
+}
+
+std::unique_ptr<juce::AccessibilityHandler> ButtonTextComponent::createAccessibilityHandler()
+{
+    if (config.isLatching())
+        return std::make_unique<ButtonAccessibilityHandler>(*this, [this] { return getToggleState(); });
+
+    return std::make_unique<ButtonAccessibilityHandler>(*this, std::function<bool()> {});
 }

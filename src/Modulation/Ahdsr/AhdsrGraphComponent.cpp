@@ -72,6 +72,7 @@ AhdsrGraphComponent::AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, Paramet
     fitButton = std::make_unique<ButtonIconComponent>(config.getFitButtonKey(),
                                                       juce::String::charToString(iconFrameCorners));
     fitButton->onClick = [this] { fitToEnvelope(); };
+    fitButton->setTitle("Fit Envelope");
     addAndMakeVisible(*fitButton);
 }
 

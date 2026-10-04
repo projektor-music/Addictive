@@ -55,6 +55,7 @@ ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopu
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationRole(Role::Level);
+    setTitle("Parameter");
 
     // The name is mandatory rather than decorative. A thousand near-identical harmonic bars side by
     // side give positional context alone no way to say which one was clicked.

@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "MenuDropdownComponent.h"
+#include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
@@ -208,4 +209,9 @@ void MenuDropdownComponent::moved()
 {
     if (isOpened())
         updateListBounds();
+}
+
+std::unique_ptr<juce::AccessibilityHandler> MenuDropdownComponent::createAccessibilityHandler()
+{
+    return std::make_unique<DropdownAccessibilityHandler>(*this);
 }

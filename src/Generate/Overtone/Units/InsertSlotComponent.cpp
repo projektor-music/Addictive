@@ -108,6 +108,7 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
+    setTitle("Insert " + juce::String(blockIndex + 1));
 
     occupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
     targetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);

@@ -33,6 +33,7 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
+    setTitle("Output");
 
     auto& apvts = registry.getAudioProcessorValueTreeState();
     auto* volume = apvts.getParameter(ParameterConfigs::oscVolumeID);

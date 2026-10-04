@@ -82,6 +82,9 @@ public:
     /** Opens the assignment menu, as a right click does. */
     bool activateAlternative() override { showAssignmentMenu(); return true; }
 
+    /** A toggle button, on while this chip's modulator is armed. */
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
 protected:
     /** Remembers whether this press is a right-click, and opens the removal menu when it is. */
     void pressBegan(const juce::MouseEvent& e) override;

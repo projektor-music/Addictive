@@ -12,6 +12,7 @@
 #include "TextLabelDraggableComponent.h"
 
 #include "Graphics/Navigation/NavigationStep.h"
+#include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include <cmath>
 
@@ -257,4 +258,9 @@ void TextLabelDraggableComponent::paint(juce::Graphics& g)
 
 void TextLabelDraggableComponent::resized()
 {
+}
+
+std::unique_ptr<juce::AccessibilityHandler> TextLabelDraggableComponent::createAccessibilityHandler()
+{
+    return std::make_unique<ParameterAccessibilityHandler>(*this, parameter);
 }

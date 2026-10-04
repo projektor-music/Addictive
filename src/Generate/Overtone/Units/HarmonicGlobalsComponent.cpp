@@ -34,6 +34,7 @@ HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlo
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
+    setTitle("Basics");
 
     auto& apvts = registry.getAudioProcessorValueTreeState();
 

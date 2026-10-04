@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "ButtonIconComponent.h"
+#include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
 
@@ -72,4 +73,12 @@ std::optional<StateColorConfig::State> ButtonIconComponent::currentState() const
         return StateColorConfig::State::Select;
 
     return BaseInteractiveComponent::currentState();
+}
+
+std::unique_ptr<juce::AccessibilityHandler> ButtonIconComponent::createAccessibilityHandler()
+{
+    if (config.isLatching())
+        return std::make_unique<ButtonAccessibilityHandler>(*this, [this] { return getToggleState(); });
+
+    return std::make_unique<ButtonAccessibilityHandler>(*this, std::function<bool()> {});
 }

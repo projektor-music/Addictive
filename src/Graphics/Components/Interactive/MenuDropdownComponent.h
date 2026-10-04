@@ -127,6 +127,9 @@ public:
     /** Opens the list under keyboard navigation, or closes it when open. */
     bool activate() override;
 
+    /** A combo box whose value is the selected entry's text. */
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
     /**
         Closes the list, detaching it from the top-level component and stopping the global watcher.
 

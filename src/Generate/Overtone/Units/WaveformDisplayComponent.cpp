@@ -50,6 +50,7 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
+    setTitle("Waveform");
 
     // Added first, so the bar and its label stay in front of it.
     currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
@@ -63,6 +64,7 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
         viewButtons[index] = std::make_unique<ButtonIconComponent>(config.getViewButtonKey(),
                                                                    juce::String::charToString(viewIcons[index]));
         viewButtons[index]->onClick = [this, type] { switchToView(type); };
+        viewButtons[index]->setTitle(std::array<const char*, 3> { "Computed", "Measured", "Spectrum" }[index]);
         addAndMakeVisible(*viewButtons[index]);
     }
 
@@ -74,6 +76,7 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
     {
         setScaleMode(id == scaleAbsoluteId ? ScaleMode::Absolute : ScaleMode::Normalised);
     };
+    scaleMenu->setTitle("Scale");
 
     std::vector<MenuNode> timeNodes;
 
@@ -81,6 +84,7 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
         timeNodes.push_back({ juce::String(milliseconds, 0) + " ms", timeLeafId(milliseconds) });
 
     timeMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(), std::move(timeNodes));
+    timeMenu->setTitle("Time");
     timeMenu->onSelect = [this](const juce::String& id)
     {
         if (id.startsWith(timeIdPrefix))

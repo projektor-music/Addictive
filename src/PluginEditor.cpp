@@ -237,10 +237,14 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         return { generateViewport.get(), mixPanel.get(), effectPanel.get(), matrixPanel.get() };
     });
 
+    headerRegion->setTitle("Header");
+    tabContentRegion->setTitle("Tab Content");
+
     mainPanel->addAndMakeVisible(headerRegion.get());
     mainPanel->addAndMakeVisible(tabContentRegion.get());
 
     modulatorPanel->setNavigationLevel(true);
+    modulatorPanel->setTitle("Modulation");
 
     addAndMakeVisible(mainPanel.get());
 

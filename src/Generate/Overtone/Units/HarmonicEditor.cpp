@@ -28,6 +28,7 @@ HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key,
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationRole(Role::Level);
+    setTitle("Harmonics");
 
     volumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
     phaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);

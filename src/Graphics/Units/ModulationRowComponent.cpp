@@ -97,6 +97,7 @@ ModulationRowComponent::ModulationRowComponent(const ConfigKeys::ModulationRowTy
     removeButton = std::make_unique<ButtonIconComponent>(config.getRemoveKey(),
                                                           juce::String::charToString(iconCross));
     removeButton->onClick = [this] { removeAssignment(); };
+    removeButton->setTitle("Remove Assignment");
 
     addAndMakeVisible(sourceName.get());
     addAndMakeVisible(depthField.get());

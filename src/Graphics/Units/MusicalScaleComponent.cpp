@@ -52,6 +52,8 @@ MusicalScaleComponent::MusicalScaleComponent(const ConfigKeys::MusicalScaleType 
     scaleMenu = std::make_unique<MenuDropdownComponent>(config.getMenuKey(),
                                                         buildScaleNodes(juce::roundToInt(domainState.get(keyHandle, 0))),
                                                         scaleLeafId(MusicalScale::Off, 0));
+    keyMenu->setTitle("Key");
+    scaleMenu->setTitle("Scale");
 
     // "Coarse" and "Freq" name the two tuning fields these lock, which is how a reader connects a
     // toggle here to the control it governs in the tuning unit directly below. They were one

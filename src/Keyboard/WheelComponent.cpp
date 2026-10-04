@@ -11,6 +11,7 @@
 #include "WheelComponent.h"
 
 #include "Graphics/Navigation/NavigationStep.h"
+#include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
 
@@ -128,4 +129,9 @@ void WheelComponent::timerCallback()
         shownValue = value;
         repaint();
     }
+}
+
+std::unique_ptr<juce::AccessibilityHandler> WheelComponent::createAccessibilityHandler()
+{
+    return std::make_unique<ParameterAccessibilityHandler>(*this, parameter);
 }

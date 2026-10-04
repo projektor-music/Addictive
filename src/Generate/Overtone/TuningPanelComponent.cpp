@@ -20,6 +20,7 @@ TuningPanelComponent::TuningPanelComponent(ConfigKeys::PanelType key, ParameterR
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
+    setTitle("Tuning");
 
     musicalScaleComponent = std::make_unique<MusicalScaleComponent>(ConfigKeys::MusicalScaleComponent,
                                                                     domainState, watcher);

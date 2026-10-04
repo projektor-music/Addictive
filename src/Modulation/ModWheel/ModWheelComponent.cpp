@@ -23,6 +23,7 @@ ModWheelComponent::ModWheelComponent(ConfigKeys::ModWheelType key, ParameterRegi
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
+    setTitle("Mod Wheel");
 
     wheel = registry.getRawParameterPointer(ParameterConfigs::modWheelID);
 

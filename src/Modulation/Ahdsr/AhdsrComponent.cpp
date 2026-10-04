@@ -23,6 +23,7 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
+    setTitle("Amp Envelope");
 
     auto& apvts = registry.getAudioProcessorValueTreeState();
 

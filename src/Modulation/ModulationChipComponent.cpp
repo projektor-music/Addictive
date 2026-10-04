@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "ModulationChipComponent.h"
+#include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
 
@@ -163,4 +164,9 @@ void ModulationChipComponent::paint(juce::Graphics& g)
     g.setFont(FontManager::getInstance().get(config.getFont())
                   .withHeight(resolveTextHeight(config.getTextHeight())));
     g.drawText(name, getContentBounds(), juce::Justification::centred, true);
+}
+
+std::unique_ptr<juce::AccessibilityHandler> ModulationChipComponent::createAccessibilityHandler()
+{
+    return std::make_unique<ButtonAccessibilityHandler>(*this, [this] { return state.getArmed() == source; });
 }

@@ -50,6 +50,7 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationRole(Role::Level);
+    setTitle("Effects");
 
     orderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
     occupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);

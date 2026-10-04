@@ -44,6 +44,7 @@ ConsoleComponent::ConsoleComponent(ConfigKeys::ConsoleType key, LogHistory& logT
 {
     menuButton = std::make_unique<ButtonIconComponent>(config.getMenuButtonKey(), juce::String::charToString(iconList));
     menuButton->onClick = [this] { toggleMenu(); };
+    menuButton->setTitle("Menu");
 
     menu = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getMenuDropdownKey()));
@@ -65,6 +66,7 @@ ConsoleComponent::ConsoleComponent(ConfigKeys::ConsoleType key, LogHistory& logT
 
     sendButton = std::make_unique<ButtonIconComponent>(config.getSendButtonKey(), juce::String::charToString(iconCaretRight));
     sendButton->onClick = [this] { submit(); };
+    sendButton->setTitle("Send");
 
     addAndMakeVisible(menuButton.get());
     addAndMakeVisible(terminal.get());

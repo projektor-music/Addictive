@@ -12,6 +12,7 @@
 #include "BoxSliderVerticalComponent.h"
 
 #include "Graphics/Navigation/NavigationStep.h"
+#include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Core/Util/Constants.h"
@@ -118,4 +119,12 @@ void BoxSliderVerticalComponent::paint (juce::Graphics& g)
 
     juce::Rectangle bounds = getLocalBounds().reduced(outline);
     g.fillRect(bounds.removeFromBottom(int(getHeight() * val)));
+}
+
+std::unique_ptr<juce::AccessibilityHandler> BoxSliderVerticalComponent::createAccessibilityHandler()
+{
+    if (editableParameter != nullptr)
+        return std::make_unique<ParameterAccessibilityHandler>(*this, *editableParameter);
+
+    return juce::Slider::createAccessibilityHandler();
 }

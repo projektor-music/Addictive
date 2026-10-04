@@ -40,6 +40,8 @@ KeyboardScaleComponent::KeyboardScaleComponent(ConfigKeys::MenuDropdownType menu
     scaleMenu = std::make_unique<MenuDropdownComponent>(
         menuKey, MusicalScaleComponent::buildScaleNodes(juce::roundToInt(domainState.get(keyHandle, 0))),
         MusicalScaleComponent::scaleLeafId(MusicalScale::Off, 0));
+    keyMenu->setTitle("Highlight Key");
+    scaleMenu->setTitle("Highlight Scale");
 
     addAndMakeVisible(caption.get());
     addAndMakeVisible(keyMenu.get());

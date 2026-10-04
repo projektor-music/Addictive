@@ -27,6 +27,7 @@ FloatingWindowComponent::FloatingWindowComponent(const ConfigKeys::FloatingWindo
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
+    setTitle(title);
 
     // What the flag was always for: the header draws its floating bar style rather than the docked
     // one, which is how a window reads as lifted off the interface without a second palette.

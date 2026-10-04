@@ -24,6 +24,7 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
 {
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationRole(Role::Level);
+    setTitle("Keyboard");
 
     auto& apvts = registry.getAudioProcessorValueTreeState();
     pitchBendEditable = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::pitchBendID));

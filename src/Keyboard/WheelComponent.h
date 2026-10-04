@@ -38,6 +38,9 @@ public:
     void mouseUp(const juce::MouseEvent& event) override;
     void mouseDoubleClick(const juce::MouseEvent& event) override;
 
+    /** A slider reading and writing this wheel's parameter. */
+    std::unique_ptr<juce::AccessibilityHandler> createAccessibilityHandler() override;
+
     /** Always true: a wheel is a value that Page Down begins adjusting. */
     [[nodiscard]] bool canAdjust() const override { return true; }
 
