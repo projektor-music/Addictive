@@ -1,0 +1,86 @@
+/*
+  ==============================================================================
+
+    NavigationOverlayComponent.cpp
+    Created: 4 Oct 2026 5:15:25pm
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include "NavigationOverlayComponent.h"
+
+#include "Core/Managers/ColorManager.h"
+#include "Core/Util/Constants.h"
+
+//==============================================================================
+
+NavigationOverlayComponent::NavigationOverlayComponent(NavigationController& controllerToDraw)
+    : controller(controllerToDraw)
+{
+    setInterceptsMouseClicks(false, false);
+    controller.onChanged = [this] { refresh(); };
+}
+
+NavigationOverlayComponent::~NavigationOverlayComponent()
+{
+    controller.onChanged = nullptr;
+}
+
+void NavigationOverlayComponent::refresh()
+{
+    auto* target = controller.getSelection().navigable;
+    auto* component = target != nullptr ? &target->asNavigableComponent() : nullptr;
+
+    if (component != watched.getComponent() || (component != nullptr && watcher == nullptr))
+    {
+        watcher.reset();
+        watched = component;
+
+        if (component != nullptr)
+            watcher = std::make_unique<TargetWatcher>(*component, *this);
+    }
+
+    repaint();
+}
+
+void NavigationOverlayComponent::paint(juce::Graphics& g)
+{
+    if (! controller.isRingVisible())
+        return;
+
+    const auto selection = controller.getSelection();
+
+    if (selection.navigable == nullptr)
+        return;
+
+    auto& component = selection.navigable->asNavigableComponent();
+
+    if (! component.isShowing() || &component == getParentComponent())
+        return;
+
+    const auto area = getLocalArea(&component, NavigationController::localBoundsOf(selection))
+                          .toFloat()
+                          .expanded((float) Constants::navigationRingGap);
+
+    const bool adjusting = controller.getMode() == NavigationController::Mode::Adjusting;
+
+    g.setColour(ColorManager::getInstance().get(adjusting ? ColorManager::Color_2 : ColorManager::Color_1));
+    g.drawRoundedRectangle(area, Constants::navigationRingCornerRadius,
+                           adjusting ? Constants::navigationRingAdjustWidth : Constants::navigationRingWidth);
+}
+
+NavigationOverlayComponent::TargetWatcher::TargetWatcher(juce::Component& target, NavigationOverlayComponent& ownerToRepaint)
+    : juce::ComponentMovementWatcher(&target), owner(ownerToRepaint)
+{
+}
+
+void NavigationOverlayComponent::TargetWatcher::componentMovedOrResized(bool, bool)
+{
+    owner.repaint();
+}
+
+void NavigationOverlayComponent::TargetWatcher::componentVisibilityChanged()
+{
+    owner.repaint();
+}

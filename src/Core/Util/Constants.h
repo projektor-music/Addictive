@@ -196,6 +196,18 @@ public:
     */
     static constexpr float buttonHoverDim = 0.12f;
 
+    /** Stroke width of the navigation ring while arrows move the selection. */
+    static constexpr float navigationRingWidth = 1.5f;
+
+    /** Stroke width of the navigation ring while arrows adjust a value, thicker so the two modes differ by shape as well as color. */
+    static constexpr float navigationRingAdjustWidth = 2.5f;
+
+    /** Pixels between a selected element's bounds and its ring. */
+    static constexpr int navigationRingGap = 2;
+
+    /** Corner radius of the navigation ring. */
+    static constexpr float navigationRingCornerRadius = 3.0f;
+
     /**
         How hard a tension drag's response is bent toward the middle of its range, as the exponent
         AhdsrGraphComponent::shapeDragResponse() raises the drag's own progression to.

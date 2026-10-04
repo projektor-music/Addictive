@@ -65,6 +65,7 @@ public:
         Black,
         White,
         Color_1,
+        Color_2,
         Textfield,
         Transparent,       // alpha-0. Points a color field at this to mean "don't draw."
     };

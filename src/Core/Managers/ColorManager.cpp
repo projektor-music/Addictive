@@ -31,6 +31,7 @@ ColorManager::ColorManager() {
         { Black,           juce::Colour(0xFF000000)   },
         { White,           juce::Colour(0xFFFFFFFF)   },
         { Color_1,         juce::Colour(0xFF1C8CC4)   },
+        { Color_2,         juce::Colour(0xFF1E50A0)   },
         { Textfield,       juce::Colour(0xFF051923)   },
         { Transparent,     juce::Colours::transparentBlack },
     };
