@@ -194,3 +194,7 @@ The developer reversed the accent-coloured outline, choosing to match the anchor
 ## Envelope in the trigger menu (2026-10-03)
 
 The trigger menu gains "Envelope" as its fourth entry.
+
+## Keyboard navigation (2026-10-04)
+
+- A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.

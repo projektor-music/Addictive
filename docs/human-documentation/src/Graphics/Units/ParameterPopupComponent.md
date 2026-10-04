@@ -117,3 +117,7 @@ each other, and the component both sit on is the only thing that knows it has bo
 - [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
 - [`src/Core/Parameters/ParameterFormats.h`](src/Core/Parameters/ParameterFormats.h)
 - [`src/Core/Timing/TempoSource.h`](src/Core/Timing/TempoSource.h)
+
+## Keyboard navigation (2026-10-04)
+
+- A navigation level outside the editor's tree, which makes the popup a root of its own.

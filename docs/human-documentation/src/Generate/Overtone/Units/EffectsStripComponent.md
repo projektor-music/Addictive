@@ -297,3 +297,7 @@ rule.
 
 Rejected: lighting a run per effect it has passed, which would have needed more than two colours to
 say anything the single lit colour does not already say.
+
+## Keyboard navigation (2026-10-04)
+
+- A navigation level that declares its slots in on-screen order, because a drag reorders the slots without reordering the components.

@@ -213,3 +213,7 @@ Three radio icon buttons at the top-right switch the view, with Scale and Time d
 ## Views start below the bar (2026-10-04)
 
 Every view now fills the content box below the bar, so no trace or gridline passes behind the view name or the view buttons, and the view name sits `labelInset` pixels in from the panel's left border.
+
+## Keyboard navigation (2026-10-04)
+
+- A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.

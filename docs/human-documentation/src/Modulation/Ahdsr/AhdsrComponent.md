@@ -94,3 +94,7 @@ Nothing could have caught it. Every screenshot entry renders one component in is
 - [`src/PluginEditor.h`](src/PluginEditor.h)
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
+
+## Keyboard navigation (2026-10-04)
+
+- A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.

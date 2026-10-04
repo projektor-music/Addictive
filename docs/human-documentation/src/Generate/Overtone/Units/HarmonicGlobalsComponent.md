@@ -162,3 +162,7 @@ the other two feeling exactly as they did.
 - [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
 - [`src/Graphics/Units/OutputSectionComponent.h`](src/Graphics/Units/OutputSectionComponent.h)
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)
+
+## Keyboard navigation (2026-10-04)
+
+- A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.

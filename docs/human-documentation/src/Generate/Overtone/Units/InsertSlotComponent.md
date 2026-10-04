@@ -318,3 +318,4 @@ headers also go without.
 ## Keyboard navigation (2026-10-04)
 
 - The picker and the move menu take keyboard focus when a key opened them, and only then.
+- A slot is a navigation level whose Enter does what its click does (the picker when empty, the expanded editor over an effect that has one) and whose Alt+Enter opens the move menu, as a right click on its header does.

@@ -17,3 +17,7 @@ The strip passes `getScaleCaptionKey()` to its scale section.
 ## Even margins around the scale divider (2026-10-04)
 
 `resized()` keeps the config's section gap clear on both sides of the scale divider, so the space there matches the 6px to the strip's right edge.
+
+## Keyboard navigation (2026-10-04)
+
+- A navigation level; the developer chose to leave the piano keys out of it, since playing from the computer keyboard is the QWERTY toggle's job.

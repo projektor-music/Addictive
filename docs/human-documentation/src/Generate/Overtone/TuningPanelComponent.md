@@ -88,3 +88,7 @@ The panel gained a second child and two more constructor references. [`MusicalSc
 - [`src/Graphics/Configs/Components/PanelConfig.h`](src/Graphics/Configs/Components/PanelConfig.h)
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
 - [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.

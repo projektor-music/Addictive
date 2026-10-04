@@ -109,3 +109,7 @@ hidden as "inside the header" and never shown again. Nothing failed; the grip si
 - [`src/Graphics/Components/General/PanelComponent.h`](src/Graphics/Components/General/PanelComponent.h)
 - [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h)
 - [`src/Graphics/Configs/Components/FloatingWindowConfig.h`](src/Graphics/Configs/Components/FloatingWindowConfig.h)
+
+## Keyboard navigation (2026-10-04)
+
+- A navigation level outside the editor's tree, which makes each window a root of its own.

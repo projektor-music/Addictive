@@ -142,3 +142,7 @@ At the developer's request each switch is a full control width, so mute/invert a
 ## Authored size at every width (2026-10-03)
 
 The output section opts out of the editor-wide downscale, so a narrow window no longer shrinks it along with the tuning panel.
+
+## Keyboard navigation (2026-10-04)
+
+- A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.
