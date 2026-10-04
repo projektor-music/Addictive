@@ -595,8 +595,7 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(PianoKey_White,   StateColorConfig(ColorManager::Text_main, { {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(PianoKey_Black,   StateColorConfig(ColorManager::Background_1, { {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(PianoKey_Outline, StateColorConfig(ColorManager::Background_3));
-    stateColorConfigs.emplace(PianoKey_WhiteDimmed, StateColorConfig(ColorManager::Foreground_3));
-    stateColorConfigs.emplace(PianoKey_BlackDimmed, StateColorConfig(ColorManager::Background_3));
+    stateColorConfigs.emplace(PianoKey_ScaleMarker, StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(KeyboardWheel_Track,   StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(KeyboardWheel_Thumb,
         StateColorConfig(ColorManager::Foreground_3, { {Hover, ColorManager::Text_main}, {Select, ColorManager::Selected} }));
@@ -1300,8 +1299,8 @@ ConfigFactory::ConfigFactory()
     // 18px keys from C-1 (MIDI 12, middle C being C3), widening once the whole range fits; the three side widths are final so later sections never move the keys.
     keyboardStripConfigs.emplace(KeyboardStrip,
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
-                            PianoKey_WhiteDimmed, PianoKey_BlackDimmed,
-                            PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 12, 90, 166, 120,
+                            PianoKey_ScaleMarker,
+                            PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 4, 12, 90, 166, 120,
                             KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, VoiceSection,
                             VoiceTextLabelStatic, KeyboardStrip_Padding));
 

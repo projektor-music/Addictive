@@ -33,6 +33,11 @@ bool PianoKeysComponent::isBlackKey(int note) noexcept
     return juce::MidiMessage::isMidiNoteBlack(note);
 }
 
+bool PianoKeysComponent::isMarked(int note, MusicalScale::Choice choice)
+{
+    return choice.scale != MusicalScale::Off && MusicalScale::contains(note, choice);
+}
+
 int PianoKeysComponent::velocityFor(float y, float keyTop, float keyHeight) noexcept
 {
     return juce::jlimit(1, 127, 1 + juce::roundToInt(126.0f * (y - keyTop) / keyHeight));
@@ -62,44 +67,53 @@ void PianoKeysComponent::paint(juce::Graphics& g)
     auto& factory = ConfigFactory::getInstance();
     const auto& whiteColours = factory.getStateColorConfig(config.getWhiteKeyKey());
     const auto& blackColours = factory.getStateColorConfig(config.getBlackKeyKey());
-    const auto dimmedWhite = factory.getStateColorConfig(config.getDimmedWhiteKeyKey()).getColor(std::nullopt);
-    const auto dimmedBlack = factory.getStateColorConfig(config.getDimmedBlackKeyKey()).getColor(std::nullopt);
     const auto keyOutline = factory.getStateColorConfig(config.getKeyOutlineKey()).getColor(std::nullopt);
+    const auto marker = factory.getStateColorConfig(config.getScaleMarkerKey()).getColor(std::nullopt);
+    const auto markerHeight = (float) config.getScaleMarkerHeight();
 
     const auto highest = highestVisibleNote();
-    // A pressed key shows its pressed colour whether or not it is dimmed.
-    const auto colourOf = [this] (int note, const StateColorConfig& colours, juce::Colour dimmed)
+    const auto colourOf = [this] (int note, const StateColorConfig& colours)
     {
         if (input.isNoteOn(note))
             return colours.getColor(StateColorConfig::State::Select);
 
-        if (! MusicalScale::contains(note, scaleChoice))
-            return dimmed;
-
         return colours.getColor(std::nullopt);
     };
 
-    // White keys first, so every black key draws over the two it sits between.
+    // White keys, then their markers, then black keys over both, so a black key covers the marker it overlaps.
     for (int note = config.getLowestNote(); note <= highest; ++note)
     {
         if (isBlackKey(note))
             continue;
 
         const auto bounds = keyBounds(note);
-        g.setColour(colourOf(note, whiteColours, dimmedWhite));
+        g.setColour(colourOf(note, whiteColours));
         g.fillRect(bounds);
         g.setColour(keyOutline);
         g.fillRect(bounds.withLeft(bounds.getRight() - 1.0f));
     }
+
+    g.setColour(marker);
+
+    // Trimmed by the outline column so the line between two marked keys stays visible.
+    for (int note = config.getLowestNote(); note <= highest; ++note)
+        if (! isBlackKey(note) && isMarked(note, scaleChoice))
+            g.fillRect(keyBounds(note).withTrimmedRight(1.0f).withHeight(markerHeight));
 
     for (int note = config.getLowestNote(); note <= highest; ++note)
     {
         if (! isBlackKey(note))
             continue;
 
-        g.setColour(colourOf(note, blackColours, dimmedBlack));
+        g.setColour(colourOf(note, blackColours));
         g.fillRect(keyBounds(note));
     }
+
+    g.setColour(marker);
+
+    for (int note = config.getLowestNote(); note <= highest; ++note)
+        if (isBlackKey(note) && isMarked(note, scaleChoice))
+            g.fillRect(keyBounds(note).withHeight(markerHeight));
 }
 
 void PianoKeysComponent::mouseDown(const juce::MouseEvent& event)

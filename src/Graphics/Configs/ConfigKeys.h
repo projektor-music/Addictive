@@ -333,8 +333,7 @@ namespace ConfigKeys
         PianoKey_White,                              // A white key's fill; Select is the pressed colour
         PianoKey_Black,                              // A black key's fill; Select is the pressed colour
         PianoKey_Outline,                            // The line between two keys
-        PianoKey_WhiteDimmed,                        // A white key outside the keyboard's scale
-        PianoKey_BlackDimmed,                        // A black key outside the keyboard's scale
+        PianoKey_ScaleMarker,                        // The bar along the top of a key inside the keyboard's scale
         KeyboardWheel_Track,                         // A wheel's slot
         KeyboardWheel_Thumb,                         // A wheel's thumb; Hover and Select while dragged
         KeyboardWheel_Outline,                       // A wheel's slot outline

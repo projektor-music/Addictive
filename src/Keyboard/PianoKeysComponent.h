@@ -50,11 +50,14 @@ public:
     void mouseDrag(const juce::MouseEvent& event) override;
     void mouseUp(const juce::MouseEvent& event) override;
 
-    /** The scale keys are dimmed against; Off dims nothing. Repaints. */
+    /** The scale whose keys carry a marker along their top; Off marks none. Repaints. */
     void setScaleChoice(MusicalScale::Choice choice);
 
     /** Whether `note` is a black key. */
     [[nodiscard]] static bool isBlackKey(int note) noexcept;
+
+    /** Whether `note` carries the scale marker: inside `choice`, and never while its scale is Off. */
+    [[nodiscard]] static bool isMarked(int note, MusicalScale::Choice choice);
 
     /** The velocity, 1..127, of a press `y` pixels into a key spanning `keyTop` to `keyTop + keyHeight`. */
     [[nodiscard]] static int velocityFor(float y, float keyTop, float keyHeight) noexcept;
@@ -95,6 +98,6 @@ private:
     float whiteWidth = 0.0f;
     float blackWidth = 0.0f;
 
-    // Dims the keys outside it; never changes what a key plays.
+    // Marks the keys inside it; never changes what a key plays.
     MusicalScale::Choice scaleChoice;
 };
