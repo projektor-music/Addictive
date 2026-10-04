@@ -23,6 +23,7 @@
 #include "Graphics/Navigation/Navigable.h"
 #include "Graphics/Navigation/NavigationController.h"
 #include "Graphics/Navigation/NavigationHelpComponent.h"
+#include "Graphics/Navigation/NavigationHost.h"
 #include "Graphics/Navigation/NavigationOverlayComponent.h"
 #include "Graphics/Navigation/NavigationRegionComponent.h"
 #include "Core/Parameters/DomainStateWatcher.h"
@@ -58,7 +59,7 @@
     Created and destroyed freely by the host, possibly several times over one processor's life, so it
     must own nothing the processor needs and nothing that cannot be rebuilt.
 */
-class AddictiveAudioProcessorEditor : public juce::AudioProcessorEditor, public Navigable
+class AddictiveAudioProcessorEditor : public juce::AudioProcessorEditor, public Navigable, public NavigationHost
 {
 public:
     /**
@@ -102,6 +103,15 @@ public:
 
     /** The four root regions: plugin header, tab content, modulation dock, keyboard strip. */
     [[nodiscard]] std::vector<Navigable*> getNavigationChildren() override;
+
+    /** Whether keyboard navigation mode is on. */
+    [[nodiscard]] bool isKeyboardNavigationEnabled() const override { return navigation != nullptr && navigation->isEnabled(); }
+
+    /** The editor itself, which every navigable popup is placed in. */
+    [[nodiscard]] juce::Component& asNavigationHostComponent() override { return *this; }
+
+    /** Adds `popup` above the floating layer and raises the ring over it again. */
+    void addNavigablePopup(juce::Component& popup) override;
 
     /**
         The key that cycles focus into the frontmost floating window and back out.

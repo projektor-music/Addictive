@@ -228,6 +228,7 @@ Addictive/
 │   │   ├── Navigation/                  # Keyboard navigation: arrows within a level, Page Down/Up inward and outward, Enter to activate
 │   │   │   ├── NavigationAccessibility  # The screen-reader handlers for the three kinds of stop: a slider over an EditableParameter, a button or toggle pressing through performClick(), and a combo box over a dropdown
 │   │   │   ├── Navigable                # The mixin a component implements to be a navigation stop (Transparent, Level or Leaf); Component-free so the slider family can carry it
+│   │   │   ├── NavigationHost           # What the editor implements so a popup raised inside it can find it, ask whether keyboard navigation mode is on, and be added behind the ring
 │   │   │   ├── NavigationHelpComponent  # The key scheme as a two-column table, shown in the floating window the preset menu's "Help" entry opens
 │   │   │   ├── NavigationController     # Selection, adjust mode, per-level memory and every navigation key; selection is real keyboard focus
 │   │   │   ├── NavigationOverlayComponent # The one overlay drawing the ring: Color_1 while navigating, Color_2 and thicker while adjusting

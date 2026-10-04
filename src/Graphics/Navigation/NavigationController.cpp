@@ -306,7 +306,7 @@ void NavigationController::select(const NavigationTarget target, const bool take
     {
         // A stop that does not want focus would hand it on to a child, whose focus callback would
         // then re-seed the selection away from what was just chosen.
-        if (component.getWantsKeyboardFocus())
+        if (target.navigable->takesFocusWhenSelected() && component.getWantsKeyboardFocus())
             component.grabKeyboardFocus();
 
         revealInViewports(component, localBoundsOf(target));

@@ -59,6 +59,9 @@ public:
     /** Whether Page Down on this leaf enters adjust mode. */
     [[nodiscard]] virtual bool canAdjust() const { return false; }
 
+    /** Whether selecting this stop gives it keyboard focus; a text field answers false so arrows stay with navigation until Enter. */
+    [[nodiscard]] virtual bool takesFocusWhenSelected() const { return true; }
+
     /** One adjust step on each axis (`dy` positive is up); returns whether the value moved. */
     virtual bool adjust(int dx, int dy, bool fine);
 

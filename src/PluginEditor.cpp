@@ -445,6 +445,14 @@ std::vector<Navigable*> AddictiveAudioProcessorEditor::getNavigationChildren()
     return children;
 }
 
+void AddictiveAudioProcessorEditor::addNavigablePopup(juce::Component& popup)
+{
+    addAndMakeVisible(popup);
+
+    if (navigationOverlay != nullptr)
+        navigationOverlay->toFront(false);
+}
+
 void AddictiveAudioProcessorEditor::mouseDown(const juce::MouseEvent& event)
 {
     navigation->mousePressed(event.originalComponent);
