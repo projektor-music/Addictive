@@ -95,3 +95,8 @@ the depth row, and this is the point below which a squashed picture is worse tha
 the depth row is what gives way. At 24 it sits under the 30 px the band gets at the generator's
 minimum height, so it does not bind at any size the layout actually produces.
 
+
+
+## popOutButtonKey and popOutButtonSize (2026-10-04)
+
+The two fields style and size the pop-out button in the preview band's corner.

@@ -200,3 +200,8 @@ The trigger menu gains "Envelope" as its fourth entry.
 - A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.
 - The level carries a Title Case title, which a screen reader announces as the group's name.
 - Both menus and the pop-out button carry Title Case titles for screen readers.
+
+
+## The pop-out button on the graph (2026-10-04)
+
+The pop-out button sits on the graph's top-right corner, and Trigger, Timebase and Rate line up under the grid strip's three columns.

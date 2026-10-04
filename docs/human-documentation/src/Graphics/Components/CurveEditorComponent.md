@@ -178,3 +178,8 @@ The toggle names its state and the label above it, now "Grid Snap", names its su
 
 - The editor is a level of its points, which arrows move in X and Y while adjusting; a curve with snapping on moves one grid division per press.
 - The developer kept bending a segment and adding or deleting points mouse-only.
+
+
+## Grid columns and the plot are public (2026-10-04)
+
+`getGridColumns()` and `getPlotBounds()` are public so the LFO card can line its bottom row up under the grid strip and put its pop-out button on the graph.

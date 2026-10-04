@@ -145,3 +145,8 @@ Exhaustive.
 ## The LFO row divides itself (2026-09-30)
 
 `menuWidth` and `rateFieldWidth` are gone: the three controls take equal thirds of what the square pop-out button leaves, so they line up with the grid strip above.
+
+
+## controlRowGap (2026-10-04)
+
+`controlRowGap` now also insets the pop-out button from the graph's corner.

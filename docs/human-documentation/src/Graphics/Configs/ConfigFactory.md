@@ -96,3 +96,8 @@ The amp envelope card and its panel shrink from 420 to 357px, and the modulator 
 ## Descriptor labels and the Always/Overlap switch (2026-10-04)
 
 Every descriptor label uses Text_main so they all read alike, and the Always/Overlap switch has its own text key so Legato and Scaled keep theirs.
+
+
+## The insert slot's pop-out button (2026-10-04)
+
+The insert slot's pop-out button reuses the LFO's pop-out colours under its own keys.

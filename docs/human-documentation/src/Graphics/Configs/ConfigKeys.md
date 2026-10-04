@@ -107,3 +107,8 @@ The Scale and Time captions in the waveform display's bar.
 ## GlideOverlapButton_Text (2026-10-04)
 
 `GlideOverlapButton_Text` exists so the Always/Overlap switch's label colour can differ from the voice toggles'.
+
+
+## InsertSlotButtonIcon (2026-10-04)
+
+`InsertSlotButtonIcon` and its margin and three colour keys style the insert slot's pop-out button.
