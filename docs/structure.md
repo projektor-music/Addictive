@@ -263,7 +263,8 @@ Addictive/
 │   │   └── KeyboardInput                # Owned by the processor: queues the strip's notes and aftertouch from the message thread, merges them into each block before the engine, and tracks every sounding note from any source so the keys can light
 │   │
 │   ├── Manual/                          # The in-plugin manual: the Markdown-subset parser, the library that loads res/manual/**, and the surfaces that show it
-│   │   └── ManualLevel.h                # Header-only: the Beginner/Advanced/Expert enum, its band-heading names, and a clamping conversion from a stored index
+│   │   ├── ManualLevel.h                # Header-only: the Beginner/Advanced/Expert enum, its band-heading names, and a clamping conversion from a stored index
+│   │   └── ManualMarkdown               # The Markdown-subset parser: headings with {#anchor}, paragraphs, bold/italic/code/#links, flat lists, fenced code, pipe tables and images; anything else stays as text and is reported as "line N: reason"
 │   │
 │   ├── Modulation/                      # The Modulation section's folder (flat per-tab layout), created 2026-08-23 for the anchor AHDSR
 │   │   ├── EnvelopeCurve.h              # Header-only namespace: the one bend function every envelope stage is both drawn with and rendered from, plus its closed-form inverse. Depends on neither the DSP nor the graphics, so the drawn line and the heard envelope cannot disagree
