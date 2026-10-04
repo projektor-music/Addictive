@@ -30,7 +30,8 @@ struct NavigationTarget
     The editor's keyboard-navigation state: what is selected, whether arrows move or adjust, and
     where each level was left.
 
-    Keys reach it from the editor's keyPressed() only after the focused component declined them.
+    Keys reach it from the editor's keyPressed() only after the focused component declined them, and
+    only while it is enabled.
     Selection follows keyboard focus: a key move grabs focus, and focus moved by anything else
     re-seeds the selection.
 
@@ -53,7 +54,7 @@ public:
     /** Handles a navigation key; returns whether it was consumed. */
     bool keyPressed(const juce::KeyPress& key);
 
-    /** A mouse press on `originalComponent`: hides the ring and re-seeds the selection there without taking focus. */
+    /** A mouse press on `originalComponent`: selects there without taking focus, straight into adjust mode on an adjustable stop while enabled. */
     void mousePressed(juce::Component* originalComponent);
 
     /** Selects `target` in navigating mode, taking keyboard focus when `takeFocus` and the target is showing. */
@@ -62,7 +63,17 @@ public:
     /** The selection as stored, whose navigable is null until something is selected. */
     [[nodiscard]] NavigationTarget getSelection() const;
     [[nodiscard]] Mode getMode() const noexcept { return mode; }
-    [[nodiscard]] bool isRingVisible() const noexcept { return ringVisible; }
+    /** Whether the ring is drawn: always while enabled, never while disabled. */
+    [[nodiscard]] bool isRingVisible() const noexcept { return enabled; }
+
+    /** Turns keyboard navigation mode on or off; off ends adjusting and makes every key pass through. */
+    void setEnabled(bool shouldBeEnabled);
+
+    /** Whether keyboard navigation mode is on; true until setEnabled() says otherwise. */
+    [[nodiscard]] bool isEnabled() const noexcept { return enabled; }
+
+    /** Whether `target` is one of the root's own children, whose ring is drawn inside it since those reach the window's edge. */
+    [[nodiscard]] bool isRootChild(NavigationTarget target) const;
 
     /** Fired after the selection, the mode or the ring's visibility changes, and after every adjust step. */
     std::function<void()> onChanged;
@@ -132,7 +143,7 @@ private:
     juce::Component::SafePointer<juce::Component> selected;
     int selectedSubItem = -1;
     Mode mode = Mode::Navigating;
-    bool ringVisible = false;
+    bool enabled = true;
     std::vector<Memory> memory;
 
     JUCE_DECLARE_NON_COPYABLE(NavigationController)

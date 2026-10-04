@@ -51,6 +51,21 @@ NavigationTarget NavigationController::getSelection() const
     return { dynamic_cast<Navigable*>(selected.getComponent()), selectedSubItem };
 }
 
+void NavigationController::setEnabled(const bool shouldBeEnabled)
+{
+    if (enabled == shouldBeEnabled)
+        return;
+
+    endAdjust();
+    enabled = shouldBeEnabled;
+    notifyChanged();
+}
+
+bool NavigationController::isRootChild(const NavigationTarget target) const
+{
+    return target.navigable != nullptr && target.navigable != &root && parentLevelOf(target) == &root;
+}
+
 int NavigationController::pickSpatial(const std::vector<juce::Rectangle<int>>& candidates, const int fromIndex,
                                       const Direction direction)
 {
@@ -303,6 +318,9 @@ void NavigationController::select(const NavigationTarget target, const bool take
 
 bool NavigationController::keyPressed(const juce::KeyPress& key)
 {
+    if (! enabled)
+        return false;
+
     const int code = key.getKeyCode();
     const auto modifiers = key.getModifiers();
 
@@ -322,12 +340,6 @@ bool NavigationController::keyPressed(const juce::KeyPress& key)
 
     if (isArrow && modifiers.isAltDown())
         return false;
-
-    if (! ringVisible)
-    {
-        ringVisible = true;
-        notifyChanged();
-    }
 
     const auto selection = resolvedSelection();
     const bool fine = modifiers.isCtrlDown();
@@ -561,13 +573,21 @@ void NavigationController::remember(Navigable& level, const NavigationTarget chi
 
 void NavigationController::mousePressed(juce::Component* originalComponent)
 {
-    ringVisible = false;
-
     // A click ends adjusting even on the stop being adjusted, which select() alone would keep.
     endAdjust();
 
     if (auto* navigable = nearestNavigable(originalComponent))
-        select({ navigable, navigable->getLastInteractedSubItem() }, false);
+    {
+        const NavigationTarget target { navigable, navigable->getLastInteractedSubItem() };
+        select(target, false);
+
+        // The lowest level the press can reach, so arrows change what was clicked at once.
+        const bool adjustable = target.subItem >= 0
+                             || (roleOf(navigable) == Navigable::Role::Leaf && navigable->canAdjust());
+
+        if (enabled && adjustable)
+            mode = Mode::Adjusting;
+    }
 
     notifyChanged();
 }

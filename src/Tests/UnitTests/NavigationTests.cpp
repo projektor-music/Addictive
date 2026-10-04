@@ -379,6 +379,57 @@ public:
             expect(controller.isRingVisible());
         }
 
+        beginTest("A disabled controller consumes no key and shows no ring");
+        {
+            RowFixture f;
+            NavigationController controller(f.root);
+            controller.select(at(f.leaf0), false);
+            controller.setEnabled(false);
+
+            expect(! controller.keyPressed(right));
+            expect(controller.getSelection() == at(f.leaf0));
+            expect(! controller.isRingVisible());
+        }
+
+        beginTest("While enabled, a press on an adjustable leaf selects it into adjust mode");
+        {
+            RowFixture f;
+            f.leaf1.adjustable = true;
+            NavigationController controller(f.root);
+
+            controller.mousePressed(&f.leaf1);
+            expect(controller.getSelection() == at(f.leaf1));
+            expect(controller.getMode() == NavigationController::Mode::Adjusting);
+            expect(controller.isRingVisible());
+
+            controller.mousePressed(&f.leaf0);
+            expect(controller.getSelection() == at(f.leaf0));
+            expect(controller.getMode() == NavigationController::Mode::Navigating);
+            expectEquals(f.leaf1.adjustEndedCalls, 1);
+        }
+
+        beginTest("While disabled, a press selects without adjusting");
+        {
+            RowFixture f;
+            f.leaf1.adjustable = true;
+            NavigationController controller(f.root);
+            controller.setEnabled(false);
+
+            controller.mousePressed(&f.leaf1);
+            expect(controller.getSelection() == at(f.leaf1));
+            expect(controller.getMode() == NavigationController::Mode::Navigating);
+        }
+
+        beginTest("Only the root's own children are root children");
+        {
+            RowFixture f;
+            NavigationController controller(f.root);
+
+            expect(controller.isRootChild(at(f.level)));
+            expect(! controller.isRootChild(at(f.leaf0)));
+            expect(! controller.isRootChild(at(f.root)));
+        }
+
         beginTest("NavigationStep::pixels is the key step, divided by the fine ratio under Ctrl");
         {
             expectEquals(NavigationStep::pixels(false), (float) Constants::navigationKeyStepPixels);
