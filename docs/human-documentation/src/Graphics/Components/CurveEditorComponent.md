@@ -173,3 +173,8 @@ The padding protects handles pinned to the plot's edge, so the strip now starts 
 ## The snap toggle reads On/Off (2026-09-30)
 
 The toggle names its state and the label above it, now "Grid Snap", names its subject; the snap column takes the strip's remainder, and the LFO passes its own card-styled field and toggle keys.
+
+## Keyboard navigation (2026-10-04)
+
+- The editor is a level of its points, which arrows move in X and Y while adjusting; a curve with snapping on moves one grid division per press.
+- The developer kept bending a segment and adding or deleting points mouse-only.
