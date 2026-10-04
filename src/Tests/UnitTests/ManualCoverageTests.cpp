@@ -9,6 +9,7 @@
 #include <JuceHeader.h>
 
 #include "Core/Managers/UserSettingsManager.h"
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Graphics/Navigation/Navigable.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
@@ -36,6 +37,7 @@ public:
         testShippedManual();
         testLiveTree();
         testComponentBeneath();
+        testCoverage();
     }
 
 private:
@@ -391,6 +393,58 @@ private:
 
         grandchild.setVisible(false);
         expect(beneath(root, 25, 25) == &child, "nothing hidden");
+    }
+
+    void testCoverage()
+    {
+        beginTest("the shipped manual covers the plugin");
+
+        ManualLibrary library;
+        library.loadFromBinaryData();
+        expect(library.getProblems().isEmpty(), library.getProblems().joinIntoString(" | "));
+
+        const auto handWritten = ManualAnchors::all();
+        for (const auto& anchor : handWritten)
+            expect(library.find(anchor) != nullptr, "no entry for the hand-written anchor " + anchor);
+
+        withEditor([this, &library, &handWritten](AddictiveAudioProcessor& processor, AddictiveAudioProcessorEditor& editor)
+        {
+            std::vector<juce::Component*> components;
+            collectDescendants(editor, components);
+
+            juce::StringArray missing;
+            for (auto* component : components)
+                if (const auto anchor = ManualAnchor::of(*component); anchor.isNotEmpty() && library.find(anchor) == nullptr)
+                    missing.addIfNotAlreadyThere(anchor);
+
+            for (const auto& anchor : missing)
+                expect(false, "no entry for the on-screen anchor " + anchor);
+
+            // An anchor nothing can produce is an orphan: a renamed control's stale entry.
+            juce::StringArray known(handWritten);
+            for (auto* parameter : processor.getParameters())
+                if (auto* withId = dynamic_cast<juce::AudioProcessorParameterWithID*>(parameter))
+                    known.add(withId->getParameterID());
+            for (const auto& declaration : DomainStateConfigs::createEntryDeclarations())
+                known.add(declaration.id);
+
+            for (const auto& chapter : library.getChapters())
+            {
+                const auto check = [this, &known](const ManualEntry& entry)
+                {
+                    expect(known.contains(entry.anchor), "orphan anchor " + entry.anchor);
+
+                    // isDocumentedAt() cannot see a missing middle band, so every band is read directly.
+                    for (int band = 0; band < manualLevelCount; ++band)
+                        expect(! entry.bands[(size_t) band].empty(),
+                               entry.anchor + " has no " + manualLevelName(static_cast<ManualLevel>(band)) + " band");
+                };
+
+                check(chapter.overview);
+                for (const auto& entry : chapter.entries)
+                    check(entry);
+            }
+        });
     }
 };
 
