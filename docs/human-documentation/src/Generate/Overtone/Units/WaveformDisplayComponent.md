@@ -209,3 +209,7 @@ The label height rose from 11 to 14, the testing round's 1.25x rounded up, sizin
 ## The bar replaces the options menu (2026-10-03)
 
 Three radio icon buttons at the top-right switch the view, with Scale and Time dropdowns to their left shown only when the current view supports them, and the view's name drawn into whatever width the bar leaves; `resized()` re-applies the dropdowns' visibility after `PanelComponent`'s own pass, which would otherwise re-show a child it once hid.
+
+## Views start below the bar (2026-10-04)
+
+Every view now fills the content box below the bar, so no trace or gridline passes behind the view name or the view buttons, and the view name sits `labelInset` pixels in from the panel's left border.

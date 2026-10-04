@@ -99,3 +99,7 @@ Style data for a `WaveformDisplayComponent`: the panel it is drawn as, which thr
 ## A bar of view buttons and dropdowns (2026-10-03)
 
 The options button became three view buttons (`viewButtonKey`, `viewButtonSize`), the menu key now styles the Scale and Time dropdowns, and the caption key, four widths and a gap lay the bar out.
+
+## `labelInset` (2026-10-04)
+
+`labelInset` is the space between the panel's left border and the view name, 8px in the default skin.

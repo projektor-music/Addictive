@@ -86,3 +86,8 @@ Every member of `ConfigFactory`, one line per config type (getter + setter + bac
 ## The waveform display's bar (2026-10-03)
 
 `WaveformDisplayMenuDropdown` now styles the two option dropdowns, and the display's entry gains its caption key and bar widths.
+
+## Display bar and amp envelope card width (2026-10-04)
+
+The waveform display's Scale and Time captions are centred in their cells, and the view name gets an 8px `labelInset`.
+The amp envelope card and its panel shrink from 420 to 357px, and the modulator rack takes the freed space, because the shorter time fields no longer need the room and the modulation cards do (the developer's reasoning).

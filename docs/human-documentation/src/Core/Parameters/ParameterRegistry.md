@@ -118,3 +118,7 @@ Why a scope exists at all, and why it is not matched off ID prefixes, is in [`do
 - [`src/PluginProcessor.cpp`](src/PluginProcessor.cpp)
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
 - [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
+
+## Time fields print adaptively (2026-10-04)
+
+Glide and the four amp envelope times print through `ParameterFormats::adaptiveDecimals` but keep their 0.01 ms step, a stated exception to step-matches-decimals by the developer's call so the fields stay short.

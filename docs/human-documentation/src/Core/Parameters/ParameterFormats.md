@@ -102,3 +102,7 @@ File-local helpers in the `.cpp`, all in an anonymous namespace:
 - [`src/Graphics/Configs/Components/TextLabelDraggableConfig.h`](src/Graphics/Configs/Components/TextLabelDraggableConfig.h)
 - [`src/Tests/UnitTests/ParameterFormatsTests.cpp`](src/Tests/UnitTests/ParameterFormatsTests.cpp)
 - [`src/Tests/UnitTests/ParameterRegistryTests.cpp`](src/Tests/UnitTests/ParameterRegistryTests.cpp)
+
+## `adaptiveDecimals` (2026-10-04)
+
+Passing `adaptiveDecimals` prints two places below 10, one below 100 and none from 100, judged on the rounded value, so a time field keeps three significant digits and stays short.
