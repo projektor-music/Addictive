@@ -53,3 +53,8 @@ One selectable row inside an opened [`MenuDropdownComponent`](docs/human-documen
 ## Keyboard highlight (2026-10-04)
 
 `setKeyboardHighlighted()` marks the row the arrow keys have reached, and `currentState()` reports Hover for it whenever the pointer reports nothing, so a keyboard highlight looks exactly like a pointer hover.
+
+
+## Checkbox (2026-10-04)
+
+A row built with a checkbox state draws a square of its text height at its left, filled while ticked.

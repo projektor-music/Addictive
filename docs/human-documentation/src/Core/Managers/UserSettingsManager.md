@@ -70,3 +70,8 @@ Owns **user-scoped preferences** — settings that belong to the person, not to 
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
 - [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
 - [`src/Core/Serialization/PresetSerializer.cpp`](src/Core/Serialization/PresetSerializer.cpp)
+
+
+## Keyboard navigation flag (2026-10-04)
+
+Keyboard navigation mode is stored per host type, off by default in both, like the QWERTY toggle.

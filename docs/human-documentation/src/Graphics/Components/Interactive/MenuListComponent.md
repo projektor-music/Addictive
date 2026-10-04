@@ -368,3 +368,8 @@ An upward list sizes against the room above its bottom edge and stays pinned to 
 - An open menu is a level the developer chose to drive by keys: arrows move the highlight, Page Down or Enter opens a folder or chooses a leaf, Page Up leaves a folder and closes the menu at the top, Escape closes it.
 - A list drives its own keys while it holds focus, reusing its existing highlight, so the navigation ring is never drawn over a menu.
 - A list takes focus only when a key opened it, so a mouse user never sees a highlighted row appear, and it hands focus back on closing unless it is being destroyed.
+
+
+## setLeafChecked (2026-10-04)
+
+`setLeafChecked()` ticks or clears a leaf's checkbox in place without closing the list, and a checkable row widens the column by its box.

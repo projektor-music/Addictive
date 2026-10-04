@@ -844,6 +844,10 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 
 *(built 2026-10-03)* — `Default.json` in the skins folder: every default value written out to read and copy from, installed when missing; loading Default resets to the built-ins rather than reading it.
 
+### Keyboard navigation mode
+
+*(settled 2026-10-04)* — The state the preset menu's "Keyboard Navigation" checkbox switches: while on, navigation keys and the ring work and a click lands in adjust mode; while off, neither does.
+
 ### Keyboard strip
 
 *(designed 2026-10-03)* — The always-visible performance strip along the editor's bottom: wheels on the left, keys in the middle, voice and scale sections on the right. See `docs/plugin-vision.md` §4.7.

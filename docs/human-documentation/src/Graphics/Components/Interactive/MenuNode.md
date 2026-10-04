@@ -48,3 +48,8 @@ A plain value type describing menu **content**: a label, a stable id, and childr
 
 ## Source files
 - [`src/Graphics/Components/Interactive/MenuNode.h`](src/Graphics/Components/Interactive/MenuNode.h) — header-only; there is no `.cpp`.
+
+
+## checked (2026-10-04)
+
+`checked` makes a leaf draw a checkbox in front of its label, so a menu entry can toggle in place.

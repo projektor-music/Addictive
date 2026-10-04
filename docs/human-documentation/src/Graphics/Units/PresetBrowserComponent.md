@@ -122,3 +122,8 @@ The menu entry is gone because the toggle moved to the keyboard strip's voice se
 
 - A menu opened by a key takes keyboard focus; one opened by the mouse does not.
 - `onOpenKeyboardHelp` adds a "Keyboard Navigation" entry, offered only when wired, and the icon buttons and the dropdown carry Title Case titles since they show no text of their own.
+
+
+## Keyboard Navigation checkbox and Help (2026-10-04)
+
+The "Keyboard Navigation" entry is now a checkbox that toggles in place, and the key list moved to a separate "Help" entry because the developer expects it to grow into the whole manual.

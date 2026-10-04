@@ -13,3 +13,8 @@ The editor's keyboard-navigation state, built 2026-10-04.
 - A target outside the editor's tree, such as a floating window, takes its outermost Level ancestor as its own root.
 - Focus moving to a container of the selection is ignored, because a stop that does not want focus hands it to its parent.
 - After every key adjust that moved something, the controller announces a value change, so a screen reader speaks each step.
+
+
+## Navigation as a mode (2026-10-04)
+
+The controller can be disabled, which passes every key through and hides the ring; while enabled the ring always shows, a press on an adjustable stop lands straight in adjust mode, and `isRootChild()` tells the overlay which rings to draw inside.

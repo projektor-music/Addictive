@@ -640,9 +640,10 @@ The §10 grammar's open sub-decisions, settled in one grilling session; the plan
 - A graph's handles and points are stops that arrows move in X and Y while adjusting; bending and adding or deleting points stay mouse-only.
 - The keyboard strip's piano keys are not navigable; the QWERTY toggle plays notes.
 - One overlay draws the ring: `Color_1` while navigating, the dark-blue `Color_2` and thicker while adjusting, so the two modes differ by colour and shape.
-- A mouse press seeds the selection silently; the ring shows on the next navigation key and hides on the next mouse press.
+- Keyboard navigation is a mode the preset menu's checkbox switches, off by default and remembered per host type; while on, the ring always shows and a press lands in adjust mode on an adjustable stop.
 - Selection is real keyboard focus, and the editor hands navigation only keys the focused component declined.
-- Every navigable component carries a screen-reader handler for its kind, and the preset browser's menu offers a "Keyboard Navigation" window listing the keys.
+- Every navigable component carries a screen-reader handler for its kind, and the preset browser's menu offers a "Help" entry opening the key list, which will grow into the whole manual.
+- A root region's ring is drawn inside it, because the regions reach the window's edge.
 
 **Manual & preset system (planned — settled via grilling 2026-07-18; supersedes the earlier per-header design).** Headers gain a **preset browser** and a **menu button** — and *no* standalone manual or randomize buttons (both fold into the menu). Details:
 - **Presets** are scoped to the component the header belongs to (e.g. the `OvertoneComponent`), capturing values for all that component's relevant child parameters/components — local to the component, not global. (Unchanged.)
