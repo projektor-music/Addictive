@@ -61,3 +61,7 @@ A horizontal box slider — a `juce::Slider` styled as a filled box rather than 
 - [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h)
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- Arrows adjust the bar through onDragStart and onDragEnd, exactly as a drag does; a whole-interval range such as the zoom slider moves one interval per press.

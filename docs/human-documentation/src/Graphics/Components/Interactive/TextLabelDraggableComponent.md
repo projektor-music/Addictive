@@ -143,3 +143,7 @@ component's own drags, which merely costs a redundant repaint.
 - [`src/Graphics/Components/General/TextLabelStaticComponent.cpp`](src/Graphics/Components/General/TextLabelStaticComponent.cpp)
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
 - [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- A field is an adjustable leaf whose key step runs through the drag's own skew, so a press and two pixels of drag land on one value; Enter raises the parameter popup.

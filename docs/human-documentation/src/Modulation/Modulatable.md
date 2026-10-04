@@ -162,3 +162,7 @@ Exhaustive.
 - [`src/Core/Parameters/DomainStateWatcher.h`](src/Core/Parameters/DomainStateWatcher.h)
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
 - [`src/Tests/UnitTests/ModulationGestureTests.cpp`](src/Tests/UnitTests/ModulationGestureTests.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- `nudgeModulationDepth()` is the Shift+arrow counterpart of the Shift and armed drags, and takes its step in pixels from its caller because `Modulation/` must not depend on `Graphics/`.

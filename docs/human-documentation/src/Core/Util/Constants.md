@@ -149,3 +149,7 @@ All members are `static constexpr` data members of `class Constants`, whose cons
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)
 - [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
 - [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- `navigationKeyStepPixels` is 2, the drag pixels one arrow press stands for on every control, and the four ring constants size the navigation ring.

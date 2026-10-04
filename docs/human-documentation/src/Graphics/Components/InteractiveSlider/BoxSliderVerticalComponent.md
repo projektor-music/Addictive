@@ -57,3 +57,7 @@ Everything else — Ctrl-for-finer-control implementation, unread `modulatable`/
 - [`src/Graphics/Configs/Components/BoxSliderVerticalConfig.h`](src/Graphics/Configs/Components/BoxSliderVerticalConfig.h)
 - [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
 - [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- Arrows adjust the bar through onDragStart and onDragEnd, exactly as a drag does, and Enter raises the parameter popup.

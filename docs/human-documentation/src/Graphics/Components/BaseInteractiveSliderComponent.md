@@ -63,3 +63,7 @@ Every member of `BaseInteractiveSliderComponent`, one line each:
 - [`src/Graphics/Components/BaseViewportComponent.cpp`](src/Graphics/Components/BaseViewportComponent.cpp)
 - [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
 - [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- Every slider is an adjustable navigation leaf that declines every key, so juce::Slider's own arrow handling never runs and navigation keys reach the editor.

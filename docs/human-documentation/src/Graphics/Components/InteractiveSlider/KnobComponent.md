@@ -96,3 +96,7 @@ at the same speed.
 - [`src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h`](src/Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h)
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.h`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.h)
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- Arrows adjust a knob by two drag pixels of its own sensitivity per press, Shift+arrow moves a modulation depth as a Shift drag does, and Enter raises the parameter popup because a parameter has no click action.
