@@ -8,8 +8,14 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Managers/UserSettingsManager.h"
+#include "Graphics/Navigation/Navigable.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
 #include "Manual/ManualLibrary.h"
 #include "Manual/ManualMarkdown.h"
+#include "PluginEditor.h"
+#include "PluginProcessor.h"
 
 //==============================================================================
 
@@ -27,6 +33,7 @@ public:
         testParser();
         testLibrary();
         testShippedManual();
+        testLiveTree();
     }
 
 private:
@@ -277,6 +284,65 @@ private:
         library.loadFromBinaryData();
         expect(library.getProblems().isEmpty(), library.getProblems().joinIntoString(" | "));
         expect(! library.getChapters().empty());
+    }
+
+    /** Every descendant of `root`, hidden ones included, depth-first. */
+    static void collectDescendants(juce::Component& root, std::vector<juce::Component*>& out)
+    {
+        for (auto* child : root.getChildren())
+        {
+            out.push_back(child);
+            collectDescendants(*child, out);
+        }
+    }
+
+    /** Runs `check` against a freshly built editor, restoring the saved window size afterwards. */
+    void withEditor(const std::function<void(AddictiveAudioProcessor&, AddictiveAudioProcessorEditor&)>& check)
+    {
+        auto& settings = UserSettingsManager::getInstance();
+        settings.load(AddictiveAudioProcessorEditor::getSettingsFile());
+
+        const int savedWidth = settings.getEditorWidth();
+        const int savedHeight = settings.getEditorHeight();
+
+        {
+            AddictiveAudioProcessor processor;
+            AddictiveAudioProcessorEditor editor(processor);
+            check(processor, editor);
+        }
+
+        settings.setEditorWidth(savedWidth);
+        settings.setEditorHeight(savedHeight);
+        settings.save(AddictiveAudioProcessorEditor::getSettingsFile());
+    }
+
+    void testLiveTree()
+    {
+        beginTest("every element in a built editor has an anchor");
+
+        withEditor([this](AddictiveAudioProcessor&, AddictiveAudioProcessorEditor& editor)
+        {
+            std::vector<juce::Component*> components;
+            collectDescendants(editor, components);
+
+            for (auto* component : components)
+            {
+                const auto* navigable = dynamic_cast<const Navigable*>(component);
+                if (navigable == nullptr || navigable->getNavigationRole() != Navigable::Role::Leaf)
+                    continue;
+
+                expect(ManualAnchor::of(*component).isNotEmpty(),
+                       "no anchor on \"" + component->getTitle() + "\" ("
+                           + typeid(*component).name() + ")");
+            }
+        });
+
+        beginTest("hand-written anchors are unique");
+
+        const auto anchors = ManualAnchors::all();
+        juce::StringArray unique(anchors);
+        unique.removeDuplicates(false);
+        expectEquals(unique.size(), anchors.size());
     }
 };
 
