@@ -267,6 +267,8 @@ Addictive/
 │   │   └── KeyboardInput                # Owned by the processor: queues the strip's notes and aftertouch from the message thread, merges them into each block before the engine, and tracks every sounding note from any source so the keys can light
 │   │
 │   ├── Manual/                          # The in-plugin manual: the Markdown-subset parser, the library that loads res/manual/**, and the surfaces that show it
+│   │   ├── ManualAnchor                 # How a component names its manual entry (its componentID, else its edited value's storage ID) and marks itself as chrome that manual mode lets through
+│   │   ├── ManualAnchors                # Every hand-written anchor string as a constant, plus all() for the coverage test
 │   │   ├── ManualConfig.h               # Header-only: the one config family every manual surface reads -- the document's colours, fonts and spacing, and the viewer's header, sidebar and OS-window size
 │   │   ├── ManualDocumentComponent      # Draws parsed manual blocks top to bottom on skin colours and fonts -- word-wrapped text, list markers, code fills, pipe tables, images scaled down to fit -- and reports each heading's anchor Y and each link's click area
 │   │   ├── ManualLevel.h                # Header-only: the Beginner/Advanced/Expert enum, its band-heading names, and a clamping conversion from a stored index

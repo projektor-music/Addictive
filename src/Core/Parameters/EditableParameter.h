@@ -110,6 +110,13 @@ public:
     [[nodiscard]] virtual float getDefaultValue() const = 0;
 
     /**
+        The stable ID of the stored value -- a parameter ID or a domain-state entry ID -- or empty when it has none.
+
+        Every element of one domain-state array answers the same ID, so a whole array is one manual entry.
+    */
+    [[nodiscard]] virtual juce::String getStorageId() const { return {}; }
+
+    /**
         Opens a host change gesture, so a DAW recording automation sees one event rather than many.
 
         **Does nothing on an implementation with no host parameter behind it**, which is not a gap to

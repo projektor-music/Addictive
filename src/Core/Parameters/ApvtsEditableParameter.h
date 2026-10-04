@@ -86,6 +86,9 @@ public:
     /** The parameter's own declared default, normalised. */
     [[nodiscard]] float getDefaultValue() const override;
 
+    /** The parameter's ID. */
+    [[nodiscard]] juce::String getStorageId() const override;
+
     /** Opens a host change gesture on the parameter. */
     void beginChangeGesture() override;
 

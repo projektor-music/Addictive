@@ -150,6 +150,9 @@ public:
     /** What this element was materialised with, mapped to 0..1. */
     [[nodiscard]] float getDefaultValue() const override;
 
+    /** The entry's ID, the same for every element of the array. */
+    [[nodiscard]] juce::String getStorageId() const override;
+
     /** Does nothing: there is no host parameter here to open a gesture with. */
     void beginChangeGesture() override;
 

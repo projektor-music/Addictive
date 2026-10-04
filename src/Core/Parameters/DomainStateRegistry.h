@@ -176,6 +176,9 @@ public:
     */
     [[nodiscard]] float getDefault(Handle handle, int element, int lane = 0) const noexcept;
 
+    /** The ID `handle` was resolved from, or empty for an invalid handle. */
+    [[nodiscard]] juce::String getId(Handle handle) const;
+
     /** How many logical elements this entry holds. 1 for a scalar; 0 for an invalid handle. */
     [[nodiscard]] int getElementCount(Handle handle) const noexcept;
 

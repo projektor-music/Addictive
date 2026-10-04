@@ -101,6 +101,11 @@ float DomainStateEditableParameter::getDefaultValue() const
     return convertTo0to1(registry.getDefault(handle, element, lane));
 }
 
+juce::String DomainStateEditableParameter::getStorageId() const
+{
+    return registry.getId(handle);
+}
+
 void DomainStateEditableParameter::beginChangeGesture()
 {
 }

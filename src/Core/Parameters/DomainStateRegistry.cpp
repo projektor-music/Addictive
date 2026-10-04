@@ -151,6 +151,12 @@ float DomainStateRegistry::getDefault(Handle handle, int element, int lane) cons
     return entry->defaults[(size_t) (element * entry->stride + lane)];
 }
 
+juce::String DomainStateRegistry::getId(Handle handle) const
+{
+    auto* entry = entryFor(handle);
+    return entry != nullptr ? entry->id : juce::String();
+}
+
 int DomainStateRegistry::getElementCount(Handle handle) const noexcept
 {
     auto* entry = entryFor(handle);

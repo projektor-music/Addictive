@@ -1,0 +1,121 @@
+/*
+  ==============================================================================
+
+    ManualAnchors.h
+    Created: 4 Oct 2026 10:46:29pm
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+//==============================================================================
+
+/**
+    Every hand-written manual anchor, so an anchor string is spelled once.
+
+    An element bound to a parameter or domain-state entry takes that ID as its anchor and is not listed
+    here. The interface's own anchor is named interfaceChapter because `interface` is a Windows macro.
+*/
+namespace ManualAnchors
+{
+    inline const juce::String interfaceChapter { "interface" };
+
+    inline const juce::String manual { "manual" };
+
+    inline const juce::String keyboardNavigation { "keyboardNavigation" };
+
+    inline const juce::String header { "header" };
+    inline const juce::String headerTabGenerate { "header.tabGenerate" };
+    inline const juce::String headerTabMix { "header.tabMix" };
+    inline const juce::String headerTabEffect { "header.tabEffect" };
+    inline const juce::String headerTabAssign { "header.tabAssign" };
+    inline const juce::String headerManualMode { "header.manualMode" };
+
+    inline const juce::String presetBrowser { "presetBrowser" };
+    inline const juce::String presetBrowserPrevious { "presetBrowser.previous" };
+    inline const juce::String presetBrowserNext { "presetBrowser.next" };
+    inline const juce::String presetBrowserPreset { "presetBrowser.preset" };
+    inline const juce::String presetBrowserMenu { "presetBrowser.menu" };
+
+    inline const juce::String panel { "panel" };
+    inline const juce::String panelClose { "panel.close" };
+    inline const juce::String panelMinimize { "panel.minimize" };
+    inline const juce::String panelPopOut { "panel.popOut" };
+
+    inline const juce::String generate { "generate" };
+
+    inline const juce::String overtone { "overtone" };
+
+    inline const juce::String tuning { "tuning" };
+
+    inline const juce::String musicalScale { "musicalScale" };
+
+    inline const juce::String harmonicEditor { "harmonicEditor" };
+    inline const juce::String harmonicEditorZoom { "harmonicEditor.zoom" };
+    inline const juce::String harmonicEditorSlope { "harmonicEditor.slope" };
+
+    inline const juce::String waveform { "waveform" };
+    inline const juce::String waveformViewComputed { "waveform.viewComputed" };
+    inline const juce::String waveformViewMeasured { "waveform.viewMeasured" };
+    inline const juce::String waveformViewSpectrum { "waveform.viewSpectrum" };
+    inline const juce::String waveformScale { "waveform.scale" };
+    inline const juce::String waveformTime { "waveform.time" };
+
+    inline const juce::String output { "output" };
+
+    inline const juce::String effectsStrip { "effectsStrip" };
+
+    inline const juce::String harmonicGlobals { "harmonicGlobals" };
+
+    inline const juce::String insertSlot { "insertSlot" };
+    inline const juce::String insertSlotTargetVolume { "insertSlot.targetVolume" };
+    inline const juce::String insertSlotTargetPhase { "insertSlot.targetPhase" };
+    inline const juce::String insertSlotTargetRatio { "insertSlot.targetRatio" };
+    inline const juce::String insertSlotDepthVolume { "insertSlot.depthVolume" };
+    inline const juce::String insertSlotDepthPhase { "insertSlot.depthPhase" };
+    inline const juce::String insertSlotDepthRatio { "insertSlot.depthRatio" };
+    inline const juce::String insertSlotPopOut { "insertSlot.popOut" };
+
+    inline const juce::String remap { "remap" };
+
+    inline const juce::String modulation { "modulation" };
+    inline const juce::String modulationChip { "modulation.chip" };
+
+    inline const juce::String ampEnv { "ampEnv" };
+    inline const juce::String ampEnvGraph { "ampEnv.graph" };
+    inline const juce::String ampEnvFit { "ampEnv.fit" };
+    inline const juce::String ampEnvScroll { "ampEnv.scroll" };
+
+    inline const juce::String lfo { "lfo" };
+    inline const juce::String lfoPopOut { "lfo.popOut" };
+
+    inline const juce::String modWheelCard { "modWheelCard" };
+
+    inline const juce::String parameterPopup { "parameterPopup" };
+    inline const juce::String parameterPopupValue { "parameterPopup.value" };
+
+    inline const juce::String modulationRow { "modulationRow" };
+    inline const juce::String modulationRowDepth { "modulationRow.depth" };
+    inline const juce::String modulationRowBipolar { "modulationRow.bipolar" };
+    inline const juce::String modulationRowRemove { "modulationRow.remove" };
+
+    inline const juce::String keyboard { "keyboard" };
+    inline const juce::String keyboardKeys { "keyboard.keys" };
+
+    inline const juce::String voices { "voices" };
+    inline const juce::String voicesQwerty { "voices.qwerty" };
+
+    inline const juce::String keyboardScale { "keyboardScale" };
+
+    inline const juce::String console { "console" };
+    inline const juce::String consoleMenu { "console.menu" };
+    inline const juce::String consoleTerminal { "console.terminal" };
+    inline const juce::String consoleEntry { "console.entry" };
+    inline const juce::String consoleSend { "console.send" };
+    /** Every hand-written anchor, top-level ones included, for the coverage test. */
+    [[nodiscard]] juce::StringArray all();
+}

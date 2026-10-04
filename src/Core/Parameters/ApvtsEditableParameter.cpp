@@ -61,6 +61,11 @@ float ApvtsEditableParameter::getDefaultValue() const
     return parameter.getDefaultValue();
 }
 
+juce::String ApvtsEditableParameter::getStorageId() const
+{
+    return parameter.getParameterID();
+}
+
 void ApvtsEditableParameter::beginChangeGesture()
 {
     parameter.beginChangeGesture();
