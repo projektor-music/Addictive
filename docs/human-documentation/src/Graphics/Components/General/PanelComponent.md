@@ -180,3 +180,7 @@ Every member of `PanelComponent`, one line each, grouped by role.
 - [`src/PluginEditor.h`](src/PluginEditor.h)
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
 - [`src/Graphics/Configs/Shared/StateColorConfig.h`](src/Graphics/Configs/Shared/StateColorConfig.h)
+
+## Keyboard navigation (2026-10-04)
+
+- A panel is Transparent until `setNavigationLevel(true)`, because a level is a bordered panel or card and not every panel is one.

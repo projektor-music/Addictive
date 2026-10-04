@@ -85,3 +85,7 @@ Every member of `BaseComponent`, one line each:
 ## The downscale opt-out (2026-10-03)
 
 `layoutRow()` renders a fixed-axis child at step 1.0 when its `followsEditorScale()` is false, so its flexible siblings absorb the difference.
+
+## Keyboard navigation (2026-10-04)
+
+- Every widget is now a `Navigable`, Transparent by default, which fills the keyboard-focus slot this class had reserved; `setNavigationRole()` also makes a stop want keyboard focus.

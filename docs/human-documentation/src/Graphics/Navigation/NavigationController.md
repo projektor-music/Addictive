@@ -1,0 +1,14 @@
+# NavigationController
+
+The editor's keyboard-navigation state, built 2026-10-04.
+
+## Design
+
+- Selection is real JUCE keyboard focus, so "whoever has focus handles keys" holds and a text field keeps its arrows; only keys the focused component declined reach the controller.
+- Arrows pick the nearest stop on screen in the pressed direction, from bounds, and do nothing when there is none — the developer chose that arrows never leave the current level.
+- The spatial pick prefers a candidate sharing the row or column, then nearness with a sideways gap weighted double, then the straighter line, then declared order.
+- Page Down into a level selects the child last selected there, else the first in declared order, which the developer chose over always starting at the first.
+- Tab and Shift+Tab walk the level in declared order and stop at its ends.
+- A mouse press seeds the selection silently and hides the ring, which shows again on the next navigation key, so a mouse user never sees it.
+- A target outside the editor's tree, such as a floating window, takes its outermost Level ancestor as its own root.
+- Focus moving to a container of the selection is ignored, because a stop that does not want focus hands it to its parent.

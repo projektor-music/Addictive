@@ -872,6 +872,14 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 
 *(built 2026-10-02)* — A panel hosted in its own top-level window, as opposed to a [floating window](#floating-window) inside the editor. See [`OsWindowComponent`](docs/human-documentation/src/Graphics/Components/Window/OsWindowComponent.md).
 
+### Navigation level
+
+*(built 2026-10-04)* — A bordered panel or card that Page Down steps into and Page Up steps out of; arrows move only among its children.
+
+### Adjust mode
+
+*(built 2026-10-04)* — The navigation state entered with Page Down on an adjustable stop, where arrows change its value instead of moving the selection, shown by the thicker dark-blue ring.
+
 ### Console
 
 *(built 2026-10-02)* — The logging and command window, hosted in an [OS window](#os-window) or a [floating window](#floating-window). See [`ConsoleController`](docs/human-documentation/src/Console/ConsoleController.md).

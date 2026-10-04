@@ -86,6 +86,7 @@ private:
         int subItem = -1;
     };
 
+    /** Re-seeds the selection at focus that moved inside the root's tree by anything but this controller. */
     void globalFocusChanged(juce::Component* focusedComponent) override;
 
     /** `level`'s stops: its sub-items first, then its children, each visible through its parents. */

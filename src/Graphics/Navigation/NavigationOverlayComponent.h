@@ -42,8 +42,10 @@ private:
     public:
         /** Watches `target` for as long as this lives, repainting `owner` on every move. */
         TargetWatcher(juce::Component& target, NavigationOverlayComponent& owner);
+        /** Repaints the owner. */
         void componentMovedOrResized(bool wasMoved, bool wasResized) override;
         void componentPeerChanged() override {}
+        /** Repaints the owner. */
         void componentVisibilityChanged() override;
     private:
         NavigationOverlayComponent& owner;

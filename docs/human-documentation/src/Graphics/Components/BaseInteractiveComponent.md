@@ -119,3 +119,7 @@ Every member of `BaseInteractiveComponent`, one line each:
 - [`src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp`](src/Graphics/Components/Interactive/TextLabelDraggableComponent.cpp)
 - [`src/Graphics/Components/General/TextLabelStaticComponent.h`](src/Graphics/Components/General/TextLabelStaticComponent.h)
 - [`src/Graphics/Components/General/TextLabelStaticComponent.cpp`](src/Graphics/Components/General/TextLabelStaticComponent.cpp)
+
+## Keyboard navigation (2026-10-04)
+
+- `performClick()` was split out of `mouseUp()` so Enter and Space run exactly what a click runs, including its survival of a handler that destroys the component.

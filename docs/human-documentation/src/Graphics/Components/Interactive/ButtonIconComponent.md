@@ -63,3 +63,7 @@ A clickable icon button with hover/pressed color states, styled by [`ButtonIconC
 ## Toggle state (2026-10-03)
 
 A latching config makes a click flip `toggledOn`, shown as Select and reported through `onToggle`, the same contract `ButtonTextComponent` has.
+
+## Keyboard navigation (2026-10-04)
+
+- A button is a leaf that Enter or Space presses and that is never stepped into, as the developer chose.

@@ -373,3 +373,8 @@ The editor owns a `QwertyNoteInput` as a key listener, so notes play whichever c
 ## No corner grip (2026-10-04)
 
 The bottom-right resize grip is gone, because the standalone window's frame and a host's own window frame already resize the editor.
+
+## Keyboard navigation (2026-10-04)
+
+- The editor is the root level, holding the four regions the developer chose: plugin header, tab content, modulation dock and keyboard strip.
+- Navigation keys reach the controller only after the focused component declined them, and every mouse press re-seeds the selection through the editor's catch-all `mouseDown`.

@@ -107,3 +107,7 @@ That is the payoff of writing a component against the box model before anything 
 ## setLabel() (2026-09-30)
 
 A label became replaceable so a toggle whose text is state can say what it is showing; a content label is still passed once at construction.
+
+## Keyboard navigation (2026-10-04)
+
+- A button is a leaf that Enter or Space presses and that is never stepped into, as the developer chose.
