@@ -14,6 +14,7 @@
 #include "Manual/ManualAnchors.h"
 #include "Manual/ManualLibrary.h"
 #include "Manual/ManualMarkdown.h"
+#include "Manual/ManualModeOverlayComponent.h"
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 
@@ -34,6 +35,7 @@ public:
         testLibrary();
         testShippedManual();
         testLiveTree();
+        testComponentBeneath();
     }
 
 private:
@@ -343,6 +345,52 @@ private:
         juce::StringArray unique(anchors);
         unique.removeDuplicates(false);
         expectEquals(unique.size(), anchors.size());
+    }
+
+    void testComponentBeneath()
+    {
+        beginTest("the component beneath a point");
+
+        const auto beneath = [](juce::Component& root, int x, int y, const juce::Component* excluded = nullptr)
+        {
+            return ManualModeOverlayComponent::componentBeneath(root, { x, y }, excluded);
+        };
+
+        juce::Component root, child, grandchild, sibling;
+        root.setBounds(0, 0, 200, 200);
+        child.setBounds(10, 10, 100, 100);
+        grandchild.setBounds(10, 10, 20, 20);
+        sibling.setBounds(150, 150, 40, 40);
+        root.addAndMakeVisible(child);
+        child.addAndMakeVisible(grandchild);
+        root.addAndMakeVisible(sibling);
+
+        expect(beneath(root, 25, 25) == &grandchild, "the deepest visible child");
+        expect(beneath(root, 80, 80) == &child, "a child with nothing deeper under the point");
+        expect(beneath(root, 5, 5) == &root, "the root where no child is");
+
+        // A click-through layer covering everything, with one child of its own.
+        juce::Component layer, layerChild;
+        layer.setBounds(0, 0, 200, 200);
+        layerChild.setBounds(150, 10, 20, 20);
+        layer.addAndMakeVisible(layerChild);
+        layer.setInterceptsMouseClicks(false, true);
+        root.addAndMakeVisible(layer);
+
+        expect(beneath(root, 25, 25) == &grandchild, "the child under a click-through layer");
+        expect(beneath(root, 155, 15) == &layerChild, "the layer's own child");
+        expect(beneath(root, 5, 5) == &root, "the layer's parent where the layer has nothing");
+
+        layer.setVisible(false);
+
+        child.setInterceptsMouseClicks(true, false);
+        expect(beneath(root, 25, 25) == &child, "a child that keeps its children's clicks");
+        child.setInterceptsMouseClicks(true, true);
+
+        expect(beneath(root, 160, 160, &sibling) == &root, "the excluded child is skipped");
+
+        grandchild.setVisible(false);
+        expect(beneath(root, 25, 25) == &child, "nothing hidden");
     }
 };
 

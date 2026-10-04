@@ -483,6 +483,51 @@ public:
             expectEquals(f.leaf1.adjustCalls, 0);
         }
 
+        beginTest("a manual interceptor replaces activation");
+        {
+            RowFixture f;
+            f.leaf1.adjustable = true;
+            NavigationController controller(f.root);
+
+            int calls = 0;
+            bool lastAlternative = true;
+            juce::Component* lastTarget = nullptr;
+            bool consume = true;
+
+            controller.manualInterceptor = [&](juce::Component& target, const bool alternative)
+            {
+                ++calls;
+                lastTarget = &target;
+                lastAlternative = alternative;
+                return consume;
+            };
+
+            controller.select(at(f.leaf0), false);
+            expect(controller.keyPressed(enter));
+            expectEquals(calls, 1);
+            expect(lastTarget == &f.leaf0);
+            expect(! lastAlternative);
+            expectEquals(f.leaf0.activateCalls, 0);
+
+            expect(controller.keyPressed(altEnter));
+            expectEquals(calls, 2);
+            expect(lastAlternative);
+            expectEquals(f.leaf0.alternativeCalls, 0);
+
+            consume = false;
+            expect(controller.keyPressed(enter));
+            expectEquals(f.leaf0.activateCalls, 1);
+
+            controller.select(at(f.leaf1), false);
+            controller.keyPressed(pageDown);
+            expect(controller.getMode() == NavigationController::Mode::Navigating);
+            expectEquals(f.leaf1.adjustEndedCalls, 0);
+
+            controller.select(at(f.level), false);
+            expect(controller.keyPressed(pageDown));
+            expect(controller.getSelection() == at(f.leaf0));
+        }
+
         beginTest("NavigationStep::pixels is the key step, divided by the fine ratio under Ctrl");
         {
             expectEquals(NavigationStep::pixels(false), (float) Constants::navigationKeyStepPixels);
