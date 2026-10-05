@@ -94,7 +94,8 @@ public:
     void close();
 
     /**
-        Toggles between full height and header-only height, keeping the edge its config names.
+        Toggles between full height and header-only height, plus the kept child's height when one is
+        set, keeping the edge its config names.
 
         Restoring returns to the height captured at the moment of minimizing rather than to a
         configured one, so a resize while minimized is discarded on restore -- and, for a
@@ -111,7 +112,8 @@ public:
 
     /**
         The height this panel should be given out of the `fullHeight` its owner would otherwise
-        assign: header-only when minimized, `fullHeight` unchanged otherwise.
+        assign: header-only, plus the kept child's height when one is set, when minimized; `fullHeight`
+        unchanged otherwise.
 
         Exists so an owner can size a minimized panel without either of them writing the other's
         numbers -- the panel owns whether it is minimized, the owner owns how much space there is.
@@ -124,6 +126,12 @@ public:
         @param fullHeight the height the owner intends to give it while it is not minimized.
     */
     [[nodiscard]] int getEffectiveHeight(int fullHeight) const;
+
+    /**
+        Keeps `child` showing while minimized, the minimized height growing by `height` to hold it below the header.
+        `child` must be this panel's child; nullptr clears it.
+    */
+    void setKeptWhenMinimized(juce::Component* child, int height);
 
     /**
         Fired after minimize() has toggled, so an owner can re-run its own layout.
@@ -224,10 +232,17 @@ private:
     bool minimized = false;
     bool floating = false;
 
+    // The one child minimize() leaves showing, and the height it is given below the header.
+    juce::Component::SafePointer<juce::Component> keptChild;
+    int keptHeight = 0;
+
     std::unique_ptr<HeaderComponent> header;
 
     /** The header strip's height, or 0 when headerless. Resolves the header's own config to ask. */
     int headerStripHeight() const;
+
+    /** getContentTop(), plus the kept child's height when one is set. */
+    [[nodiscard]] int minimizedHeight() const;
 
     /**
         Re-evaluates which children should be visible, hiding any sitting above getContentTop().

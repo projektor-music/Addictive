@@ -184,3 +184,7 @@ Every member of `PanelComponent`, one line each, grouped by role.
 ## Keyboard navigation (2026-10-04)
 
 - A panel is Transparent until `setNavigationLevel(true)`, because a level is a bordered panel or card and not every panel is one.
+
+## Kept child (2026-10-05)
+
+- A minimized panel can keep one child showing, because the modulation dock's assignment bar is the only way to arm a modulator.

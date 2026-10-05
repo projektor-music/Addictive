@@ -105,7 +105,7 @@ void PanelComponent::updateChildVisibility(bool force)
             continue;
 
         // Update child visibility based on if the bounds fall within the header height.
-        bool shouldBeVisible = !minimized && child->getY() >= lowerY;
+        bool shouldBeVisible = (! minimized || child == keptChild.getComponent()) && child->getY() >= lowerY;
         child->setVisible(shouldBeVisible);
         child->setInterceptsMouseClicks(shouldBeVisible, shouldBeVisible);
 
@@ -157,7 +157,18 @@ void PanelComponent::setFloating(bool shouldFloat)
 
 int PanelComponent::getEffectiveHeight(const int fullHeight) const
 {
-    return minimized ? getContentTop() : fullHeight;
+    return minimized ? minimizedHeight() : fullHeight;
+}
+
+void PanelComponent::setKeptWhenMinimized(juce::Component* child, const int height)
+{
+    keptChild = child;
+    keptHeight = child != nullptr ? height : 0;
+}
+
+int PanelComponent::minimizedHeight() const
+{
+    return getContentTop() + (keptChild != nullptr ? keptHeight : 0);
 }
 
 void PanelComponent::minimize()
@@ -174,7 +185,7 @@ void PanelComponent::minimize()
         minimized = true;
     }
 
-    const int height = minimized ? getContentTop() : oldHeight;
+    const int height = minimized ? minimizedHeight() : oldHeight;
 
     // setSize() keeps the top-left corner, so it moves the BOTTOM edge -- the wrong end for a panel
     // pinned to the bottom of the window, whose header would float up to where its top used to be.

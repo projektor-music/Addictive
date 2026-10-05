@@ -907,3 +907,7 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 ### Console
 
 *(built 2026-10-02)* — The logging and command window, hosted in an [OS window](#os-window) or a [floating window](#floating-window). See [`ConsoleController`](docs/human-documentation/src/Console/ConsoleController.md).
+
+### Kept child
+
+*(built 2026-10-05)* — The one child a minimized panel leaves showing below its header, used by the modulation dock for its assignment bar.

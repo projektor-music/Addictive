@@ -244,6 +244,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     modulationBar.get()->setVisible(true);
     modulatorPanel->addChildComponent(modulationBar.get());
+    // The bar is the only way to arm a modulator, so it survives minimizing.
+    modulatorPanel->setKeptWhenMinimized(modulationBar.get(), Constants::modulatorAssignBarHeight);
 
     modulatorRack.get()->setVisible(true);
     modulatorPanel->addChildComponent(modulatorRack.get());
