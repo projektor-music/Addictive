@@ -9,6 +9,7 @@
 #include <JuceHeader.h>
 
 #include "Core/Util/Constants.h"
+#include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Generate/Overtone/OvertoneConfig.h"
 #include "Core/Managers/UserSettingsManager.h"
@@ -288,6 +289,31 @@ public:
             // Both docks end at the same line: the editor's bottom, less the keyboard strip.
             expectEquals(Constants::height - small.keyboardStrip,
                          Constants::height - full.keyboardStrip);
+        }
+
+        beginTest("a minimized panel keeps the child it was told to keep");
+        {
+            PanelComponent panel(ConfigKeys::ModulationPanel);
+            panel.setBounds(0, 0, 400, Constants::modulatorPanelHeight);
+
+            juce::Component kept, other;
+            panel.addAndMakeVisible(kept);
+            panel.addAndMakeVisible(other);
+            const int top = panel.getContentTop();
+            kept.setBounds(0, top, 400, Constants::modulatorAssignBarHeight);
+            other.setBounds(0, top + Constants::modulatorAssignBarHeight, 400, 100);
+            panel.setKeptWhenMinimized(&kept, Constants::modulatorAssignBarHeight);
+
+            panel.minimize();
+            expect(kept.isVisible());
+            expect(! other.isVisible());
+            expectEquals(panel.getHeight(), top + Constants::modulatorAssignBarHeight);
+            expectEquals(panel.getEffectiveHeight(Constants::modulatorPanelHeight), top + Constants::modulatorAssignBarHeight);
+
+            panel.minimize();
+            expect(kept.isVisible());
+            expect(other.isVisible());
+            expectEquals(panel.getEffectiveHeight(Constants::modulatorPanelHeight), Constants::modulatorPanelHeight);
         }
 
         beginTest("no two regions overlap, at every height");
