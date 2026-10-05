@@ -10,7 +10,7 @@ Right-click a control to see its exact value, type a new one, and see what modul
 
 ### Expert
 
-The popup commits a typed value as one host gesture, refuses text that does not parse and stays open, and lists every assignment driving the control below the value.
+Use the popup when a value must be exact, such as an interval in semitones, and to see every modulator acting on a control in one place.
 
 ## Value {#parameterPopup.value}
 
@@ -24,4 +24,4 @@ Type a value and press Enter to set it.
 
 ### Expert
 
-Parsed in the parameter's own unit; a tempo-synced value also accepts a note length such as 1/8.
+Type values in the control's own unit; on a tempo-synced rate a note length such as 1/8 also works.

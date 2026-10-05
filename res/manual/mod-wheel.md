@@ -10,7 +10,7 @@ The mod wheel as a modulator: its curve turns the wheel's position into the amou
 
 ### Expert
 
-The card polls the wheel, so its marker follows the strip, automation and a hardware wheel alike.
+Assign the mod wheel to the controls you want to play by hand, such as vibrato depth or brightness, so a performance can bring them in when needed.
 
 ## Remap Curve {#modWheelCurve}
 
@@ -24,4 +24,4 @@ Draw how the wheel's position maps to its output.
 
 ### Expert
 
-A curve of points shaped like the LFO's, defaulting to a two-point rising ramp, so the output starts equal to the wheel.
+Defaults to a two-point rising ramp, so the output starts equal to the wheel. Bend it so the first half of the wheel does little and the second half a lot, which makes subtle amounts easier to hit by hand.

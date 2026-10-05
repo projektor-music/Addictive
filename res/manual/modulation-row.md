@@ -10,7 +10,7 @@ One modulator assigned to this control: how much it moves it, and whether it mov
 
 ### Expert
 
-A row addresses its assignment by source and target rather than by index; clicking the row's background switches the depth between a percentage and the target's own units.
+Click the row's background to read the depth in the control's own units, which tells you exactly how far the modulator moves it.
 
 ## Depth {#modulationRow.depth}
 
@@ -24,7 +24,7 @@ How far the modulator moves the control.
 
 ### Expert
 
-Accumulated in normalised space and clamped once; a depth of exactly zero stays as an assignment.
+Every assignment's depth is added together before the control is limited to its range once, and a depth of exactly zero keeps the assignment in place. Pull a depth to zero to compare with and without the modulation without losing the assignment.
 
 ## Bipolar {#modulationRow.bipolar}
 
@@ -38,7 +38,7 @@ Makes the modulator move the control both up and down.
 
 ### Expert
 
-Toggles the assignment between unipolar and bipolar.
+Unipolar adds the modulator on top of the control's value; bipolar centres it, so the control swings by half the depth either way. Use bipolar for vibrato and wobble that should move around the set value.
 
 ## Delete {#modulationRow.remove}
 
@@ -52,4 +52,4 @@ Removes this assignment.
 
 ### Expert
 
-The only way an assignment is removed.
+Remove an assignment here once you no longer want it; to only silence it for a moment, pull its depth to zero instead.

@@ -10,7 +10,7 @@ A low-frequency oscillator that repeats a curve you draw, for movement over time
 
 ### Expert
 
-The card hosts one curve editor and a control row; its pop-out shows the same editor over the same state, so the two never disagree.
+Open the pop-out when drawing a detailed curve, and keep the card small in the dock while you only adjust its rate.
 
 ## Curve {#lfo1Curve}
 
@@ -24,7 +24,7 @@ The shape the LFO repeats; drag points to draw it.
 
 ### Expert
 
-A variable-length array of points, each a position, a value and a bend, defaulting to a two-point rising ramp.
+A run of points, each with a position, a value and a bend, defaulting to a two-point rising ramp. Draw a curve that falls quickly and rises slowly for a pumping, sidechain-like movement on Volume.
 
 ## Trigger {#lfo1Trigger}
 
@@ -38,7 +38,7 @@ Decides where the cycle starts.
 
 ### Expert
 
-Note restarts each voice at its note-on, Free runs one shared phase, Transport follows the host's bar position, and Envelope plays one cycle per note then holds; default Note.
+Note restarts the cycle at each note-on, Free runs one shared cycle for all voices, Transport follows the host's bar position, and Envelope plays one cycle per note then holds; default Note. Use Envelope to turn the curve into an extra envelope, and Transport for movement that lines up with the track every bar.
 
 ## Timebase {#lfo1Timebase}
 
@@ -52,7 +52,7 @@ Counts the rate in hertz or in note lengths.
 
 ### Expert
 
-Hertz reads the rate directly; Beat, Dotted and Triplet read the division, straight, one and a half times as long, or two thirds as long; default Hertz.
+Hertz reads the rate directly; Beat, Dotted and Triplet read the division, straight, one and a half times as long, or two thirds as long; default Hertz. Use a synced timebase for rhythmic effects that should stay in time when the tempo changes.
 
 ## Rate {#lfo1Rate}
 
@@ -66,7 +66,7 @@ How fast the LFO cycles.
 
 ### Expert
 
-From 0.01 to 40 Hz, default 4 Hz, skewed so 2 Hz sits at the centre.
+From 0.01 to 40 Hz, default 4 Hz, skewed so 2 Hz sits at the centre. Around 5 to 7 Hz on Cent gives a natural vibrato, and rates under 0.5 Hz give slow evolving movement.
 
 ## Division {#lfo1Division}
 
@@ -80,7 +80,7 @@ The note length one cycle lasts when the timebase is synced.
 
 ### Expert
 
-One of 4/1, 2/1, 1/1, 1/2, 1/4, 1/8 and 1/16, default 1/4; a value typed in the rate field can be a note length.
+One of 4/1, 2/1, 1/1, 1/2, 1/4, 1/8 and 1/16, default 1/4, one cycle per note length. Long divisions such as 4/1 suit slow sweeps across a phrase; 1/16 suits rhythmic gating.
 
 ## Grid X {#lfo1GridX}
 
@@ -94,7 +94,7 @@ How many steps the curve's grid has across.
 
 ### Expert
 
-An integer from 1 to 64, default 16.
+From 1 to 64 steps across, default 16. Match it to the rhythm you want, such as 16 for sixteenth steps in a one-bar cycle.
 
 ## Grid Y {#lfo1GridY}
 
@@ -108,7 +108,7 @@ How many steps the curve's grid has up.
 
 ### Expert
 
-An integer from 1 to 64, default 8.
+From 1 to 64 steps up, default 8. Set it to the number of levels a stepped pattern should use, such as 2 for an on-off gate.
 
 ## Snap {#lfo1Snap}
 
@@ -122,7 +122,7 @@ Makes dragged points land on the grid.
 
 ### Expert
 
-A boolean entry, default off.
+Off by default. Turn it on to draw stepped, sequencer-like patterns that land exactly on the grid.
 
 ## Pop Out {#lfo.popOut}
 
@@ -136,4 +136,4 @@ Opens the curve in a larger window.
 
 ### Expert
 
-Hosts the same curve editor over the same entry in a floating window.
+Open it to draw fine detail in a long curve; it edits the same curve as the card, so both always agree.

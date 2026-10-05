@@ -10,7 +10,7 @@ The dock along the bottom holds the modulators; arm one, then drag a control to 
 
 ### Expert
 
-Modulation is resolved when a value is read and never written back, so removing an assignment restores the sound with nothing to undo; up to 128 assignments exist at once.
+Modulation is added on top of a control's value as it is read and never written back, so removing an assignment restores the sound exactly; up to 128 assignments exist at once. Set each control where the sound should rest first, then add modulation around that point.
 
 ## Modulator Chip {#modulation.chip}
 
@@ -24,4 +24,4 @@ Click a chip to arm its modulator, then drag a control to assign it. Click the c
 
 ### Expert
 
-An armed drag assigns, a Shift drag adjusts an existing assignment, and Alt makes it bipolar; a press anywhere that is not a modulation target disarms, and an assignment is removed only from its row in the parameter popup.
+Arm a chip, then drag across several controls in a row to assign one modulator to all of them in one pass. Hold Shift to adjust an assignment you already made, and Alt to make it bipolar.

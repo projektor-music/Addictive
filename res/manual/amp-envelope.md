@@ -10,7 +10,7 @@ Shapes every note's volume over time: attack, hold, decay, sustain and release.
 
 ### Expert
 
-Every note passes through this per-voice envelope; the time stages share a range up to 16 s, skewed so 400 ms sits at the centre of each control.
+Every note passes through this envelope on its own, and the time stages share a range up to 16 s, skewed so 400 ms sits at the centre of each control. Short attack and decay with sustain at the bottom give plucks; long attack and release give pads.
 
 ## Attack {#ampEnvAttack}
 
@@ -24,7 +24,7 @@ How long a note takes to rise to full level.
 
 ### Expert
 
-From 0.1 ms to 16 s, default 2 ms.
+From 0.1 ms to 16 s, default 2 ms. Keep it above a millisecond or two unless you want a click at the start of each note, which can be useful for percussive sounds.
 
 ## Hold {#ampEnvHold}
 
@@ -38,7 +38,7 @@ How long the note stays at full level before decaying.
 
 ### Expert
 
-From 0 to 16 s, default 0.
+From 0 to 16 s, default 0. A short hold keeps a pluck at full level for a moment before it decays, giving the start of each note more punch.
 
 ## Decay {#ampEnvDecay}
 
@@ -52,7 +52,7 @@ How long the note takes to fall to the sustain level.
 
 ### Expert
 
-From 0.1 ms to 16 s, default 500 ms.
+From 0.1 ms to 16 s, default 500 ms. With sustain low, decay is the length of a pluck or a stab, so it is the main control for how long a short sound rings.
 
 ## Sustain {#ampEnvSustain}
 
@@ -66,7 +66,7 @@ The level held while the key stays down.
 
 ### Expert
 
-From -60 to 0 dB, default 0, skewed so -6 dB sits at the centre; converted to gain with `juce::Decibels::decibelsToGain`.
+From -60 to 0 dB, default 0, skewed so -6 dB sits at the centre, where -60 dB is silence. Set it to silence for plucks and percussion, and near the top for organs and pads that hold while the key is down.
 
 ## Release {#ampEnvRelease}
 
@@ -80,7 +80,7 @@ How long the note takes to fade after the key is released.
 
 ### Expert
 
-From 0.1 ms to 16 s, default 50 ms.
+From 0.1 ms to 16 s, default 50 ms. Lengthen it for pads that fade after the key is lifted, and keep it short for tight basslines where notes must not overlap.
 
 ## Envelope Graph {#ampEnv.graph}
 
@@ -94,7 +94,7 @@ Drag the handles to change the stages directly; the wheel zooms and Shift with t
 
 ### Expert
 
-Four boundary handles and three bend handles over a time axis that is never auto-fitted, so a short stage is drawn short; it draws by sampling the same curve function the sound uses.
+Drag the bend handles to change a stage's curve rather than its length: a sharply bent decay sounds snappier than a straight one of the same time.
 
 ## Fit Envelope {#ampEnv.fit}
 
@@ -108,7 +108,7 @@ Zooms the graph so the whole envelope fits.
 
 ### Expert
 
-A one-shot action that sets the visible time to fit the current stages.
+Press Fit after changing a long stage, so the short stages you were editing come back into view.
 
 ## Scroll Bar {#ampEnv.scroll}
 
@@ -122,4 +122,4 @@ Scrolls the graph along its time axis.
 
 ### Expert
 
-Moves the graph's visible window; it is chrome, so it keeps working in manual mode.
+Scroll along a long envelope to reach its release while keeping a zoom that shows the short stages in detail.
