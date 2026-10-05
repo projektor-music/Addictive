@@ -960,12 +960,12 @@ ConfigFactory::ConfigFactory()
                              std::nullopt, 20, ModulationChip_Margin));
 
     // 22px rows: the popup's own value row is 44% of 120px, so a row half that reads as a list
-    // BELOW the value rather than as a second value row competing with it. The widths are what each
-    // control needs -- "-100.0 %" on the depth, a glyph pair on the toggle, a square on the icon.
+    // BELOW the value rather than as a second value row competing with it. The controls are cut to
+    // their minimum so the source name keeps 55px: "-100.0 %" on the depth, a glyph pair on the toggle.
     modulationRowConfigs.emplace(ModulationRow,
         ModulationRowConfig(ModulationRowTextLabelStatic, ModulationRowTextLabelDraggable,
                             ModulationRowBipolarButton, ModulationRowButtonIcon,
-                            3, 68, 30, 20, 22, ModulationRow_Padding));
+                            3, 56, 24, 18, 22, ModulationRow_Padding));
 
     modulationBarConfigs.emplace(ModulationBar,
         ModulationBarConfig(ModulationChip, 84, 6, ModulationBar_Padding));
@@ -2027,13 +2027,13 @@ ConfigFactory::ConfigFactory()
     overtoneConfigs.emplace(OvertoneComponent,
         OvertoneConfig(OscillatorPanel, 3, 5, 1.5f, 5, 4, 6, Overtone_ExitArrow, Overtone_RowDivider));
 
-    // Sized for the widest thing it has to hold, which is the range line rather than the name:
-    // "0.10 - 16000.00" on an envelope time is longer than any parameter name in the plugin.
+    // Sized for the widest thing it has to hold, which is a modulation row's source name: "Mod Wheel"
+    // beside the row's three controls needs more than the range line "0.10 - 16000.00" does.
     parameterPopupConfigs.emplace(ParameterPopup,
         ParameterPopupConfig(ParameterPopup_Background, ParameterPopup_Outline,
                              ParameterPopupTextLabelStatic_Name, ParameterPopupTextLabelStatic_Unit,
                              ParameterPopupTextLabelStatic_Range, TextEntry,
-                             1.0f, 150, 74, ParameterPopup_Padding));
+                             1.0f, 190, 74, ParameterPopup_Padding));
 
     presetBrowserConfigs.emplace(PresetBrowserComponent,
         PresetBrowserConfig(PresetBrowserComponent_Background,

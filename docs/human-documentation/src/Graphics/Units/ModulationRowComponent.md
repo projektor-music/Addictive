@@ -142,3 +142,7 @@ File-local to the `.cpp`: `iconCross`, `watchRateDivisor`, `depthDecimals`, `dep
 ## Keyboard navigation (2026-10-04)
 
 - The remove button carries a Title Case title, since it shows only an icon.
+
+## Widths (2026-10-05)
+
+- The popup was widened to 190 and the depth, bipolar and remove widths cut to 56, 24 and 18 because "Mod Wheel" did not fit.
