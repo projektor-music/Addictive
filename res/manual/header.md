@@ -80,4 +80,4 @@ Switches manual mode on and off. F1 does the same from anywhere in the window.
 
 ### Expert
 
-A latching button wired to `ManualModeController::setArmed()`; it is chrome, so it keeps working while manual mode is armed, and right-clicking it shows this entry.
+A latching button wired to `ManualModeController::setArmed()`; it is chrome, so it keeps working while manual mode is armed.

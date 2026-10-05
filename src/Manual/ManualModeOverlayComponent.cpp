@@ -167,6 +167,13 @@ void ManualModeOverlayComponent::mouseExit(const juce::MouseEvent&)
 
 void ManualModeOverlayComponent::mouseDown(const juce::MouseEvent& e)
 {
+    // A right-click never opens an entry; it only closes the one showing.
+    if (e.mods.isPopupMenu())
+    {
+        controller.closeTooltip();
+        return;
+    }
+
     if (auto* target = editorComponentAt(e.getPosition()))
         controller.showEntryFor(*target);
     else

@@ -41,7 +41,7 @@ public:
     void mouseMove(const juce::MouseEvent& e) override;
     void mouseExit(const juce::MouseEvent& e) override;
 
-    /** Either button shows the entry for the component beneath the press. */
+    /** A left press shows the entry for the component beneath it; a right press only closes the tooltip. */
     void mouseDown(const juce::MouseEvent& e) override;
 
     /** Hands the wheel to the component beneath, so scrolling and zooming views still work. */

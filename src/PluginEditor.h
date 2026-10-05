@@ -94,7 +94,7 @@ public:
         owns the toggle.
 
         Also re-seeds keyboard navigation at the pressed component. While manual mode is armed, a
-        right-click on chrome shows that chrome's manual entry and goes no further.
+        right-click on chrome closes the open tooltip and goes no further.
 
         @param event the press, in whatever component's coordinates it originated.
     */

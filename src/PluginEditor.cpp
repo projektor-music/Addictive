@@ -507,12 +507,12 @@ void AddictiveAudioProcessorEditor::addNavigablePopup(juce::Component& popup)
 
 void AddictiveAudioProcessorEditor::mouseDown(const juce::MouseEvent& event)
 {
-    // Chrome keeps working in manual mode, so its own entry is reached by a right-click.
+    // In manual mode a right-click on chrome only closes the tooltip, as it does everywhere else.
     if (manualMode != nullptr && manualMode->isArmed() && event.mods.isPopupMenu()
         && ManualAnchor::isWithinChrome(event.originalComponent)
         && ! manualMode->getOverlay().isParentOf(event.originalComponent))
     {
-        manualMode->showEntryFor(*event.originalComponent);
+        manualMode->closeTooltip();
         return;
     }
 

@@ -393,3 +393,7 @@ The editor implements `NavigationHost`, so parameter popups are parented to it, 
 ## Manual button (2026-10-05)
 
 - The manual button moved into the preset browser so every header's manual button sits and looks the same.
+
+## Right-click (2026-10-05)
+
+- A right-click only closes the tooltip because the developer wanted it to, so chrome's own entries are reached by Alt+Enter.
