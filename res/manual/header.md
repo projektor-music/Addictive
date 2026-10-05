@@ -10,7 +10,7 @@ The strip along the top switches between the four tabs and holds the main preset
 
 ### Expert
 
-The four tab buttons call `selectTab()`, which shows exactly one tab panel and hides the other three; switching tabs changes the view and never the sound, so the tabs keep working in manual mode.
+Switching tabs never changes the sound, so flip between them freely while a note is held to compare what each section is doing.
 
 ## Generate {#header.tabGenerate}
 
@@ -24,7 +24,7 @@ Shows the Generate tab, where the oscillator is built.
 
 ### Expert
 
-Makes the generate viewport the visible tab panel.
+Start every patch here: the oscillator's harmonics decide most of the character before any modulation or effect is added.
 
 ## Mix {#header.tabMix}
 
@@ -38,7 +38,7 @@ Shows the Mix tab, which is empty in this version.
 
 ### Expert
 
-Makes `mixPanel` the visible tab panel; it holds no controls yet.
+Nothing lives here yet, so the generator's own Output section is where to set level for now.
 
 ## Effect {#header.tabEffect}
 
@@ -52,7 +52,7 @@ Shows the Effect tab, which is empty in this version.
 
 ### Expert
 
-Makes `effectPanel` the visible tab panel; it holds no controls yet.
+Nothing lives here yet; the insert slots under the generator are where to shape the sound after the oscillator for now.
 
 ## Assign {#header.tabAssign}
 
@@ -66,7 +66,7 @@ Shows the Assign tab, which is empty in this version.
 
 ### Expert
 
-Makes `matrixPanel` the visible tab panel; it holds no controls yet.
+Nothing lives here yet; assign modulation from the dock's assignment bar and each control's popup instead.
 
 ## Manual Mode {#header.manualMode}
 
@@ -80,4 +80,4 @@ Switches manual mode on and off. F1 does the same from anywhere in the window.
 
 ### Expert
 
-A latching button wired to `ManualModeController::setArmed()`; it is chrome, so it keeps working while manual mode is armed.
+Keep F1 under one hand while patching: switch manual mode on, click the control you are unsure of, read, then switch it off and try the idea straight away.

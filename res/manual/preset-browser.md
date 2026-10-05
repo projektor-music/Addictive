@@ -10,7 +10,7 @@ Steps through presets and opens the menu for the part of the plugin it sits on.
 
 ### Expert
 
-The preset list is a placeholder until the preset system exists, so the browser only reports which row was chosen and nothing loads yet.
+Presets do not load yet, so save a sound you like by noting its settings; Init Preset is the reliable way back to a clean start.
 
 ## Previous Preset {#presetBrowser.previous}
 
@@ -24,7 +24,7 @@ Steps to the previous preset.
 
 ### Expert
 
-Fires the browser's `onBack`, which nothing is wired to yet.
+Nothing is wired to this yet; use Init Preset from the menu when you want to start a patch over.
 
 ## Next Preset {#presetBrowser.next}
 
@@ -38,7 +38,7 @@ Steps to the next preset.
 
 ### Expert
 
-Fires the browser's `onForward`, which nothing is wired to yet.
+Nothing is wired to this yet; use Init Preset from the menu when you want to start a patch over.
 
 ## Preset {#presetBrowser.preset}
 
@@ -52,7 +52,7 @@ Shows the current preset and opens the list of presets.
 
 ### Expert
 
-A dropdown over a stub list; choosing a row fires `onPresetSelected` with that row's id.
+The list is a placeholder until presets exist, so choosing a row does not change the sound.
 
 ## Menu {#presetBrowser.menu}
 
@@ -66,14 +66,7 @@ Opens the menu: Init Preset resets this part of the plugin, and the main menu al
 
 ### Expert
 
-The entries are built each time the menu opens, from whichever callbacks the owner wired:
-
-- Init Preset, always offered.
-- Reset Interface Size, main menu only, which sets the window back to 1300 by 700.
-- Console, main menu only.
-- Keyboard Navigation, a checkbox stored per wrapper in settings.json.
-- Manual, which opens the full manual; a component header's Manual opens that component's part.
-- Manual Level, main menu only, a folder of Beginner, Advanced and Expert.
+Init Preset in a component's own menu resets only that component, which is the quickest way to rebuild one part of a patch while keeping the rest.
 
 ## Manual {#presetBrowser.manual}
 

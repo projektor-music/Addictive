@@ -10,4 +10,4 @@ F1 or the header's question-mark button switches manual mode on and off. While i
 
 ### Expert
 
-While manual mode is armed an overlay above every panel outlines each element documented at the current level, a click shows that element's entry in a tooltip, chrome such as tabs and scrollbars keeps working, and Escape closes the tooltip and then the mode. In keyboard navigation Enter or Space shows the tooltip and pressing it again opens the full manual, and the console's `manual.reload` re-reads these pages from the source folder.
+Leave manual mode on while you learn a new section: chrome such as tabs and scrollbars keeps working, so you can move around and read without changing the sound by accident. Set the Manual Level to Expert once the basics feel familiar, since those entries carry the sound-design tips.

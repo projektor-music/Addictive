@@ -10,7 +10,7 @@ Every panel with a header shares the same small buttons on that header.
 
 ### Expert
 
-The buttons belong to `HeaderComponent`, which builds only the ones its config names and forwards each press to the panel that owns it.
+Fold away the panels you are not working on so the one you are shaping has the most room, and reopen them when you need them.
 
 ## Close {#panel.close}
 
@@ -24,7 +24,7 @@ Closes the panel. On an insert slot it removes the effect and empties the slot.
 
 ### Expert
 
-Calls the owner's close; an insert slot's strip wires it to `chain.remove(block)` and rebuilds the slot's face.
+Close an insert to hear the sound without it; it is the most direct before-and-after comparison the strip offers.
 
 ## Minimize {#panel.minimize}
 
@@ -38,7 +38,7 @@ Folds the panel down to its header, or opens it again.
 
 ### Expert
 
-Toggles between full height and header-only height, keeping the edge its config names; it is chrome, so it keeps working in manual mode.
+Minimizing the modulation dock keeps its assignment bar showing, so you can fold the cards away and still arm a modulator.
 
 ## Pop Out {#panel.popOut}
 
@@ -52,4 +52,4 @@ Opens the panel's content in its own window.
 
 ### Expert
 
-No current panel declares this button; the header keeps the capability for later.
+No panel offers this yet, so arrange your work by minimizing the panels you are not using instead.

@@ -23,4 +23,4 @@ Keyboard navigation is switched on and off with the Keyboard Navigation entry in
 
 ### Expert
 
-One selection moves through levels: arrows pick the nearest stop in that direction among the current level's children, Page Down steps into a level or starts adjusting, and whether the mode is on is stored per wrapper in settings.json.
+Use it for fine, repeatable edits: Page Down on a control, then arrows with Ctrl held, moves a value in small fixed steps that a mouse drag rarely lands on twice. The setting is remembered separately for the standalone app and each plugin format.
