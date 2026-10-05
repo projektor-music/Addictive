@@ -10,4 +10,4 @@ The Generate tab holds the oscillator and everything that shapes its harmonics.
 
 ### Expert
 
-The tab's panel sits in a vertical viewport that scrolls rather than squeezing the generator below its fixed height.
+Build the static tone here first with the modulation dock folded away, then add movement once the harmonics already sound right on a held note.

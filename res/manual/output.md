@@ -10,20 +10,7 @@ The oscillator's last stage: its volume, mute, polarity and clipping.
 
 ### Expert
 
-Mute, polarity and clipping act on the summed voices, in that order:
-
-```cpp
-double OvertoneEngine::clipped(const double sample, const bool hardOn, const bool softOn) noexcept
-{
-    if (hardOn)
-        return juce::jlimit(-1.0, 1.0, sample);
-
-    if (softOn)
-        return std::tanh(sample);
-
-    return sample;
-}
-```
+Volume is applied to each voice before they are summed; then come Mute, Invert and finally the clip stage, Hard Clip limiting the sum to full scale and Soft Clip rounding it with a tanh curve. Because Volume sits before the clip, it is also the drive control for both clip stages.
 
 ## Volume {#oscVolume}
 
@@ -37,7 +24,7 @@ The oscillator's level.
 
 ### Expert
 
-A parameter from -60 to 0 dB, default 0, converted with `juce::Decibels::decibelsToGain` so -60 dB is silence.
+From -60 to 0 dB, default 0, where -60 dB is silence. With Soft Clip on, this sets how hard the clipper is driven, so lowering it cleans the sound up as well as quietening it.
 
 ## Mute {#osc_mute}
 
@@ -51,7 +38,7 @@ Silences the oscillator.
 
 ### Expert
 
-A boolean entry, default off; the voices keep running underneath, so unmuting resumes what is playing.
+Off by default; the voices keep running while muted, so unmuting resumes what is already playing. Route an LFO drawn as a square to it for rhythmic gating of the whole oscillator.
 
 ## Invert {#osc_polarity}
 
@@ -65,7 +52,7 @@ Flips the waveform upside down.
 
 ### Expert
 
-A boolean entry, default off, that multiplies the summed output by -1.
+Off by default; it multiplies the output by -1. On its own it sounds the same, but when this sound is layered with another, inverting one can cancel or reinforce their shared low end.
 
 ## Hard Clip {#osc_hard_clip}
 
@@ -79,7 +66,7 @@ Cuts off anything louder than full scale.
 
 ### Expert
 
-A boolean entry, default off, that limits the output to -1..1; it wins over Soft Clip when both are on.
+Off by default; it limits the output to -1..1 and wins over Soft Clip when both are on. Push Volume high with it on for a harsh, square-like edge that adds strong odd harmonics.
 
 ## Soft Clip {#osc_soft_clip}
 
@@ -93,4 +80,4 @@ Rounds off loud peaks smoothly.
 
 ### Expert
 
-A boolean entry, default off, that passes the output through `std::tanh`.
+Off by default; it passes the output through a tanh curve. Use it for warm saturation that rounds loud peaks gradually rather than cutting them off.

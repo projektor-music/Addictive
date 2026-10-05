@@ -10,7 +10,7 @@ Snaps the oscillator's pitch to a key and scale, so transposing never leaves the
 
 ### Expert
 
-The snap runs after stepped transposition and before fine detune: its input is the note plus octave and semitone, plus coarse pitch while Coarse is on, and cents never enter it.
+The snap takes the note plus Octave and Semitone, plus Coarse Pitch while Coarse is on, and Cent is added after it so it is never corrected away. Use Cent for detune and chorus-like thickening, since the scale will never pull it back into tune.
 
 ## Key {#osc_scale_key}
 
@@ -24,7 +24,7 @@ The scale's root note.
 
 ### Expert
 
-An enum entry from 0 to 11, one per semitone starting at C; default 0.
+Twelve keys from C, default C, each the root the chosen scale is built on. Set Key and Scale to match the track first, then any transposition or pitch modulation you add stays in key.
 
 ## Scale {#osc_scale_type}
 
@@ -38,7 +38,7 @@ Which scale notes snap to; Off leaves pitch alone.
 
 ### Expert
 
-One of Off, Diatonic, Harmonic Minor, Melodic Minor, Pentatonic Major, Pentatonic Minor, Blues and Whole Tone, default Off; a scale with several rotations opens its modes as a submenu, stored separately in `osc_scale_mode`.
+Off, Diatonic, Harmonic Minor, Melodic Minor, Pentatonic Major, Pentatonic Minor, Blues or Whole Tone, default Off; scales with several modes open them as a submenu. A pentatonic scale is the forgiving choice for modulated pitch, because it has no semitone steps to land on a clash.
 
 ## Coarse {#osc_scale_coarse}
 
@@ -52,7 +52,7 @@ When on, sliding Coarse Pitch walks the scale in steps; when off, it glides free
 
 ### Expert
 
-A boolean entry, default on, that decides whether `coarsePitch` is added before the snap or after it.
+On by default: Coarse Pitch is added before the snap, so sliding it walks the scale in steps. Turn it off and modulate Coarse Pitch for slides and vibrato that glide freely around the snapped note.
 
 ## Freq {#osc_scale_freq_offset}
 
@@ -66,4 +66,4 @@ When on, the frequency offset leaves the note itself where the scale put it.
 
 ### Expert
 
-A boolean entry, default on, that exempts harmonic 1 from `frequencyOffset` so the pitch holds while every higher partial still shifts; it does nothing while the scale is Off.
+On by default: the first harmonic ignores the frequency offset, so the note stays where the scale put it while every higher partial still shifts; it does nothing while the scale is Off. Leave it on to make a sound metallic and inharmonic while it still plays in key.

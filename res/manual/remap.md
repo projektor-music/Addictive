@@ -10,4 +10,4 @@ Draw a curve across the harmonics to reshape their volume, phase or frequency ra
 
 ### Expert
 
-The curve modifies the arrays rather than replacing them, on a logarithmic harmonic axis, and each target has its own neutral level: volume 1, phase 0 and ratio 0.5, where the exponential ratio map is centred on unity.
+The curve runs across a logarithmic harmonic axis and modifies the harmonics rather than replacing them: volume is multiplied (1 leaves it alone), phase is offset (0 leaves it alone), and ratio is multiplied by between half and double (the middle leaves it alone). Draw a falling volume curve for a softer sound, or a gently rising ratio curve to stretch the upper harmonics like a piano's.

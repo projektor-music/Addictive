@@ -10,7 +10,7 @@ An empty slot shows a plus; choosing an effect puts it here, and its three toggl
 
 ### Expert
 
-Each slot is one block of the chain; its target toggles live in `osc1_chain_target_enable` and its depths are per-block parameters, and right-clicking its header opens the move menu.
+A slot is skipped when its three depths are all zero, so pulling a depth down is the quickest way to hear what the effect does to one target.
 
 ## Vol {#insertSlot.targetVolume}
 
@@ -24,7 +24,7 @@ Lets the effect change the harmonics' volumes.
 
 ### Expert
 
-A target flag, default on, read when the slot's depths are built.
+On by default; turn it off when you want the effect to reshape only phases or ratios and leave your drawn spectrum alone.
 
 ## Phs {#insertSlot.targetPhase}
 
@@ -38,7 +38,7 @@ Lets the effect change the harmonics' phases.
 
 ### Expert
 
-A target flag, default on, read when the slot's depths are built.
+On by default; phase changes are heard mostly through the clip stages, so turn it off if the effect is meant to shape only the tone.
 
 ## Rat {#insertSlot.targetRatio}
 
@@ -52,7 +52,7 @@ Lets the effect change the harmonics' frequency ratios.
 
 ### Expert
 
-A target flag, default on, read when the slot's depths are built.
+On by default; ratio changes move harmonics off the series and make the sound inharmonic, so turn it off to keep the effect pitched.
 
 ## Volume Depth {#insertSlot.depthVolume}
 
@@ -66,7 +66,7 @@ How strongly the effect changes the volumes.
 
 ### Expert
 
-A parameter from 0 to 100 %, default 100 %, turned into a 0..1 fraction before the effect sees it.
+From 0 to 100 %, default 100 %, the share of the effect's volume change that is applied. Route an LFO or envelope here to fade the effect in and out over time.
 
 ## Phase Depth {#insertSlot.depthPhase}
 
@@ -80,7 +80,7 @@ How strongly the effect changes the phases.
 
 ### Expert
 
-A parameter from 0 to 1000 %, default 100 %, turned into a fraction before the effect sees it.
+From 0 to 1000 %, default 100 %; past 100 % the effect's phase change is exaggerated. Large values scramble the wave's shape, which is heard through the clip stages.
 
 ## Ratio Depth {#insertSlot.depthRatio}
 
@@ -94,7 +94,7 @@ How strongly the effect changes the frequency ratios.
 
 ### Expert
 
-A parameter from 0 to 1000 %, default 100 %; the blend is linear, so past 200 % lowered harmonics cross zero and fall silent.
+From 0 to 1000 %, default 100 %; the blend is linear, so past 200 % lowered harmonics cross zero and fall silent. Keep it low for subtle detuning and push it for strongly inharmonic, metallic tones.
 
 ## Pop Out {#insertSlot.popOut}
 
@@ -108,4 +108,4 @@ Opens the effect's full editor in its own window.
 
 ### Expert
 
-Shown only when the occupying effect has an expanded editor.
+Open the full editor to draw the effect's curve precisely while hearing it on a held note.

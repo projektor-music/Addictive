@@ -10,12 +10,7 @@ The locked last slot: a global phase, phase randomization and how many harmonics
 
 ### Expert
 
-Its arithmetic runs on every harmonic after the inserts:
-
-```cpp
-arrays.volumes[h] = cookedHarmonicVolume(arrays.volumes[h], h, harmonicCount);
-arrays.phases[h]  = rotatedPhaseCycles(arrays.phases[h], arrays.ratios[h], phaseOffsetCycles);
-```
+After the inserts, every harmonic at or above Count is silenced, and each phase is rotated by the global phase times the harmonic's ratio and rolled by Randomize. These are the last changes to the harmonics before they sound.
 
 ## Phase {#osc1_basics_phase}
 
@@ -29,7 +24,7 @@ Shifts the whole waveform along its cycle.
 
 ### Expert
 
-A parameter from 0 to 360 degrees, default 0, that adds the rotation times each harmonic's ratio to its phase.
+From 0 to 360 degrees, default 0; each harmonic's phase moves by the rotation times its ratio, which shifts the whole waveform along its cycle. A steady tone sounds the same at any value, so set it for where each note starts, which changes the click of a fast attack.
 
 ## Randomize {#osc1_basics_randomize}
 
@@ -43,7 +38,7 @@ Gives each harmonic a random starting phase.
 
 ### Expert
 
-A parameter from 0 to 100 %, default 0; each phase is rolled by up to half a cycle either way at 100 %.
+From 0 to 100 %, default 0; at 100 % each phase is rolled by up to half a cycle either way. The spectrum stays the same, so it changes the wave's shape rather than its steady tone, and is heard most through the clip stages.
 
 ## Count {#osc1_basics_count}
 
@@ -57,4 +52,4 @@ How many harmonics sound, counting from the lowest.
 
 ### Expert
 
-An integer parameter from 1 to 512, default 512; every harmonic at or above the count is silenced.
+From 1 to 512, default 512; every harmonic at or above the count is silenced. Route an envelope to it for a filter-like sweep that removes harmonics one by one, with a stepped, more digital character than a real filter.

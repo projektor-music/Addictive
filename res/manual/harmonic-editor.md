@@ -10,7 +10,7 @@ The bars set each harmonic's volume and phase; drag across them to draw a spectr
 
 ### Expert
 
-Each bar edits one element of a 512-element domain-state array, so the whole array is one manual entry.
+Each bar is one harmonic, lowest on the left; draw broad slopes for the overall brightness first, then fix single bars for the details.
 
 ## Harmonic Volume {#harmonic_volume}
 
@@ -24,7 +24,7 @@ How loud each harmonic is.
 
 ### Expert
 
-A 512-element array from 0 to 1, defaulting to `0.67 / (h + 1)` for harmonic index `h`, which is a sawtooth.
+From 0 to 1 per harmonic; the default gives harmonic n a level of 0.67 / n, which is a sawtooth. Silence every even harmonic for a hollow, square-like tone, or keep only a few low harmonics for an organ.
 
 ## Harmonic Phase {#harmonic_phase}
 
@@ -38,7 +38,7 @@ Where in its cycle each harmonic starts.
 
 ### Expert
 
-A 512-element array from 0 to 1 in cycles; harmonics 1, 3, 5 and so on default to half a cycle and the rest to 0.
+From 0 to 1 cycle per harmonic; harmonics 1, 3, 5 and so on default to half a cycle and the rest to 0. Phase changes the waveform's shape more than its steady timbre, so listen for it through Hard Clip or Soft Clip, which react to the shape.
 
 ## Zoom {#harmonicEditor.zoom}
 
@@ -52,7 +52,7 @@ Widens or narrows the bars.
 
 ### Expert
 
-The column width in whole pixels, from 5 to 40, default 15; it changes the view only.
+Zoom out to draw the overall slope across many harmonics at once, and zoom in to set single upper harmonics precisely.
 
 ## Slope {#harmonicEditor.slope}
 
@@ -66,12 +66,4 @@ Displays the volumes relative to the default sawtooth, so small harmonics are ea
 
 ### Expert
 
-From 0 to 1, default 0; the bar shows a blend of the stored value and its position relative to the sawtooth default, snapping to the middle at full slope:
-
-```cpp
-const double relative = (paramValue < defaultValue)
-    ? 0.5 * (paramValue / defaultValue)
-    : 0.5 + 0.5 * ((paramValue - defaultValue) / (1.0 - defaultValue));
-
-double result = (1.0 - slopeAmount) * paramValue + slopeAmount * relative;
-```
+Turn Slope up when editing the quiet upper harmonics: it shows them relative to the default sawtooth, so small changes there become large enough to draw. It changes only the view, never the sound.
