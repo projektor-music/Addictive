@@ -841,12 +841,13 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(WaveformDisplay_Label,
         StateColorConfig(ColorManager::Text_main));
 
+    // The main tab buttons' palette, so a selected view reads like a selected tab.
     stateColorConfigs.emplace(WaveformDisplayButtonIcon_Background,
-        StateColorConfig(ColorManager::Background_2));
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(WaveformDisplayButtonIcon_Icon,
-        StateColorConfig(ColorManager::Foreground_2));
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
     stateColorConfigs.emplace(WaveformDisplayButtonIcon_Outline,
-        StateColorConfig(ColorManager::Foreground_2));
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
 
     stateColorConfigs.emplace(WaveformDisplayMenu_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));

@@ -224,3 +224,7 @@ Every view now fills the content box below the bar, so no trace or gridline pass
 ## The bar as a header strip (2026-10-04)
 
 The view name and the Scale and Time captions sit in boxes painted with the dropdown's own fill and outline, a line runs under the bar, and the view buttons are 18px squares, so the bar reads as one header row of controls.
+
+## View buttons (2026-10-05)
+
+- The view buttons share the main tab buttons' palette, so they hover and show the selected view.
