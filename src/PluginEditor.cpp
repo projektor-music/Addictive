@@ -203,9 +203,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         audioProcessor.resetScopeToDefaultState(ParameterScope::Oscillator1);
     };
 
-    // Each component header's Manual entry opens that component's own part of the manual.
-    testGenerator->setOpenManualHandler([this] { manualViewer->open(ManualAnchors::overtone); });
-    modulatorPanel->setOpenManualHandler([this] { manualViewer->open(ManualAnchors::modulation); });
+    // Each component header's manual opens the viewer scoped to that component.
+    testGenerator->setOpenManualHandler([this] { manualViewer->open({}, ManualAnchors::overtone); });
+    modulatorPanel->setOpenManualHandler([this] { manualViewer->open({}, ManualAnchors::modulation); });
 
     modulatorPanel->onInitPreset = [this]()
     {

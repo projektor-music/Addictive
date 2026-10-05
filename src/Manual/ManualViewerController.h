@@ -39,8 +39,8 @@ public:
     /** Closes whichever host is open. */
     ~ManualViewerController() override;
 
-    /** Opens the viewer in the remembered host, or brings an open one forward, then scrolls to `anchor` (empty = top). */
-    void open(const juce::String& anchor);
+    /** Opens the viewer in the remembered host, or brings an open one forward, showing the files under `scope` (empty = all), then scrolls to `anchor` (empty = top). */
+    void open(const juce::String& anchor, const juce::String& scope = {});
 
     /** Closes the viewer. */
     void close();
@@ -85,6 +85,9 @@ private:
 
     // The anchor a swap reopens at, so moving hosts keeps the reader's place.
     juce::String lastAnchor;
+
+    // The scope a swap reopens with.
+    juce::String lastScope;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ManualViewerController)
 };

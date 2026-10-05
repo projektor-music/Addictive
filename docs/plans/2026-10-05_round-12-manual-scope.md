@@ -6,9 +6,9 @@ Design: `docs/plugin-vision.md` §9, the 2026-10-05 "Added" bullet — a segment
 
 ## Status
 
-- **Active** — round-11 is finished.
-- Last completed: nothing.
-- Next: chapter 1.
+- **Finished** 2026-10-05.
+- Last completed: chapter 4.
+- Next: nothing; `round-13` is active.
 - Drift: none.
 
 ## Files to be touched
@@ -35,7 +35,7 @@ Design: `docs/plugin-vision.md` §9, the 2026-10-05 "Added" bullet — a segment
 
 Which files a scope holds has a right answer from the contents file alone (rule 1, registry lookup).
 
-- [ ] Add a block at the end of `beginTest("the library")` in `ManualCoverageTests.cpp`:
+- [x] Add a block at the end of `beginTest("the library")` in `ManualCoverageTests.cpp`:
   ```cpp
   {
       const auto page = [](const juce::String& anchor)
@@ -71,11 +71,11 @@ Which files a scope holds has a right answer from the contents file alone (rule 
       expectEquals(anchors.joinIntoString(","), juce::String("b,b.entry,c,c.entry"));
   }
   ```
-- [ ] Commit: `test(manual): a scope holds its file and the files nested under it` (red until chapter 2).
+- [x] Commit: `test(manual): a scope holds its file and the files nested under it` (red until chapter 2).
 
 ## 2. The library answers a scope
 
-- [ ] Add to `ManualLibrary.h`, public, after `renderAll()`:
+- [x] Add to `ManualLibrary.h`, public, after `renderAll()`:
   ```cpp
   /** The manual file whose overview carries `scope` and every file nested under it, in contents order; every file when `scope` is empty or names no overview. */
   [[nodiscard]] std::vector<const ManualChapter*> chaptersUnder(const juce::String& scope) const;
@@ -83,17 +83,17 @@ Which files a scope holds has a right answer from the contents file alone (rule 
   /** render() of every overview and entry in `scoped` documented at `level`, file by file; the pointers must come from this library's current load. */
   [[nodiscard]] static std::vector<ManualBlock> renderChapters(const std::vector<const ManualChapter*>& scoped, ManualLevel level);
   ```
-- [ ] Implement `chaptersUnder()` in `ManualLibrary.cpp`: find the index `i` whose `chapters[i].overview.anchor == scope`; when none, return a pointer to every chapter; otherwise push `chapters[i]` and every following chapter while its `depth > chapters[i].depth`.
-- [ ] Move the body of `renderAll()` into `renderChapters()` (looping over the pointers), and make `renderAll()` `return renderChapters(chaptersUnder({}), level);`.
-- [ ] Run `python scripts/run_unit_tests.py --filter ManualCoverageTests`; it must pass.
-- [ ] Update `ManualLibrary`'s mirrored doc (one sentence: scoping walks the contents nesting, so a segment's scope follows `contents.md` with no second list).
-- [ ] Commit: `feat(manual): the library answers a scope`.
+- [x] Implement `chaptersUnder()` in `ManualLibrary.cpp`: find the index `i` whose `chapters[i].overview.anchor == scope`; when none, return a pointer to every chapter; otherwise push `chapters[i]` and every following chapter while its `depth > chapters[i].depth`.
+- [x] Move the body of `renderAll()` into `renderChapters()` (looping over the pointers), and make `renderAll()` `return renderChapters(chaptersUnder({}), level);`.
+- [x] Run `python scripts/run_unit_tests.py --filter ManualCoverageTests`; it must pass.
+- [x] Update `ManualLibrary`'s mirrored doc (one sentence: scoping walks the contents nesting, so a segment's scope follows `contents.md` with no second list).
+- [x] Commit: `feat(manual): the library answers a scope`.
 
 ## 3. The viewer shows a scope
 
 `ManualViewerComponent::rebuild()` always renders `library.renderAll(level)` and a sidebar row per chapter; it now renders only its scope.
 
-- [ ] Change the constructor in `ManualViewerComponent.h` to:
+- [x] Change the constructor in `ManualViewerComponent.h` to:
   ```cpp
   /** Builds every child from `key`'s config and renders the files under `scope` (empty = all) of `library` at `level`; `library` must outlive this. */
   ManualViewerComponent(ConfigKeys::ManualType key, ManualLibrary& library, ManualLevel level, juce::String scope);
@@ -106,7 +106,7 @@ Which files a scope holds has a right answer from the contents file alone (rule 
   /** The overview anchor this viewer is scoped to, or empty for the whole manual. */
   [[nodiscard]] const juce::String& getScope() const noexcept { return scope; }
   ```
-- [ ] Add private members after `ManualLevel level;`:
+- [x] Add private members after `ManualLevel level;`:
   ```cpp
   juce::String scope;
 
@@ -115,11 +115,11 @@ Which files a scope holds has a right answer from the contents file alone (rule 
   std::vector<juce::String> shownOverviews;
   std::vector<int> sidebarDepths;
   ```
-- [ ] In `rebuild()`: `const auto scoped = library.chaptersUnder(scope);`, `const int baseDepth = scoped.empty() ? 0 : scoped.front()->depth;`, refill `shownOverviews` and `sidebarDepths` (`chapter->depth - baseDepth`) beside the rows, and call `document->setBlocks(ManualLibrary::renderChapters(scoped, level));`.
-- [ ] In `resized()`, the row inset becomes `sidebarDepths[i] * config.getListIndent()` (drop the `library.getChapters()` lookup).
-- [ ] `overviewAtTopOfView()` loops over `shownOverviews` instead of `library.getChapters()`.
-- [ ] `setScope()`: return when equal; else assign, `rebuild()`, and `documentViewport->setViewPosition(0, 0);`.
-- [ ] The document's `onLinkClicked` becomes:
+- [x] In `rebuild()`: `const auto scoped = library.chaptersUnder(scope);`, `const int baseDepth = scoped.empty() ? 0 : scoped.front()->depth;`, refill `shownOverviews` and `sidebarDepths` (`chapter->depth - baseDepth`) beside the rows, and call `document->setBlocks(ManualLibrary::renderChapters(scoped, level));`.
+- [x] In `resized()`, the row inset becomes `sidebarDepths[i] * config.getListIndent()` (drop the `library.getChapters()` lookup).
+- [x] `overviewAtTopOfView()` loops over `shownOverviews` instead of `library.getChapters()`.
+- [x] `setScope()`: return when equal; else assign, `rebuild()`, and `documentViewport->setViewPosition(0, 0);`.
+- [x] The document's `onLinkClicked` becomes:
   ```cpp
   document->onLinkClicked = [this](const juce::String& anchor)
   {
@@ -129,29 +129,29 @@ Which files a scope holds has a right answer from the contents file alone (rule 
       scrollToAnchor(anchor);
   };
   ```
-- [ ] Commit: `feat(manual): the viewer shows a scope`.
+- [x] Commit: `feat(manual): the viewer shows a scope`.
 
 ## 4. Segments open their own scope
 
-- [ ] In `ManualViewerController.h`, change `open()` to:
+- [x] In `ManualViewerController.h`, change `open()` to:
   ```cpp
   /** Opens the viewer in the remembered host, or brings an open one forward, showing the files under `scope` (empty = all), then scrolls to `anchor` (empty = top). */
   void open(const juce::String& anchor, const juce::String& scope = {});
   ```
   and add `juce::String lastScope;` beside `lastAnchor` with the comment `// The scope a swap reopens with.`
-- [ ] In `ManualViewerController.cpp`:
+- [x] In `ManualViewerController.cpp`:
   - `open()` assigns `lastScope = scope;` first, then picks the host as today, then calls `viewer->setScope(scope)` on an already-open viewer before scrolling.
   - `buildContent()` passes `lastScope` as the new fourth constructor argument.
   - The swap branch of `handleAsyncUpdate()` calls `open(lastAnchor, lastScope);`.
-- [ ] In `PluginEditor.cpp`, the two segment handlers become:
+- [x] In `PluginEditor.cpp`, the two segment handlers become:
   ```cpp
   testGenerator->setOpenManualHandler([this] { manualViewer->open({}, ManualAnchors::overtone); });
   modulatorPanel->setOpenManualHandler([this] { manualViewer->open({}, ManualAnchors::modulation); });
   ```
   and the comment above them reads `// Each component header's manual opens the viewer scoped to that component.`
-- [ ] The global menu's `manualViewer->open({})` and the tooltip's `manualViewer->open(anchor)` stay as they are, so both open the whole manual.
-- [ ] Update the mirrored docs of `ManualViewerComponent` and `ManualViewerController` (one sentence each) and add `glossary.md` entry **Manual scope** — "The overview anchor a viewer is limited to, showing that manual file and the files nested under it in `contents.md`; empty means the whole manual."
-- [ ] Commit: `feat(manual): a segment's manual shows only that segment`.
-- [ ] Tick this plan's boxes, set Status to finished, and set `2026-10-05_round-13-manual-buttons.md`'s Status to active, in the same commit.
+- [x] The global menu's `manualViewer->open({})` and the tooltip's `manualViewer->open(anchor)` stay as they are, so both open the whole manual.
+- [x] Update the mirrored docs of `ManualViewerComponent` and `ManualViewerController` (one sentence each) and add `glossary.md` entry **Manual scope** — "The overview anchor a viewer is limited to, showing that manual file and the files nested under it in `contents.md`; empty means the whole manual."
+- [x] Commit: `feat(manual): a segment's manual shows only that segment`.
+- [x] Tick this plan's boxes, set Status to finished, and set `2026-10-05_round-13-manual-buttons.md`'s Status to active, in the same commit.
 
 Chapters 3 and 4 are not testable (view wiring); chapter 1 covers the scope itself.

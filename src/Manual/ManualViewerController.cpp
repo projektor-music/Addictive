@@ -38,8 +38,10 @@ ManualViewerController::~ManualViewerController()
     closeHosts();
 }
 
-void ManualViewerController::open(const juce::String& anchor)
+void ManualViewerController::open(const juce::String& anchor, const juce::String& scope)
 {
+    lastScope = scope;
+
     if (osWindow != nullptr)
         osWindow->toFront(true);
     else if (floatingLayer.getWindow(floatingWindowId) != nullptr)
@@ -50,8 +52,12 @@ void ManualViewerController::open(const juce::String& anchor)
         openInFloatingLayer();
 
     lastAnchor = anchor;
-    if (auto* viewer = currentViewer(); viewer != nullptr && anchor.isNotEmpty())
-        viewer->scrollToAnchor(anchor);
+    if (auto* viewer = currentViewer())
+    {
+        viewer->setScope(scope);
+        if (anchor.isNotEmpty())
+            viewer->scrollToAnchor(anchor);
+    }
 }
 
 void ManualViewerController::close()
@@ -96,13 +102,13 @@ void ManualViewerController::handleAsyncUpdate()
         if (persistSettings)
             persistSettings();
 
-        open(lastAnchor);
+        open(lastAnchor, lastScope);
     }
 }
 
 std::unique_ptr<ManualViewerComponent> ManualViewerController::buildContent(const bool detached)
 {
-    auto content = std::make_unique<ManualViewerComponent>(ConfigKeys::Manual, library, level, juce::String());
+    auto content = std::make_unique<ManualViewerComponent>(ConfigKeys::Manual, library, level, lastScope);
     content->setDetached(detached);
     content->onDetachToggled = [this] { requestSwap(); };
     return content;

@@ -5,3 +5,7 @@ Source: [`ManualViewerController.h`](src/Manual/ManualViewerController.h), [`Man
 ## Why it mirrors the console's controller
 
 The full manual opens in a floating window with the console's Detach/Attach into an OS window, so it reuses the console controller's host-swapping shape.
+
+## Scope (2026-10-05)
+
+- `open()` takes a scope and a swap keeps it, so a segment's manual shows only that segment while the global menu and a tooltip open the whole manual.

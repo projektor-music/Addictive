@@ -911,3 +911,7 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 ### Kept child
 
 *(built 2026-10-05)* — The one child a minimized panel leaves showing below its header, used by the modulation dock for its assignment bar.
+
+### Manual scope
+
+*(built 2026-10-05)* — The overview anchor a viewer is limited to, showing that manual file and the files nested under it in `contents.md`; empty means the whole manual.
