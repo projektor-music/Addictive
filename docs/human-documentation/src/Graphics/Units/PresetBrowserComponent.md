@@ -127,3 +127,7 @@ The menu entry is gone because the toggle moved to the keyboard strip's voice se
 ## Keyboard Navigation checkbox and Help (2026-10-04)
 
 The "Keyboard Navigation" entry is now a checkbox that toggles in place, and the key list moved to a separate "Help" entry because the developer expects it to grow into the whole manual.
+
+## Manual button (2026-10-05)
+
+- The manual button moved into the preset browser so every header's manual button sits and looks the same.

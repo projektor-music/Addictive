@@ -333,9 +333,6 @@ private:
 
     std::unique_ptr<PresetBrowserComponent> presetBrowser;
 
-    // The global header's latching manual-mode toggle, right of the preset browser's menu button.
-    std::unique_ptr<ButtonIconComponent> manualModeButton;
-
     // The plugin header's navigation level: the four tab buttons and the preset browser.
     std::unique_ptr<NavigationRegionComponent> headerRegion;
 

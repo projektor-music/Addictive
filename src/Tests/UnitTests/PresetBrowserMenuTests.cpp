@@ -165,19 +165,17 @@ private:
         /**
             The browser's menu button.
 
-            The rightmost of its three icon buttons, which resized() states outright: the two arrows
-            are carved off the left and the menu button off the right.
+            Found by its title rather than its position, because a browser whose config names a manual
+            button carries that one right of the menu button.
         */
         [[nodiscard]] ButtonIconComponent* menuButton() const
         {
-            ButtonIconComponent* rightmost = nullptr;
-
             for (auto* child : browser.getChildren())
                 if (auto* button = dynamic_cast<ButtonIconComponent*>(child))
-                    if (rightmost == nullptr || button->getX() > rightmost->getX())
-                        rightmost = button;
+                    if (button->getTitle() == "Menu")
+                        return button;
 
-            return rightmost;
+            return nullptr;
         }
 
         juce::Component parent;

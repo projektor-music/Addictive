@@ -65,3 +65,7 @@ Every member of `PresetBrowserConfig`, one line each:
 - [`src/Tests/ScreenshotTestRunner.h`](src/Tests/ScreenshotTestRunner.h)
 - [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)
 - [`src/Graphics/Configs/Units/TuningConfig.h`](src/Graphics/Configs/Units/TuningConfig.h)
+
+## Manual button (2026-10-05)
+
+- The manual button moved into the preset browser so every header's manual button sits and looks the same.

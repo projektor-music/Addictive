@@ -134,13 +134,11 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     presetBrowser = std::make_unique<PresetBrowserComponent>(ConfigKeys::PresetBrowserComponentMain);
 
-    // Phosphor's "question" glyph.
-    manualModeButton = std::make_unique<ButtonIconComponent>(ConfigKeys::ManualModeButtonIcon,
-                                                             juce::String::charToString((juce::juce_wchar) 0xE3E8));
-    manualModeButton->setTitle("Manual Mode");
-    ManualAnchor::set(*manualModeButton, ManualAnchors::headerManualMode);
-    ManualAnchor::markChrome(*manualModeButton);
-    manualModeButton->onToggle = [this](bool on) { manualMode->setArmed(on); };
+    // The global browser's manual button is the latching manual-mode toggle.
+    auto& manualModeButton = *presetBrowser->getManualButton();
+    manualModeButton.setTitle("Manual Mode");
+    ManualAnchor::set(manualModeButton, ManualAnchors::headerManualMode);
+    manualModeButton.onToggle = [this](bool on) { manualMode->setArmed(on); };
 
     // The browser reports the choice; the processor owns what resetting means. Safe to capture the
     // processor by reference: it outlives its editor by construction.
@@ -283,13 +281,12 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mainPanel->addChildComponent(effectTabButton.get());
     mainPanel->addChildComponent(matrixTabButton.get());
     mainPanel->addChildComponent(presetBrowser.get());
-    mainPanel->addAndMakeVisible(manualModeButton.get());
 
     // Mouse-transparent levels over siblings that have no parent of their own to be a level.
     headerRegion = std::make_unique<NavigationRegionComponent>([this]() -> std::vector<juce::Component*>
     {
         return { generateTabButton.get(), mixTabButton.get(), effectTabButton.get(), matrixTabButton.get(),
-                 presetBrowser.get(), manualModeButton.get() };
+                 presetBrowser.get() };
     });
 
     tabContentRegion = std::make_unique<NavigationRegionComponent>([this]() -> std::vector<juce::Component*>
@@ -342,7 +339,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // Manual mode is read-only, so arming it ends any modulation assignment and any adjusting.
     manualMode->onArmedChanged = [this](bool armed)
     {
-        manualModeButton->setToggleState(armed, juce::dontSendNotification);
+        presetBrowser->getManualButton()->setToggleState(armed, juce::dontSendNotification);
         modulationUiState->disarm();
         navigation->cancelAdjust();
 
@@ -610,8 +607,6 @@ void AddictiveAudioProcessorEditor::resized()
     // Handed the tab row's full height deliberately. The browser carries its own margin and insets
     // itself inside this slot, so reducing the slot here would apply that inset twice.
     const auto& presetBrowserConfig = ConfigFactory::getInstance().getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent);
-    const auto& manualModeButtonConfig = ConfigFactory::getInstance().getButtonIconConfig(ConfigKeys::ManualModeButtonIcon);
-    manualModeButton->setBounds(tabrow.removeFromRight(manualModeButtonConfig.getFixedWidth().value_or(Constants::headerHeight)));
     presetBrowser->setBounds(tabrow.removeFromRight(*presetBrowserConfig.getFixedWidth()));
 
     // Every region but the tab area comes off first, in the order verticalRegionsFor() states, and

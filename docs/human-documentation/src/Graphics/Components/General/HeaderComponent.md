@@ -195,3 +195,7 @@ The mechanism here stayed: `popOutButton`, `onPopOut`, `setPopOutButtonVisible()
 built only when the config names one, and a header going without is the normal state for three of
 them already. Deleting a working, config-driven capability because today's four headers happen not
 to use it would be a bet against the next panel that wants one.
+
+## Manual button (2026-10-05)
+
+- The manual button moved into the preset browser so every header's manual button sits and looks the same.

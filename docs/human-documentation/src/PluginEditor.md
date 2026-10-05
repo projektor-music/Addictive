@@ -389,3 +389,7 @@ The editor applies the stored keyboard-navigation flag to the controller right a
 ## The editor as a NavigationHost (2026-10-04)
 
 The editor implements `NavigationHost`, so parameter popups are parented to it, below the ring, where navigation keys reach them.
+
+## Manual button (2026-10-05)
+
+- The manual button moved into the preset browser so every header's manual button sits and looks the same.
