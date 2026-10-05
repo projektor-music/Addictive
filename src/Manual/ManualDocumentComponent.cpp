@@ -35,6 +35,8 @@ namespace
 ManualDocumentComponent::ManualDocumentComponent(ConfigKeys::ManualType key, const ManualLibrary& library)
     : config(ConfigFactory::getInstance().getManualConfig(key)), library(library)
 {
+    // paint() fills every pixel, so nothing behind it repaints while scrolling.
+    setOpaque(true);
 }
 
 void ManualDocumentComponent::setBlocks(std::vector<ManualBlock> blocksToShow)
@@ -62,9 +64,14 @@ std::optional<int> ManualDocumentComponent::getAnchorY(const juce::String& ancho
 void ManualDocumentComponent::paint(juce::Graphics& g)
 {
     g.fillAll(colourOf(config.getBackgroundKey()));
+    const auto clip = g.getClipBounds().toFloat();
 
     for (const auto& piece : pieces)
     {
+        // Only what the viewport shows; the whole manual is thousands of pieces.
+        if (! piece.area.intersects(clip))
+            continue;
+
         switch (piece.kind)
         {
             case Piece::Kind::Text:
@@ -174,6 +181,13 @@ void ManualDocumentComponent::layOut(int width)
     pieces.clear();
     links.clear();
     anchorYs.clear();
+
+    // Before its first layout the component has no width, and laying out at one pixel wraps every word.
+    if (width <= 0)
+    {
+        laidOutHeight = 0;
+        return;
+    }
 
     int top = 0, left = 0, bottom = 0, right = 0;
     if (const auto key = config.getPaddingKey())

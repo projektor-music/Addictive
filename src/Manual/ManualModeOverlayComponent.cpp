@@ -148,8 +148,10 @@ void ManualModeOverlayComponent::mouseMove(const juce::MouseEvent& e)
 
     if (anchor != hoveredAnchor)
     {
+        const auto previous = hoveredAnchor;
         hoveredAnchor = anchor;
-        repaint();
+        repaintOutlinesFor(previous);
+        repaintOutlinesFor(hoveredAnchor);
     }
 }
 
@@ -157,8 +159,9 @@ void ManualModeOverlayComponent::mouseExit(const juce::MouseEvent&)
 {
     if (hoveredAnchor.isNotEmpty())
     {
+        const auto previous = hoveredAnchor;
         hoveredAnchor.clear();
-        repaint();
+        repaintOutlinesFor(previous);
     }
 }
 
@@ -179,6 +182,16 @@ void ManualModeOverlayComponent::mouseWheelMove(const juce::MouseEvent& e, const
 juce::Component* ManualModeOverlayComponent::editorComponentAt(juce::Point<int> position) const
 {
     return componentBeneath(editor, editor.getLocalPoint(this, position), this);
+}
+
+void ManualModeOverlayComponent::repaintOutlinesFor(const juce::String& anchor)
+{
+    // A full repaint here repaints the whole editor beneath the overlay on every hover change.
+    const auto grow = juce::roundToInt(std::ceil(manualConfig().getOverlayHoverOutlineWidth())) + 1;
+
+    for (const auto& outline : outlines)
+        if (outline.anchor == anchor)
+            repaint(outline.area.expanded(grow));
 }
 
 juce::Component* ManualModeOverlayComponent::componentBeneath(juce::Component& root, juce::Point<int> point,

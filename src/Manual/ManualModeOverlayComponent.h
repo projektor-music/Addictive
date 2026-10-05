@@ -69,6 +69,9 @@ private:
     /** The editor component beneath `position` in this overlay's coordinates, skipping the overlay itself. */
     [[nodiscard]] juce::Component* editorComponentAt(juce::Point<int> position) const;
 
+    /** Repaints the outlines carrying `anchor`, grown by the hover stroke, and nothing else. */
+    void repaintOutlinesFor(const juce::String& anchor);
+
     ManualModeController& controller;
     juce::Component& editor;
     std::vector<Outline> outlines;

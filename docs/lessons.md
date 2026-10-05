@@ -623,3 +623,6 @@ juce::juce_recommended_lto_flags (/GL) makes every Release object carry full-pro
 
 ### 2026-10-04 · #juce,navigation,viewport · src/Graphics/Components/BaseViewportComponent.h
 juce::Viewport::keyPressed() consumes arrows, Page Up/Down, Home and End whenever a scrollbar shows, so a key on a child bubbles into a scroll before the editor sees it.
+
+### 2026-10-05 · #manual,performance · src/Manual/ManualDocumentComponent.cpp
+A component laid out in its constructor runs at width 0 first; text wrapped to one pixel lays out one word per line, so skip layout until it has a width.
