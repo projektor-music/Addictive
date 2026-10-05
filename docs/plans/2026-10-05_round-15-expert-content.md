@@ -6,10 +6,10 @@ Design: `docs/plugin-vision.md` §9 MAN7 "Refined 2026-10-05" and `docs/conventi
 
 ## Status
 
-- **Active** — round-14 is finished.
-- Last completed: nothing.
-- Next: chapter 1.
-- Drift: none.
+- **Finished** 2026-10-05 — the last plan of the set.
+- Last completed: chapter 4.
+- Next: nothing.
+- Drift: legato also acts with several voices (a new note continues the held voice's envelope), so its band and the Voices band now say so.
 
 ## Files to be touched
 
@@ -39,21 +39,21 @@ Not testable beyond `ManualCoverageTests` (prose).
 
 The interface-level files are almost entirely "no" entries.
 
-- [ ] Rewrite the Expert bands of `interface.md`, `manual.md`, `keyboard-navigation.md`, `header.md`, `preset-browser.md` and `panel.md`.
-- [ ] Commit: `docs(manual): interface Expert bands give tips, not code`.
+- [x] Rewrite the Expert bands of `interface.md`, `manual.md`, `keyboard-navigation.md`, `header.md`, `preset-browser.md` and `panel.md`.
+- [x] Commit: `docs(manual): interface Expert bands give tips, not code`.
 
 ## 2. The generate tab and the Overtone Generator
 
-- [ ] Rewrite the Expert bands of `generate.md`, `overtone.md`, `musical-scale.md`, `tuning.md`, `harmonic-editor.md`, `waveform.md`, `output.md`, `effects-strip.md`, `harmonic-globals.md`, `insert-slot.md` and `remap.md`.
-- [ ] Commit: `docs(manual): generator Expert bands written for sound design`.
+- [x] Rewrite the Expert bands of `generate.md`, `overtone.md`, `musical-scale.md`, `tuning.md`, `harmonic-editor.md`, `waveform.md`, `output.md`, `effects-strip.md`, `harmonic-globals.md`, `insert-slot.md` and `remap.md`.
+- [x] Commit: `docs(manual): generator Expert bands written for sound design`.
 
 ## 3. Modulation
 
-- [ ] Rewrite the Expert bands of `modulation.md`, `amp-envelope.md`, `lfo.md`, `mod-wheel.md`, `parameter-popup.md` and `modulation-row.md`.
-- [ ] Commit: `docs(manual): modulation Expert bands written for sound design`.
+- [x] Rewrite the Expert bands of `modulation.md`, `amp-envelope.md`, `lfo.md`, `mod-wheel.md`, `parameter-popup.md` and `modulation-row.md`.
+- [x] Commit: `docs(manual): modulation Expert bands written for sound design`.
 
 ## 4. Keyboard and console
 
-- [ ] Rewrite the Expert bands of `keyboard.md`, `voices.md`, `keyboard-scale.md` and `console.md`.
-- [ ] Commit: `docs(manual): keyboard and console Expert bands written for sound design`.
-- [ ] Tick this plan's boxes and set Status to finished — the last plan of the set — in the same commit.
+- [x] Rewrite the Expert bands of `keyboard.md`, `voices.md`, `keyboard-scale.md` and `console.md`.
+- [x] Commit: `docs(manual): keyboard and console Expert bands written for sound design`.
+- [x] Tick this plan's boxes and set Status to finished — the last plan of the set — in the same commit.

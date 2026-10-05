@@ -10,16 +10,7 @@ A window that shows the plugin's log and runs text commands. Ctrl+Shift+L opens 
 
 ### Expert
 
-Every command, run by `CommandInterpreter`:
-
-- `config.<Family>.<Key>.<field> = <value>` writes a config value.
-- `config.get <path>` prints a value and its type.
-- `config.list [prefix]` lists the families or one family's keys.
-- `help` prints the command list.
-- `log.save [name]` writes the log to the logs folder.
-- `manual.reload` re-reads the manual from the source folder.
-- `repaint` re-lays out and repaints the editor.
-- `skin.load <name>`, `skin.save <name>` and `skin.reload` load, save and reload skins.
+Type `help` to list every command and Tab to complete one as you type. Save the log with `log.save` when something sounds or looks wrong, so the moment can be traced later.
 
 ## Menu {#console.menu}
 
@@ -33,7 +24,7 @@ Chooses how much of the log shows, and detaches the console into its own window.
 
 ### Expert
 
-Holds the Log Level submenu and Detach or Attach, which moves the console between a floating window and an OS window.
+Raise the log level while chasing a problem and lower it again afterwards, so the log stays readable; detach the console to keep it beside the plugin.
 
 ## Terminal {#console.terminal}
 
@@ -47,7 +38,7 @@ The log, newest lines at the bottom.
 
 ### Expert
 
-Mirrors the log every 100 ms, appending new lines and dropping trimmed ones so a scrolled-back view stays put.
+Scroll back to read earlier lines; new lines keep arriving without moving a scrolled-back view.
 
 ## Command {#console.entry}
 
@@ -61,7 +52,7 @@ Type a command and press Enter to run it.
 
 ### Expert
 
-Up and Down browse the command history, and Tab completes the last word.
+Use Up and Down to repeat an earlier command instead of typing it again, and Tab to complete the last word.
 
 ## Send {#console.send}
 
@@ -75,4 +66,4 @@ Runs the typed command.
 
 ### Expert
 
-Does what Enter in the command field does.
+The same as pressing Enter in the command field.

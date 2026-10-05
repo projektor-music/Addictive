@@ -10,7 +10,7 @@ Highlights a scale on the keys, so you can see which notes belong to it.
 
 ### Expert
 
-The keyboard's own scale is separate from the oscillator's and only dims keys; it never changes what they play.
+Set the highlight to the track's key so out-of-key notes are dimmed while you play; it only marks the keys and never changes what they play.
 
 ## Highlight Key {#keyboard_scale_key}
 
@@ -24,7 +24,7 @@ The root note of the highlighted scale.
 
 ### Expert
 
-An enum entry from 0 to 11 starting at C, default 0.
+Twelve keys from C, default C. Match it to the oscillator's Key when the oscillator is snapping, so the lit keys show exactly where notes will land.
 
 ## Highlight Scale {#keyboard_scale_type}
 
@@ -38,4 +38,4 @@ Which scale the keys highlight; Off highlights nothing.
 
 ### Expert
 
-The same scales as the oscillator's Scale, default Off.
+The same scales as the oscillator's Scale, default Off. Highlight a pentatonic scale when improvising, since any lit key fits over most chords in that key.
