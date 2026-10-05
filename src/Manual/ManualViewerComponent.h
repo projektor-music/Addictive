@@ -25,7 +25,7 @@
 //==============================================================================
 
 /**
-    The full manual: a header strip with the Detach button, a contents sidebar, and the document scrolled to a requested anchor.
+    The full manual: a contents sidebar beside the document scrolled to a requested anchor, with a strip carrying Attach only when detached into an OS window.
 
     Message thread only.
 */
@@ -50,8 +50,11 @@ public:
     /** The overview anchor this viewer is scoped to, or empty for the whole manual. */
     [[nodiscard]] const juce::String& getScope() const noexcept { return scope; }
 
-    /** Labels the header button "Attach" when detached, "Detach" otherwise. */
+    /** Shows the strip with "Attach" when detached; otherwise labels the button "Detach" for a host to place in its own title bar. */
     void setDetached(bool isDetached);
+
+    /** The Detach/Attach button, so a floating host can put it in its title bar. */
+    [[nodiscard]] ButtonTextComponent& getDetachButton() noexcept { return *detachButton; }
 
     /** Fired when the header button is pressed. */
     std::function<void()> onDetachToggled;
@@ -66,6 +69,9 @@ private:
     /** Rebuilds the sidebar rows and the document from the library's files under the scope, at the current level. */
     void rebuild();
 
+    /** The strip's height: the config's when detached, 0 otherwise. */
+    [[nodiscard]] int stripHeight() const;
+
     /** The overview anchor whose heading is nearest above the top of the view, or empty. */
     [[nodiscard]] juce::String overviewAtTopOfView() const;
 
@@ -73,6 +79,7 @@ private:
     ManualLibrary& library;
     ManualLevel level;
     juce::String scope;
+    bool detached = false;
 
     // One per sidebar row: its overview anchor and its depth below the scope's own file.
     // Anchors rather than ManualChapter pointers, because a reload replaces the library's files before rebuild() runs.

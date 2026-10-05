@@ -73,6 +73,10 @@ FloatingWindowComponent::FloatingWindowComponent(const ConfigKeys::FloatingWindo
 
 FloatingWindowComponent::~FloatingWindowComponent()
 {
+    // Accessories usually belong to the content, which is destroyed after this body runs.
+    if (auto* strip = getHeader())
+        strip->setAccessories({}, 0);
+
     // The grip holds a raw pointer to the constrainer declared above it, and a mouse listener on the
     // header outlives neither. Both are torn down here rather than left to declaration order alone,
     // because that order is the only thing that would otherwise be keeping this correct.
@@ -159,4 +163,10 @@ void FloatingWindowComponent::mouseDrag(const juce::MouseEvent& event)
     // coordinates against its own bounds, and a constrainer here would clamp against this window's
     // parent with a second, disagreeing set of limits.
     dragger.dragComponent(this, event, nullptr);
+}
+
+void FloatingWindowComponent::setTitleBarAccessories(const std::vector<juce::Component*>& components, const int width)
+{
+    if (auto* strip = getHeader())
+        strip->setAccessories(components, width);
 }

@@ -131,10 +131,17 @@ void ManualViewerController::openInOsWindow()
 
 void ManualViewerController::openInFloatingLayer()
 {
-    floatingWindowId = floatingLayer.open(buildContent(false), viewerTitle, nullptr, [this]
+    auto content = buildContent(false);
+    auto& detachButton = content->getDetachButton();
+
+    floatingWindowId = floatingLayer.open(std::move(content), viewerTitle, nullptr, [this]
     {
         floatingWindowId = FloatingLayerComponent::invalidWindowId;
     });
+
+    if (auto* window = floatingLayer.getWindow(floatingWindowId))
+        window->setTitleBarAccessories({ &detachButton },
+                                       ConfigFactory::getInstance().getManualConfig(ConfigKeys::Manual).getViewerDetachButtonWidth());
 }
 
 void ManualViewerController::closeHosts()

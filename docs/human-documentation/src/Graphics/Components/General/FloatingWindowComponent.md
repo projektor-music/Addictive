@@ -114,3 +114,7 @@ hidden as "inside the header" and never shown again. Nothing failed; the grip si
 
 - A navigation level outside the editor's tree, which makes each window a root of its own.
 - The level carries a Title Case title, which a screen reader announces as the group's name.
+
+## Detach in the title bar (2026-10-05)
+
+- Detach sits in the floating title bar because the developer wanted it in the header, and the OS window keeps a strip because its native title bar takes no custom buttons.

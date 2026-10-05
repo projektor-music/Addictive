@@ -24,6 +24,9 @@ ManualViewerComponent::ManualViewerComponent(ConfigKeys::ManualType key, ManualL
     ManualAnchor::markChrome(*this);
 
     detachButton = std::make_unique<ButtonTextComponent>(config.getViewerDetachButtonKey(), "Detach");
+
+    // Marked on its own, because a floating host moves it out of this component into its title bar.
+    ManualAnchor::markChrome(*detachButton);
     detachButton->onClick = [this]
     {
         if (onDetachToggled)
@@ -95,7 +98,15 @@ void ManualViewerComponent::setScope(const juce::String& newScope)
 
 void ManualViewerComponent::setDetached(bool isDetached)
 {
-    detachButton->setLabel(isDetached ? "Attach" : "Detach");
+    detached = isDetached;
+    detachButton->setLabel(detached ? "Attach" : "Detach");
+    resized();
+    repaint();
+}
+
+int ManualViewerComponent::stripHeight() const
+{
+    return detached ? config.getViewerHeaderHeight() : 0;
 }
 
 void ManualViewerComponent::paint(juce::Graphics& g)
@@ -104,7 +115,7 @@ void ManualViewerComponent::paint(juce::Graphics& g)
     auto area = getLocalBounds();
 
     g.setColour(factory.getStateColorConfig(config.getViewerHeaderBackgroundKey()).getColor(std::nullopt));
-    g.fillRect(area.removeFromTop(config.getViewerHeaderHeight()));
+    g.fillRect(area.removeFromTop(stripHeight()));
 
     g.setColour(factory.getStateColorConfig(config.getViewerSidebarBackgroundKey()).getColor(std::nullopt));
     g.fillRect(area.removeFromLeft(config.getViewerSidebarWidth()));
@@ -114,8 +125,9 @@ void ManualViewerComponent::resized()
 {
     auto area = getLocalBounds();
 
-    auto header = area.removeFromTop(config.getViewerHeaderHeight());
-    detachButton->setBounds(header.removeFromRight(config.getViewerDetachButtonWidth()));
+    auto header = area.removeFromTop(stripHeight());
+    if (detached)
+        detachButton->setBounds(header.removeFromRight(config.getViewerDetachButtonWidth()));
 
     sidebarViewport->setBounds(area.removeFromLeft(config.getViewerSidebarWidth()));
     documentViewport->setBounds(area);

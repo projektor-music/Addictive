@@ -17,6 +17,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 
 #include <memory>
+#include <vector>
 
 //==============================================================================
 /**
@@ -105,6 +106,9 @@ public:
 
     /** The constrainer enforcing this window's minimum size, so an owner can resize it safely. */
     [[nodiscard]] juce::ComponentBoundsConstrainer& getConstrainer() noexcept { return constrainer; }
+
+    /** Places `components` in the title bar left of close, each `width` wide; they must outlive this window, whose destructor releases them first. */
+    void setTitleBarAccessories(const std::vector<juce::Component*>& components, int width);
 
     /** The key that closes a focused window. Named so a test asserts the same key the window uses. */
     [[nodiscard]] static juce::KeyPress closeKey() { return juce::KeyPress(juce::KeyPress::escapeKey); }
