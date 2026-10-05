@@ -641,7 +641,8 @@ public:
                       {
                           return PresetBrowserConfig(original.getBackgroundKey(), original.getButtonIconKey(),
                                                      original.getMenuDropdownKey(),
-                                                     fixedWidth, original.getFixedHeight(), original.getMarginKey());
+                                                     fixedWidth, original.getFixedHeight(), original.getMarginKey(),
+                                                     original.getManualButtonKey());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }

@@ -74,3 +74,17 @@ The entries are built each time the menu opens, from whichever callbacks the own
 - Keyboard Navigation, a checkbox stored per wrapper in settings.json.
 - Manual, which opens the full manual; a component header's Manual opens that component's part.
 - Manual Level, main menu only, a folder of Beginner, Advanced and Expert.
+
+## Manual {#presetBrowser.manual}
+
+### Beginner
+
+Opens the manual for this part of the plugin; in the main header it switches manual mode on and off instead.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+Open this part's manual beside the controls while you work on a patch, so you can try each idea as you read it.

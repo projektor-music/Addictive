@@ -69,7 +69,10 @@ void HeaderComponent::mouseDown(const juce::MouseEvent& event)
 void HeaderComponent::setOpenManualHandler(std::function<void()> handler)
 {
     if (presetBrowser != nullptr)
+    {
+        presetBrowser->onManualButtonClicked = handler;
         presetBrowser->onOpenManual = std::move(handler);
+    }
 }
 
 void HeaderComponent::setTitle(juce::String title)

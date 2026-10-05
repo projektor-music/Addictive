@@ -46,13 +46,15 @@ public:
         @param fixedHeight     Fixed pixel height the browser keeps, or std::nullopt if that axis flexes.
         @param marginKey       Key for the browser's margin -- the band outside its border, which its
                                host's layout leaves empty around it -- or std::nullopt for none.
+        @param manualButtonKey Key for the manual button right of the menu button, or std::nullopt for none.
     */
     PresetBrowserConfig(ConfigKeys::StateColorType backgroundKey,
                          ConfigKeys::ButtonIconType buttonIconKey, ConfigKeys::MenuDropdownType menuDropdownKey,
                          std::optional<int> fixedWidth, std::optional<int> fixedHeight,
-                         std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
+                         std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
+                         std::optional<ConfigKeys::ButtonIconType> manualButtonKey = std::nullopt)
         : backgroundKey(backgroundKey), buttonIconKey(buttonIconKey), menuDropdownKey(menuDropdownKey),
-          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
+          fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey), manualButtonKey(manualButtonKey)
     {
     }
 
@@ -62,6 +64,7 @@ public:
     [[nodiscard]] std::optional<int> getFixedWidth()               const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight()              const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
+    [[nodiscard]] std::optional<ConfigKeys::ButtonIconType> getManualButtonKey() const { return manualButtonKey; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -83,6 +86,7 @@ public:
             Fields::member("fixedWidth", &PresetBrowserConfig::fixedWidth, FieldBounds::nonNegative()),
             Fields::member("fixedHeight", &PresetBrowserConfig::fixedHeight, FieldBounds::nonNegative()),
             Fields::member("marginKey", &PresetBrowserConfig::marginKey),
+            Fields::member("manualButtonKey", &PresetBrowserConfig::manualButtonKey),
         };
 
         return table;
@@ -95,4 +99,5 @@ private:
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;
+    std::optional<ConfigKeys::ButtonIconType> manualButtonKey;
 };

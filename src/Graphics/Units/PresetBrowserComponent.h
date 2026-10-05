@@ -101,6 +101,12 @@ public:
     /** Fired when the "Manual" entry is chosen; the entry is offered only when this is set. */
     std::function<void()> onOpenManual;
 
+    /** Fired when the manual button is clicked; never fired when the config names no manual button. */
+    std::function<void()> onManualButtonClicked;
+
+    /** The manual button right of the menu button, or nullptr when the config names none. */
+    [[nodiscard]] ButtonIconComponent* getManualButton() const noexcept { return manualButton.get(); }
+
     /** Fired with the chosen level when a "Manual Level" entry is chosen; the folder is offered only when this is set. */
     std::function<void(ManualLevel)> onManualLevelChosen;
 
@@ -145,6 +151,7 @@ private:
     std::unique_ptr<ButtonIconComponent> backButton;
     std::unique_ptr<ButtonIconComponent> forwardButton;
     std::unique_ptr<ButtonIconComponent> menuButton;
+    std::unique_ptr<ButtonIconComponent> manualButton;
     std::unique_ptr<MenuDropdownComponent> presetDropdown;
 
     // Built in the constructor and kept for the component's lifetime, the way the waveform display

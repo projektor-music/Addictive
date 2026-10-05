@@ -1167,7 +1167,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ConsoleTextEntry_Padding, EdgeConfig(1, 2, 1, 3));
     edgeConfigs.emplace(ConsoleTextTerminal_Padding, EdgeConfig(4));
     edgeConfigs.emplace(Manual_Padding, EdgeConfig(10));
-    edgeConfigs.emplace(ManualModeButtonIcon_Margin, EdgeConfig(3));
+    edgeConfigs.emplace(ManualModeButtonIcon_Margin, EdgeConfig(3, 0));
     edgeConfigs.emplace(KeyboardStrip_Padding, EdgeConfig(4));
     edgeConfigs.emplace(BendRangeTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(VoiceToggleButton_Margin, EdgeConfig(2, 1));
@@ -1217,7 +1217,7 @@ ConfigFactory::ConfigFactory()
 
     buttonIconConfigs.emplace(ManualModeButtonIcon,
         ButtonIconConfig(ManualModeButtonIcon_Background, ManualModeButtonIcon_Outline, ManualModeButtonIcon_Icon,
-                         FontManager::Icon, 14, 2.0f, 4.0f, 28, 28, ManualModeButtonIcon_Margin, true));
+                         FontManager::Icon, 14, 2.0f, 4.0f, std::nullopt, std::nullopt, ManualModeButtonIcon_Margin, true));
 
     buttonIconConfigs.emplace(WaveformDisplayButtonIcon,
         ButtonIconConfig(WaveformDisplayButtonIcon_Background, WaveformDisplayButtonIcon_Outline, WaveformDisplayButtonIcon_Icon,
@@ -2038,15 +2038,15 @@ ConfigFactory::ConfigFactory()
 
     presetBrowserConfigs.emplace(PresetBrowserComponent,
         PresetBrowserConfig(PresetBrowserComponent_Background,
-                            PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 300, 28,
-                            PresetBrowserComponent_Margin));
+                            PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 328, 28,
+                            PresetBrowserComponent_Margin, PresetBrowserButtonIcon));
 
     presetBrowserConfigs.emplace(PresetBrowserComponentMain,
         // No margin key: this one filled its host's full height already, where the header-hosted
         // browser above insets itself by 2. std::nullopt says that outright rather than authoring a
         // zero-valued key to mean the same thing.
         PresetBrowserConfig(PresetBrowserComponent_Background,
-                            PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28));
+                            PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28, std::nullopt, ManualModeButtonIcon));
 
     // 200x60, the tuning unit's own authored size, because the two stack as a pair and a mismatched
     // width would read as two unrelated blocks. NO row height is authored: the three rows are equal

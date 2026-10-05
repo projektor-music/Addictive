@@ -111,6 +111,19 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
             onMenu();
     };
 
+    if (const auto manualKey = config.getManualButtonKey())
+    {
+        // Phosphor's "question" glyph.
+        manualButton = std::make_unique<ButtonIconComponent>(*manualKey, juce::String::charToString((juce::juce_wchar) 0xE3E8));
+        manualButton->setTitle("Manual");
+        ManualAnchor::set(*manualButton, ManualAnchors::presetBrowserManual);
+
+        // Opening or arming the manual changes the view, not the sound, so manual mode leaves it working.
+        ManualAnchor::markChrome(*manualButton);
+        addAndMakeVisible(manualButton.get());
+        manualButton->onClick = [this] { if (onManualButtonClicked) onManualButtonClicked(); };
+    }
+
     // Styled from the same config as the preset dropdown's own list. That is rule 7's co-location
     // case rather than laziness: the two lists are permanently part of one strip, and a skin edit
     // that restyled one and not the other would look like a bug.
@@ -270,6 +283,8 @@ void PresetBrowserComponent::resized()
 
     backButton->setBounds(bounds.removeFromLeft(side + backButton->getTotalMarginWidth()));
     forwardButton->setBounds(bounds.removeFromLeft(side + forwardButton->getTotalMarginWidth()));
+    if (manualButton != nullptr)
+        manualButton->setBounds(bounds.removeFromRight(side + manualButton->getTotalMarginWidth()));
     menuButton->setBounds(bounds.removeFromRight(side + menuButton->getTotalMarginWidth()));
 
     presetDropdown->setBounds(bounds);

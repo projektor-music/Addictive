@@ -108,7 +108,7 @@ namespace ConfigKeys
         ModulationRowButtonIcon,        // The delete icon on a modulator row in the parameter popup -- the ONE way an assignment is removed
         InsertSlotButtonIcon,           // An insert slot's pop-out button, which opens the effect's expanded editor
         VoiceKeyboardButtonIcon,        // The voice section's computer-keyboard toggle
-        ManualModeButtonIcon,           // The global header's latching manual-mode toggle
+        ManualModeButtonIcon,           // The global preset browser's latching manual-mode toggle
     };
 
     enum ButtonTextType
@@ -214,7 +214,7 @@ namespace ConfigKeys
         WaveformDisplayButtonIcon_Margin,   // Spacing around the waveform display's options button
         WaveformDisplayMenuItem_Padding,    // Left inset of a waveform-display menu row's label text from its own edge
         Manual_Padding,                     // Inset between a manual document's edge and its text
-        ManualModeButtonIcon_Margin,        // Spacing around the global header's manual-mode toggle
+        ManualModeButtonIcon_Margin,        // Spacing around the global preset browser's manual-mode toggle
     };
 
     enum HeaderType

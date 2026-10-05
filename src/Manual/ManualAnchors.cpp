@@ -28,6 +28,7 @@ juce::StringArray ManualAnchors::all()
              presetBrowserNext,
              presetBrowserPreset,
              presetBrowserMenu,
+             presetBrowserManual,
              panel,
              panelClose,
              panelMinimize,
