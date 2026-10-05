@@ -278,6 +278,40 @@ private:
 
         expectProblemCount(oneChapter("# A {#a}\n\n### Beginner\n\nX.\n\n## E {#a.e}\n\nStray.\n\n### Beginner\n\nY.\n"), 1,
                            "text before the first band");
+
+        {
+            const auto page = [](const juce::String& anchor)
+            {
+                return "# " + anchor + " {#" + anchor + "}\n\n### Beginner\n\nAbout " + anchor + ".\n\n"
+                       "## Entry {#" + anchor + ".entry}\n\n### Beginner\n\nAn entry.\n";
+            };
+
+            ManualLibrary library;
+            library.loadFromStrings({ { "contents.md", "- a.md\n  - b.md\n    - c.md\n  - d.md\n- e.md" },
+                                      { "a.md", page("a") }, { "b.md", page("b") }, { "c.md", page("c") },
+                                      { "d.md", page("d") }, { "e.md", page("e") } });
+
+            const auto names = [](const std::vector<const ManualChapter*>& chapters)
+            {
+                juce::StringArray result;
+                for (const auto* chapter : chapters)
+                    result.add(chapter->fileName);
+                return result.joinIntoString(",");
+            };
+
+            expectEquals(names(library.chaptersUnder("b")), juce::String("b.md,c.md"));
+            expectEquals(names(library.chaptersUnder("c")), juce::String("c.md"));
+            expectEquals(names(library.chaptersUnder("a")), juce::String("a.md,b.md,c.md,d.md"));
+            expectEquals(names(library.chaptersUnder({})), juce::String("a.md,b.md,c.md,d.md,e.md"));
+            expectEquals(names(library.chaptersUnder("missing")), juce::String("a.md,b.md,c.md,d.md,e.md"));
+            expectEquals(names(library.chaptersUnder("b.entry")), juce::String("a.md,b.md,c.md,d.md,e.md"));
+
+            juce::StringArray anchors;
+            for (const auto& block : ManualLibrary::renderChapters(library.chaptersUnder("b"), ManualLevel::Beginner))
+                if (block.anchor.isNotEmpty())
+                    anchors.add(block.anchor);
+            expectEquals(anchors.joinIntoString(","), juce::String("b,b.entry,c,c.entry"));
+        }
     }
 
     void testShippedManual()
