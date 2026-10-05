@@ -87,6 +87,12 @@ public:
     /** The whole manual at `level`: render() of every overview and entry documented at it, file by file. */
     [[nodiscard]] std::vector<ManualBlock> renderAll(ManualLevel level) const;
 
+    /** The manual file whose overview carries `scope` and every file nested under it, in contents order; every file when `scope` is empty or names no overview. */
+    [[nodiscard]] std::vector<const ManualChapter*> chaptersUnder(const juce::String& scope) const;
+
+    /** render() of every overview and entry in `scoped` documented at `level`, file by file; the pointers must come from this library's current load. */
+    [[nodiscard]] static std::vector<ManualBlock> renderChapters(const std::vector<const ManualChapter*>& scoped, ManualLevel level);
+
     /** Every parse and structure problem from the last load, each prefixed with its file name. */
     [[nodiscard]] const juce::StringArray& getProblems() const noexcept { return problems; }
 

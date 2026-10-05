@@ -161,6 +161,32 @@ std::vector<ManualBlock> ManualLibrary::render(const ManualEntry& entry, ManualL
 
 std::vector<ManualBlock> ManualLibrary::renderAll(ManualLevel level) const
 {
+    return renderChapters(chaptersUnder({}), level);
+}
+
+std::vector<const ManualChapter*> ManualLibrary::chaptersUnder(const juce::String& scope) const
+{
+    std::vector<const ManualChapter*> scoped;
+
+    const auto first = std::find_if(chapters.begin(), chapters.end(),
+                                     [&scope](const ManualChapter& chapter) { return chapter.overview.anchor == scope; });
+
+    if (scope.isEmpty() || first == chapters.end())
+    {
+        for (const auto& chapter : chapters)
+            scoped.push_back(&chapter);
+        return scoped;
+    }
+
+    // The contents file's nesting is the only scope list: a file is under the scope while it sits deeper.
+    scoped.push_back(&*first);
+    for (auto it = std::next(first); it != chapters.end() && it->depth > first->depth; ++it)
+        scoped.push_back(&*it);
+    return scoped;
+}
+
+std::vector<ManualBlock> ManualLibrary::renderChapters(const std::vector<const ManualChapter*>& scoped, ManualLevel level)
+{
     std::vector<ManualBlock> blocks;
 
     const auto append = [&blocks, level](const ManualEntry& entry)
@@ -171,10 +197,10 @@ std::vector<ManualBlock> ManualLibrary::renderAll(ManualLevel level) const
         blocks.insert(blocks.end(), std::make_move_iterator(rendered.begin()), std::make_move_iterator(rendered.end()));
     };
 
-    for (const auto& chapter : chapters)
+    for (const auto* chapter : scoped)
     {
-        append(chapter.overview);
-        for (const auto& entry : chapter.entries)
+        append(chapter->overview);
+        for (const auto& entry : chapter->entries)
             append(entry);
     }
     return blocks;
