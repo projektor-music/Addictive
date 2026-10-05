@@ -16,8 +16,9 @@
 //==============================================================================
 
 ManualViewerComponent::ManualViewerComponent(ConfigKeys::ManualType key, ManualLibrary& libraryToShow,
-                                             ManualLevel levelToShow)
-    : config(ConfigFactory::getInstance().getManualConfig(key)), library(libraryToShow), level(levelToShow)
+                                             ManualLevel levelToShow, juce::String scopeToShow)
+    : config(ConfigFactory::getInstance().getManualConfig(key)), library(libraryToShow), level(levelToShow),
+      scope(std::move(scopeToShow))
 {
     // Reading the full manual is never intercepted by manual mode.
     ManualAnchor::markChrome(*this);
@@ -35,7 +36,13 @@ ManualViewerComponent::ManualViewerComponent(ConfigKeys::ManualType key, ManualL
     addAndMakeVisible(*sidebarViewport);
 
     document = std::make_unique<ManualDocumentComponent>(key, library);
-    document->onLinkClicked = [this](const juce::String& anchor) { scrollToAnchor(anchor); };
+    document->onLinkClicked = [this](const juce::String& anchor)
+    {
+        // A link out of the scope widens the view to the whole manual rather than doing nothing.
+        if (! document->getAnchorY(anchor).has_value() && scope.isNotEmpty())
+            setScope({});
+        scrollToAnchor(anchor);
+    };
 
     documentViewport = std::make_unique<ViewportVerticalComponent>(config.getViewportKey());
     documentViewport->setViewedComponent(document.get(), false);
@@ -76,6 +83,16 @@ void ManualViewerComponent::setLevel(ManualLevel newLevel)
         scrollToAnchor(anchor);
 }
 
+void ManualViewerComponent::setScope(const juce::String& newScope)
+{
+    if (newScope == scope)
+        return;
+
+    scope = newScope;
+    rebuild();
+    documentViewport->setViewPosition(0, 0);
+}
+
 void ManualViewerComponent::setDetached(bool isDetached)
 {
     detachButton->setLabel(isDetached ? "Attach" : "Detach");
@@ -106,11 +123,10 @@ void ManualViewerComponent::resized()
     const auto rowHeight = config.getViewerSidebarRowHeight();
     sidebarViewport->layOutContent(static_cast<int>(sidebarRows.size()) * rowHeight);
 
-    const auto& chapters = library.getChapters();
     for (size_t i = 0; i < sidebarRows.size(); ++i)
     {
-        // Each depth step insets the row by listIndent.
-        const auto inset = i < chapters.size() ? chapters[i].depth * config.getListIndent() : 0;
+        // Each depth step below the scope's own file insets the row by listIndent.
+        const auto inset = sidebarDepths[i] * config.getListIndent();
         sidebarRows[i]->setBounds(inset, static_cast<int>(i) * rowHeight,
                                   juce::jmax(0, sidebarHolder.getWidth() - inset), rowHeight);
     }
@@ -137,18 +153,25 @@ void ManualViewerComponent::changeListenerCallback(juce::ChangeBroadcaster*)
 void ManualViewerComponent::rebuild()
 {
     sidebarRows.clear();
+    shownOverviews.clear();
+    sidebarDepths.clear();
 
-    for (const auto& chapter : library.getChapters())
+    const auto scoped = library.chaptersUnder(scope);
+    const int baseDepth = scoped.empty() ? 0 : scoped.front()->depth;
+
+    for (const auto* chapter : scoped)
     {
         auto row = std::make_unique<ButtonTextComponent>(config.getViewerSidebarButtonKey(),
-                                                         chapter.overview.title.toStdString());
-        const auto anchor = chapter.overview.anchor;
+                                                         chapter->overview.title.toStdString());
+        const auto anchor = chapter->overview.anchor;
         row->onClick = [this, anchor] { scrollToAnchor(anchor); };
         sidebarHolder.addAndMakeVisible(*row);
         sidebarRows.push_back(std::move(row));
+        shownOverviews.push_back(anchor);
+        sidebarDepths.push_back(chapter->depth - baseDepth);
     }
 
-    document->setBlocks(library.renderAll(level));
+    document->setBlocks(ManualLibrary::renderChapters(scoped, level));
     resized();
     repaint();
 }
@@ -159,12 +182,12 @@ juce::String ManualViewerComponent::overviewAtTopOfView() const
     juce::String best;
     int bestY = -1;
 
-    for (const auto& chapter : library.getChapters())
+    for (const auto& anchor : shownOverviews)
     {
-        if (const auto y = document->getAnchorY(chapter.overview.anchor); y.has_value() && *y <= viewTop && *y > bestY)
+        if (const auto y = document->getAnchorY(anchor); y.has_value() && *y <= viewTop && *y > bestY)
         {
             bestY = *y;
-            best = chapter.overview.anchor;
+            best = anchor;
         }
     }
     return best;

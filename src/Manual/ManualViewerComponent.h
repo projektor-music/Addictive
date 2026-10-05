@@ -32,8 +32,8 @@
 class ManualViewerComponent  : public BaseComponent, private juce::ChangeListener
 {
 public:
-    /** Builds every child from `key`'s config and renders `library` at `level`; `library` must outlive this. */
-    ManualViewerComponent(ConfigKeys::ManualType key, ManualLibrary& library, ManualLevel level);
+    /** Builds every child from `key`'s config and renders the files under `scope` (empty = all) of `library` at `level`; `library` must outlive this. */
+    ManualViewerComponent(ConfigKeys::ManualType key, ManualLibrary& library, ManualLevel level, juce::String scope);
 
     /** Stops listening to the library. */
     ~ManualViewerComponent() override;
@@ -43,6 +43,12 @@ public:
 
     /** Re-renders at `level`, keeping the overview at the top of the view in place. */
     void setLevel(ManualLevel level);
+
+    /** Shows the files under `newScope` (empty = all) from the top; does nothing when the scope is unchanged. */
+    void setScope(const juce::String& newScope);
+
+    /** The overview anchor this viewer is scoped to, or empty for the whole manual. */
+    [[nodiscard]] const juce::String& getScope() const noexcept { return scope; }
 
     /** Labels the header button "Attach" when detached, "Detach" otherwise. */
     void setDetached(bool isDetached);
@@ -57,7 +63,7 @@ private:
     /** Re-renders on a reload. */
     void changeListenerCallback(juce::ChangeBroadcaster* source) override;
 
-    /** Rebuilds the sidebar rows and the document from the library at the current level. */
+    /** Rebuilds the sidebar rows and the document from the library's files under the scope, at the current level. */
     void rebuild();
 
     /** The overview anchor whose heading is nearest above the top of the view, or empty. */
@@ -66,6 +72,12 @@ private:
     const ManualConfig& config;
     ManualLibrary& library;
     ManualLevel level;
+    juce::String scope;
+
+    // One per sidebar row: its overview anchor and its depth below the scope's own file.
+    // Anchors rather than ManualChapter pointers, because a reload replaces the library's files before rebuild() runs.
+    std::vector<juce::String> shownOverviews;
+    std::vector<int> sidebarDepths;
 
     std::unique_ptr<ButtonTextComponent> detachButton;
     std::unique_ptr<ViewportVerticalComponent> sidebarViewport;

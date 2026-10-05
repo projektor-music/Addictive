@@ -102,7 +102,7 @@ void ManualViewerController::handleAsyncUpdate()
 
 std::unique_ptr<ManualViewerComponent> ManualViewerController::buildContent(const bool detached)
 {
-    auto content = std::make_unique<ManualViewerComponent>(ConfigKeys::Manual, library, level);
+    auto content = std::make_unique<ManualViewerComponent>(ConfigKeys::Manual, library, level, juce::String());
     content->setDetached(detached);
     content->onDetachToggled = [this] { requestSwap(); };
     return content;
