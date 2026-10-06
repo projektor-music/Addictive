@@ -174,13 +174,3 @@ answer with a colour picked in isolation.
 non-focused assignment must not be mistakable for a focused one at a glance, or the overlay stops
 answering the question it exists for. It also has to survive a control carrying assignments from
 several modulators at once, which is the ordinary case rather than an edge one.
-
----
-
-## The OvertoneEngine SIMD optimisation
-
-**Status:** deferred 2026-10-06 — *"benchmark only for now"*, since all three lags were Debug-only and vanished in the Release VST3.
-
-The 10–20× rewrite of the harmonic loop (per-voice chunked render, AVX2 split accumulators, per-chunk control reads) waits until the Release benchmark shows a problem, most likely once the harmonic effects chain lands.
-
-**What a fix has to survive:** the algorithm and its sound stay exactly as they are — same two-pole recurrence in `double` — because the developer likes the sound and only wants it faster.
