@@ -48,6 +48,14 @@ list(FILTER PROJECT_HEADERS EXCLUDE REGEX "/src/Core/Reflection/Generated/")
 
 target_sources(Addictive PRIVATE ${PROJECT_SOURCES} ${PROJECT_HEADERS})
 
+# The one file allowed AVX2 instructions; HarmonicKernels::select() only calls it on a CPU that has them.
+set(AVX2_KERNEL ${CMAKE_CURRENT_SOURCE_DIR}/src/Generate/Overtone/Kernels/HarmonicKernelsAvx2.cpp)
+if (MSVC)
+    set_source_files_properties(${AVX2_KERNEL} PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
+else()
+    set_source_files_properties(${AVX2_KERNEL} PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
+endif()
+
 # src/ is the single include root: any file can do #include "Core/Foo.h" etc.
 target_include_directories(Addictive PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 
