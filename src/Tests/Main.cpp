@@ -12,6 +12,7 @@
 
 #include "ScreenshotTestRunner.h"
 #include "NullTestRunner.h"
+#include "BenchmarkRunner.h"
 
 //==============================================================================
 
@@ -263,6 +264,110 @@ namespace
         return failures == 0 ? 0 : 1;
     }
 
+    /**
+        Times a bench case file and prints CPU as a percentage of real time per case.
+
+        Report-only: the exit code is 1 only when the file is missing, no case matches, or a case could
+        not be run, never because a case got slower. --compare and --record each take a baseline path;
+        a run naming both compares against the old baseline before overwriting it.
+    */
+    int runBenchmark(const juce::StringArray& args)
+    {
+        if (args.size() < 2)
+        {
+            std::cout << "Usage: Addictive_Tests bench <cases.json> [--index <n>] [--repetitions <n>]"
+                         " [--compare <baseline.json>] [--record <baseline.json>]\n";
+            return 1;
+        }
+
+        const auto root = juce::File::getCurrentWorkingDirectory();
+        const juce::File caseFile = root.getChildFile(args[1]);
+        if (!caseFile.existsAsFile())
+        {
+            std::cout << "Bench case file not found: " << caseFile.getFullPathName() << std::endl;
+            return 1;
+        }
+
+        const auto valueAfter = [&args](const juce::String& flag) -> juce::String
+        {
+            const auto pos = args.indexOf(flag);
+            return (pos >= 0 && pos + 1 < args.size()) ? args[pos + 1] : juce::String();
+        };
+
+        const auto indexArg = valueAfter("--index");
+        const int onlyIndex = indexArg.isNotEmpty() ? indexArg.getIntValue() : -1;
+
+        const auto repetitionsArg = valueAfter("--repetitions");
+        const int repetitions = juce::jmax(1, repetitionsArg.isNotEmpty() ? repetitionsArg.getIntValue() : 5);
+
+        const auto compareArg = valueAfter("--compare");
+        const auto recordArg = valueAfter("--record");
+
+        std::cout << "Benchmark: " << repetitions << " repetitions, " << juce::SystemStats::getCpuModel() << std::endl;
+       #if JUCE_DEBUG
+        std::cout << "WARNING: Debug build -- these numbers do not describe the shipped plugin." << std::endl;
+       #endif
+
+        const auto baseline = compareArg.isNotEmpty() ? BenchmarkRunner::loadBaseline(root.getChildFile(compareArg))
+                                                      : std::map<juce::String, BenchmarkRunner::Result>();
+
+        BenchmarkRunner runner;
+        const auto results = runner.run(caseFile, onlyIndex, repetitions);
+
+        if (results.empty())
+        {
+            std::cout << "No matching bench case (index " << onlyIndex << ")." << std::endl;
+            return 1;
+        }
+
+        int errors = 0;
+        for (const auto& r : results)
+        {
+            juce::String line;
+
+            if (r.error.isNotEmpty())
+            {
+                line << "ERROR #" << r.index << " \"" << r.name << "\"  " << r.error;
+                ++errors;
+                std::cout << line << std::endl;
+                continue;
+            }
+
+            line << "#" << r.index << " \"" << r.name << "\"  voices " << r.voiceLimit
+                 << "  CPU " << juce::String(r.cpuPercent, 2) << "%"
+                 << "  worst block " << juce::String(r.worstBlockPercent, 2) << "%";
+
+            if (compareArg.isNotEmpty())
+            {
+                const auto found = baseline.find(r.name);
+                if (found == baseline.end() || found->second.cpuPercent <= 0.0)
+                {
+                    line << "  (no baseline)";
+                }
+                else
+                {
+                    const double change = (r.cpuPercent / found->second.cpuPercent - 1.0) * 100.0;
+                    line << "  (baseline " << juce::String(found->second.cpuPercent, 2) << "%, "
+                         << (change >= 0.0 ? "+" : "") << juce::String(change, 1) << "%)";
+                }
+            }
+
+            std::cout << line << std::endl;
+        }
+
+        if (recordArg.isNotEmpty())
+        {
+            const auto destination = root.getChildFile(recordArg);
+            const bool ok = BenchmarkRunner::writeBaseline(destination, results, repetitions);
+            std::cout << (ok ? ("Recorded baseline to " + destination.getFullPathName())
+                              : ("Failed to record baseline to " + destination.getFullPathName())) << std::endl;
+            if (!ok)
+                ++errors;
+        }
+
+        return errors == 0 ? 0 : 1;
+    }
+
     /** Writes the subcommand and flag list to stdout. The only documentation of the CLI surface. */
     void printUsage()
     {
@@ -272,12 +377,13 @@ namespace
                       "  screenshot --approve <[ComponentType::]keyName>\n"
                       "  nulltest <test-case.json> [--index <n>] [--details]\n"
                       "  nulltest <test-case.json> --approve <n>\n"
-                      "  nulltest --write-default-preset <path>\n";
+                      "  nulltest --write-default-preset <path>\n"
+                      "  bench <cases.json> [--index <n>] [--repetitions <n>] [--compare <baseline.json>] [--record <baseline.json>]\n";
     }
 }
 
 /**
-    Entry point for the test executable: dispatches on the first argument to one of three suites.
+    Entry point for the test executable: dispatches on the first argument to one of four suites.
 
     Initialises JUCE's GUI subsystem for the whole run, which the screenshot suite needs in order to
     snapshot components -- no window is ever opened. Returns the chosen suite's exit code, or 1 for
@@ -305,6 +411,9 @@ int main(int argc, char* argv[])
 
     if (args[0] == "nulltest")
         return runNullTests(args);
+
+    if (args[0] == "bench")
+        return runBenchmark(args);
 
     std::cout << "Unknown subcommand: " << args[0] << "\n\n";
     printUsage();
