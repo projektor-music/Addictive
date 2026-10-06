@@ -79,6 +79,7 @@ patterns identified from the codebase's own established precedent:
   — the glob-everything-under-`src/` convention otherwise pulls it straight into the shipping VST3/
   Standalone binary. `Addictive_Tests`'s own `target_sources` glob (`src/Tests/*.cpp`/`*.h`) must be
   kept in sync with this exclusion whenever either one changes.
+- **`HarmonicKernelsAvx2.cpp` and `HarmonicKernels.h` are the only files that do not include `<JuceHeader.h>` (settled 2026-10-06)** — an inline function compiled under `/arch:AVX2` can be linked into every other file and crash a CPU without AVX2.
 
 ## Testing (`src/Tests/`)
 

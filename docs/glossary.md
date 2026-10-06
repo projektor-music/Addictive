@@ -450,6 +450,10 @@ Per-note count of `OvertoneEngine` harmonics currently below Nyquist for that no
 
 In `OvertoneEngine`, *reading* a tuning parameter (a cached `std::atomic<float>*`) is effectively free; *applying* it to DSP state (`retuneHarmonics()`'s `cos()`/`sin()` calls, one-plus per active harmonic) is the actual cost center. `PitchUpdateStrategy`'s dirty-check exists specifically to skip the apply side, not the read side, when nothing has actually changed. See `docs/plans/2026-07-13_overtone-pitch-modulation-implementation.md` Appendix D for the measured cost breakdown.
 
+### Harmonic kernel
+
+The function that steps a voice's harmonic recurrences over one segment; `HarmonicKernels::select()` picks the AVX2+FMA one or the SSE2 fallback once, in `prepareToPlay()`.
+
 ### Harmonic reactivation
 
 In `OvertoneEngine`, a harmonic crossing back *into* range after having left it (below Nyquist again, or — with `frequencyOffsetAliasingEnabled == false` — back above 0 Hz) is never treated as a coefficient-only swap; its DSP state (`lastSample`/`secondLastSample`) must be freshly derived, since the old recursion state is stale, not paused. See `docs/plans/2026-07-13_overtone-pitch-modulation-implementation.md`, Chapter 4 and Chapter 6 §6.6.
