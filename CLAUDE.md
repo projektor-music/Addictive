@@ -72,9 +72,9 @@ verification here is manual and I do it myself.
 
 ## How we work together
 
-- **Do not compile the project or run build scripts** — ask me to compile. The exception is the four
+- **Do not compile the project or run build scripts** — ask me to compile. The exception is the five
   testing wrappers (`run_pluginval.py`, `run_unit_tests.py`, `run_screenshot_tests.py`,
-  `run_null_tests.py`), which you may run directly, subject to rule 4.
+  `run_null_tests.py`, `run_benchmark.py`), which you may run directly, subject to rule 4.
 - **Ask instead of assuming.** Prefer the structured clarifying-question tool over guessing, for
   small mid-task uncertainties as well as big ones — subject to rule 5.
 - **Wait for my actual answer.** A timeout is never permission to proceed with the recommended
@@ -314,6 +314,8 @@ Python 3, run as `python scripts/<name>.py` from the project root.
 | [`run_unit_tests.py`](scripts/run_unit_tests.py) | Runs the `juce::UnitTest` suites. `--filter <exact suite name>`. |
 | [`run_screenshot_tests.py`](scripts/run_screenshot_tests.py) | Headless UI regression against `tests/screenshots/`. `--key`, `--details`, `--approve`. Subject to rule 4. |
 | [`run_null_tests.py`](scripts/run_null_tests.py) | Headless audio regression against `tests/audio/baselines/`. `--index`, `--details`, `--approve`, `--write-default-preset`. |
+| [`build_release_tests.py`](scripts/build_release_tests.py) | Shared helper — builds `Addictive_Tests` (Release, always reconfigured) and locates the exe. |
+| [`run_benchmark.py`](scripts/run_benchmark.py) | Release CPU benchmark over `tests/audio/bench_cases.json`; report-only. `--index`, `--repetitions`, `--compare`, `--record`. |
 | [`check_warnings.py`](scripts/check_warnings.py) | `clang-tidy` on files changed since `main`, then `claude --print` writes a fix plan to `docs/clang-tidy-check/`. `--since`. |
 | [`check_doc_links.py`](scripts/check_doc_links.py) | Resolves every `](target)` under `docs/`. No build needed; exits 1 on findings. **Run after any `src/` move.** |
 | [`check_comments.py`](scripts/check_comments.py) | Checks `src/` against the "Code comments" convention. Exits 1 on findings; `src/` has been at **0 findings since 2026-07-26**, so treat any result as a regression. Mechanical half only. |

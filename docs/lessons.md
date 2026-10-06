@@ -629,3 +629,6 @@ A component laid out in its constructor runs at width 0 first; text wrapped to o
 
 ### 2026-10-06 · #performance,build,testing · scripts/build_debug_tests.py
 Debug-build lag is not evidence of a real lag: manual resize (~1.1 s), 400-item menus and many-note playback all lagged in Debug and were gone in the Release VST3, so judge performance only in Release.
+
+### 2026-10-06 · #audio,testing,benchmark · src/Core/Managers/UserSettingsManager.cpp,tests/audio/bench_cases.json
+The oversamplingFactor user setting is read by nothing outside UserSettingsManager, so the 8x bench case currently times the same work as the 1x one (both ~40% CPU on 2026-10-06).

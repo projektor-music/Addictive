@@ -4,6 +4,7 @@ cmake-build*/
 build/
 /VST3 Release/
 /Addictive_Tests Debug/
+/Addictive_Tests Release/
 *.sln
 *.vcxproj*
 *.xcodeproj
