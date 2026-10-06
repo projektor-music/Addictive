@@ -1,32 +1,32 @@
 {
-  "recorded": "2026-10-06T20:48:56.246+02:00",
+  "recorded": "2026-10-06T21:34:28.234+02:00",
   "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
   "repetitions": 5,
   "cases": [
     {
       "name": "1 voice, C2 held",
-      "cpuPercent": 1.5750875,
-      "worstBlockPercent": 2.784673828125
+      "cpuPercent": 0.27452,
+      "worstBlockPercent": 0.424634765625
     },
     {
       "name": "8 voices, C2-C3 chord held",
-      "cpuPercent": 8.523219999999998,
-      "worstBlockPercent": 14.799339843750001
+      "cpuPercent": 1.245785000000001,
+      "worstBlockPercent": 1.909564453125
     },
     {
       "name": "32 voices, C1-G3 chromatic held",
-      "cpuPercent": 39.717722500000008,
-      "worstBlockPercent": 58.794257812499993
+      "cpuPercent": 5.8575625,
+      "worstBlockPercent": 9.411732421875001
     },
     {
       "name": "32 voices, fast run of 64 notes",
-      "cpuPercent": 1.930604999999998,
-      "worstBlockPercent": 7.31784375
+      "cpuPercent": 0.351035,
+      "worstBlockPercent": 1.177435546875
     },
     {
       "name": "32 voices held, 8x oversampling",
-      "cpuPercent": 40.157745000000027,
-      "worstBlockPercent": 59.894173828124998
+      "cpuPercent": 6.124759999999998,
+      "worstBlockPercent": 11.913029296874999
     }
   ]
 }

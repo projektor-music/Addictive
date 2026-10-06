@@ -13,6 +13,7 @@
 #include "ScreenshotTestRunner.h"
 #include "NullTestRunner.h"
 #include "BenchmarkRunner.h"
+#include "Generate/Overtone/Kernels/HarmonicKernels.h"
 
 //==============================================================================
 
@@ -303,7 +304,8 @@ namespace
         const auto compareArg = valueAfter("--compare");
         const auto recordArg = valueAfter("--record");
 
-        std::cout << "Benchmark: " << repetitions << " repetitions, " << juce::SystemStats::getCpuModel() << std::endl;
+        std::cout << "Benchmark: " << repetitions << " repetitions, " << juce::SystemStats::getCpuModel()
+                  << ", kernel " << HarmonicKernels::select().name << std::endl;
        #if JUCE_DEBUG
         std::cout << "WARNING: Debug build -- these numbers do not describe the shipped plugin." << std::endl;
        #endif

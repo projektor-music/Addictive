@@ -36,6 +36,8 @@ static int roundToInt(float value) { return static_cast<int>(std::lround(value))
 */
 static constexpr juce::int64 phaseRandomSeed = 0xADD1C7;
 
+static_assert(Constants::modulationChunkSamples <= HarmonicKernels::maxSamples);
+
 OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
                                DomainStateRegistry& domainStateReference,
                                ModulationRouter& routerReference)
@@ -135,6 +137,7 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
 void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, int maxNotes)
 {
     this->sampleRate = sampleRate;
+    harmonicKernel = HarmonicKernels::select().render;
     activeNotes.assign(maxNotes, ActiveNote{});
     heldKeySequence.fill(0);
     lastStartedVoice = -1;
@@ -1351,19 +1354,6 @@ void OvertoneEngine::renderSegment(double* output, int numSamples)
 
 void OvertoneEngine::renderVoiceHarmonics(ActiveNote& note, double* output, int numSamples) const noexcept
 {
-    // Sample-outer and harmonic-inner, so every sum adds in the order the per-sample loop did.
-    for (int s = 0; s < numSamples; ++s)
-    {
-        double noteOut = 0.0;
-
-        for (int h = 0; h < note.activeHarmonicCount; ++h)
-        {
-            const double y = note.recurrenceCoefficients[h] * note.lastSample[h] - note.secondLastSample[h];
-            note.secondLastSample[h] = note.lastSample[h];
-            note.lastSample[h] = y;
-            noteOut += y * note.volumes[h];
-        }
-
-        output[s] = noteOut;
-    }
+    harmonicKernel(note.recurrenceCoefficients.data(), note.lastSample.data(), note.secondLastSample.data(),
+                   note.volumes.data(), note.activeHarmonicCount, output, numSamples);
 }

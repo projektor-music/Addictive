@@ -28,6 +28,7 @@
 
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 #include "Generate/Overtone/Inserts/HarmonicInsertType.h"
+#include "Generate/Overtone/Kernels/HarmonicKernels.h"
 
 #include "Modulation/Ahdsr/AhdsrEnvelope.h"
 #include "Modulation/Ahdsr/AmpEnvelopeSource.h"
@@ -41,7 +42,8 @@
     per-sample cost is one multiply and one subtract with no trigonometry at all. Trig is paid
     only at note-on and at retunes, where a harmonic needs one cos() and two sin() to establish
     its coefficient and its two seed samples. That is the design's entire performance argument,
-    and it is why per-sample work must never be added back into renderSegment().
+    and it is why per-sample work must never be added back into renderSegment(). The recurrence
+    runs across harmonics in SIMD registers, through the kernel HarmonicKernels::select() picks.
 
     Call order:
     - prepareToPlay() must run before anything else. Before it, the voice pool is empty, and
@@ -776,6 +778,9 @@ private:
     /**
         Overwrites output[0..numSamples) with the voice's volume-weighted harmonic sum, stepping its
         recurrence state numSamples times. Touches nothing else on the note.
+
+        Summation order follows the selected kernel, so output agrees across CPUs to rounding, not
+        bit for bit.
     */
     void renderVoiceHarmonics(ActiveNote& note, double* output, int numSamples) const noexcept;
 
@@ -1114,6 +1119,9 @@ private:
     std::array<double, Constants::modulationChunkSamples> segmentOutput {};
     std::array<double, Constants::modulationChunkSamples> voiceOutput {};
     std::array<float, Constants::modulationChunkSamples> envelopeGains {};
+
+    // Chosen once in prepareToPlay() from the CPU's features; SSE2 until then, which every x64 CPU runs.
+    HarmonicKernels::Function harmonicKernel = HarmonicKernels::renderSse2;
 
     std::vector<ActiveNote> activeNotes;
 
