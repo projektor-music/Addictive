@@ -601,8 +601,9 @@ public:
     /**
         How a pitch change reaches the running voices.
 
-        SampleAccurate dirty-checks every sample; Periodic checks once every
-        pitchRetunePeriodSamples. Both exist because the trade-off -- response latency against
+        SampleAccurate dirty-checks at every segment start (each modulation chunk boundary and each
+        MIDI event), which is every point a tuning input can move; Periodic checks at the first
+        segment start after pitchRetunePeriodSamples have elapsed. Both exist because the trade-off -- response latency against
         per-sample cost -- is real and unsettled.
 
         Note that SampleAccurate does not deliver what its name promises: pitch updates are

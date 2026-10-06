@@ -153,8 +153,8 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
     for (auto& note : activeNotes)
         note.envelope.prepare(sampleRate);
 
-    // One channel, because the engine is mono by construction -- readSample() produces one value
-    // that processBlock() duplicates across the buffer, so storing more would be storing the same
+    // One channel, because the engine is mono by construction -- renderSegment() produces one value
+    // per sample that processBlock() duplicates across the buffer, so storing more would store the same
     // numbers twice. Capacity is the shared ceiling at the highest supported rate rather than a
     // count derived from THIS rate: the ring is allocated by the first call and never resized, so
     // it has to be big enough for any rate the session may later switch to.
@@ -363,7 +363,7 @@ int OvertoneEngine::audibleHarmonicCount(const std::array<float, Constants::harm
             highestAudible = h;
     }
 
-    // The HIGHEST audible plus one, not the array's length. This count is readSample()'s per-sample
+    // The HIGHEST audible plus one, not the array's length. This count is renderVoiceHarmonics()'s per-sample
     // loop bound, so returning the whole array would be equally correct and would make every high
     // note pay for hundreds of silent harmonics on every sample -- a per-sample regression traded
     // for a retune-time correctness problem. A gap below the bound costs nothing: retuneHarmonics()
@@ -446,7 +446,7 @@ void OvertoneEngine::retuneHarmonics(ActiveNote& note, double newFundamentalFreq
         {
             // Silenced -- above Nyquist, or at or below zero with fold-back disabled: zero state so
             // it contributes nothing -- a fixed point of the recurrence (2cos(theta)*0 - 0 == 0),
-            // so this costs nothing extra in readSample() and needs no per-sample branch there.
+            // so this costs nothing extra in renderVoiceHarmonics() and needs no per-sample branch there.
             // This is also what makes a GAP in the middle of the count free rather than merely
             // correct, which is the whole reason the count may now contain one.
             note.lastSample[h] = 0.0;
@@ -906,13 +906,16 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
     auto midiIterator = midiMessages.cbegin();
     const auto midiEnd = midiMessages.cend();
 
-    for (int sample = 0; sample < buffer.getNumSamples(); ++sample)
+    const int numSamples = buffer.getNumSamples();
+    int sample = 0;
+
+    while (sample < numSamples)
     {
         // Before the MIDI dispatch, so a note-on lands on a chunk whose values are already current
         // rather than on the previous chunk's.
         if (samplesUntilNextChunk <= 0)
         {
-            const int remaining = buffer.getNumSamples() - sample;
+            const int remaining = numSamples - sample;
 
             const int chunkLength = juce::jmin(Constants::modulationChunkSamples, remaining);
 
@@ -932,8 +935,6 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
                 if (note.isActive && note.pitch != note.midiNote)
                     note.pitch = advanceGlide(note.pitch, note.midiNote, note.glideRate, chunkLength);
         }
-
-        --samplesUntilNextChunk;
 
         while (midiIterator != midiEnd && (*midiIterator).samplePosition == sample)
         {
@@ -958,7 +959,7 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
                 break;
 
             case ParameterConfigs::PitchUpdateStrategy::Periodic:
-                if (++samplesSinceLastPeriodicRetune >= ParameterConfigs::pitchRetunePeriodSamples)
+                if (samplesSinceLastPeriodicRetune >= ParameterConfigs::pitchRetunePeriodSamples)
                 {
                     samplesSinceLastPeriodicRetune = 0;
                     retuneNotesWhoseTuningMoved();
@@ -966,10 +967,25 @@ void OvertoneEngine::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBu
                 break;
         }
 
-        float output = readSample();
+        // A segment ends wherever a tuning, gain or output-stage input could next move: the chunk
+        // boundary, the next MIDI event, or the block end.
+        int segmentEnd = juce::jmin(numSamples, sample + samplesUntilNextChunk);
+
+        if (midiIterator != midiEnd && (*midiIterator).samplePosition > sample)
+            segmentEnd = juce::jmin(segmentEnd, (*midiIterator).samplePosition);
+
+        const int length = segmentEnd - sample;
+        renderSegment(segmentOutput.data(), length);
 
         for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
-            buffer.setSample(channel, sample, output);
+            for (int i = 0; i < length; ++i)
+                buffer.setSample(channel, sample + i, (float) segmentOutput[(size_t) i]);
+
+        if (ParameterConfigs::pitchUpdateStrategy == ParameterConfigs::PitchUpdateStrategy::Periodic)
+            samplesSinceLastPeriodicRetune += length;
+
+        samplesUntilNextChunk -= length;
+        sample = segmentEnd;
     }
 
     // Block-granular, after the loop: one copy instead of an atomic store per sample. The block's
@@ -1239,30 +1255,36 @@ void OvertoneEngine::noteOff(int noteNumber)
     {
         router.noteOff(oldest->voiceIndex);
 
-        // The voice keeps sounding. Only the envelope reaching Idle retires it, in readSample().
+        // The voice keeps sounding. Only the envelope reaching Idle retires it, in renderSegment().
         oldest->isHeld = false;
         oldest->envelope.noteOff();
     }
 }
 
-double OvertoneEngine::readSample()
+void OvertoneEngine::renderSegment(double* output, int numSamples)
 {
-    double output = 0.0;
+    std::fill(output, output + numSamples, 0.0);
 
     for (auto& note : activeNotes)
     {
         if (!note.isActive)
             continue;
 
-        double noteOut = 0.0;
+        // Envelope first, so a voice that reaches Idle mid-segment renders only up to that sample.
+        int rendered = numSamples;
 
-        for (int h = 0; h < note.activeHarmonicCount; ++h)
+        for (int s = 0; s < numSamples; ++s)
         {
-            const double y = note.recurrenceCoefficients[h] * note.lastSample[h] - note.secondLastSample[h];
-            note.secondLastSample[h] = note.lastSample[h];
-            note.lastSample[h] = y;
-            noteOut += y * note.volumes[h];
+            envelopeGains[(size_t) s] = note.envelope.nextSample(envelopeSettings);
+
+            if (! note.envelope.isActive())
+            {
+                rendered = s + 1;
+                break;
+            }
         }
+
+        renderVoiceHarmonics(note, voiceOutput.data(), rendered);
 
         // ==== THE PER-VOICE GAIN POINT ====
         // The anchor amplitude envelope applies here, per voice, because this IS the oscillator's
@@ -1274,8 +1296,7 @@ double OvertoneEngine::readSample()
         // What is still provisional is the WIRING, not the position: the envelope is hardwired
         // rather than reaching this point through a router connection. That is the only part left
         // to replace, and replacing it changes nothing about where the multiplication happens.
-        const float envelopeGain = note.envelope.nextSample(envelopeSettings);
-
+        //
         // The output level is applied HERE rather than to the sum, and that is the expiry of the
         // per-oscillator-scalar shortcut arriving rather than a change of mind: the equivalence it
         // relied on -- Sum(x_i) * v == Sum(x_i * v) -- only holds while v is the same for every
@@ -1291,7 +1312,8 @@ double OvertoneEngine::readSample()
             note.volumeGain = juce::Decibels::decibelsToGain(volumeDb, ParameterConfigs::oscVolumeMinDb);
         }
 
-        output += noteOut * (double) envelopeGain * (double) note.volumeGain;
+        for (int s = 0; s < rendered; ++s)
+            output[s] += voiceOutput[(size_t) s] * (double) envelopeGains[(size_t) s] * (double) note.volumeGain;
         // ==== END PER-VOICE GAIN POINT ====
 
         // The only place a voice is retired. Note-off begins a release; the slot stays in use for
@@ -1299,7 +1321,7 @@ double OvertoneEngine::readSample()
         if (! note.envelope.isActive())
             note.isActive = false;
 
-        ++note.samplesSinceLastRetune;
+        note.samplesSinceLastRetune += (std::uint64_t) rendered;
     }
 
     // Both read VOICELESSLY and both applied to the sum, because both are oscillator-level gestures:
@@ -1311,15 +1333,37 @@ double OvertoneEngine::readSample()
     // and any finished voice has already retired, so unmuting resumes what is actually playing
     // rather than a snapshot frozen at the moment mute engaged.
     if (outputMute.valueFor(ModulationRouter::voicelessIndex) >= 0.5f)
-        return 0.0;
+    {
+        std::fill(output, output + numSamples, 0.0);
+        return;
+    }
 
-    const double polarised = output
-                           * (outputPolarity.valueFor(ModulationRouter::voicelessIndex) >= 0.5f ? -1.0 : 1.0);
+    const double sign = outputPolarity.valueFor(ModulationRouter::voicelessIndex) >= 0.5f ? -1.0 : 1.0;
+    const bool hardOn = outputHardClip.valueFor(ModulationRouter::voicelessIndex) >= 0.5f;
+    const bool softOn = outputSoftClip.valueFor(ModulationRouter::voicelessIndex) >= 0.5f;
 
     // After polarity rather than before it: both curves are symmetric, so the order cannot change
     // the sound -- it is written this way round because the clip is the output stage's LAST word,
     // and a reader asking what leaves the oscillator should find it on the line that leaves.
-    return clipped(polarised,
-                   outputHardClip.valueFor(ModulationRouter::voicelessIndex) >= 0.5f,
-                   outputSoftClip.valueFor(ModulationRouter::voicelessIndex) >= 0.5f);
+    for (int s = 0; s < numSamples; ++s)
+        output[s] = clipped(output[s] * sign, hardOn, softOn);
+}
+
+void OvertoneEngine::renderVoiceHarmonics(ActiveNote& note, double* output, int numSamples) const noexcept
+{
+    // Sample-outer and harmonic-inner, so every sum adds in the order the per-sample loop did.
+    for (int s = 0; s < numSamples; ++s)
+    {
+        double noteOut = 0.0;
+
+        for (int h = 0; h < note.activeHarmonicCount; ++h)
+        {
+            const double y = note.recurrenceCoefficients[h] * note.lastSample[h] - note.secondLastSample[h];
+            note.secondLastSample[h] = note.lastSample[h];
+            note.lastSample[h] = y;
+            noteOut += y * note.volumes[h];
+        }
+
+        output[s] = noteOut;
+    }
 }

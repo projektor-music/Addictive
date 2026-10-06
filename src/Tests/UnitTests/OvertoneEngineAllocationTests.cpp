@@ -43,7 +43,7 @@
     map lookup allocates nothing either. The contract was corrected to match. Resolving per block is
     still wrong, for cost rather than for malloc, and the engine still resolves once.
 
-    Not covered: readSample() in isolation, which processBlock() exercises anyway, since it is the
+    Not covered: renderSegment() in isolation, which processBlock() exercises anyway, since it is the
     only caller.
 */
 class OvertoneEngineAllocationTests : public juce::UnitTest

@@ -28,7 +28,7 @@
     Nyquist while leaving harmonic 6 below it makes the early exit silence a partial that should
     sound, with nothing to report the mistake.
 
-    **The fix is deliberately not "scan all 512 and return 512".** The count is readSample()'s
+    **The fix is deliberately not "scan all 512 and return 512".** The count is renderVoiceHarmonics()'s
     per-sample loop bound, so inflating it would make every high note pay for 512 harmonics of work
     when twenty are audible -- a real per-sample regression traded for a retune-time correctness
     problem. Scanning all 512 at retune time and returning highest-audible + 1 costs nothing per
@@ -124,7 +124,7 @@ public:
         beginTest("the count is the highest audible plus one, never the array's length");
         {
             // Only the first eight ratios are reachable; everything above sits far past Nyquist. A
-            // scan that returned 512 would be correct and would cost readSample() 504 silent
+            // scan that returned 512 would be correct and would cost renderVoiceHarmonics() 504 silent
             // harmonics on every sample of every voice.
             HarmonicArray ratios;
 

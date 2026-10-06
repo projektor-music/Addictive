@@ -693,7 +693,7 @@ private:
         The tolerance is far wider than the expected error: voices stacked on one pitch step
         identical recurrences and identical envelopes, and scaling a float by a small integer is
         exact, so a passing comparison is normally exact. The tolerance is only there so the test is
-        not hostage to the summation order inside readSample().
+        not hostage to the summation order inside renderSegment().
     */
     static bool matches(const juce::AudioBuffer<float>& block,
                         const juce::AudioBuffer<float>& expected,

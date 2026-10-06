@@ -30,7 +30,7 @@
 
     Everything is driven through `processBlock()` with a constructed `juce::MidiBuffer`, the same
     way the voice tests are and for the same reason: it is the path a host actually takes, and it
-    is what refreshes the envelope settings that `readSample()` reads.
+    is what refreshes the envelope settings that `renderSegment()` reads.
 
     The comparison is against the rendered buffer itself rather than against an expected waveform.
     What the engine should sound like is not this file's question -- the null tests own that -- so
@@ -114,7 +114,7 @@ public:
 
         beginTest("successive blocks accumulate in order");
         {
-            // One push per block, not one per sample and not one per call to readSample(). A double
+            // One push per block, not one per sample and not one per call to renderSegment(). A double
             // push would still produce a plausible trace -- the same audio at twice the speed --
             // which is exactly the kind of failure a picture cannot report.
             AddictiveAudioProcessor processor;

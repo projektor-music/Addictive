@@ -41,7 +41,7 @@
     per-sample cost is one multiply and one subtract with no trigonometry at all. Trig is paid
     only at note-on and at retunes, where a harmonic needs one cos() and two sin() to establish
     its coefficient and its two seed samples. That is the design's entire performance argument,
-    and it is why per-sample work must never be added back into readSample().
+    and it is why per-sample work must never be added back into renderSegment().
 
     Call order:
     - prepareToPlay() must run before anything else. Before it, the voice pool is empty, and
@@ -53,7 +53,7 @@
     Threading and real-time safety:
     - prepareToPlay() allocates the whole voice pool and must not be called from the audio
       thread.
-    - processBlock()/noteOn()/noteOff()/readSample() allocate nothing, and the pool is never
+    - processBlock()/noteOn()/noteOff()/renderSegment() allocate nothing, and the pool is never
       resized afterwards. Every parameter any of them reads is addressed through a pointer
       resolved in the constructor, so no path reaching the audio thread looks a parameter up
       by name.
@@ -61,17 +61,17 @@
       atomics, but voice state is plain memory.
 
     Units: frequencies are Hz, angles radians, phases stored as a 0..1 fraction of a cycle and
-    converted on use. readSample() returns an unnormalised sum -- it grows with harmonic count
+    converted on use. renderSegment() writes an unnormalised sum -- it grows with harmonic count
     and voice count and is not bounded to [-1, 1].
 
     Voice lifetime, which is not the obvious one: a voice is sounding from note-on until its
     envelope reaches Idle, NOT until note-off. noteOff() only begins the release. So isActive
-    stays true through the whole release tail, and readSample() is what finally clears it. A
+    stays true through the whole release tail, and renderSegment() is what finally clears it. A
     second flag, isHeld, is what distinguishes "still held down" from "released and ringing
     out" -- see ActiveNote::midiNote for why every pitch lookup has to test it.
 
     Gain is applied at two points, and which one a value uses follows from what it is. The
-    anchor amplitude envelope applies PER VOICE, because its stage is per voice -- readSample()
+    anchor amplitude envelope applies PER VOICE, because its stage is per voice -- renderSegment()
     multiplies each voice's harmonic sum by that voice's envelope at one named point, and that
     is this oscillator's output stage rather than a stand-in for somewhere else. The output
     level, the mute and the polarity all apply to the SUM, because each is one per-oscillator
@@ -144,7 +144,7 @@ public:
         lifetime, and reading it is safe from any thread.
 
         **What it holds is the generator's summed output after the output module** -- mute, level
-        and polarity are already applied, since readSample() applies them before returning. It is
+        and polarity are already applied, since renderSegment() applies them before writing. It is
         NOT the plugin's output: those are the same thing only until the mixer matrix exists.
 
         Holds silence until prepareToPlay() has run and a block has been rendered.
@@ -454,7 +454,7 @@ public:
         `noteNumber`.
 
         It does not stop the voice. The slot keeps sounding -- and keeps isActive -- for the
-        whole release tail, and only readSample() retires it once the envelope reaches Idle.
+        whole release tail, and only renderSegment() retires it once the envelope reaches Idle.
 
         One pitch can occupy several slots, because noteOn() does not check whether it is
         already sounding. Each note-off therefore pairs with the earliest note-on it has not
@@ -468,23 +468,6 @@ public:
         Allocates nothing.
     */
     void noteOff(int noteNumber);
-
-    /**
-        Advances every active voice by one sample, applies each voice's envelope, and returns
-        their sum.
-
-        Mutates: this is not a peek. Each call steps every harmonic's two-sample recurrence
-        state, advances every active voice's envelope by one sample, and increments each
-        voice's retune counter -- so calling it twice for one output sample advances all three
-        twice. It also **retires voices**: a voice whose envelope has reached Idle has its
-        isActive cleared here, which is the only place that happens.
-
-        Uses the envelope settings resolved by the last processBlock() call, so calling this
-        directly without one uses AhdsrEnvelope::Settings' own defaults.
-
-        The result is unnormalised, and scales with how many harmonics and voices are sounding.
-    */
-    double readSample();
 
     /**
         How many notes this block had to cut short because every voice was busy.
@@ -504,7 +487,7 @@ private:
         - volumes/phases/ratios are this voice's copy of the cooked arrays, refreshed whenever the
           cook is, with this voice's own phase roll folded into the phases.
         - recurrenceCoefficients/lastSample/secondLastSample are the live oscillator state,
-          which readSample() steps.
+          which renderVoiceHarmonics() steps.
         - phaseAccumulator is a parallel, trig-free record of where each harmonic's phase
           *would* be, advanced for every harmonic whether or not it is currently audible. That
           is what lets a harmonic which fell silent and came back resume at the correct phase
@@ -563,7 +546,7 @@ private:
 
         /**
             The slot is producing sound, INCLUDING while it releases. Cleared only by
-            readSample(), when the envelope reaches Idle.
+            renderSegment(), when the envelope reaches Idle.
         */
         bool isActive = false;
 
@@ -773,6 +756,29 @@ private:
     */
     void retuneNotesWhoseTuningMoved();
 
+    /**
+        Renders every active voice over `numSamples` samples into `output`, overwriting it, then
+        applies the output stage (mute, polarity, clip).
+
+        `numSamples` is 1..Constants::modulationChunkSamples, and the caller guarantees that no chunk
+        boundary or MIDI event falls inside the segment -- which is what lets every chunk-constant
+        read happen once here rather than once per sample.
+
+        Mutates exactly as rendering that many samples one at a time would: steps every harmonic,
+        advances every envelope, adds the rendered count to each voice's retune counter, and retires
+        a voice on the sample its envelope reaches Idle, which is the only place a voice retires.
+
+        Uses the envelope settings resolved by the last processBlock() call. The result is
+        unnormalised, and scales with how many harmonics and voices are sounding.
+    */
+    void renderSegment(double* output, int numSamples);
+
+    /**
+        Overwrites output[0..numSamples) with the voice's volume-weighted harmonic sum, stepping its
+        recurrence state numSamples times. Touches nothing else on the note.
+    */
+    void renderVoiceHarmonics(ActiveNote& note, double* output, int numSamples) const noexcept;
+
     /** Retunes every active voice to its freshly computed frequency. Cost scales with polyphony. */
     void retuneAllActiveNotes();
 
@@ -838,7 +844,7 @@ private:
 
         What makes a chain edit audible on a note that is already held. The cost is not uniform, and
         the difference is worth knowing before adding an insert: a volume change is free, because
-        readSample() multiplies by the array every sample anyway, while a phase or ratio change
+        renderSegment() multiplies by the array every sample anyway, while a phase or ratio change
         pays a retuneHarmonics() per voice.
 
         A phase change reaches only harmonics that are not currently running. retuneHarmonics()
@@ -1103,6 +1109,11 @@ private:
         one exists.
     */
     int samplesUntilNextChunk = 0;
+
+    // Scratch for one segment, sized to the longest one possible, so the audio thread never allocates.
+    std::array<double, Constants::modulationChunkSamples> segmentOutput {};
+    std::array<double, Constants::modulationChunkSamples> voiceOutput {};
+    std::array<float, Constants::modulationChunkSamples> envelopeGains {};
 
     std::vector<ActiveNote> activeNotes;
 
