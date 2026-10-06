@@ -130,3 +130,5 @@ All functions are in an anonymous namespace except `main`.
 
 **Related — source for files this doc refers to:**
 - [`scripts/build_debug_tests.py`](scripts/build_debug_tests.py)
+
+A fourth subcommand, `bench`, was added on 2026-10-06 for the Release CPU benchmark (see `BenchmarkRunner`).

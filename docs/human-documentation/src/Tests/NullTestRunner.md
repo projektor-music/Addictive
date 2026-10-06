@@ -162,3 +162,5 @@ Every member of `NullTestRunner`, one line each, grouped by role.
 - [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)
 - [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
 - [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)
+
+As of 2026-10-06 its processor setup lives in `RenderFixture`, shared with the benchmark.

@@ -126,10 +126,12 @@ six rules are what stops it growing back.
   Wrapper scripts building `Addictive_Tests` this way (`scripts/build_debug_tests.py`) always
   reconfigure before building rather than trying to detect whether one is needed.
 - **A screenshot entry's `keyName` is its own namespace, and must be unique across the whole suite (settled 2026-08-19).** The instinct is to name an entry after the `ConfigKeys` enumerator it is built from, but **two component types sharing one config key is normal** — it is exactly what the co-location rule encourages — so that instinct produces duplicate `keyName`s. Baseline *files* survive it (they sit in per-component-type folders), which is what makes it dangerous: the only symptom is `--approve`/`--key` silently acting on whichever entry it finds first. The rule is therefore that `keyName` is **allowed and expected to diverge** from the enumerator when it must, and on a collision you rename **the screenshot entry, not the config key**. Uniqueness is enforced by a validation pass that fails the run naming both offending entries — not a `jassert`, which compiles out of Release and reads as a developer trap. **Implemented 2026-08-20** (`ScreenshotTestRunner::duplicateKeyNameError()`), together with the other half of the same rule: `--key`/`--approve` accept the qualified `ComponentType::keyName`, and a bare name that matches more than one entry is an error listing the candidates rather than a silent first match.
-- **Assert on a countable property, not on elapsed time (settled 2026-08-19).** `Addictive_Tests`
-  builds **Debug** (`tests/bin/Debug/`), so a wall-clock figure it produces is unoptimised fiction that
+- **Assert on a countable property, not on elapsed time (settled 2026-08-19).** the unit tests
+  build **Debug** (`tests/bin/Debug/`), so a wall-clock figure it produces is unoptimised fiction that
   drifts with the machine — assert the deterministic quantity underneath the performance claim instead:
-  allocation count, object count, call count.
+  allocation count, object count, call count. The one wall-clock figure is `run_benchmark.py`, which builds Release and only reports.
+- **Run `python scripts/run_benchmark.py --compare` after any change to audio code (settled 2026-10-06)** — it reports and never fails, because desktop timing noise makes a threshold cry wolf and there is no CI.
+
 - **A harness that fails silent needs a self-check case alongside the real one (settled 2026-08-19).**
   Where a harness's broken state and its success state look identical — an allocation counter whose
   `operator new` replacement stopped taking effect reports the same zero a passing case does — add a

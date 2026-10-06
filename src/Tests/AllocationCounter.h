@@ -17,7 +17,7 @@
     Counts heap allocations inside a scope, so a test can assert that a real-time path performs
     none.
 
-    The measurement is a count rather than a duration on purpose: Addictive_Tests builds Debug,
+    The measurement is a count rather than a duration on purpose: the unit tests run in a Debug build,
     so any wall-clock figure it produced would describe unoptimised code and would not be
     comparable to anything a user hears. A count is build-independent, is exactly the claim being
     made, and keeps working as a permanent regression guard.

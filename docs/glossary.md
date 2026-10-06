@@ -915,3 +915,7 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 ### Manual scope
 
 *(built 2026-10-05)* — The overview anchor a viewer is limited to, showing that manual file and the files nested under it in `contents.md`; empty means the whole manual.
+
+### Bench case
+
+One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a duration, timed rather than diffed. See `src/Tests/BenchmarkRunner.h`.
