@@ -214,7 +214,7 @@ for. Contrast with **trigger** above, which decides *where* a window starts rath
 
 *(harmonic chain, Overtone; in force 2026-09-05)* — The three per-harmonic arrays — volume, phase, ratio — after everything in the harmonic-effects chain that produces the **same answer for every sounding voice** has been applied. `OvertoneEngine` keeps them as three private members and recomputes them behind a dirty check, so the shared half of the chain is paid once per block rather than once per voice per note. The dirty check's inputs are the shared controls plus the three domain-state arrays' version counters; **randomization is deliberately not one of them**, because a note has already rolled its value and moving the control must not move a note already sounding.
 
-A re-cook is **pushed into voices that are already sounding**, which is what makes editing the chain audible on a held note. The costs differ: a volume change is free (`readSample()` multiplies by the array every sample anyway), a ratio change costs a `retuneHarmonics()` per voice, and **a phase change reaches only harmonics that are not currently running** — `retuneHarmonics()` rebuilds a running harmonic from its own amplitude and angle rather than from the stored phase, which is what stops a retune clicking. The arrays are private and stay private: nothing outside the engine may observe an intermediate stage of a chain that later work inserts stages into. See `docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`.
+A re-cook is **pushed into voices that are already sounding**, which is what makes editing the chain audible on a held note. The costs differ: a volume change is free (`renderSegment()` multiplies by the array every sample anyway), a ratio change costs a `retuneHarmonics()` per voice, and **a phase change reaches only harmonics that are not currently running** — `retuneHarmonics()` rebuilds a running harmonic from its own amplitude and angle rather than from the stored phase, which is what stops a retune clicking. The arrays are private and stay private: nothing outside the engine may observe an intermediate stage of a chain that later work inserts stages into. See `docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`.
 
 ### Insert slot / the chain strip
 
@@ -440,7 +440,7 @@ Per-file design-reasoning docs mirroring `src/`'s folder structure 1:1 (includin
 
 ### activeHarmonicCount
 
-Per-note count of `OvertoneEngine` harmonics currently below Nyquist for that note's current (tuned) frequency; recomputed only when the note is retuned, never per-sample. Both `readSample()` and `retuneHarmonics()` treat it as a strict *prefix*: harmonics `0..activeHarmonicCount-1` are all valid and contiguous, which is what makes the per-sample generation loop branch-free and SIMD-ready. See `docs/plans/2026-07-13_overtone-pitch-modulation-implementation.md`, Chapter 3.
+Per-note count of `OvertoneEngine` harmonics currently below Nyquist for that note's current (tuned) frequency; recomputed only when the note is retuned, never per-sample. Both `renderSegment()` and `retuneHarmonics()` treat it as a strict *prefix*: harmonics `0..activeHarmonicCount-1` are all valid and contiguous, which is what makes the per-sample generation loop branch-free and SIMD-ready. See `docs/plans/2026-07-13_overtone-pitch-modulation-implementation.md`, Chapter 3.
 
 ### PitchUpdateStrategy
 
@@ -484,7 +484,7 @@ The accepted cost is that a very short envelope's handles overlap and only the f
 
 ### VCA seam
 
-The single multiplication in `OvertoneEngine::readSample()` where each voice's harmonic sum is scaled by that voice's `AhdsrEnvelope` value. Named because it is a **seam**, not a design: it is one commented line to delete, and nothing else in the audio path knows the envelope is there.
+The single multiplication in `OvertoneEngine::renderSegment()` where each voice's harmonic sum is scaled by that voice's `AhdsrEnvelope` value. Named because it is a **seam**, not a design: it is one commented line to delete, and nothing else in the audio path knows the envelope is there.
 
 **It exists against the stated architecture, knowingly and for a bounded period.** [`docs/plugin-vision.md`](docs/plugin-vision.md) §6.1 says the amplitude envelope reaches the signal through the modulation router targeting mixer output, exactly like every other modulator — no bespoke hardcoded VCA path. That router does not exist yet, and the alternative was shipping an envelope that was fully editable and permanently silent. So the violation is real, deliberate, and time-boxed.
 

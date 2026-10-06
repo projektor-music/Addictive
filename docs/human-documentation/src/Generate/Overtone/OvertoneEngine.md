@@ -624,3 +624,5 @@ The developer defined legato as a new mono note continuing the running modulatio
 ## Poly legato (2026-10-03)
 
 With more than one voice and Legato on, a new note takes over the newest held voice's amp envelope and modulators, so notes triggered at different moments move in sync, the developer's reason; mono legato still moves the one voice.
+
+On 2026-10-06 `readSample()` became `renderSegment()`, which renders each voice over a whole segment between chunk boundaries and MIDI events, bit-identically, so the harmonic loop could be vectorised.

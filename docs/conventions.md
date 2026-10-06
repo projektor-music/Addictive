@@ -743,14 +743,14 @@ scalar is *static across voices*. The moment the modulation router can target on
 point of the modulation substrate being born-in — a modulated value becomes per-voice, and applying one
 voice's value to every voice's sum is simply wrong. **Any code taking this shortcut must say so at the
 site**, naming the condition that ends it, so the multiply that has to move is findable rather than
-being rediscovered as a bug. `OvertoneEngine::readSample()` is the reference case.
+being rediscovered as a bug. `OvertoneEngine::renderSegment()` is the reference case.
 
 The corollary is that this is a **licence to optimise, not a licence to assume**: a scalar that is
 already modulatable, or that is per-voice for any other reason, does not qualify and belongs inside the
 loop from the start.
 
 **The expiry arrived on 2026-09-13, for output level.** `Osc1_OutputVolume` became a modulation target,
-so `OvertoneEngine::readSample()` moved its multiply inside the voice loop and reads the level per voice
+so `OvertoneEngine::renderSegment()` moved its multiply inside the voice loop and reads the level per voice
 — through a one-entry decibel cache per voice, since the conversion is a `std::pow` and the value moves
 at most once per modulation chunk. **Mute and polarity did not move and are not expected to.** Both are
 oscillator-level *gestures*: rhythmically gating the whole oscillator is the wanted effect, where gating
