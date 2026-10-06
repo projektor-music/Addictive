@@ -18,7 +18,7 @@
 #include "Core/Serialization/PresetSerializer.h"
 #include "Modulation/Lfo/LfoTiming.h"
 #include "Modulation/ModulationTargets.h"
-#include "Core/Managers/UserSettingsManager.h"
+#include "RenderFixture.h"
 
 namespace
 {
@@ -95,34 +95,11 @@ std::vector<NullTestRunner::TestCase> NullTestRunner::loadTestCases(const juce::
 juce::AudioBuffer<float> NullTestRunner::render(const TestCase& testCase)
 {
     AddictiveAudioProcessor processor;
-    auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+    RenderFixture::prepare(processor, testCase.preset, testCase.settings, testCase.bpm, testCase.ppqPosition,
+                           testCase.playing, testCase.sampleRate, renderBlockSize);
 
-    // Both halves of the preset, not just the parameters. loadXmlFile() applies only the APVTS
-    // state, which silently discarded whatever a fixture said about domain state -- so a fixture
-    // could set a scale, a harmonic array or the output mute and be rendered as though it had not.
-    // Domain state first and parameters second, mirroring the processor's own load order:
-    // replaceState() sends the parameter changes onward immediately, so anything listening would
-    // otherwise see the new parameters against the old domain state for the length of that call.
-    //
-    // A preset with no domain-state node resets every entry to its default, which is exactly what
-    // the fixtures written before this carried implicitly.
-    const auto state = PresetSerializer::parseXmlFile(testCase.preset);
-
-    if (state.isValid())
-    {
-        processor.getDomainStateRegistry().readFrom(state);
-        apvts.replaceState(state);
-    }
-
-    UserSettingsManager::getInstance().load(testCase.settings);
-
-    // Before prepareToPlay(), because that is what resets the render counter a free-running phase is
-    // measured from -- and the latch has to be in place before the first block reads it.
+    // Advanced per block below, because a real host reports a moving bar position.
     double ppqPosition = testCase.ppqPosition;
-
-    processor.getTempoSource().setFixedTransport(testCase.bpm, ppqPosition, testCase.playing);
-
-    processor.prepareToPlay(testCase.sampleRate, renderBlockSize);
 
     const int totalSamples = (int) std::llround(testCase.duration * testCase.sampleRate);
     juce::AudioBuffer<float> output(2, totalSamples);
