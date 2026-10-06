@@ -626,3 +626,6 @@ juce::Viewport::keyPressed() consumes arrows, Page Up/Down, Home and End wheneve
 
 ### 2026-10-05 · #manual,performance · src/Manual/ManualDocumentComponent.cpp
 A component laid out in its constructor runs at width 0 first; text wrapped to one pixel lays out one word per line, so skip layout until it has a width.
+
+### 2026-10-06 · #performance,build,testing · scripts/build_debug_tests.py
+Debug-build lag is not evidence of a real lag: manual resize (~1.1 s), 400-item menus and many-note playback all lagged in Debug and were gone in the Release VST3, so judge performance only in Release.
