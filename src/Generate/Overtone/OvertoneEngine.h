@@ -478,6 +478,9 @@ public:
     */
     [[nodiscard]] int getStealCountThisBlock() const noexcept { return stealCountThisBlock; }
 
+    /** The most recent note-on's MIDI note, 60 before any; written on the audio thread, readable from any. */
+    [[nodiscard]] const std::atomic<int>& getLastTriggeredNote() const noexcept { return lastTriggeredNote; }
+
 private:
     /**
         One voice's complete state.
@@ -1160,4 +1163,7 @@ private:
 
     // Counted here and logged by the processor, which owns the log.
     int stealCountThisBlock = 0;
+
+    // Stored by noteOn() for the filter's key tracking, which has no voice of its own.
+    std::atomic<int> lastTriggeredNote { 60 };
 };

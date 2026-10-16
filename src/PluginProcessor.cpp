@@ -27,7 +27,8 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
     ), registry(*this, tempoSource), effectsPatch(domainState, registry), modulationRouter(registry, domainState),
       lfoOscillator(modulationRouter, domainState),
       modWheelSource(registry, domainState),
-      overtoneEngine(registry, domainState, modulationRouter)
+      overtoneEngine(registry, domainState, modulationRouter),
+      effectsEngine(effectsPatch, registry, domainState, modulationRouter, tempoSource, overtoneEngine.getLastTriggeredNote())
 #endif
 {
     // Registered here rather than in the router's own constructor, because the router holds sources
@@ -36,6 +37,8 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
     modulationRouter.addSource(ModulationSourceId::ModWheel, modWheelSource);
     modulationRouter.addSource(ModulationSourceId::AmpEnv, overtoneEngine.getAmpEnvelopeSource());
     registry.bindModeSources(domainState);
+
+    effectsEngine.onLatencyChanged = [this](const int latency) { setLatencySamples(latency); };
 
     pitchBendParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::pitchBendID);
     modWheelParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::modWheelID);
@@ -75,7 +78,8 @@ bool AddictiveAudioProcessor::isMidiEffect() const
 
 double AddictiveAudioProcessor::getTailLengthSeconds() const
 {
-    return 0.0;
+    // The reverb's longest decay.
+    return 30.0;
 }
 
 int AddictiveAudioProcessor::getNumPrograms()
@@ -113,6 +117,9 @@ void AddictiveAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
     modulationRouter.prepare(sampleRate);
 
     overtoneEngine.prepareToPlay(sampleRate, samplesPerBlock, Constants::maxVoices);
+
+    effectsEngine.prepare(sampleRate, samplesPerBlock);
+    subBlockMidi.ensureSize(8192);
 
     keyboardInput.prepare(sampleRate);
 
@@ -173,10 +180,29 @@ void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     keyboardInput.processBlock(midiMessages, buffer.getNumSamples());
     applyHostWheels(midiMessages);
 
-    overtoneEngine.processBlock(buffer, midiMessages);
+    // Sub-blocks end on every modulation-chunk boundary, so the effects read each chunk's values and a
+    // render does not depend on the host's buffer size.
+    int stealsThisBlock = 0;
 
-    if (const auto steals = overtoneEngine.getStealCountThisBlock(); steals > 0)
-        logHistory.addFromAudioThread(LogLevel::Info, "Voice stolen ({0} this block)", steals);
+    for (int start = 0; start < buffer.getNumSamples();)
+    {
+        const auto position = samplesRendered + start;
+        const int toBoundary = Constants::modulationChunkSamples - (int) (position % Constants::modulationChunkSamples);
+        const int length = juce::jmin(toBoundary, buffer.getNumSamples() - start);
+
+        juce::AudioBuffer<float> subBlock(buffer.getArrayOfWritePointers(), buffer.getNumChannels(), start, length);
+        subBlockMidi.clear();
+        subBlockMidi.addEvents(midiMessages, start, length, -start);
+
+        overtoneEngine.processBlock(subBlock, subBlockMidi);
+        stealsThisBlock += overtoneEngine.getStealCountThisBlock();
+        effectsEngine.process(subBlock);
+
+        start += length;
+    }
+
+    if (stealsThisBlock > 0)
+        logHistory.addFromAudioThread(LogLevel::Info, "Voice stolen ({0} this block)", stealsThisBlock);
 
     // The whole block is silenced, so no non-finite sample reaches the host.
     bool outputIsNonFinite = false;
@@ -225,6 +251,7 @@ void AddictiveAudioProcessor::resetToDefaultState()
     // knows is that the plugin has two halves and which order they go back in.
     domainState.resetAllToDefault();
     registry.resetAllToDefault();
+    reconcileEffectsIfOnMessageThread();
 
     logHistory.add(LogLevel::Info, "Init preset loaded");
 }
@@ -235,6 +262,15 @@ void AddictiveAudioProcessor::resetScopeToDefaultState(const ParameterScope scop
     // their own entries belong to a scope; the ordering is still this class's to state.
     domainState.resetScopeToDefault(scope);
     registry.resetScopeToDefault(scope);
+    reconcileEffectsIfOnMessageThread();
+}
+
+void AddictiveAudioProcessor::reconcileEffectsIfOnMessageThread()
+{
+    // A host may load state from any thread, and the graph may only be edited on the message thread;
+    // off it, the engine's timer sees the entries' new versions and reconciles within a frame.
+    if (juce::MessageManager::existsAndIsCurrentThread())
+        effectsEngine.reconcileNow();
 }
 
 void AddictiveAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
@@ -265,6 +301,7 @@ void AddictiveAudioProcessor::setStateInformation(const void* data, int sizeInBy
     domainState.readFrom(state);
 
     registry.getAudioProcessorValueTreeState().replaceState(state);
+    reconcileEffectsIfOnMessageThread();
 
     logHistory.add(LogLevel::Info, "Preset state loaded (" + juce::String(sizeInBytes) + " bytes)");
 }
@@ -287,6 +324,11 @@ DomainStateRegistry& AddictiveAudioProcessor::getDomainStateRegistry()
 EffectsPatch& AddictiveAudioProcessor::getEffectsPatch() noexcept
 {
     return effectsPatch;
+}
+
+EffectsEngine& AddictiveAudioProcessor::getEffectsEngine() noexcept
+{
+    return effectsEngine;
 }
 
 TempoSource& AddictiveAudioProcessor::getTempoSource() noexcept

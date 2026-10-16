@@ -1119,6 +1119,8 @@ void OvertoneEngine::legatoTo(int noteNumber)
 
 void OvertoneEngine::noteOn(int noteNumber, float velocity)
 {
+    lastTriggeredNote.store(noteNumber, std::memory_order_relaxed);
+
     arrivedOverHeldKey = mostRecentHeldKey() >= 0;
     heldKeySequence[(size_t) noteNumber] = nextHeldSequence++;
 

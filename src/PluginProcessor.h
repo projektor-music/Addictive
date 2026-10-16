@@ -14,6 +14,7 @@
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Effects/Engine/EffectsEngine.h"
 #include "Effects/Patch/EffectsPatch.h"
 #include "Modulation/Lfo/LfoOscillator.h"
 #include "Modulation/ModWheel/ModWheelSource.h"
@@ -132,6 +133,9 @@ public:
     /** The effects patch, whose every edit goes through it; valid only for as long as this processor is. */
     [[nodiscard]] EffectsPatch& getEffectsPatch() noexcept;
 
+    /** The engine rendering the effects patch; valid only for as long as this processor is. */
+    [[nodiscard]] EffectsEngine& getEffectsEngine() noexcept;
+
     /**
         The one modulation router, for the engine that advances it and the UI that assigns through it.
 
@@ -223,12 +227,21 @@ private:
 
     OvertoneEngine overtoneEngine;
 
+    // Below the generator, because it reads the generator's last-triggered note.
+    EffectsEngine effectsEngine;
+
+    // One sub-block's slice of the host's MIDI, sized in prepareToPlay() so the audio thread never allocates.
+    juce::MidiBuffer subBlockMidi;
+
     // Queued from the keyboard strip on the message thread and merged into each block before the engine reads it.
     KeyboardInput keyboardInput;
 
     // The keyboard strip's wheels, which a host's pitch wheel and CC1 write. Looked up once in the constructor.
     juce::RangedAudioParameter* pitchBendParameter = nullptr;
     juce::RangedAudioParameter* modWheelParameter = nullptr;
+
+    /** Rebuilds the effects graph now when called on the message thread; elsewhere the engine's timer does it. */
+    void reconcileEffectsIfOnMessageThread();
 
     /** Writes the block's last host pitch-wheel and CC1 values into the two wheel params, so a hardware wheel moves the on-screen one. */
     void applyHostWheels(const juce::MidiBuffer& midi);

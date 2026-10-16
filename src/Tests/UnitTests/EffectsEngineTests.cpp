@@ -1,0 +1,169 @@
+/*
+  ==============================================================================
+
+    EffectsEngineTests.cpp
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+
+#include "Core/Parameters/EffectConfigs.h"
+#include "Core/Parameters/EffectParameterSpecs.h"
+#include "Effects/Engine/EffectsEngine.h"
+#include "Effects/Patch/EffectsPatch.h"
+#include "PluginProcessor.h"
+
+#include <memory>
+#include <vector>
+
+//==============================================================================
+/**
+    The effects graph's routing math: what a patch of pass-through effects does to a known signal.
+
+    Every effect is still a pass-through here, so each answer is a multiple of the input: parallel
+    paths sum, a mute or a solo removes one, and a cable's two gains multiply.
+*/
+class EffectsEngineTests : public juce::UnitTest
+{
+public:
+    EffectsEngineTests() : juce::UnitTest("Effects engine", "Core") {}
+
+    void runTest() override
+    {
+        beginTest("The default patch passes the input through exactly");
+        {
+            AddictiveAudioProcessor processor;
+            const auto output = render(processor);
+            const auto input = lastInputBlock();
+
+            for (int channel = 0; channel < 2; ++channel)
+                for (int sample = 0; sample < blockSize; ++sample)
+                    expect(juce::exactlyEqual(output.getSample(channel, sample), input.getSample(channel, sample)),
+                           "sample " + juce::String(sample) + " moved");
+        }
+
+        beginTest("Two parallel paths sum");
+        {
+            AddictiveAudioProcessor processor;
+            buildParallelPatch(processor.getEffectsPatch());
+            expectScaled(render(processor), 2.0f, 1.0e-6f);
+        }
+
+        beginTest("A muted cable is silent");
+        {
+            AddictiveAudioProcessor processor;
+            buildParallelPatch(processor.getEffectsPatch());
+            processor.getEffectsPatch().setMuted(0, true);
+            expectScaled(render(processor), 1.0f, 1.0e-6f);
+        }
+
+        beginTest("A soloed cable silences its siblings");
+        {
+            AddictiveAudioProcessor processor;
+            buildParallelPatch(processor.getEffectsPatch());
+            processor.getEffectsPatch().setSoloed(1, true);
+            expectScaled(render(processor), 1.0f, 1.0e-6f);
+        }
+
+        beginTest("A cable's two gains multiply");
+        {
+            AddictiveAudioProcessor processor;
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            for (const auto& id : { EffectParameterSpecs::cableGainId(EffectConfigs::audioInSlot(0), true, 0, 0),
+                                    EffectParameterSpecs::cableGainId(EffectConfigs::audioOutSlot(), false, 0, 0) })
+            {
+                auto* parameter = apvts.getParameter(id);
+                expect(parameter != nullptr, id + " is not registered");
+
+                if (parameter != nullptr)
+                    parameter->setValueNotifyingHost(parameter->convertTo0to1(-6.0f));
+            }
+
+            expectScaled(render(processor), juce::Decibels::decibelsToGain(-12.0f), 1.0e-5f);
+        }
+
+        beginTest("A reloaded state renders the same patch");
+        {
+            AddictiveAudioProcessor original;
+            buildParallelPatch(original.getEffectsPatch());
+
+            juce::MemoryBlock state;
+            original.getStateInformation(state);
+
+            AddictiveAudioProcessor reloaded;
+            reloaded.setStateInformation(state.getData(), (int) state.getSize());
+
+            const auto first = render(original);
+            const auto second = render(reloaded);
+
+            for (int channel = 0; channel < 2; ++channel)
+                for (int sample = 0; sample < blockSize; ++sample)
+                    expectWithinAbsoluteError(second.getSample(channel, sample), first.getSample(channel, sample), 1.0e-6f);
+        }
+    }
+
+private:
+    static constexpr int blockSize = 32, blockCount = 64;
+    static constexpr double sampleRate = 48000.0;
+
+    /** The input's value at absolute sample `index`: a 0.5-amplitude 1 kHz sine. */
+    static float inputAt(const int index)
+    {
+        return 0.5f * (float) std::sin(juce::MathConstants<double>::twoPi * 1000.0 * (double) index / sampleRate);
+    }
+
+    /** The last sub-block of input, on both channels. */
+    static juce::AudioBuffer<float> lastInputBlock()
+    {
+        juce::AudioBuffer<float> block(2, blockSize);
+
+        for (int channel = 0; channel < 2; ++channel)
+            for (int sample = 0; sample < blockSize; ++sample)
+                block.setSample(channel, sample, inputAt((blockCount - 1) * blockSize + sample));
+
+        return block;
+    }
+
+    /** Reconciles, prepares, and renders 64 sub-blocks of the sine through the engine; returns the last. */
+    static juce::AudioBuffer<float> render(AddictiveAudioProcessor& processor)
+    {
+        auto& engine = processor.getEffectsEngine();
+        engine.reconcileNow();
+        processor.prepareToPlay(sampleRate, blockSize);
+
+        juce::AudioBuffer<float> block(2, blockSize);
+
+        for (int index = 0; index < blockCount; ++index)
+        {
+            for (int channel = 0; channel < 2; ++channel)
+                for (int sample = 0; sample < blockSize; ++sample)
+                    block.setSample(channel, sample, inputAt(index * blockSize + sample));
+
+            engine.process(block);
+        }
+
+        return block;
+    }
+
+    /** Audio In to a reverb to Audio Out, beside the default direct cable: cables 0 direct, 1 in, 2 out. */
+    static void buildParallelPatch(EffectsPatch& patch)
+    {
+        const int reverb = patch.add(EffectType::Reverb, {});
+        patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { reverb, 0 });
+        patch.connect({ reverb, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+    }
+
+    /** Expects `output` to be the last input block times `scale`. */
+    void expectScaled(const juce::AudioBuffer<float>& output, const float scale, const float tolerance)
+    {
+        const auto input = lastInputBlock();
+
+        for (int channel = 0; channel < 2; ++channel)
+            for (int sample = 0; sample < blockSize; ++sample)
+                expectWithinAbsoluteError(output.getSample(channel, sample), input.getSample(channel, sample) * scale, tolerance);
+    }
+};
+
+static EffectsEngineTests effectsEngineTests;

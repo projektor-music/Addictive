@@ -1,0 +1,35 @@
+/*
+  ==============================================================================
+
+    EffectProcessorFactory.cpp
+    Created: 17 Oct 2026 1:00:00am
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include "EffectProcessorFactory.h"
+
+#include "Core/Parameters/EffectConfigs.h"
+#include "Effects/Engine/PassThroughEffect.h"
+
+//==============================================================================
+
+std::unique_ptr<EffectProcessor> EffectProcessorFactory::create(const int slot, EffectContext& context)
+{
+    // One case per type so each effect plan replaces exactly its own line.
+    switch (EffectConfigs::typeOfSlot(slot))
+    {
+        case EffectType::AudioIn:    return std::make_unique<PassThroughEffect>(slot, context);
+        case EffectType::AudioOut:   return std::make_unique<PassThroughEffect>(slot, context);
+        case EffectType::Reverb:     return std::make_unique<PassThroughEffect>(slot, context);
+        case EffectType::Delay:      return std::make_unique<PassThroughEffect>(slot, context);
+        case EffectType::Distortion: return std::make_unique<PassThroughEffect>(slot, context);
+        case EffectType::Eq:         return std::make_unique<PassThroughEffect>(slot, context);
+        case EffectType::Compressor: return std::make_unique<PassThroughEffect>(slot, context);
+        case EffectType::Chorus:     return std::make_unique<PassThroughEffect>(slot, context);
+        case EffectType::Filter:     return std::make_unique<PassThroughEffect>(slot, context);
+        case EffectType::None:
+        default:                     return std::make_unique<PassThroughEffect>(slot, context);
+    }
+}
