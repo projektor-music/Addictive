@@ -947,3 +947,11 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 ### Mode cell
 
 *(settled 2026-10-16)* — A per-delay pointer the registry fills once domain state exists, so a Time parameter prints in its instance's time mode.
+
+### Reconcile
+
+*(settled 2026-10-16)* — Rebuilding the effects graph to match the patch; the graph is never edited any other way.
+
+### Cable gain node
+
+*(settled 2026-10-16)* — The zero-latency graph node every cable runs through, carrying its two gains, its mute and solo silencing.

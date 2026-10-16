@@ -632,3 +632,6 @@ Debug-build lag is not evidence of a real lag: manual resize (~1.1 s), 400-item 
 
 ### 2026-10-06 · #audio,testing,benchmark · src/Core/Managers/UserSettingsManager.cpp,tests/audio/bench_cases.json
 The oversamplingFactor user setting is read by nothing outside UserSettingsManager, so the 8x bench case currently times the same work as the 1x one (both ~40% CPU on 2026-10-06).
+
+### 2026-10-17 · #build,msvc,tests · tests/bin/Debug/Addictive_Tests.pdb
+LNK1318 'Unexpected PDB error; LIMIT (12)' on Addictive_Tests means its incrementally linked Debug PDB reached 4 GB; deleting the gitignored PDB lets the next link rebuild it.

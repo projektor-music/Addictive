@@ -154,6 +154,14 @@ Addictive/
 │   │       └── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
 │   │
 │   ├── Effects/                         # The Effects tab's section folder (flat per-tab layout), created 2026-10-16 for the effects patcher
+│   │   ├── Engine/
+│   │   │   ├── EffectContext.h          # What every effect processor reads besides its own parameters: the router, domain state, tempo and last-triggered note
+│   │   │   ├── GraphNodeProcessor       # The juce::AudioProcessor boilerplate every graph node shares, answered once
+│   │   │   ├── EffectProcessor          # The base every effect derives: parameter, mode and option reads, bypass crossfade against a latency-delayed dry path
+│   │   │   ├── PassThroughEffect        # Audio In, Audio Out, and every effect type until its own plan builds it
+│   │   │   ├── CableGainProcessor       # One cable's zero-latency gain node: source volume x destination gain x mute x solo silencing, ramped per sub-block
+│   │   │   ├── EffectProcessorFactory   # Builds a slot's processor for its type, one line per type
+│   │   │   └── EffectsEngine            # Owns the juce::AudioProcessorGraph and reconciles it from the patch on a 30 Hz timer or synchronously after a load or reset
 │   │   └── Patch/
 │   │       └── EffectsPatch             # The patch's message-thread API: which slots are occupied, their positions, modes and bypass, the cables between their nodes, and the canvas view, all stored as domain state
 │   │
@@ -372,6 +380,7 @@ Addictive/
 │           ├── HarmonicKernelsTests     # Holds both SIMD kernels to the scalar recurrence and select() to the CPU flags; the only thing that runs the SSE2 kernel on an AVX2 machine
 │           ├── EffectsPatchTests        # The patch's state machine: lowest-free instance sets, each refused connection's reason, lowest-free cable slots, exclusive solo, reset on removal, and a serialization round trip
 │           ├── EffectsDspTests          # The effects' implementation-independent DSP math, starting with the delay-time mapping's centres, bounds and text round trip
+│           ├── EffectsEngineTests       # The graph's routing math over pass-through effects: identity, parallel sum, mute, solo, gain product, reload
 │           ├── RemapInsertTests         # The three target operations, the depth lerp and the axis mapping. Three claims are asserted EXACT rather than within a tolerance, each for a structural reason: a zero depth must be bit-identical because the walk only skips a block when all three are zero, a flat curve at a target's neutral must be exact for the same reason, and mid-curve on ratio must be exactly one or a curve drawn through the middle of the editor would detune the series
 │           ├── StubHarmonicInsert       # A test-only harmonic effect, never registered in the library and never shipped, so the chain walk can be exercised before the remap exists. Deliberately NON-COMMUTATIVE (multiplies then adds): a commuting stub would let a walk that processes blocks in block order instead of chain order pass every ordering test. Also deliberately depth-independent once it runs, since the walk owns the zero-depth skip and a stub that faded itself out would hide a walk that had stopped skipping
 │           ├── EffectsStripStateTests   # The block-versus-position split: place, remove and reorder against the real registries. The load-bearing case is the automation-safety one -- it snapshots EVERY host parameter across a reorder, since a reorder that reached anything at all could have reached automation, and every other suite would still pass if a drag rewrote values instead of permuting indices. Also pins the order list staying a permutation, which nothing at the storage layer enforces: a duplicated block index would process one effect twice and silently drop another. Verified by neutering both halves -- skipping the depth reset, and writing a parameter during a move

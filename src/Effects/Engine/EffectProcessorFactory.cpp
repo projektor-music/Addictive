@@ -17,7 +17,7 @@
 
 std::unique_ptr<EffectProcessor> EffectProcessorFactory::create(const int slot, EffectContext& context)
 {
-    // One case per type so each effect plan replaces exactly its own line.
+    // One case per type, so each effect that gains a processor replaces exactly its own line.
     switch (EffectConfigs::typeOfSlot(slot))
     {
         case EffectType::AudioIn:    return std::make_unique<PassThroughEffect>(slot, context);

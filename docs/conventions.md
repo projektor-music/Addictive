@@ -710,6 +710,7 @@ Cross-cutting principles settled across the 2026-07-18 vision-upgrade grilling (
 - **Modulator type-color identity.** Each modulator *type* has a visual identity — an outline color plus a slightly-dimmed background tint — applied **everywhere that modulator is referenced** (the compact modulator bar, the wide device cards, the on-control modulation arc, the unified per-parameter popup, the Mod-Matrix strips), so one glance identifies the *kind* of modulator across every surface. Plugin-wide; flagged as possibly extending to oscillator/effect types later. See `docs/plugin-vision.md` §4.5/§6.1 (Interface I10).
 - **An effect instance lives in a fixed slot (settled 2026-10-16)** — each type owns a contiguous slot run, one slot per parameter set, so a slot is an identity and never a position.
 - **Effect parameter IDs are `{type}{set}_{key}`, and cable gains `{type}{set}_{in|out}{node}_c{cable}`, all 1-based and frozen (settled 2026-10-16).**
+- **The processor renders in modulation-chunk sub-blocks (settled 2026-10-16)** — anything reading modulated values per block must sit inside that loop, or a render starts depending on the host buffer size.
 
 ### Preset storage today — normalized APVTS, and presets may break between builds (settled 2026-08-19)
 

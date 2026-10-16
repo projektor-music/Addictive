@@ -18,7 +18,7 @@
 #include <memory>
 
 //==============================================================================
-/** Builds `slot`'s processor for its type; PassThroughEffect for every type its plan has not built yet. Message thread. */
+/** Builds `slot`'s processor for its type; PassThroughEffect for every type with no processor of its own yet. Message thread. */
 class EffectProcessorFactory
 {
 public:

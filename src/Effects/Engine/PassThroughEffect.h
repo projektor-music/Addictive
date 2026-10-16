@@ -15,7 +15,7 @@
 #include "Effects/Engine/EffectProcessor.h"
 
 //==============================================================================
-/** Leaves its input untouched: Audio In, Audio Out, and every effect type its own plan has not built yet. */
+/** Leaves its input untouched: Audio In, Audio Out, and every effect type with no processor of its own yet. */
 class PassThroughEffect final : public EffectProcessor
 {
 public:
