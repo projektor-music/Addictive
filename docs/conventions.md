@@ -709,6 +709,7 @@ Cross-cutting principles settled across the 2026-07-18 vision-upgrade grilling (
 - **Undo spans domain state, one global stack.** A single plugin-wide undo/redo stack (global-header buttons) covers *both* APVTS params and non-APVTS domain state in one transaction boundary — any domain-state-touching op (randomize, routing edits, scale broadcast) must coordinate with APVTS's `UndoManager` so undo can't half-revert and desync the authoritative model. Design the undo architecture around this.
 - **Modulator type-color identity.** Each modulator *type* has a visual identity — an outline color plus a slightly-dimmed background tint — applied **everywhere that modulator is referenced** (the compact modulator bar, the wide device cards, the on-control modulation arc, the unified per-parameter popup, the Mod-Matrix strips), so one glance identifies the *kind* of modulator across every surface. Plugin-wide; flagged as possibly extending to oscillator/effect types later. See `docs/plugin-vision.md` §4.5/§6.1 (Interface I10).
 - **An effect instance lives in a fixed slot (settled 2026-10-16)** — each type owns a contiguous slot run, one slot per parameter set, so a slot is an identity and never a position.
+- **Effect parameter IDs are `{type}{set}_{key}`, and cable gains `{type}{set}_{in|out}{node}_c{cable}`, all 1-based and frozen (settled 2026-10-16).**
 
 ### Preset storage today — normalized APVTS, and presets may break between builds (settled 2026-08-19)
 

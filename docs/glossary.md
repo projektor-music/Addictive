@@ -943,3 +943,7 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 ### Cable slot
 
 *(settled 2026-10-16)* — One of a node's eight places a cable can attach; a cable's gains, mute and solo belong to its cable slots, not to its row in the cable list.
+
+### Mode cell
+
+*(settled 2026-10-16)* — A per-delay pointer the registry fills once domain state exists, so a Time parameter prints in its instance's time mode.

@@ -34,7 +34,7 @@ The effects patch's message-thread API: which instances exist, where they sit, h
 - `getCableCount()`, `getCable()`, `canConnect()`, `connect()`, `disconnect()`, `getCablesAt()`: cables.
 - `isMuted()`/`setMuted()`, `isSoloed()`/`setSoloed()`: per-cable mute and exclusive solo.
 - `getViewPan()`, `getViewZoom()`, `setView()`: the canvas view.
-- `parameterIdsOf()`, `cableGainParameterId()`: the parameter IDs a slot or cable end owns, empty until the parameters exist.
+- `parameterIdsOf()`, `cableGainParameterId()`: the parameter IDs a slot or cable end owns, read from `EffectParameterSpecs`.
 - Private: `isValidNode()`, `lowestFreeCable()`, `reaches()`, `writeCable()`, `resetParameter()`, `resetCableEnd()`, `isValidSlot()`, `restoreDefault()`, the two registry references and the ten entry handles.
 
 ## Source files
@@ -48,3 +48,4 @@ The effects patch's message-thread API: which instances exist, where they sit, h
 - [`src/Core/Parameters/DomainStateRegistry.h`](src/Core/Parameters/DomainStateRegistry.h)
 - [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
 - [`src/PluginProcessor.h`](src/PluginProcessor.h)
+- [`src/Core/Parameters/EffectParameterSpecs.h`](src/Core/Parameters/EffectParameterSpecs.h)
