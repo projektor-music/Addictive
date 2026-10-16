@@ -13,6 +13,9 @@
 #include <JuceHeader.h>
 
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/EffectConfigs.h"
+
+#include <algorithm>
 #include "Core/Parameters/ParameterConfigs.h"
 
 //==============================================================================
@@ -168,11 +171,90 @@ public:
         return (ModTarget) (insertBlockBase(block) + insertParamTargetOffset + index);
     }
 
-    /** The largest number this list can produce: the last block's last parameter. */
-    static constexpr int largestTargetNumber =
+    //==============================================================================
+    // The effect family: one block per type, one sub-block per instance, every number computed.
+
+    /** Where the effect family starts. */
+    static constexpr int effectTargetBase = 8192;
+
+    /** The stride between two types: effectInstanceCap instances of effectInstanceStride numbers. */
+    static constexpr int effectTypeStride = 1024;
+
+    /** The stride between two instances of one type. */
+    static constexpr int effectInstanceStride = 128;
+
+    /** How many table rows an instance can address: offsets 0..79, the type's table in order. */
+    static constexpr int effectParamCapacity = 80;
+
+    /** The instance's bypass. */
+    static constexpr int effectBypassOffset = 80;
+
+    /** The first cable gain, plus nodeOrdinal * cablesPerNode + cable; inputs first, then outputs. */
+    static constexpr int effectCableGainOffset = 88;
+
+    /** The first output cable's mute, plus cable; the one output node. */
+    static constexpr int effectCableMuteOffset = 112;
+
+    /** The first output cable's solo, plus cable. */
+    static constexpr int effectCableSoloOffset = 120;
+
+    /** The first number `slot` owns. */
+    [[nodiscard]] static constexpr int effectInstanceBase(const int slot) noexcept
+    {
+        return effectTargetBase + (int) EffectConfigs::typeOfSlot(slot) * effectTypeStride
+               + EffectConfigs::setOfSlot(slot) * effectInstanceStride;
+    }
+
+    /** Row `index` of `slot`'s parameter table. */
+    [[nodiscard]] static constexpr ModTarget effectParamTarget(const int slot, const int index) noexcept
+    {
+        return (ModTarget) (effectInstanceBase(slot) + index);
+    }
+
+    /** `slot`'s bypass. */
+    [[nodiscard]] static constexpr ModTarget effectBypassTarget(const int slot) noexcept
+    {
+        return (ModTarget) (effectInstanceBase(slot) + effectBypassOffset);
+    }
+
+    /** One cable end's gain; `node` counts among the slot's inputs, or its outputs when `isOutput`. */
+    [[nodiscard]] static constexpr ModTarget effectCableGainTarget(const int slot, const bool isOutput,
+                                                                   const int node, const int cable) noexcept
+    {
+        const int ordinal = isOutput ? EffectConfigs::info(EffectConfigs::typeOfSlot(slot)).inputNodes + node : node;
+        return (ModTarget) (effectInstanceBase(slot) + effectCableGainOffset + ordinal * EffectConfigs::cablesPerNode + cable);
+    }
+
+    /** Output cable slot `cable`'s mute. */
+    [[nodiscard]] static constexpr ModTarget effectCableMuteTarget(const int slot, const int cable) noexcept
+    {
+        return (ModTarget) (effectInstanceBase(slot) + effectCableMuteOffset + cable);
+    }
+
+    /** Output cable slot `cable`'s solo. */
+    [[nodiscard]] static constexpr ModTarget effectCableSoloTarget(const int slot, const int cable) noexcept
+    {
+        return (ModTarget) (effectInstanceBase(slot) + effectCableSoloOffset + cable);
+    }
+
+    /** The last number the effect family can produce: Filter's last instance's last solo. */
+    static constexpr int largestEffectTargetNumber =
+        effectTargetBase + ((int) EffectType::Filter + 1) * effectTypeStride - 1;
+
+    static_assert(Constants::effectInstanceCap * effectInstanceStride <= effectTypeStride,
+                  "a type's instances outgrow its block of target numbers");
+    static_assert((EffectConfigs::maxInputNodes + EffectConfigs::maxOutputNodes) * EffectConfigs::cablesPerNode
+                      <= effectCableMuteOffset - effectCableGainOffset,
+                  "an instance's cable gains run into its mutes");
+    static_assert(EffectConfigs::maxOutputNodes == 1,
+                  "the mute and solo offsets assume one output node");
+
+    /** The largest number this list can produce: the insert family's last or the effect family's last. */
+    static constexpr int largestTargetNumber = std::max(
         (int) ModTarget::Osc1_InsertBase
-        + (ParameterConfigs::insertBlockCount - 1) * insertTargetStride
-        + insertParamTargetOffset + ParameterConfigs::insertParamCount - 1;
+            + (ParameterConfigs::insertBlockCount - 1) * insertTargetStride
+            + insertParamTargetOffset + ParameterConfigs::insertParamCount - 1,
+        largestEffectTargetNumber);
 
     // The assignment entry's declared range has to hold a target number, and it is authored in the
     // parameter tier, which cannot include this file. This is what stops the two drifting: widening

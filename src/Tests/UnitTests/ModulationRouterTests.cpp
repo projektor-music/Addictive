@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <map>
+#include <utility>
 #include <vector>
 
 #include "Core/Parameters/DomainStateConfigs.h"
@@ -341,35 +342,29 @@ public:
             Fixture fixture;
 
             const auto& targets = fixture.router.getBoundTargets();
-            const int pairs = (int) targets.size() * 2;
-
-            // Every distinct pair the two registered sources can make, which is fewer than the cap:
-            // a repeat pair adjusts instead of consuming a slot, so the list cannot be filled that
-            // way at all. This half shows assign() keeps taking slots for as long as they exist.
-            for (int index = 0; index < pairs; ++index)
+            const auto pairAt = [&targets](const int index)
             {
-                const auto target = targets[(size_t) index / 2];
-                const auto source = index % 2 == 0 ? ModulationSourceId::AmpEnv : ModulationSourceId::Lfo1;
+                return std::pair { index % 2 == 0 ? ModulationSourceId::AmpEnv : ModulationSourceId::Lfo1,
+                                   targets[(size_t) index / 2] };
+            };
+
+            // Distinct pairs only, since a repeat pair adjusts instead of consuming a slot; the
+            // effect targets made there be more of them than the cap.
+            expect((int) targets.size() * 2 > Constants::maxModulationAssignments,
+                   "too few targets to fill the cap through distinct pairs");
+
+            for (int index = 0; index < Constants::maxModulationAssignments; ++index)
+            {
+                const auto [source, target] = pairAt(index);
 
                 expect(fixture.router.assign(source, target, 0.1f, false) >= 0,
                        "slot " + juce::String(index) + " was refused below the cap");
             }
 
-            expectEquals(fixture.router.getAssignmentCount(), pairs);
-            expect(pairs < Constants::maxModulationAssignments,
-                   "there are now enough targets to fill the cap through distinct pairs alone");
+            expectEquals(fixture.router.getAssignmentCount(), Constants::maxModulationAssignments);
 
-            // The refusal itself, on a FRESH router whose count is taken to the cap directly: assign()
-            // cannot reach it on its own until more sources exist, and filling the list above would
-            // leave the pair asked for here already assigned -- which adjusts rather than refuses.
-            Fixture full;
-
-            auto& domainState = full.processor.getDomainStateRegistry();
-            domainState.setActiveCount(domainState.resolve(DomainStateConfigs::modAssignmentID),
-                                       Constants::maxModulationAssignments);
-
-            expectEquals(full.router.assign(ModulationSourceId::AmpEnv, ModTarget::AmpEnv_Hold,
-                                            0.5f, false),
+            const auto [source, target] = pairAt(Constants::maxModulationAssignments);
+            expectEquals(fixture.router.assign(source, target, 0.5f, false),
                          -1, "the cap was exceeded rather than reported");
         }
 

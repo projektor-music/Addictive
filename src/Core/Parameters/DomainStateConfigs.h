@@ -807,7 +807,7 @@ public:
         and reaching up into Modulation/ from here would be the first upward include in Core/. The
         two must agree, and ModulationTargets static_asserts that they do.
     */
-    static constexpr float modAssignmentLaneMax = 4096.0f;
+    static constexpr float modAssignmentLaneMax = 32768.0f;
 
     /**
         The complete entry set, in the order the registry allocates it.

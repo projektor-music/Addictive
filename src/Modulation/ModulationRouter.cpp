@@ -17,6 +17,8 @@
 #include <string>
 
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/EffectConfigs.h"
+#include "Core/Parameters/EffectParameterSpecs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
 //==============================================================================
@@ -75,6 +77,44 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
                           ParameterConfigs::insertParamID(block, index));
     }
 
+    for (int slot = 0; slot < EffectConfigs::slotCount; ++slot)
+    {
+        const auto type = EffectConfigs::typeOfSlot(slot);
+        const auto& info = EffectConfigs::info(type);
+        const auto instanceName = EffectConfigs::instanceName(slot);
+
+        for (int index = 0; index < (int) EffectParameterSpecs::specsFor(type).size(); ++index)
+            bindParameter(ModulationTargets::effectParamTarget(slot, index),
+                          EffectParameterSpecs::parameterId(slot, index));
+
+        // Audio In and Audio Out have nothing to bypass: each has only one side.
+        if (info.inputNodes > 0 && info.outputNodes > 0)
+            bindEntryElement(ModulationTargets::effectBypassTarget(slot), EffectConfigs::bypassID, slot,
+                             instanceName + " Bypass");
+
+        for (int cable = 0; cable < EffectConfigs::cablesPerNode; ++cable)
+        {
+            for (int node = 0; node < info.inputNodes; ++node)
+                bindParameter(ModulationTargets::effectCableGainTarget(slot, false, node, cable),
+                              EffectParameterSpecs::cableGainId(slot, false, node, cable));
+
+            for (int node = 0; node < info.outputNodes; ++node)
+                bindParameter(ModulationTargets::effectCableGainTarget(slot, true, node, cable),
+                              EffectParameterSpecs::cableGainId(slot, true, node, cable));
+
+            if (info.outputNodes > 0)
+            {
+                const auto cableName = instanceName + " Cable " + juce::String(cable + 1);
+                const int element = EffectConfigs::outputCableIndex(slot, 0, cable);
+
+                bindEntryElement(ModulationTargets::effectCableMuteTarget(slot, cable), EffectConfigs::cableMuteID,
+                                 element, cableName + " Mute");
+                bindEntryElement(ModulationTargets::effectCableSoloTarget(slot, cable), EffectConfigs::cableSoloID,
+                                 element, cableName + " Solo");
+            }
+        }
+    }
+
     // Sized from the binding table, which is complete and immutable from here on. Every pointer a
     // ModulatedRead carries is taken from these, so they must never be resized again.
     resolved.assign(bindings.size() * (size_t) rowWidth, 0.0f);
@@ -119,6 +159,12 @@ void ModulationRouter::bindParameter(const ModTarget target, const juce::String&
 void ModulationRouter::bindEntry(const ModTarget target, const juce::String& entryID,
                                  const juce::String& displayName)
 {
+    bindEntryElement(target, entryID, 0, displayName);
+}
+
+void ModulationRouter::bindEntryElement(const ModTarget target, const juce::String& entryID, const int element,
+                                        const juce::String& displayName)
+{
     const auto handle = domainState.resolve(entryID);
 
     if (! handle.isValid())
@@ -129,7 +175,7 @@ void ModulationRouter::bindEntry(const ModTarget target, const juce::String& ent
     const auto range = domainState.getRange(handle);
 
     TargetBinding binding;
-    binding.base = domainState.getRawPointer(handle, 0);
+    binding.base = domainState.getRawPointer(handle, element);
     binding.entry = handle;
     binding.displayName = displayName;
     binding.range = juce::NormalisableRange<float>(range.getStart(), range.getEnd());

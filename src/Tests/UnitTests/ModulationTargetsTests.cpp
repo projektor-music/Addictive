@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/EffectConfigs.h"
+#include "Core/Parameters/EffectParameterSpecs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Modulation/ModulationTargets.h"
 
@@ -76,12 +78,13 @@ public:
             expectEquals((int) ModulationTargets::insertParamTarget(2, 0), base + 3);
         }
 
-        beginTest("the last block's last parameter is the largest number the list produces");
+        beginTest("the largest number is the insert family's last or the effect family's last");
         {
-            const auto largest = ModulationTargets::insertParamTarget(ParameterConfigs::insertBlockCount - 1,
-                                                                      ParameterConfigs::insertParamCount - 1);
+            const auto largestInsert = ModulationTargets::insertParamTarget(ParameterConfigs::insertBlockCount - 1,
+                                                                            ParameterConfigs::insertParamCount - 1);
 
-            expectEquals((int) largest, ModulationTargets::largestTargetNumber);
+            expectEquals(ModulationTargets::largestTargetNumber,
+                         std::max((int) largestInsert, ModulationTargets::largestEffectTargetNumber));
 
             for (const int number : declaredNumbers())
                 expect(number <= ModulationTargets::largestTargetNumber,
@@ -93,6 +96,21 @@ public:
             expect((float) ModulationTargets::largestTargetNumber
                        <= DomainStateConfigs::modAssignmentLaneMax,
                    "a target number does not fit the range the assignment entry declares");
+        }
+
+        beginTest("every effect helper stays inside its own instance");
+        {
+            for (int slot = 0; slot < EffectConfigs::slotCount; ++slot)
+            {
+                const int base = ModulationTargets::effectInstanceBase(slot);
+                const int next = base + ModulationTargets::effectInstanceStride;
+
+                for (const int number : effectNumbers(slot))
+                {
+                    expect(number >= base, EffectConfigs::instanceName(slot) + " reaches below its base");
+                    expect(number < next, EffectConfigs::instanceName(slot) + " reaches into the next instance");
+                }
+            }
         }
 
         beginTest("every source id is distinct, and None is zero");
@@ -121,8 +139,37 @@ private:
         return numbers;
     }
 
+    /** Every number effect slot `slot` owns: its table rows, bypass, cable gains, and output mutes and solos. */
+    [[nodiscard]] static std::vector<int> effectNumbers(const int slot)
+    {
+        const auto type = EffectConfigs::typeOfSlot(slot);
+        const auto& info = EffectConfigs::info(type);
+        std::vector<int> numbers;
+
+        for (int index = 0; index < (int) EffectParameterSpecs::specsFor(type).size(); ++index)
+            numbers.push_back((int) ModulationTargets::effectParamTarget(slot, index));
+
+        if (info.inputNodes > 0 && info.outputNodes > 0)
+            numbers.push_back((int) ModulationTargets::effectBypassTarget(slot));
+
+        for (int cable = 0; cable < EffectConfigs::cablesPerNode; ++cable)
+        {
+            for (int node = 0; node < info.inputNodes; ++node)
+                numbers.push_back((int) ModulationTargets::effectCableGainTarget(slot, false, node, cable));
+
+            for (int node = 0; node < info.outputNodes; ++node)
+            {
+                numbers.push_back((int) ModulationTargets::effectCableGainTarget(slot, true, node, cable));
+                numbers.push_back((int) ModulationTargets::effectCableMuteTarget(slot, cable));
+                numbers.push_back((int) ModulationTargets::effectCableSoloTarget(slot, cable));
+            }
+        }
+
+        return numbers;
+    }
+
     /**
-        Every number the list can produce, the hand-written enumerators and the computed insert ones.
+        Every number the list can produce, the hand-written enumerators and the computed insert and effect ones.
 
         Written out rather than iterated, because a C++ enum cannot be walked. A new enumerator added
         without a line here is therefore not covered, which is the known cost of the only shape
@@ -149,6 +196,10 @@ private:
 
         for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
             for (const int number : blockNumbers(block))
+                numbers.push_back(number);
+
+        for (int slot = 0; slot < EffectConfigs::slotCount; ++slot)
+            for (const int number : effectNumbers(slot))
                 numbers.push_back(number);
 
         return numbers;

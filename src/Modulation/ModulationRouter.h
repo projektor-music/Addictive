@@ -295,6 +295,9 @@ private:
     /** Binds `target` to a domain-state entry shown as `displayName`, throwing if that entry does not exist. */
     void bindEntry(ModTarget target, const juce::String& entryID, const juce::String& displayName);
 
+    /** Binds `target` to element `element` of a domain-state entry shown as `displayName`, throwing if that entry does not exist. */
+    void bindEntryElement(ModTarget target, const juce::String& entryID, int element, const juce::String& displayName);
+
     /** The binding index for `target`, or -1 for a target nothing has bound. */
     [[nodiscard]] int indexFor(ModTarget target) const noexcept;
 
@@ -318,7 +321,7 @@ private:
 
     // The offset table: a target NUMBER indexes it, and it holds that target's binding index or -1.
     // Dense over the number space rather than a map, because the lookup is on the audio thread and
-    // the whole table is 200 ints -- a hash would cost more than the gaps do.
+    // the whole table is about 18,400 ints, still cheaper than a hash on the audio thread.
     std::vector<int> bindingIndexForTarget;
 
     std::vector<ModTarget> boundTargets;
