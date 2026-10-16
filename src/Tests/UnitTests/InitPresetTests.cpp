@@ -319,11 +319,12 @@ private:
     static constexpr double sampleRate = 44100.0;
     static constexpr int blockSize = 512;
 
-    // The three scopes, listed because nothing in the enum enumerates itself. An enumerator added
+    // The four scopes, listed because nothing in the enum enumerates itself. An enumerator added
     // without a line here makes the exhaustiveness case above test a partition it no longer covers.
     static constexpr ParameterScope allScopes[] { ParameterScope::Global,
                                                   ParameterScope::Oscillator1,
-                                                  ParameterScope::Modulation };
+                                                  ParameterScope::Modulation,
+                                                  ParameterScope::Effects };
 
     /** Renders one block into `block`, sizing and clearing it first. `midi` is that block's input. */
     static void render(OvertoneEngine& engine, juce::AudioBuffer<float>& block, juce::MidiBuffer midi)

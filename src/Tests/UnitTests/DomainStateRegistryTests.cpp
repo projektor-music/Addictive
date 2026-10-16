@@ -87,7 +87,7 @@ public:
             // Asked of the declaration itself rather than restated, so an entry added without a
             // line here fails this case instead of going unnoticed.
             expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(),
-                         33 + DomainStateConfigs::chainSlotCount,
+                         43 + DomainStateConfigs::chainSlotCount,
                          "an entry was added or removed without this case being updated");
 
             expect(! registry.resolve("osc_mut").isValid(), "a near-miss ID must not resolve");
@@ -575,12 +575,13 @@ private:
         return 0.67f / (float) (element + 1);
     }
 
-    // The three scopes, listed because nothing in the enum enumerates itself. An enumerator added
+    // The four scopes, listed because nothing in the enum enumerates itself. An enumerator added
     // without a line here makes the exhaustiveness case above test a partition it no longer covers,
-    // which is why that case reads this list rather than resetting three scopes by name.
+    // which is why that case reads this list rather than resetting four scopes by name.
     static constexpr ParameterScope allScopes[] { ParameterScope::Global,
                                                   ParameterScope::Oscillator1,
-                                                  ParameterScope::Modulation };
+                                                  ParameterScope::Modulation,
+                                                  ParameterScope::Effects };
 
     // A layout with one entry in each scope, which the shipping one cannot provide: every entry it
     // declares is the generator's, so a cross-scope case run against it would reset everything.

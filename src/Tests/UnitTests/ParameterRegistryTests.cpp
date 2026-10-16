@@ -230,11 +230,12 @@ public:
     }
 
 private:
-    // The three scopes, listed because nothing in the enum enumerates itself. An enumerator added
+    // The four scopes, listed because nothing in the enum enumerates itself. An enumerator added
     // without a line here makes the exhaustiveness case above test a partition it no longer covers.
     static constexpr ParameterScope allScopes[] { ParameterScope::Global,
                                                   ParameterScope::Oscillator1,
-                                                  ParameterScope::Modulation };
+                                                  ParameterScope::Modulation,
+                                                  ParameterScope::Effects };
 
     /**
         Moves a parameter to a normalised value that is not its default, so a later "nothing wrote
