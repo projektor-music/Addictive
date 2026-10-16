@@ -288,6 +288,15 @@ public:
     */
     static constexpr int maxModulationAssignments = 128;
 
+    /** How many output buses the Output Mixer feeds the patcher; 1 until the mixer exists, and every Audio In count reads it. */
+    static constexpr int outputBusCount = 1;
+
+    /** How many instances of one effect type a patch may hold, which is also how many parameter sets that type pre-allocates. */
+    static constexpr int effectInstanceCap = 8;
+
+    /** How many cables one node may carry, which bounds the per-cable parameters a node pre-allocates. */
+    static constexpr int effectCablesPerNode = 8;
+
     /**
         The tuning system's two conversion facts, in one place because the pitch math applies both
         and a scale system is planned that will read them from more places than it does today.

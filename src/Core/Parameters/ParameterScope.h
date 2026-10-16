@@ -55,5 +55,7 @@ enum class ParameterScope
         the modulator that makes it: initialising the dock clears every assignment, and initialising
         the generator leaves them standing over parameters that have just been reset.
     */
-    Modulation
+    Modulation,
+    /** The Effects tab: every effect instance, its cables, and the canvas view. */
+    Effects
 };

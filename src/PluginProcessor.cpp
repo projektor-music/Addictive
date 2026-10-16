@@ -24,7 +24,7 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
 #endif
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)
 #endif
-    ), registry(*this, tempoSource), modulationRouter(registry, domainState),
+    ), registry(*this, tempoSource), effectsPatch(domainState, registry), modulationRouter(registry, domainState),
       lfoOscillator(modulationRouter, domainState),
       modWheelSource(registry, domainState),
       overtoneEngine(registry, domainState, modulationRouter)
@@ -281,6 +281,11 @@ const AudioTap& AddictiveAudioProcessor::getGeneratorOutputTap() const noexcept
 DomainStateRegistry& AddictiveAudioProcessor::getDomainStateRegistry()
 {
     return domainState;
+}
+
+EffectsPatch& AddictiveAudioProcessor::getEffectsPatch() noexcept
+{
+    return effectsPatch;
 }
 
 TempoSource& AddictiveAudioProcessor::getTempoSource() noexcept

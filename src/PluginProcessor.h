@@ -14,6 +14,7 @@
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Effects/Patch/EffectsPatch.h"
 #include "Modulation/Lfo/LfoOscillator.h"
 #include "Modulation/ModWheel/ModWheelSource.h"
 #include "Modulation/ModulationRouter.h"
@@ -128,6 +129,9 @@ public:
     */
     DomainStateRegistry& getDomainStateRegistry();
 
+    /** The effects patch, whose every edit goes through it; valid only for as long as this processor is. */
+    [[nodiscard]] EffectsPatch& getEffectsPatch() noexcept;
+
     /**
         The one modulation router, for the engine that advances it and the UI that assigns through it.
 
@@ -200,6 +204,9 @@ private:
     // has to be fully built before the engine is, and nothing but this declaration order enforces
     // that -- the same rule TempoSource is above the parameter registry for.
     DomainStateRegistry domainState;
+
+    // Directly below both registries, because it resolves its handles against them in its own constructor.
+    EffectsPatch effectsPatch;
 
     // Between the registries and the engine, and that is the whole of its ordering rule: it resolves
     // every target against both registries in its own constructor, and the engine resolves its

@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include "Core/MusicalScale/MusicalScale.h"
+#include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Util/Constants.h"
 
@@ -965,6 +966,11 @@ public:
             declarations.push_back({ ParameterScope::Oscillator1, insertCurveID(block), Kind::Float,
                                      insertCurveMaxPoints, insertCurveLaneCount, 0.0f, 1.0f,
                                      flatCurve, insertCurveDefaultPoints });
+
+        for (const auto& spec : EffectConfigs::entrySpecs())
+            declarations.push_back({ ParameterScope::Effects, spec.id, (Kind) spec.kind, spec.elementCount,
+                                     spec.stride, spec.rangeMin, spec.rangeMax, spec.defaultGenerator,
+                                     spec.defaultActiveCount });
 
         return declarations;
     }
