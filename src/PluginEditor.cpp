@@ -63,7 +63,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // A placeholder tab has no manual section of its own yet, so it reads as its tab button's entry.
     ManualAnchor::set(*generatePanel, ManualAnchors::generate);
     ManualAnchor::set(*mixPanel, ManualAnchors::headerTabMix);
-    ManualAnchor::set(*effectPanel, ManualAnchors::headerTabEffect);
+    ManualAnchor::set(*effectPanel, ManualAnchors::effects);
     ManualAnchor::set(*matrixPanel, ManualAnchors::headerTabAssign);
 
     generateViewport = std::make_unique<ViewportVerticalComponent>(ConfigKeys::TabAreaViewportVertical);
@@ -102,6 +102,13 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // buttons, whose lambdas capture it. Added to the editor last (further down) so it sits in front
     // of every panel.
     floatingLayer = std::make_unique<FloatingLayerComponent>();
+
+    effectUiContext = std::make_unique<EffectUiContext>(EffectUiContext { p.getParameterRegistry(), p.getDomainStateRegistry(),
+                                                                          domainStateWatcher, p.getEffectsPatch(),
+                                                                          p.getTempoSource(), modulationUiState.get(),
+                                                                          floatingLayer.get() });
+    effectsCanvas = std::make_unique<EffectsCanvasComponent>(ConfigKeys::EffectsCanvas, *effectUiContext);
+    effectPanel->addAndMakeVisible(effectsCanvas.get());
 
     testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent,
                                                        p.getParameterRegistry(), p.getDomainStateRegistry(),
@@ -426,6 +433,7 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
 
     mixPanel->setBounds(tabBounds);
     effectPanel->setBounds(tabBounds);
+    effectsCanvas->setBounds(effectPanel->getLocalBounds().withTop(effectPanel->getContentTop()));
     matrixPanel->setBounds(tabBounds);
 
     generateViewport->setBounds(tabBounds);

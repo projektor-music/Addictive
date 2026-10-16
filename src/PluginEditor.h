@@ -39,6 +39,8 @@
 #include "Modulation/Modulatable.h"
 #include "Modulation/ModulationBarComponent.h"
 #include "Modulation/ModulationUiState.h"
+#include "Effects/Canvas/EffectUiContext.h"
+#include "Effects/Canvas/EffectsCanvasComponent.h"
 
 //==============================================================================
 /**
@@ -340,6 +342,12 @@ private:
     std::unique_ptr<NavigationRegionComponent> tabContentRegion;
 
     std::unique_ptr<OvertoneComponent>  testGenerator;
+
+    // What every effects surface reads; declared before the canvas, which holds it by reference.
+    std::unique_ptr<EffectUiContext> effectUiContext;
+
+    // Declared after floatingLayer, so it is destroyed first and closes its windows into a layer that still exists.
+    std::unique_ptr<EffectsCanvasComponent> effectsCanvas;
 
     // Declared after floatingLayer, so it is destroyed first and closes its window into a layer that still exists.
     std::unique_ptr<ConsoleController> console;
