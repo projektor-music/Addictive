@@ -82,5 +82,22 @@ juce::StringArray ManualAnchors::all()
              consoleMenu,
              consoleTerminal,
              consoleEntry,
-             consoleSend };
+             consoleSend,
+             effects,
+             effectsCanvas,
+             effectsCanvasFit,
+             effectsCanvasReset,
+             effectFace,
+             effectFaceBypass,
+             effectFaceRemove,
+             effectParameter,
+             effectEditorMode,
+             effectEditorOption,
+             nodePopup,
+             nodePopupGain,
+             nodePopupMute,
+             nodePopupSolo,
+             nodePopupDelete,
+             audioIn,
+             audioOut };
 }

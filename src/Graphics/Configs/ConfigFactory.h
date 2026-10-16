@@ -38,6 +38,9 @@
 #include "Generate/Overtone/Units/EffectsStripConfig.h"
 #include "Generate/Overtone/Units/HarmonicGlobalsConfig.h"
 #include "Generate/Overtone/Units/InsertSlotConfig.h"
+#include "Effects/Canvas/EffectFaceConfig.h"
+#include "Effects/Canvas/EffectsCanvasConfig.h"
+#include "Effects/Canvas/NodePopupConfig.h"
 #include "Graphics/Configs/Components/FloatingWindowConfig.h"
 #include "Graphics/Configs/Units/OutputSectionConfig.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
@@ -172,6 +175,15 @@ public:
     /** The InsertSlotConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const InsertSlotConfig&          getInsertSlotConfig(ConfigKeys::InsertSlotType key);
 
+    /** The EffectFaceConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const EffectFaceConfig&          getEffectFaceConfig(ConfigKeys::EffectFaceType key);
+
+    /** The NodePopupConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const NodePopupConfig&           getNodePopupConfig(ConfigKeys::NodePopupType key);
+
+    /** The EffectsCanvasConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const EffectsCanvasConfig&       getEffectsCanvasConfig(ConfigKeys::EffectsCanvasType key);
+
     /** The HarmonicGlobalsConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const HarmonicGlobalsConfig&     getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key);
 
@@ -271,6 +283,15 @@ public:
     /** Registers or replaces `key`'s InsertSlotConfig. Existing references to it see the new value. */
     void setInsertSlotConfig(ConfigKeys::InsertSlotType key, const InsertSlotConfig& config);
 
+    /** Registers or replaces `key`'s EffectFaceConfig. Existing references to it see the new value. */
+    void setEffectFaceConfig(ConfigKeys::EffectFaceType key, const EffectFaceConfig& config);
+
+    /** Registers or replaces `key`'s NodePopupConfig. Existing references to it see the new value. */
+    void setNodePopupConfig(ConfigKeys::NodePopupType key, const NodePopupConfig& config);
+
+    /** Registers or replaces `key`'s EffectsCanvasConfig. Existing references to it see the new value. */
+    void setEffectsCanvasConfig(ConfigKeys::EffectsCanvasType key, const EffectsCanvasConfig& config);
+
     /** Registers or replaces `key`'s HarmonicGlobalsConfig. Existing references to it see the new value. */
     void setHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key, const HarmonicGlobalsConfig& config);
 
@@ -340,6 +361,9 @@ private:
     std::map<ConfigKeys::EffectsStripType,        EffectsStripConfig>        effectsStripConfigs;
     std::map<ConfigKeys::FloatingWindowType,      FloatingWindowConfig>      floatingWindowConfigs;
     std::map<ConfigKeys::InsertSlotType,          InsertSlotConfig>          insertSlotConfigs;
+    std::map<ConfigKeys::EffectFaceType,          EffectFaceConfig>          effectFaceConfigs;
+    std::map<ConfigKeys::NodePopupType,           NodePopupConfig>           nodePopupConfigs;
+    std::map<ConfigKeys::EffectsCanvasType,       EffectsCanvasConfig>       effectsCanvasConfigs;
     std::map<ConfigKeys::HarmonicGlobalsType,     HarmonicGlobalsConfig>     harmonicGlobalsConfigs;
     std::map<ConfigKeys::OutputSectionType,       OutputSectionConfig>       outputSectionConfigs;
     std::map<ConfigKeys::OvertoneType,            OvertoneConfig>            overtoneConfigs;

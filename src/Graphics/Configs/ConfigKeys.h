@@ -109,6 +109,7 @@ namespace ConfigKeys
         InsertSlotButtonIcon,           // An insert slot's pop-out button, which opens the effect's expanded editor
         VoiceKeyboardButtonIcon,        // The voice section's computer-keyboard toggle
         ManualModeButtonIcon,           // The global preset browser's latching manual-mode toggle
+        NodePopupButtonIcon,            // The node popup's per-cable delete button
     };
 
     enum ButtonTextType
@@ -129,6 +130,9 @@ namespace ConfigKeys
         ManualViewerSidebarButton,      // One row of the manual viewer's contents sidebar
         ManualViewerDetachButton,       // The manual viewer header's Detach/Attach button
         ManualTooltipLinkButton,        // The manual tooltip's "Open in Manual" button
+        EffectFaceBypassButton,         // An effect face's latching bypass toggle
+        NodePopupToggleButton,          // Shared style for the node popup's mute and solo toggles
+        EffectsCanvasViewButton,        // The canvas's Fit and 100% buttons
     };
 
     //==============================================================================
@@ -225,12 +229,15 @@ namespace ConfigKeys
         ModWheelHeader,                 // The mod wheel card's title strip
         ModulationHeader,               // The header for the modulation panel
         OscillatorHeader,               // The header for the overtone (oscillator) panel
+        EffectFaceHeader,               // An effect face's title strip -- name, bypass, pop-out and remove
     };
 
     enum KnobType
     {
         AhdsrKnob,                      // Shared style for all five of the anchor amplitude envelope's stage knobs
         OutputKnob,                     // The oscillator output module's level knob
+        EffectFaceKnob,                 // Shared style for an effect face's knobs
+        NodePopupKnob,                  // Shared style for the node popup's per-cable gain knobs
     };
 
     enum MenuDropdownType
@@ -244,6 +251,7 @@ namespace ConfigKeys
         WaveformDisplayMenuDropdown,    // Style for the waveform display's options menu -- a list style only, with no trigger box of its own
         LfoMenuDropdown,                // Shared style for the LFO card's trigger and timebase dropdowns
         ModulationChipMenuDropdown,     // The list a chip's right-click opens
+        EffectsCanvasMenuDropdown,      // The canvas's right-click add menu
     };
 
     enum MenuItemType
@@ -282,6 +290,8 @@ namespace ConfigKeys
         TabPanel,                       // The Generate/Mix/Effect/Assign tab panels
         TuningPanel,                    // The headerless fixed-size panel wrapping TuningComponent + the future scale/key-lock slot
         WaveformDisplayPanel,           // The generator row's waveform display -- fully resizable, both axes flex
+        EffectFacePanel,                // One effect instance on the canvas -- headered, fixed on both axes at the face size
+        NodePopupPanel,                 // The hover panel listing one node's cables -- headerless
     };
 
     //==============================================================================
@@ -617,6 +627,19 @@ namespace ConfigKeys
         ManualModeButtonIcon_Background,                // The manual-mode toggle's fill; Select while armed
         ManualModeButtonIcon_Outline,                   // The manual-mode toggle's outline
         ManualModeButtonIcon_Icon,                      // The manual-mode toggle's glyph
+        EffectsCanvas_Background,                       // The effects canvas fill
+        EffectsCanvas_Cable,                            // A sounding cable
+        EffectsCanvas_CableSilenced,                    // A muted cable, or one a solo silences
+        EffectsCanvas_CableSoloed,                      // A soloed cable
+        EffectsCanvas_Marquee,                          // The canvas marquee
+        EffectsCanvas_Toast,                            // A canvas toast text
+        EffectFace_Node,                                // An unconnected effect node
+        EffectFace_NodeConnected,                       // A connected effect node
+        EffectFace_Selection,                           // A selected face's outline
+        EffectVisualizer_Background,                    // An effect Visualizer's fill
+        EffectVisualizer_Trace,                         // An effect Visualizer's trace
+        EffectVisualizer_Grid,                          // An effect Visualizer's grid and border
+        EffectVisualizer_Text,                          // An effect Visualizer's text
     };
 
     enum TextEntryType
@@ -658,6 +681,8 @@ namespace ConfigKeys
         ParameterPopupTextLabelStatic_Unit,     // The unit shown beside the parameter popup's value field
         TuningTextLabelStatic,                  // The descriptor labels naming each tuning field
         WaveformDisplayTextLabelStatic,         // The Scale and Time captions in the waveform display's bar
+        EffectFaceTextLabelStatic,              // The name under each effect face knob
+        NodePopupTextLabelStatic,               // The node popup's cable labels
     };
 
     enum TextTerminalType
@@ -705,6 +730,21 @@ namespace ConfigKeys
     enum InsertSlotType
     {
         InsertSlotComponent,            // One of the chain's five insert slots -- empty dummy or an effect's compact face
+    };
+
+    enum EffectFaceType
+    {
+        EffectFace,                     // The one face every effect type shares
+    };
+
+    enum NodePopupType
+    {
+        NodePopup,                      // The canvas's node popup
+    };
+
+    enum EffectsCanvasType
+    {
+        EffectsCanvas,                  // The Effects tab's canvas
     };
 
     /** Which console style to draw. */

@@ -439,6 +439,22 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(InsertSlotButtonIcon_Icon,
         StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header} }));
 
+    // The effects canvas: its fill, cables, marquee and toasts, then each face's nodes and selection,
+    // then the Visualizer every face draws.
+    stateColorConfigs.emplace(EffectsCanvas_Background, StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(EffectsCanvas_Cable, StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(EffectsCanvas_CableSilenced, StateColorConfig(ColorManager::Foreground_3));
+    stateColorConfigs.emplace(EffectsCanvas_CableSoloed, StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(EffectsCanvas_Marquee, StateColorConfig(ColorManager::Selected));
+    stateColorConfigs.emplace(EffectsCanvas_Toast, StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(EffectFace_Node, StateColorConfig(ColorManager::Foreground_1));
+    stateColorConfigs.emplace(EffectFace_NodeConnected, StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(EffectFace_Selection, StateColorConfig(ColorManager::Color_2));
+    stateColorConfigs.emplace(EffectVisualizer_Background, StateColorConfig(ColorManager::Background_3));
+    stateColorConfigs.emplace(EffectVisualizer_Trace, StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(EffectVisualizer_Grid, StateColorConfig(ColorManager::Foreground_3));
+    stateColorConfigs.emplace(EffectVisualizer_Text, StateColorConfig(ColorManager::Text_alt));
+
     stateColorConfigs.emplace(HarmonicGlobalsPanel_Background,
         StateColorConfig(ColorManager::Background_1));
     stateColorConfigs.emplace(HarmonicGlobalsPanel_OutlineMain,
@@ -1007,6 +1023,22 @@ ConfigFactory::ConfigFactory()
                    false, false, 150,
                    60, 60, OutputKnob_Margin));
 
+    // The effect face's and node popup's knobs: the output knob's style at the footprints a 176px
+    // face's 2x2 grid and a 30px popup row leave room for.
+    knobConfigs.emplace(EffectFaceKnob,
+        KnobConfig(OutputKnob_Background, OutputKnob_Outline, OutputKnob_ValueDisplay,
+                   1.0f, 3.0f,
+                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f,
+                   false, false, 150,
+                   40, 40, OutputKnob_Margin));
+
+    knobConfigs.emplace(NodePopupKnob,
+        KnobConfig(OutputKnob_Background, OutputKnob_Outline, OutputKnob_ValueDisplay,
+                   1.0f, 3.0f,
+                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f,
+                   false, false, 150,
+                   28, 28, OutputKnob_Margin));
+
     // 4px drawn inside a 10px component, and the gap between those two numbers is the design rather
     // than a leftover: the bar has to be unobtrusive under the graph and still land under a pointer.
     // The 12px thumb floor is what keeps it grabbable at deep zoom, where its proportional width
@@ -1197,6 +1229,11 @@ ConfigFactory::ConfigFactory()
                          FontManager::Icon, 12, 1.0f, 3.0f,
                          std::nullopt, std::nullopt, InsertSlotButtonIcon_Margin));
 
+    buttonIconConfigs.emplace(NodePopupButtonIcon,
+        ButtonIconConfig(InsertSlotButtonIcon_Background, InsertSlotButtonIcon_Outline, InsertSlotButtonIcon_Icon,
+                         FontManager::Icon, 12, 1.0f, 3.0f,
+                         std::nullopt, std::nullopt, InsertSlotButtonIcon_Margin));
+
     buttonIconConfigs.emplace(AhdsrGraphButtonIcon,
         ButtonIconConfig(AhdsrGraphButtonIcon_Background, AhdsrGraphButtonIcon_Outline, AhdsrGraphButtonIcon_Icon,
                          FontManager::Icon, 12, 1.0f, 3.0f,
@@ -1304,6 +1341,26 @@ ConfigFactory::ConfigFactory()
                          FontManager::Small, 10, 1.0f, 3.0f, true,
                          std::nullopt, std::nullopt, InsertSlotButtonText_Margin));
 
+    // The face's bypass and the popup's mute and solo latch like the insert slot's target toggles;
+    // the canvas's view buttons share the style but do not latch.
+    buttonTextConfigs.emplace(EffectFaceBypassButton,
+        ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
+                         InsertSlotButtonText_Text,
+                         FontManager::Small, 10, 1.0f, 3.0f, true,
+                         std::nullopt, std::nullopt, InsertSlotButtonText_Margin));
+
+    buttonTextConfigs.emplace(NodePopupToggleButton,
+        ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
+                         InsertSlotButtonText_Text,
+                         FontManager::Small, 10, 1.0f, 3.0f, true,
+                         std::nullopt, std::nullopt, InsertSlotButtonText_Margin));
+
+    buttonTextConfigs.emplace(EffectsCanvasViewButton,
+        ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
+                         InsertSlotButtonText_Text,
+                         FontManager::Small, 10, 1.0f, 3.0f, false,
+                         std::nullopt, std::nullopt, InsertSlotButtonText_Margin));
+
     buttonTextConfigs.emplace(TabButton,
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
                          FontManager::Main, 14, 2.0f, 4.0f));
@@ -1335,6 +1392,12 @@ ConfigFactory::ConfigFactory()
 
     headerConfigs.emplace(InsertSlotHeader,
         HeaderConfig(InsertSlotCloseButton, std::nullopt, std::nullopt, std::nullopt,
+                     "", InsertSlotHeader_Text, InsertSlotHeader_OutlineMain,
+                     InsertSlotHeader_OutlineAccent, false, 1.0f, 5, 18));
+
+    // The insert slot's strip, plus a pop-out button that opens the effect's window.
+    headerConfigs.emplace(EffectFaceHeader,
+        HeaderConfig(InsertSlotCloseButton, std::nullopt, std::nullopt, InsertSlotCloseButton,
                      "", InsertSlotHeader_Text, InsertSlotHeader_OutlineMain,
                      InsertSlotHeader_OutlineAccent, false, 1.0f, 5, 18));
 
@@ -1496,6 +1559,13 @@ ConfigFactory::ConfigFactory()
                            WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
                            1, 90, 240));
 
+    menuDropdownConfigs.emplace(EffectsCanvasMenuDropdown,
+        MenuDropdownConfig(InsertSlotMenuItem,
+                           WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
+                           FontManager::Main, 13, 1.0f, 3.0f,
+                           WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
+                           1, 90, 240));
+
     // One column, since both lists are three or four short words -- there is nothing here a second
     // column would relieve, and a wrapped list over a 320px card would open wider than the card.
     // Centred rather than the default left: the card's bottom row reads as one row of controls only
@@ -1622,6 +1692,21 @@ ConfigFactory::ConfigFactory()
                     InsertSlotPanel_Background, InsertSlotPanel_OutlineMain,
                     InsertSlotPanel_OutlineAccent, InsertSlotPanel_Selected,
                     InsertSlotPanel_BackgroundHover, 1.0f));
+
+    // Fixed on both axes, unlike the insert slot: every effect face is one size, scaled by the canvas.
+    panelConfigs.emplace(EffectFacePanel,
+        PanelConfig(EffectFaceHeader,
+                    InsertSlotPanel_Background, InsertSlotPanel_OutlineMain,
+                    InsertSlotPanel_OutlineAccent, InsertSlotPanel_Selected,
+                    InsertSlotPanel_BackgroundHover, 1.0f,
+                    176, 220, InsertSlotComponent_Padding));
+
+    panelConfigs.emplace(NodePopupPanel,
+        PanelConfig(std::nullopt,
+                    InsertSlotPanel_Background, InsertSlotPanel_OutlineMain,
+                    InsertSlotPanel_OutlineAccent, InsertSlotPanel_Selected,
+                    InsertSlotPanel_BackgroundHover, 1.0f,
+                    std::nullopt, std::nullopt, InsertSlotComponent_Padding));
 
     // Headerless as of 2026-09-06, and 200 wide to match the TuningPanel directly above it -- the
     // same number, and that agreement is the whole reason it is fixed at all. The width is the
@@ -1832,6 +1917,16 @@ ConfigFactory::ConfigFactory()
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               OutputTextLabelStatic_Margin));
 
+    textLabelStaticConfigs.emplace(EffectFaceTextLabelStatic,
+        TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 12, false,
+                              juce::Justification::centred, std::nullopt, std::nullopt,
+                              OutputTextLabelStatic_Margin));
+
+    textLabelStaticConfigs.emplace(NodePopupTextLabelStatic,
+        TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 12, false,
+                              juce::Justification::centredLeft, std::nullopt, std::nullopt,
+                              OutputTextLabelStatic_Margin));
+
     // Left-justified, unlike every other static label in the plugin: a row reads left to right as
     // "which modulator, how deep, which way, remove", and a centred name would float away from the
     // accent strip that identifies it.
@@ -1942,6 +2037,24 @@ ConfigFactory::ConfigFactory()
         InsertSlotConfig(InsertSlotPanel, InsertSlotMenuDropdown, InsertSlotToggleButton,
                          InsertSlotTextLabelDraggable, InsertSlot_Disabled, InsertSlot_Dummy,
                          28, 18, 24, 4, 12, 24, InsertSlotButtonIcon, 18, InsertSlotComponent_Padding));
+
+    // First-look values: one size for every effect type, retuned by eye once the canvas is on screen.
+    effectFaceConfigs.emplace(EffectFace,
+        EffectFaceConfig(EffectFacePanel, EffectFaceKnob, EffectFaceTextLabelStatic, EffectFaceBypassButton,
+                         EffectFace_Node, EffectFace_NodeConnected, EffectFace_Selection,
+                         EffectVisualizer_Background, EffectVisualizer_Trace, EffectVisualizer_Grid,
+                         EffectVisualizer_Text,
+                         176, 220, 72, 14, 5, 28, 2.0f));
+
+    nodePopupConfigs.emplace(NodePopup,
+        NodePopupConfig(NodePopupPanel, NodePopupKnob, NodePopupToggleButton, NodePopupButtonIcon,
+                        NodePopupTextLabelStatic, 168, 30, 300));
+
+    effectsCanvasConfigs.emplace(EffectsCanvas,
+        EffectsCanvasConfig(EffectFace, NodePopup, EffectsCanvasMenuDropdown, EffectsCanvasViewButton,
+                            EffectsCanvas_Background, EffectsCanvas_Cable, EffectsCanvas_CableSilenced,
+                            EffectsCanvas_CableSoloed, EffectsCanvas_Marquee, EffectsCanvas_Toast,
+                            2.0f, 44, 20, 40, 1500));
 
     // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.
     // 14 + 18 of rows is 32, which leaves 44px of slack inside a 76px slot, split evenly above and
@@ -2245,6 +2358,21 @@ const InsertSlotConfig& ConfigFactory::getInsertSlotConfig(ConfigKeys::InsertSlo
     return insertSlotConfigs.at(key);
 }
 
+const EffectFaceConfig& ConfigFactory::getEffectFaceConfig(ConfigKeys::EffectFaceType key)
+{
+    return effectFaceConfigs.at(key);
+}
+
+const NodePopupConfig& ConfigFactory::getNodePopupConfig(ConfigKeys::NodePopupType key)
+{
+    return nodePopupConfigs.at(key);
+}
+
+const EffectsCanvasConfig& ConfigFactory::getEffectsCanvasConfig(ConfigKeys::EffectsCanvasType key)
+{
+    return effectsCanvasConfigs.at(key);
+}
+
 const HarmonicGlobalsConfig& ConfigFactory::getHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key)
 {
     return harmonicGlobalsConfigs.at(key);
@@ -2473,6 +2601,21 @@ void ConfigFactory::setFloatingWindowConfig(ConfigKeys::FloatingWindowType key, 
 void ConfigFactory::setInsertSlotConfig(ConfigKeys::InsertSlotType key, const InsertSlotConfig& config)
 {
     insertSlotConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setEffectFaceConfig(ConfigKeys::EffectFaceType key, const EffectFaceConfig& config)
+{
+    effectFaceConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setNodePopupConfig(ConfigKeys::NodePopupType key, const NodePopupConfig& config)
+{
+    nodePopupConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setEffectsCanvasConfig(ConfigKeys::EffectsCanvasType key, const EffectsCanvasConfig& config)
+{
+    effectsCanvasConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setHarmonicGlobalsConfig(ConfigKeys::HarmonicGlobalsType key, const HarmonicGlobalsConfig& config)

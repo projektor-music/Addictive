@@ -117,6 +117,24 @@ namespace ManualAnchors
     inline const juce::String consoleTerminal { "console.terminal" };
     inline const juce::String consoleEntry { "console.entry" };
     inline const juce::String consoleSend { "console.send" };
+
+    inline const juce::String effects { "effects" };
+    inline const juce::String effectsCanvas { "effectsCanvas" };
+    inline const juce::String effectsCanvasFit { "effectsCanvas.fit" };
+    inline const juce::String effectsCanvasReset { "effectsCanvas.reset" };
+    inline const juce::String effectFace { "effectFace" };
+    inline const juce::String effectFaceBypass { "effectFace.bypass" };
+    inline const juce::String effectFaceRemove { "effectFace.remove" };
+    inline const juce::String effectParameter { "effectParameter" };
+    inline const juce::String effectEditorMode { "effectEditor.mode" };
+    inline const juce::String effectEditorOption { "effectEditor.option" };
+    inline const juce::String nodePopup { "nodePopup" };
+    inline const juce::String nodePopupGain { "nodePopup.gain" };
+    inline const juce::String nodePopupMute { "nodePopup.mute" };
+    inline const juce::String nodePopupSolo { "nodePopup.solo" };
+    inline const juce::String nodePopupDelete { "nodePopup.delete" };
+    inline const juce::String audioIn { "audioIn" };
+    inline const juce::String audioOut { "audioOut" };
     /** Every hand-written anchor, top-level ones included, for the coverage test. */
     [[nodiscard]] juce::StringArray all();
 }

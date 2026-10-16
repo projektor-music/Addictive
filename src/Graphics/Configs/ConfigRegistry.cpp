@@ -257,6 +257,9 @@ ConfigRegistry::ConfigRegistry()
     addFamily("HarmonicGlobals",      &ConfigFactory::getHarmonicGlobalsConfig,      &ConfigFactory::setHarmonicGlobalsConfig);
     addFamily("Header",               &ConfigFactory::getHeaderConfig,               &ConfigFactory::setHeaderConfig);
     addFamily("InsertSlot",           &ConfigFactory::getInsertSlotConfig,           &ConfigFactory::setInsertSlotConfig);
+    addFamily("EffectFace",           &ConfigFactory::getEffectFaceConfig,           &ConfigFactory::setEffectFaceConfig);
+    addFamily("NodePopup",            &ConfigFactory::getNodePopupConfig,            &ConfigFactory::setNodePopupConfig);
+    addFamily("EffectsCanvas",        &ConfigFactory::getEffectsCanvasConfig,        &ConfigFactory::setEffectsCanvasConfig);
     addFamily("KeyboardStrip",        &ConfigFactory::getKeyboardStripConfig,        &ConfigFactory::setKeyboardStripConfig);
     addFamily("Knob",                 &ConfigFactory::getKnobConfig,                 &ConfigFactory::setKnobConfig);
     addFamily("Lfo",                  &ConfigFactory::getLfoConfig,                  &ConfigFactory::setLfoConfig);
