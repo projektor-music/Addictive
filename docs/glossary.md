@@ -935,3 +935,11 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 ### Bench case
 
 One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a duration, timed rather than diffed. See `src/Tests/BenchmarkRunner.h`.
+
+### Slot (effects)
+
+*(settled 2026-10-16)* — One fixed place an effect instance can occupy; each type owns one slot per parameter set, so `reverb3` is always the same slot.
+
+### Cable slot
+
+*(settled 2026-10-16)* — One of a node's eight places a cable can attach; a cable's gains, mute and solo belong to its cable slots, not to its row in the cable list.

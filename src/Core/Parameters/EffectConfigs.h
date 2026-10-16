@@ -63,14 +63,22 @@ enum class EqPlacement    : int { Stereo, Left, Right, Mid, Side };
 struct EffectTypeInfo
 {
     EffectType type;
-    const char* idPrefix;       // parameter-ID prefix, e.g. "reverb" -> "reverb3_decay"
-    const char* displayName;    // "Reverb"
-    int instanceCap;            // how many parameter sets the type pre-allocates
-    int inputNodes;             // 0 for Audio In
-    int outputNodes;            // 0 for Audio Out
-    bool userAddable;           // false for Audio In / Audio Out
-    int defaultMode;            // fx_mode default for this type
-    int defaultOption;          // fx_option default for this type
+    /** The parameter-ID prefix, e.g. "reverb" -> "reverb3_decay". */
+    const char* idPrefix;
+    /** The name shown to the user, e.g. "Reverb". */
+    const char* displayName;
+    /** How many parameter sets the type pre-allocates. */
+    int instanceCap;
+    /** 0 for Audio In. */
+    int inputNodes;
+    /** 0 for Audio Out. */
+    int outputNodes;
+    /** False for Audio In / Audio Out. */
+    bool userAddable;
+    /** The fx_mode default for this type. */
+    int defaultMode;
+    /** The fx_option default for this type. */
+    int defaultOption;
 };
 
 /** The type table and slot sum EffectConfigs forwards to; read them through EffectConfigs. */
@@ -116,11 +124,13 @@ public:
     /** Nothing to construct: this type is a named scope for shared declarations, not an object. */
     EffectConfigs() = delete;
 
-    static constexpr int maxInputNodes  = 2;   // the compressor's main + sidechain
+    /** The compressor's main + sidechain. */
+    static constexpr int maxInputNodes  = 2;
     static constexpr int maxOutputNodes = 1;
     static constexpr int cablesPerNode  = Constants::effectCablesPerNode;
     static constexpr int eqBandCount    = 8;
-    static constexpr int eqBandLaneCount = 4;  // type, slope, placement, enabled
+    /** Type, slope, placement, enabled. */
+    static constexpr int eqBandLaneCount = 4;
     static constexpr int eqBandTypeLane = 0, eqBandSlopeLane = 1, eqBandPlacementLane = 2, eqBandEnabledLane = 3;
 
     /** The type table, in slot order; Audio In and Audio Out first. */
@@ -237,9 +247,8 @@ public:
     /** How many cable rows the cable entry holds: every output-node cable slot in the patch. */
     static constexpr int maxCables = slotCount * maxOutputNodes * cablesPerNode;
 
-    // Asserted so that a cap change is a deliberate edit here, since both numbers shape saved state.
-    static_assert(slotCount == 58);
-    static_assert(maxCables == 464);
+    static_assert(slotCount == 58 && maxCables == 464,
+                  "both numbers shape saved state, so a cap change must be a deliberate edit here");
 
     /** Index of one output cable slot in the mute and solo entries. */
     [[nodiscard]] static constexpr int outputCableIndex(int slot, int node, int cable) noexcept
@@ -248,16 +257,26 @@ public:
     }
 
     // Domain-state entry IDs, all ParameterScope::Effects.
-    static inline const juce::String occupiedID  { "fx_occupied" };   // Bool [slotCount]
-    static inline const juce::String positionID  { "fx_position" };   // Float [slotCount] x stride 2 (x, y), canvas units
-    static inline const juce::String bypassID    { "fx_bypass" };     // Bool [slotCount]
-    static inline const juce::String modeID      { "fx_mode" };       // Int [slotCount], meaning per type
-    static inline const juce::String optionID    { "fx_option" };     // Int [slotCount], meaning per type
-    static inline const juce::String cablesID    { "fx_cables" };     // Float [maxCables] x stride 6, a live prefix
-    static inline const juce::String cableMuteID { "fx_cable_mute" }; // Bool [slotCount * maxOutputNodes * cablesPerNode]
-    static inline const juce::String cableSoloID { "fx_cable_solo" }; // Bool, same shape
-    static inline const juce::String eqBandID    { "fx_eq_band" };    // Int [eqCap * eqBandCount] x stride 4
-    static inline const juce::String viewID      { "fx_view" };       // Float [1] x stride 3 (panX, panY, zoom)
+    /** Bool [slotCount]. */
+    static inline const juce::String occupiedID  { "fx_occupied" };
+    /** Float [slotCount] x stride 2 (x, y), canvas units. */
+    static inline const juce::String positionID  { "fx_position" };
+    /** Bool [slotCount]. */
+    static inline const juce::String bypassID    { "fx_bypass" };
+    /** Int [slotCount], meaning per type. */
+    static inline const juce::String modeID      { "fx_mode" };
+    /** Int [slotCount], meaning per type. */
+    static inline const juce::String optionID    { "fx_option" };
+    /** Float [maxCables] x stride 6, a live prefix. */
+    static inline const juce::String cablesID    { "fx_cables" };
+    /** Bool [slotCount * maxOutputNodes * cablesPerNode]. */
+    static inline const juce::String cableMuteID { "fx_cable_mute" };
+    /** Bool, same shape. */
+    static inline const juce::String cableSoloID { "fx_cable_solo" };
+    /** Int [eqCap * eqBandCount] x stride 4. */
+    static inline const juce::String eqBandID    { "fx_eq_band" };
+    /** Float [1] x stride 3 (panX, panY, zoom). */
+    static inline const juce::String viewID      { "fx_view" };
 
     static constexpr int cableLaneCount = 6;
     static constexpr int cableSourceSlotLane = 0, cableSourceNodeLane = 1, cableSourceCableLane = 2;
@@ -277,13 +296,15 @@ public:
     struct EntrySpec
     {
         juce::String id;
-        int kind;                 // DomainStateConfigs::Kind as int: 0 Bool, 1 Int, 2 Float, 3 Enum
+        /** DomainStateConfigs::Kind as int: 0 Bool, 1 Int, 2 Float, 3 Enum. */
+        int kind;
         int elementCount;
         int stride;
         float rangeMin;
         float rangeMax;
         std::function<float(int element, int lane)> defaultGenerator;
-        int defaultActiveCount;   // -1 for all
+        /** -1 for all. */
+        int defaultActiveCount;
     };
 
     /** The ten effects entries, in allocation order. */

@@ -43,9 +43,12 @@ public:
     /** One live cable, read out of the entry. */
     struct Cable
     {
-        NodeRef source;      // an output node
-        int sourceCable = 0; // the source node's cable slot, 0..cablesPerNode-1
-        NodeRef destination; // an input node
+        /** An output node. */
+        NodeRef source;
+        /** The source node's cable slot, 0..cablesPerNode-1. */
+        int sourceCable = 0;
+        /** An input node. */
+        NodeRef destination;
         int destinationCable = 0;
         bool operator==(const Cable&) const = default;
     };
