@@ -955,3 +955,11 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 ### Cable gain node
 
 *(settled 2026-10-16)* — The zero-latency graph node every cable runs through, carrying its two gains, its mute and solo silencing.
+
+### Effect face
+
+*(settled 2026-10-16)* — An effect instance's fixed-size card on the canvas: header, Visualizer, and its face knobs in a 2×2 grid.
+
+### Node popup
+
+*(settled 2026-10-16)* — The hover panel listing one node's cables, each with this end's gain, mute, solo and delete.

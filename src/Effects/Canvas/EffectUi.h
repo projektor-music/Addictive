@@ -52,6 +52,6 @@ public:
     /** `parameterIndex`'s manual anchor: "{idPrefix}.{key}" once the type's manual exists, else "effectParameter". */
     [[nodiscard]] static juce::String manualAnchor(EffectType type, int parameterIndex);
 
-    /** Whether the type's own manual chapter exists yet; flipped as each type's manual is written. */
+    /** Whether the type has its own manual section yet; flipped as each type's manual is written. */
     [[nodiscard]] static bool hasOwnManual(EffectType type);
 };

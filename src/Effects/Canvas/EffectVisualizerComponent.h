@@ -41,8 +41,13 @@ protected:
     /** Table parameter `index`'s unmodulated plain value. */
     [[nodiscard]] float baseValue(int index) const;
 
+    /** The trace colour. */
     [[nodiscard]] juce::Colour traceColour() const;
+
+    /** The grid and border colour. */
     [[nodiscard]] juce::Colour gridColour() const;
+
+    /** The text colour. */
     [[nodiscard]] juce::Colour textColour() const;
 
     const EffectFaceConfig& config;
@@ -58,5 +63,6 @@ public:
     using EffectVisualizerComponent::EffectVisualizerComponent;
 
 protected:
+    /** The type's name, centred in `area`. */
     void paintVisualization(juce::Graphics& g, juce::Rectangle<float> area) override;
 };

@@ -154,6 +154,18 @@ Addictive/
 │   │       └── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
 │   │
 │   ├── Effects/                         # The Effects tab's section folder (flat per-tab layout), created 2026-10-16 for the effects patcher
+│   │   ├── Canvas/
+│   │   │   ├── EffectUiContext.h            # What every effects surface reads: both registries, the watcher, the patch, the tempo, modulation and the floating layer
+│   │   │   ├── EffectUi                     # What the surfaces know about each type without an instance: Visualizer and editor factories, mode and option labels, manual anchors
+│   │   │   ├── EffectVisualizerComponent    # The Visualizer frame every face draws, repainted at 15 Hz, plus the placeholder a type shows until it has its own
+│   │   │   ├── GenericEffectEditorComponent # Every parameter of one effect as a knob grid with its mode and option menus, the window a type shows until it has its own
+│   │   │   ├── EffectFaceComponent          # One effect on the canvas: header with bypass, pop-out and remove, Visualizer, 2x2 face knobs, nodes on its edges
+│   │   │   ├── EffectFaceConfig.h           # The face's widget keys, colours and one fixed size shared by every type
+│   │   │   ├── CableLayerComponent          # Paints every cable as a Bezier, the cable being dragged, the marquee and the toast; never takes the mouse
+│   │   │   ├── NodePopupComponent           # The hover panel listing one node's cables, each with this end's gain, mute, solo and delete
+│   │   │   ├── NodePopupConfig.h            # The node popup's widget keys, width, row height and hover delay
+│   │   │   ├── EffectsCanvasComponent       # The Effects tab's canvas: faces placed by transform, pan, zoom, selection, the add menu, cable dragging and node popups
+│   │   │   └── EffectsCanvasConfig.h        # The canvas's face and popup keys, its menus and buttons, and its cable, marquee and toast colours
 │   │   ├── Engine/
 │   │   │   ├── EffectContext.h          # What every effect processor reads besides its own parameters: the router, domain state, tempo and last-triggered note
 │   │   │   ├── GraphNodeProcessor       # The juce::AudioProcessor boilerplate every graph node shares, answered once

@@ -59,7 +59,10 @@ public:
     /** Delete or Backspace removes the selection. */
     bool keyPressed(const juce::KeyPress& key) override;
 
+    /** `canvasPoint` in this component's coordinates. */
     [[nodiscard]] juce::Point<float> canvasToScreen(juce::Point<float> canvasPoint) const;
+
+    /** `screenPoint`, in this component's coordinates, in canvas units. */
     [[nodiscard]] juce::Point<float> screenToCanvas(juce::Point<float> screenPoint) const;
 
     /** Zooms and pans so every face fits with fitMargin around it, never above 100 %. */
@@ -102,9 +105,16 @@ private:
     /** Places every face after a pan, zoom, move or resize. */
     void applyTransforms();
 
+    /** The right-click menu of every type that can still be added, adding at `screenPoint`. */
     void showAddMenu(juce::Point<float> screenPoint);
+
+    /** Shows `text` beside `screenPoint` for toastMs, fading out. */
     void showToast(const juce::String& text, juce::Point<float> screenPoint);
+
+    /** Opens `node`'s popup beside it, replacing any open one. */
     void openNodePopup(EffectsPatch::NodeRef node, bool isOutput);
+
+    /** Closes the node popup, if open. */
     void closeNodePopup();
 
     /** patch.setView(pan, zoom). */
@@ -115,7 +125,11 @@ private:
 
     /** A face's header press, drag and release, routed here by the face. */
     void headerMouseDown(int slot, const juce::MouseEvent& e);
+
+    /** Moves the selection by the drag's delta in canvas units. */
     void headerMouseDrag(const juce::MouseEvent& e);
+
+    /** Ends a selection move. */
     void headerMouseUp(const juce::MouseEvent& e);
 
     /** The face and node under `screenPoint`, if any. */
