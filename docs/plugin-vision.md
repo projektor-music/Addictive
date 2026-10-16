@@ -250,6 +250,71 @@ A free-routing canvas where **Effects** (boxes) are wired together with **cables
 - **Whole-patch preset scope exists** — a tab-level "effects preset" replacing the entire effects system at once (nesting: **global ⊃ whole-patch ⊃ per-effect**). Obeys §11 scope rule: saves effects + params + cables + layout, but **not** modulation assignments or mixer routing (relational/global). On load the domain model **re-allocates free slots** (no absolute-slot assumptions) and drops modulation targeting the loaded effects.
 - **Canvas layout, context-split:** node positions always saved; pan/zoom restored *exactly* on global/session reload but **zoom-to-fit** when a portable effects preset is loaded into a live session. Per-effect presets carry no position.
 
+#### Demo slice — **grilled 2026-10-16**
+*Where this subsection disagrees with the bullets above, this subsection wins.*
+
+**Patcher scope.**
+- The demo builds the full canvas model: domain model + graph reconciliation, DAG cables with two-point gain, node popup, bypass, pan/zoom, right-click add, the keyboard modes, and `<EffectsPatch>` serialization.
+- Multi-select ships for moving and deleting: Ctrl+click toggle, Alt-drag marquee, a drag moves the whole selection, Delete removes it — because the developer wants the demo to show the plugin's intelligent editing systems.
+- Keyboard multi-select is out, because the keyboard model is already unusual and the developer does not want it more complex.
+- Deferred past the demo: copy/paste/cut, grid snap, auto-tidy, auto gain-compensation, the whole-patch effects preset, zoom-to-fit-on-preset-load, and per-effect presets (wait for the overall preset system).
+- The output-bus constant is 1 in the demo, so there is a single Audio In carrying the oscillator's output directly; a new patch opens with one Audio In → Audio Out cable.
+- The developer designs nothing up front; Claude designs the first look and the developer sends PNGs for changes.
+
+**Parameter allocation — supersedes the 64-slot claimed pool above.**
+- Each effect type has an instance cap (8 for now), and each instance owns its own type's named parameters directly (`reverb3_decay`), because the developer wants effects fully automatable rather than generic `fxN_pK` blocks.
+- An instance keeps its parameter set for life; deleting reverb 2 frees set 2 for the next reverb added, and nothing shifts to fill gaps, so automation always drives the same device.
+- Discrete choices (modes, tonalities, filter types, band types, slopes, time modes) are set-and-forget domain state, neither automatable nor modulatable, because switching them live is "a recipe for strange clicks and edge cases".
+- The DAW parameter-count question (§16 OPEN #1) is plan 1 of the effects set: a research plan done by Claude.
+
+**Compact face.** One config-driven size for every effect type: header (name, bypass, pop-out), Visualizer, then the face knobs in a **2×2** grid; everything else lives in a bespoke pop-out window.
+
+**The demo's seven effects.** Effects are real sound-design tools, not cheap ones — a reason the developer rarely uses Phase Plant is that its effects are too simple — though utilities may stay simpler.
+
+| Effect | Modes (domain state) | Params | Face |
+|---|---|---|---|
+| **Reverb** | Room, Chamber, Hall, Plate, Cathedral, Ambient, Shimmer, Gated, Reverse — each with its own tailored tonality list | 20 | Mix, Decay, Size, Pre-Delay |
+| **Delay** | Stereo, Wide, Ping-Pong, Dual, Mid/Side, Diffuse; time modes Milliseconds / Synced / Samples / Frequency | 14 | Time, Feedback, Mix, High Cut |
+| **Distortion** | Tube, Tape, Diode · Overdrive, Distortion, Fuzz · Soft Clip, Hard Clip · Asymmetric, Rectify · Wavefold, Sine Fold | 11 | Drive, Character, Post High Cut, Mix |
+| **EQ** | per band: type, slope, placement, enabled | 26 | Output Gain, Gain Scale (face curve is display-only) |
+| **Compressor** | Clean, Glue, FET, Opto; detector Internal / Sidechain / both | 11 | Threshold, Ratio, Attack, Release |
+| **Chorus** | Classic, Ensemble, Dimension, Multi (voice count 2–8) | 10 | Rate, Depth, Spread, Mix |
+| **Filter** | Low Pass, High Pass, Band Pass, Notch, Peak; 12/24 dB | 8 | Cutoff, Resonance, Drive, Mix |
+
+- **Reverb.**
+  - One custom ER + 8-line FDN engine for Room–Ambient; Shimmer adds a pitch shifter in the feedback loop; Gated and Reverse are dense tap networks (flat-then-cut, rise-then-cut).
+  - A tonality sets internal colour, the decay curve's shape (e.g. a fast drop to ~50% then a slow tail, against a sustained curve) and the early reflections' delays and tone; it never moves a visible parameter.
+  - Tonalities, a starting base the developer will add to: Room — Studio, Wood, Tiled, Living, Booth, Garage; Chamber — Stone, Echo, Velvet, Vintage, Marble; Hall — Concert, Opera, Wooden, Modern, Grand, Arena; Plate — Steel, Gold, Bright, Dark, Vintage; Cathedral — Gothic, Crypt, Basilica, Chapel; Ambient — Cloud, Haze, Ocean, Void, Glacier; Shimmer — Octave, Fifth, Choir, Crystal; Gated — Snap, Punch, Drum, Long; Reverse — Swell, Suck, Ghost, Rise.
+  - Parameters: Mix, Pre-Delay (ms), Size, Width, Early/Late Balance; ER Size, ER Diffusion, ER Low Cut, ER High Cut; Decay, Diffusion, Damping, Bass Decay, Mod Rate, Mod Depth, Low Cut, High Cut; Duck Amount, Duck Release; Shimmer Amount (Shimmer only).
+  - The Visualizer draws the ER taps followed by the tail's decay curve.
+- **Delay.**
+  - One effect, not timed + sample delay; the time mode only changes the Time knob's unit.
+  - Wide is Stereo with one channel's wet signal polarity-inverted, after EchoBoy Jr, while Stereo leaves the stereo field untouched.
+  - Parameters: Time, Time 2, Feedback, Feedback 2 (the second pair active in Dual and Mid/Side), Low Cut, High Cut, Drive (all in the feedback loop), Mod Rate, Mod Depth, Mix, Width, Duck Amount, Duck Release, Diffusion (Diffuse only).
+  - The Visualizer is a tap timeline of each repeat's level per channel; Tape mode stays post-V1.
+- **Distortion.**
+  - Twelve modes in five families: analog, pedal (the three classic pedal categories), clipping, shaping, folding — leaning dirtier than Phase Plant, after Serum's modes; bitcrush stays a V2 effect of its own.
+  - Parameters: Drive, Bias, Character (one per-mode secondary), Pre Low Cut, Pre High Cut, Post Low Cut, Post High Cut, Post Tilt, Mix, Output Gain, Auto Gain; the cuts are fixed 12 dB/oct.
+  - Oversampled at the distortion type's own factor (§18); the Visualizer is the current transfer curve.
+- **EQ.**
+  - Eight bands of Frequency, Gain, Q; types Bell, Low Shelf, High Shelf, Low Cut, High Cut, Notch, Band Pass, Tilt Shelf; cut slopes 6/12/24/36/48; placement Stereo, Left, Right, Mid, Side; globals Output Gain and Gain Scale (0–200%).
+  - Band editing lives only in the pop-out: a draggable curve (drag = frequency/gain, wheel = Q, double-click = enable nearest free band, right-click = choices) over an eight-column strip that keeps every band keyboard-reachable.
+  - Dynamic EQ and linear phase are not in the demo.
+- **Compressor.**
+  - Single-band, with downward and upward compression in every mode; multiband becomes its own later effect.
+  - Parameters: Threshold, Ratio, Upward Threshold, Upward Ratio, Attack, Release, Knee, Detector Low Cut, Stereo Link, Makeup Gain, Mix; no lookahead, since it would change latency at runtime.
+  - A transfer-curve graph shows each mode's curve with both segments, editable (both thresholds and ratios) in the pop-out and display-only on the face.
+- **Chorus.**
+  - Chorus and flanger are separate effects because the developer considers them fundamentally different; the demo ships chorus only, and Vibrato becomes its own V1/V2 effect, likely with a pitch shifter.
+  - Parameters: Rate, Depth, Drift, Delay, Feedback, Spread, Character (one per-mode secondary), Low Cut, High Cut (wet only), Mix.
+  - The Visualizer draws each voice's delay sweep across one LFO cycle.
+- **Filter.**
+  - The clean state-variable filter; filter models are separate effects rather than modes.
+  - Parameters: Cutoff, Resonance, Drive, Key Track (the last-triggered note), Spread, Peak Gain (Peak only), Mix, Output Gain.
+  - The Visualizer is the response curve.
+
+**Effects decided for V1 in this session:** Flanger, Ladder Filter, Sallen-Key Filter, Complex Filter (filter versions of combs, phasers, flangers, reverb-style filters, as in Serum 2) and Morphing Filter (morphs between three basic filter types).
+
 ### 4.4 Mod Matrix Tab — **target/parameter-centric strips (I7)**
 One vertical strip **per modulated parameter** (not per modulator, and not a full source×dest grid) — the overview/scaling surface for "what is modulating this control, and how much." *Why parameter-centric:* the assignment gestures (§4.5) are all initiated *from* a parameter, so the tab that reviews them reads the same way; a modulator-centric or full-grid view answers a question the compact bar + on-control arc already cover.
 - **Header:** the param name + **close-all** (remove every modulator from this param) + **bypass**.
@@ -742,7 +807,7 @@ testing-system plan) — not a separate Python-only tool.
 **Solution:** pre-allocate all parameters at launch based on fixed maximums.
 - Oscillators: **8 slots** × (all parameter types for each oscillator type)
 - Modulators: **32 slots** × (all parameter types for each modulator type)
-- Effects: **64 slots** × (all parameter types for each effect type)
+- Effects: **64 slots** × (all parameter types for each effect type) — **superseded 2026-10-16** by a per-type instance cap (8) with each instance's own named parameters; see §4.3 "Demo slice".
 
 All limits are driven by **single constants** defined in one place (`Constants.h`). Changing a constant propagates everywhere; nothing is hardcoded in multiple spots. Two of these constants each drive **multiple UIs at once** and must be understood together: the **oscillator-count constant (8)** is simultaneously the OSC-tab lane cap *and* the Mixer Matrix **source-row** count (§4.1 I13 / §3), and the separate **output-bus constant (8)** drives the matrix output columns, the Output Mixer strips, and the patcher's Audio-In effects (§6.2 M6). Both feed the constant-driven-dynamic-UI principle — the surfaces they size rebuild automatically when the constant changes.
 
@@ -875,7 +940,7 @@ To prove out the architecture and reach a testable baseline, a demo milestone sh
 6. **Formats** — VST3 plus **CLAP** (via `clap-juce-extensions`, Windows-buildable); establishes the multi-format build path early, before the format list grows (§19)
 7. **Modulation slice (RD1/RD5) — the assignment substrate, born-in.** Two **hardcoded** modulators — a **demo LFO** (with a reduced editor card, §4.5 I9) + the **protected global anchor AHDSR** amp envelope (§7/RD2) — driven by the **real** modulation-assignment system (armed-drag onto a param, §4.5 I1; most params modulatable). Demo presentations = compact target bar + armed-drag + on-control arc (§4.6) + the I5 per-parameter popup; the **§4.4 Mod-Matrix tab is deferred to V1** (its scaling payoff needs many modulators × targets). For null-testing, the **demo LFO must be phase-deterministic** (seeded/reset at render start) and the AHDSR deterministic, so modulated renders reproduce. **Status 2026-09-13 -- BUILT.** The six-plan modulation set shipped: `ModulationRouter` (frozen target numbering, a fixed chunk grid, assignments as domain state), the drawable **LFO** with its card and pop-out, the **armed drag** and Shift-adjust on three widget families, the **compact bar** with one chip per modulator, the **on-control** excursion display, and the **I5 per-parameter popup's modulator list** -- where a depth is typed, a polarity flipped and an assignment removed. Null-testing carries modulated renders: a case can name its transport, and the LFO is phase-deterministic by construction. The **§4.4 Mod-Matrix tab** was later pulled into the demo (item 10). What is knowingly NOT wired: the envelope's three tension targets and the insert blocks' generic parameters have no controls yet, and the LFO's timebase menu is a dropdown rather than one of the three modulatable widget families -- all three targets are bound, so a control reaches them with nothing else moving.
 8. **Born-in substrates (RD4):** **keyboard-navigation (§10)** and **config-live-edit (§13/§14)** exercised on the one generator, so the first component is designed against them, not retrofitted.
-9. **Effects tab (§4.3), added 2026-09-30** — the patcher with all seven V1 effects, because effects are needed for most sounds and the demo should show the plugin's core systems so the developer can judge whether they are on the right track.
+9. **Effects tab (§4.3), added 2026-09-30** — the patcher with all seven V1 effects, because effects are needed for most sounds and the demo should show the plugin's core systems so the developer can judge whether they are on the right track. **Demo slice grilled 2026-10-16** (§4.3 "Demo slice"): reverb, delay, distortion, EQ, compressor, chorus, filter. *Open, developer undecided:* whether the Output Mixer and the dynamic oscillator/modulator system join the demo; Claude recommends a separate grill and plan set after the effects set, so they reuse its proven instance-and-creation-order mechanism.
 10. **Mod-Matrix tab (§4.4), added 2026-09-30** — reverses the earlier V1 deferral (a 1-osc/2-modulator demo lacks the modulators × targets that pay for a matrix), because the right-click assignment interaction is already complex and the matrix gives an easy way to understand the modulations.
 11. **Mix tab** — a text placeholder only, because a real Output Mixer implies eight oscillator slots, which is a long piece of development better left to V1.
 12. **Keyboard strip (§4.7), added 2026-10-03** — the whole strip, built as a six-plan set, because it is always visible and is the way to trigger sounds in standalone debug.
@@ -929,7 +994,7 @@ Mostly *confirms* the already-grilled manual (MAN1–MAN15) and randomization (R
 
 ### 22.5 Main effects library — long-term roadmap
 Extends §3's "much larger effects library long-term." **Complexity guide (not a hard cap):** aim ≥10 parameters per real effect; utility effects fewer; ~50 params as a soft ceiling for a very deep effect. Candidate set with the developer's version tags:
-- **V1:** timed-delay, sample-delay (may merge with timed-delay; multiple time modes — notes/frequency/note-length/sample/ms), a **basic** filter. ⚠ **Reconcile with §3's frozen "seven V1 effects" (reverb, delay, chorus/flanger, distortion/saturation, EQ, compression, filter):** the TODO's V1-tagged granular items must be mapped onto (or reconciled against) that seven-effect list — is "delay" one effect or two (timed + sample)?
+- **V1:** timed-delay, sample-delay (may merge with timed-delay; multiple time modes — notes/frequency/note-length/sample/ms), a **basic** filter. ⚠ **Reconcile with §3's frozen "seven V1 effects" (reverb, delay, chorus/flanger, distortion/saturation, EQ, compression, filter):** the TODO's V1-tagged granular items must be mapped onto (or reconciled against) that seven-effect list — is "delay" one effect or two (timed + sample)? **Resolved 2026-10-16:** one Delay with four time modes, chorus and flanger split, and the filter split into five effects — see §4.3 "Demo slice".
 - **V2:** LFO-shaper (LFO editor over gain/width/pan/bass/mid/treble + a `bufferOffset` replay idea — maybe V3), bit-crusher, downsampler, ring-mod, basic spectral effects, glitch effects (buffer shuffler/repeater/pitcher, scale repeater), rhythmic trans-gate, main utilities (volume/pan/width/basic-filter/polarity/sample-delay), stereo-width generators.
 - **post-V1:** tape-delay, feedback-loop control utilities for the patcher, complex spectral/glitch effects, a deep filter module (flanger/phaser/comb/allpass/S&H/disperser-style — with the plugin's *own* naming, deliberately not cloning Serum's lineup).
 

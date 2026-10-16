@@ -941,6 +941,14 @@ position.
 
 See `docs/human-documentation/src/Generate/Overtone/Inserts/HarmonicChainState.md`.
 
+### A dynamic system's instances keep their parameter set by creation order (settled 2026-10-16)
+
+- Every dynamic system (effects, and later oscillators and modulators) stores in the preset which parameter set each instance owns, so the Nth instance added binds to set N on every load.
+- The developer's reason: a track carrying the plugin moved into another project must keep its automation driving the same devices.
+- A deleted instance frees its set for the next instance of that type; nothing shifts to fill the gap, and a set is assigned lowest-free first.
+- Each type has an instance cap, and each instance owns its type's own named parameters rather than a generic block, because the developer wants every effect parameter fully automatable.
+- A discrete choice inside an instance (a mode, tonality or type) is set-and-forget domain state, neither automatable nor modulatable, because switching it live invites clicks and edge cases.
+
 ---
 
 ## Documentation folder structure & naming (`docs/`, `docs_old/`)

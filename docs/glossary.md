@@ -555,6 +555,18 @@ and harmonic-count controls, cannot be emptied or swapped, and sits **leftmost �
 order**, because the chain flows right → left before turning up into the tuning and harmonic components.
 See `docs/plugin-vision.md` §22.8.
 
+### Parameter set (effect instance)
+
+*(Effects Patcher, designed 2026-10-16, not yet built)* — One effect instance's own named parameters (`reverb3_decay` is reverb set 3), kept by that instance for life and freed for the next instance of its type when it is deleted. See `docs/conventions.md` → "A dynamic system's instances keep their parameter set by creation order".
+
+### Instance cap
+
+*(Effects Patcher, designed 2026-10-16)* — The maximum number of instances of one effect type in a patch (8 for now), which is also how many parameter sets that type pre-allocates.
+
+### Tonality
+
+*(Reverb effect, designed 2026-10-16)* — A set-and-forget choice inside a reverb mode that sets internal colour, decay-curve shape and early-reflection character without moving any visible parameter; each mode has its own tailored list.
+
 ### Parameter block (harmonic inserts)
 
 *(designed 2026-09-05; the parameters and the topology state built 2026-09-05)* — `osc1_ins2_*` names a
