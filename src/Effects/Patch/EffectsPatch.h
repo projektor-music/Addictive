@@ -167,10 +167,10 @@ public:
     /** Sets the canvas pan and zoom; zoom is clamped to minZoom..maxZoom. */
     void setView(juce::Point<float> pan, float zoom);
 
-    /** Every parameter ID `slot` owns, for resets; filled by fx-3, empty until then. */
+    /** Every parameter ID `slot` owns, for resets: its table rows, then its input and output cable gains. */
     [[nodiscard]] static juce::StringArray parameterIdsOf(int slot);
 
-    /** The cable-gain parameter ID at one node end, or empty until fx-3. */
+    /** The cable-gain parameter ID at one node end; empty for an invalid slot. */
     [[nodiscard]] static juce::String cableGainParameterId(NodeRef node, bool isOutput, int cable);
 
 private:

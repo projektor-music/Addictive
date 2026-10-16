@@ -11,6 +11,9 @@
 #include <JuceHeader.h>
 #include "ParameterRegistry.h"
 #include "ParameterFormats.h"
+#include "Core/Parameters/DelayTimeMapping.h"
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/EffectParameterSpecs.h"
 
 //==============================================================================
 
@@ -75,6 +78,58 @@ namespace
 
         return parameter;
     }
+
+    /** One effect row's printing and parsing, chosen by its unit; hertz and milliseconds print adaptively. */
+    juce::AudioParameterFloatAttributes effectAttributes(const EffectParameterSpec& spec,
+                                                         const ParameterFormats::SelfRef& selfRef,
+                                                         const TempoSource& tempo)
+    {
+        using Unit = ParameterFormats::Unit;
+
+        switch (spec.unit)
+        {
+            case Unit::Milliseconds: return ParameterFormats::milliseconds(selfRef, tempo, ParameterFormats::adaptiveDecimals);
+            case Unit::Hertz:        return ParameterFormats::hertz(selfRef, ParameterFormats::adaptiveDecimals);
+            case Unit::Decibels:     return ParameterFormats::decibels(selfRef, decimalsForStep(spec.step));
+            case Unit::Percent:      return ParameterFormats::percent(selfRef, decimalsForStep(spec.step));
+            case Unit::Semitones:    return ParameterFormats::semitones(selfRef, decimalsForStep(spec.step));
+            default:                 return ParameterFormats::normalised(selfRef, decimalsForStep(spec.step));
+        }
+    }
+
+    /**
+        A delay Time row's printing and parsing, in whatever time mode `modeCell` points at.
+
+        An empty cell prints and parses in milliseconds, which is the time mode's default.
+    */
+    juce::AudioParameterFloatAttributes delayTimeAttributes(const ParameterFormats::SelfRef& selfRef,
+                                                            const std::shared_ptr<std::atomic<const std::atomic<float>*>>& modeCell)
+    {
+        const auto modeOf = [modeCell]
+        {
+            if (const auto* mode = modeCell->load())
+                return (DelayTimeMode) juce::roundToInt(mode->load());
+
+            return DelayTimeMode::Milliseconds;
+        };
+
+        return juce::AudioParameterFloatAttributes()
+            .withStringFromValueFunction([modeOf](float value, int)
+            {
+                return DelayTimeMapping::format(modeOf(), value);
+            })
+            .withValueFromStringFunction([modeOf, selfRef](const juce::String& text)
+            {
+                if (const auto parsed = DelayTimeMapping::parse(modeOf(), text))
+                    return *parsed;
+
+                // The value already there, as every other parser here falls back to.
+                if (auto* parameter = selfRef->load())
+                    return parameter->getValue();
+
+                return 0.5f;
+            });
+    }
 }
 
 ParameterRegistry::ParameterRegistry(juce::AudioProcessor& processor, const TempoSource& tempo)
@@ -116,6 +171,14 @@ std::optional<ParameterScope> ParameterRegistry::getScope(const juce::String& pa
 const TempoSource& ParameterRegistry::getTempoSource() const
 {
     return tempoSource;
+}
+
+void ParameterRegistry::bindModeSources(const DomainStateRegistry& domainState)
+{
+    const auto optionHandle = domainState.resolve(EffectConfigs::optionID);
+
+    for (const auto& [slot, cell] : delayTimeModeCells)
+        cell->store(domainState.getRawPointer(optionHandle, slot));
 }
 
 juce::AudioProcessorValueTreeState& ParameterRegistry::getAudioProcessorValueTreeState() 
@@ -388,6 +451,67 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     push(ParameterScope::Global,
          makeParameter<juce::AudioParameterFloat>(glideTimeSelfRef, juce::ParameterID(ParameterConfigs::glideTimeID), "Glide", glideTimeRange, ParameterConfigs::glideTimeDefaultMs,
                                                   ParameterFormats::milliseconds(glideTimeSelfRef, tempo, ParameterFormats::adaptiveDecimals)));
+
+    // Every effect instance's own parameters, then its cable gains, slot by slot. Every slot is
+    // registered whether or not anything occupies it, for the same reason the insert blocks are.
+    juce::NormalisableRange<float> cableGainRange(EffectParameterSpecs::cableGainMinDb, EffectParameterSpecs::cableGainMaxDb,
+                                                  EffectParameterSpecs::cableGainStepDb);
+    cableGainRange.setSkewForCentre(EffectParameterSpecs::cableGainCentreDb);
+
+    for (const auto& typeInfo : EffectConfigs::types)
+    {
+        for (int set = 0; set < typeInfo.instanceCap; ++set)
+        {
+            const int slot = EffectConfigs::slotOf(typeInfo.type, set);
+            const auto& table = EffectParameterSpecs::specsFor(typeInfo.type);
+
+            ModeCell modeCell;
+
+            if (typeInfo.type == EffectType::Delay)
+            {
+                modeCell = std::make_shared<std::atomic<const std::atomic<float>*>>(nullptr);
+                delayTimeModeCells.emplace_back(slot, modeCell);
+            }
+
+            for (int index = 0; index < (int) table.size(); ++index)
+            {
+                const auto& spec = table[(size_t) index];
+
+                juce::NormalisableRange<float> range(spec.min, spec.max, spec.step);
+
+                if (! juce::exactlyEqual(spec.skewCentre, EffectParameterSpecs::noSkew))
+                    range.setSkewForCentre(spec.skewCentre);
+
+                auto selfRef = ParameterFormats::makeSelfRef();
+                const juce::ParameterID id(EffectParameterSpecs::parameterId(slot, index));
+                const auto name = EffectParameterSpecs::parameterName(slot, index);
+
+                push(ParameterScope::Effects,
+                     makeParameter<juce::AudioParameterFloat>(selfRef, id, name, range, spec.defaultValue,
+                                                              spec.isDelayTime ? delayTimeAttributes(selfRef, modeCell)
+                                                                               : effectAttributes(spec, selfRef, tempo)));
+            }
+
+            const auto pushCableGain = [&](const bool isOutput, const int node, const int cable)
+            {
+                auto selfRef = ParameterFormats::makeSelfRef();
+                push(ParameterScope::Effects,
+                     makeParameter<juce::AudioParameterFloat>(selfRef,
+                                                              juce::ParameterID(EffectParameterSpecs::cableGainId(slot, isOutput, node, cable)),
+                                                              EffectParameterSpecs::cableGainName(slot, isOutput, node, cable),
+                                                              cableGainRange, EffectParameterSpecs::cableGainDefaultDb,
+                                                              ParameterFormats::decibels(selfRef, decimalsForStep(EffectParameterSpecs::cableGainStepDb))));
+            };
+
+            for (int node = 0; node < typeInfo.inputNodes; ++node)
+                for (int cable = 0; cable < EffectConfigs::cablesPerNode; ++cable)
+                    pushCableGain(false, node, cable);
+
+            for (int node = 0; node < typeInfo.outputNodes; ++node)
+                for (int cable = 0; cable < EffectConfigs::cablesPerNode; ++cable)
+                    pushCableGain(true, node, cable);
+        }
+    }
 
     return { parameters.begin(), parameters.end() };
 }

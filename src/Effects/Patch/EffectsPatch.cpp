@@ -10,6 +10,8 @@
 
 #include "EffectsPatch.h"
 
+#include "Core/Parameters/EffectParameterSpecs.h"
+
 #include <algorithm>
 #include <array>
 #include <cmath>
@@ -401,14 +403,37 @@ void EffectsPatch::setView(const juce::Point<float> pan, const float zoom)
                     EffectConfigs::viewZoomLane);
 }
 
-juce::StringArray EffectsPatch::parameterIdsOf(int)
+juce::StringArray EffectsPatch::parameterIdsOf(const int slot)
 {
-    return {};
+    const auto type = EffectConfigs::typeOfSlot(slot);
+
+    if (type == EffectType::None)
+        return {};
+
+    juce::StringArray ids;
+
+    for (int index = 0; index < (int) EffectParameterSpecs::specsFor(type).size(); ++index)
+        ids.add(EffectParameterSpecs::parameterId(slot, index));
+
+    const auto& info = EffectConfigs::info(type);
+
+    for (int node = 0; node < info.inputNodes; ++node)
+        for (int cable = 0; cable < EffectConfigs::cablesPerNode; ++cable)
+            ids.add(EffectParameterSpecs::cableGainId(slot, false, node, cable));
+
+    for (int node = 0; node < info.outputNodes; ++node)
+        for (int cable = 0; cable < EffectConfigs::cablesPerNode; ++cable)
+            ids.add(EffectParameterSpecs::cableGainId(slot, true, node, cable));
+
+    return ids;
 }
 
-juce::String EffectsPatch::cableGainParameterId(NodeRef, bool, int)
+juce::String EffectsPatch::cableGainParameterId(const NodeRef node, const bool isOutput, const int cable)
 {
-    return {};
+    if (EffectConfigs::typeOfSlot(node.slot) == EffectType::None)
+        return {};
+
+    return EffectParameterSpecs::cableGainId(node.slot, isOutput, node.node, cable);
 }
 
 //==============================================================================

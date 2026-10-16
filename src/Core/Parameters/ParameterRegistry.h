@@ -16,9 +16,13 @@
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
 
+#include <atomic>
+#include <memory>
 #include <optional>
 #include <utility>
 #include <vector>
+
+class DomainStateRegistry;
 
 //==============================================================================
 /**
@@ -141,6 +145,13 @@ public:
     */
     [[nodiscard]] const TempoSource& getTempoSource() const;
 
+    /**
+        Points every delay Time parameter at its instance's time mode, so the host and the popup print it in that mode.
+
+        Message thread, once, from the processor's constructor body; `domainState` must outlive this registry.
+    */
+    void bindModeSources(const DomainStateRegistry& domainState);
+
 private:
     // Declared before apvts so it is bound first: createParameterLayout() runs from the member
     // initializer list and is handed this by argument, not read off the object.
@@ -149,7 +160,7 @@ private:
     /**
         Every parameter's scope, in registration order.
 
-        A vector of pairs rather than a map: there are twenty-one entries, it is walked whole on a
+        A vector of pairs rather than a map: there are about 1,840 entries, it is walked whole on a
         reset and looked up once per test, and juce::String has no std::hash specialisation -- so a
         map would cost a custom hasher to buy nothing at this size.
 
@@ -158,6 +169,17 @@ private:
         fills it from apvts's own initialiser. It is the one member that function may touch.
     */
     std::vector<std::pair<juce::String, ParameterScope>> parameterScopes;
+
+    /**
+        One cell per delay instance holding the address of that instance's time-mode value, so Time can print in its mode.
+
+        Filled by bindModeSources() once the domain state exists; until then Time prints in milliseconds.
+        Declared before apvts for the same reason parameterScopes is: createParameterLayout() fills it.
+    */
+    using ModeCell = std::shared_ptr<std::atomic<const std::atomic<float>*>>;
+
+    /** (slot, cell) for every delay instance. */
+    std::vector<std::pair<int, ModeCell>> delayTimeModeCells;
 
     juce::AudioProcessorValueTreeState apvts;
 

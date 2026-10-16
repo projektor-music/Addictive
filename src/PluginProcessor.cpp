@@ -35,6 +35,7 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
     modulationRouter.addSource(ModulationSourceId::Lfo1, lfoOscillator);
     modulationRouter.addSource(ModulationSourceId::ModWheel, modWheelSource);
     modulationRouter.addSource(ModulationSourceId::AmpEnv, overtoneEngine.getAmpEnvelopeSource());
+    registry.bindModeSources(domainState);
 
     pitchBendParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::pitchBendID);
     modWheelParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::modWheelID);

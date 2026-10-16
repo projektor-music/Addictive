@@ -8,6 +8,8 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/EffectConfigs.h"
+#include "Core/Parameters/EffectParameterSpecs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Util/Constants.h"
@@ -172,6 +174,38 @@ public:
                                == ParameterScope::Oscillator1,
                            "block " + juce::String(block + 1) + " parameter " + juce::String(index)
                                + " is not the generator's");
+            }
+        }
+
+        beginTest("every effect instance owns its own parameters and cable gains");
+        {
+            AddictiveAudioProcessor processor;
+            auto& registry = processor.getParameterRegistry();
+
+            // Walked over every slot rather than sampled, because a slot whose loop bound is off by
+            // one would be the one a sample skips.
+            const auto expectEffectParameter = [this, &registry](const juce::String& parameterID)
+            {
+                expect(registry.getRawParameterPointer(parameterID) != nullptr, parameterID + " is not registered");
+                expect(registry.getScope(parameterID) == ParameterScope::Effects, parameterID + " is not the Effects tab's");
+            };
+
+            for (int slot = 0; slot < EffectConfigs::slotCount; ++slot)
+            {
+                const auto type = EffectConfigs::typeOfSlot(slot);
+                const auto& info = EffectConfigs::info(type);
+
+                for (int index = 0; index < (int) EffectParameterSpecs::specsFor(type).size(); ++index)
+                    expectEffectParameter(EffectParameterSpecs::parameterId(slot, index));
+
+                for (int cable = 0; cable < EffectConfigs::cablesPerNode; ++cable)
+                {
+                    for (int node = 0; node < info.inputNodes; ++node)
+                        expectEffectParameter(EffectParameterSpecs::cableGainId(slot, false, node, cable));
+
+                    for (int node = 0; node < info.outputNodes; ++node)
+                        expectEffectParameter(EffectParameterSpecs::cableGainId(slot, true, node, cable));
+                }
             }
         }
 
