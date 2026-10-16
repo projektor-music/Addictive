@@ -1,0 +1,118 @@
+/*
+  ==============================================================================
+
+    EffectUi.cpp
+    Created: 17 Oct 2026 2:00:00am
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include "EffectUi.h"
+
+#include "Core/Parameters/EffectParameterSpecs.h"
+#include "Effects/Canvas/EffectVisualizerComponent.h"
+#include "Effects/Canvas/GenericEffectEditorComponent.h"
+#include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchors.h"
+
+//==============================================================================
+
+namespace
+{
+    /** The chorus's Voices option counts from two voices. */
+    constexpr int firstChorusVoices = 2;
+}
+
+std::unique_ptr<EffectVisualizerComponent> EffectUi::createVisualizer(const int slot, EffectUiContext& context)
+{
+    const auto& config = ConfigFactory::getInstance().getEffectFaceConfig(ConfigKeys::EffectFace);
+    return std::make_unique<PlaceholderVisualizerComponent>(config, slot, context);
+}
+
+std::unique_ptr<juce::Component> EffectUi::createEditor(const int slot, EffectUiContext& context)
+{
+    auto editor = std::make_unique<GenericEffectEditorComponent>(slot, context);
+    editor->setSize(editor->getPreferredBounds().getWidth(), editor->getPreferredBounds().getHeight());
+    return editor;
+}
+
+std::vector<juce::String> EffectUi::modeLabels(const EffectType type)
+{
+    switch (type)
+    {
+        case EffectType::Reverb:     return { "Room", "Chamber", "Hall", "Plate", "Cathedral", "Ambient", "Shimmer", "Gated", "Reverse" };
+        case EffectType::Delay:      return { "Stereo", "Wide", "Ping-Pong", "Dual", "Mid/Side", "Diffuse" };
+        case EffectType::Distortion: return { "Tube", "Tape", "Diode", "Overdrive", "Distortion", "Fuzz", "Soft Clip",
+                                              "Hard Clip", "Asymmetric", "Rectify", "Wavefold", "Sine Fold" };
+        case EffectType::Compressor: return { "Clean", "Glue", "FET", "Opto" };
+        case EffectType::Chorus:     return { "Classic", "Ensemble", "Dimension", "Multi" };
+        case EffectType::Filter:     return { "Low Pass", "High Pass", "Band Pass", "Notch", "Peak" };
+        default:                     return {};
+    }
+}
+
+juce::String EffectUi::optionTitle(const EffectType type)
+{
+    switch (type)
+    {
+        case EffectType::Reverb:     return "Tonality";
+        case EffectType::Delay:      return "Time Mode";
+        case EffectType::Compressor: return "Detector";
+        case EffectType::Chorus:     return "Voices";
+        case EffectType::Filter:     return "Slope";
+        default:                     return {};
+    }
+}
+
+std::vector<juce::String> EffectUi::optionLabels(const EffectType type, const int mode)
+{
+    switch (type)
+    {
+        case EffectType::Reverb:
+            switch ((ReverbMode) mode)
+            {
+                case ReverbMode::Room:      return { "Studio", "Wood", "Tiled", "Living", "Booth", "Garage" };
+                case ReverbMode::Chamber:   return { "Stone", "Echo", "Velvet", "Vintage", "Marble" };
+                case ReverbMode::Hall:      return { "Concert", "Opera", "Wooden", "Modern", "Grand", "Arena" };
+                case ReverbMode::Plate:     return { "Steel", "Gold", "Bright", "Dark", "Vintage" };
+                case ReverbMode::Cathedral: return { "Gothic", "Crypt", "Basilica", "Chapel" };
+                case ReverbMode::Ambient:   return { "Cloud", "Haze", "Ocean", "Void", "Glacier" };
+                case ReverbMode::Shimmer:   return { "Octave", "Fifth", "Choir", "Crystal" };
+                case ReverbMode::Gated:     return { "Snap", "Punch", "Drum", "Long" };
+                case ReverbMode::Reverse:   return { "Swell", "Suck", "Ghost", "Rise" };
+                default:                    return {};
+            }
+
+        case EffectType::Delay:      return { "Milliseconds", "Synced", "Samples", "Frequency" };
+        case EffectType::Compressor: return { "Internal", "Sidechain", "Both" };
+        case EffectType::Chorus:     return { "2", "3", "4", "5", "6", "7", "8" };
+        case EffectType::Filter:     return { "12 dB", "24 dB" };
+        default:                     return {};
+    }
+}
+
+int EffectUi::optionValueForIndex(const EffectType type, const int index)
+{
+    return type == EffectType::Chorus ? index + firstChorusVoices : index;
+}
+
+int EffectUi::indexForOptionValue(const EffectType type, const int value)
+{
+    return type == EffectType::Chorus ? value - firstChorusVoices : value;
+}
+
+juce::String EffectUi::manualAnchor(const EffectType type, const int parameterIndex)
+{
+    const auto& table = EffectParameterSpecs::specsFor(type);
+
+    if (! hasOwnManual(type) || parameterIndex < 0 || parameterIndex >= (int) table.size())
+        return ManualAnchors::effectParameter;
+
+    return juce::String(EffectConfigs::info(type).idPrefix) + "." + table[(size_t) parameterIndex].key;
+}
+
+bool EffectUi::hasOwnManual(const EffectType)
+{
+    return false;
+}

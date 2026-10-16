@@ -1,0 +1,108 @@
+/*
+  ==============================================================================
+
+    EffectFaceComponent.h
+    Created: 17 Oct 2026 2:00:00am
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include "Effects/Canvas/EffectFaceConfig.h"
+#include "Effects/Canvas/EffectUiContext.h"
+#include "Effects/Canvas/EffectVisualizerComponent.h"
+#include "Effects/Patch/EffectsPatch.h"
+#include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/General/TextLabelStaticComponent.h"
+#include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Components/InteractiveSlider/KnobComponent.h"
+
+#include <functional>
+#include <memory>
+#include <optional>
+#include <vector>
+
+//==============================================================================
+/**
+    One effect instance on the canvas: header, Visualizer, face knobs, and its nodes painted on its edges.
+
+    Laid out once at faceWidth x faceHeight; the canvas scales and places it with a transform.
+    The header's close removes the effect rather than closing the panel, as the insert slot's does.
+*/
+class EffectFaceComponent final : public PanelComponent
+{
+public:
+    /** Builds `slot`'s face from `config`; `config` and `context` must outlive it. */
+    EffectFaceComponent(const EffectFaceConfig& config, int slot, EffectUiContext& context);
+
+    /** Unregisters every watch. */
+    ~EffectFaceComponent() override;
+
+    void resized() override;
+
+    /** Nodes, Audio In's and Audio Out's body text, and the selection outline when selected. */
+    void paintOverChildren(juce::Graphics& g) override;
+
+    /** Routes header presses and drags to the canvas, and a Visualizer double-click to the window. */
+    void mouseDown(const juce::MouseEvent& e) override;
+    void mouseDrag(const juce::MouseEvent& e) override;
+    void mouseUp(const juce::MouseEvent& e) override;
+    void mouseDoubleClick(const juce::MouseEvent& e) override;
+
+    [[nodiscard]] int getSlot() const noexcept { return slot; }
+
+    /** A node's centre in face-local coordinates; inputs on the left edge, outputs on the right, evenly spaced over the body. */
+    [[nodiscard]] juce::Point<float> getNodeCentre(bool isOutput, int node) const;
+
+    /** One node and its side. */
+    struct NodeHit
+    {
+        EffectsPatch::NodeRef node;
+        bool isOutput = false;
+    };
+
+    /** The node under `localPoint` within nodeRadius + 3 px, if any. */
+    [[nodiscard]] std::optional<NodeHit> nodeAt(juce::Point<float> localPoint) const;
+
+    /** Shows or hides the selection outline. */
+    void setSelected(bool shouldBeSelected);
+
+    [[nodiscard]] bool isSelected() const noexcept { return selected; }
+
+    /** Header pressed, dragged and released: the canvas moves the selection. */
+    std::function<void(const juce::MouseEvent&)> onHeaderMouseDown, onHeaderMouseDrag, onHeaderMouseUp;
+
+    /** Remove pressed. */
+    std::function<void()> onRemoveRequested;
+
+    /** Pop-out pressed, or the Visualizer double-clicked. */
+    std::function<void()> onOpenWindowRequested;
+
+private:
+    /** Title, bypass toggle, node connection colours. */
+    void refreshFromState();
+
+    /** Whether this slot is Audio In or Audio Out, which have no controls. */
+    [[nodiscard]] bool isEndpoint() const noexcept;
+
+    /** Whether `e` began on the header strip itself rather than on one of its buttons. */
+    [[nodiscard]] bool isHeaderEvent(const juce::MouseEvent& e) const;
+
+    /** The header's close button, found by its anchor; null when the header has none. */
+    [[nodiscard]] juce::Component* findHeaderCloseButton() const;
+
+    const EffectFaceConfig& config;
+    const int slot;
+    EffectUiContext& context;
+    bool selected = false;
+    /** Null for Audio In / Audio Out. */
+    std::unique_ptr<ButtonTextComponent> bypassToggle;
+    /** Null for Audio In / Audio Out. */
+    std::unique_ptr<EffectVisualizerComponent> visualizer;
+    std::vector<std::unique_ptr<KnobComponent>> knobs;
+    std::vector<std::unique_ptr<TextLabelStaticComponent>> knobLabels;
+};
