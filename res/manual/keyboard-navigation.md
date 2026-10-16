@@ -16,6 +16,10 @@ Keyboard navigation is switched on and off with the Keyboard Navigation entry in
 | Shift+Arrows | Modulation depth while adjusting |
 | Escape | Stop adjusting, or close |
 | F6 | Into a floating window and back |
+| Ctrl+N | Add an effect on the Effects canvas |
+| Ctrl+L | On an effect: pick its nodes, then arm an output as a cable and confirm on a target |
+| Ctrl+E | Open the selected effect's window |
+| Delete | Remove the selected effect |
 
 ### Advanced
 

@@ -26,6 +26,8 @@
 #include <optional>
 #include <vector>
 
+class EffectsCanvasComponent;
+
 //==============================================================================
 /**
     One effect instance on the canvas: header, Visualizer, face knobs, and its nodes painted on its edges.
@@ -33,8 +35,6 @@
     Laid out once at faceWidth x faceHeight; the canvas scales and places it with a transform.
     The header's close removes the effect rather than closing the panel, as the insert slot's does.
 */
-class EffectsCanvasComponent;
-
 class EffectFaceComponent final : public PanelComponent
 {
 public:

@@ -6,7 +6,7 @@ The Effects tab is a canvas where you place effects as faces and connect them wi
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+From the keyboard, arrows move between effects, Ctrl+N adds one, Ctrl+E opens its window and Delete removes it. Ctrl+L picks an effect's nodes with Up and Down; on an output, Ctrl+L or Enter arms a cable, and the same key on another effect connects it. Escape drops an armed cable, and the arrow away from the effect opens a node's cables.
 
 ### Expert
 

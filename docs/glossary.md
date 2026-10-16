@@ -963,3 +963,7 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 ### Node popup
 
 *(settled 2026-10-16)* — The hover panel listing one node's cables, each with this end's gain, mute, solo and delete.
+
+### Node select
+
+*(settled 2026-10-16)* — The canvas's keyboard mode where Up and Down step through one effect's nodes, and Ctrl+L arms an output as a cable's source.

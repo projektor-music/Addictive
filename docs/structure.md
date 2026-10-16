@@ -155,6 +155,7 @@ Addictive/
 │   │
 │   ├── Effects/                         # The Effects tab's section folder (flat per-tab layout), created 2026-10-16 for the effects patcher
 │   │   ├── Canvas/
+│   │   │   ├── CanvasKeyboardController     # The canvas's keyboard modes: effect select, node select, an armed cable and choosing its target input
 │   │   │   ├── EffectUiContext.h            # What every effects surface reads: both registries, the watcher, the patch, the tempo, modulation and the floating layer
 │   │   │   ├── EffectUi                     # What the surfaces know about each type without an instance: Visualizer and editor factories, mode and option labels, manual anchors
 │   │   │   ├── EffectVisualizerComponent    # The Visualizer frame every face draws, repainted at 15 Hz, plus the placeholder a type shows until it has its own

@@ -651,6 +651,7 @@ The §10 grammar's open sub-decisions, settled in one grilling session; the plan
 - Navigation scrolls a viewport to centre the selection, clamped to the content, and no viewport consumes a key.
 - While a modulator is armed, plain arrows in adjust mode move its depth, as an armed drag does.
 - In navigation mode a parameter popup opens as a level, its value field waiting for Enter, and closing it returns the selection to its control.
+- The effects canvas adds Ctrl+N (add effect), Ctrl+L (node select, then arm a cable), Ctrl+E (open the effect's window) and Delete; Escape leaves node select or drops an armed cable (settled 2026-10-16).
 
 **Manual & preset system (planned — settled via grilling 2026-07-18; supersedes the earlier per-header design).** Headers gain a **preset browser** and a **menu button** — and *no* standalone manual or randomize buttons (both fold into the menu). Details:
 - **Presets** are scoped to the component the header belongs to (e.g. the `OvertoneComponent`), capturing values for all that component's relevant child parameters/components — local to the component, not global. (Unchanged.)
