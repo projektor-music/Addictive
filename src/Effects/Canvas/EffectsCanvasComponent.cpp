@@ -12,6 +12,7 @@
 
 #include "Core/Managers/ColorManager.h"
 #include "Effects/Canvas/EffectUi.h"
+#include "Graphics/Navigation/NavigationHost.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
@@ -36,7 +37,10 @@ EffectsCanvasComponent::EffectsCanvasComponent(const ConfigKeys::EffectsCanvasTy
 {
     setTitle("Effects Canvas");
     ManualAnchor::set(*this, ManualAnchors::effectsCanvas);
+    setNavigationRole(Role::Level);
     setWantsKeyboardFocus(true);
+
+    keyboard.onChanged = [this] { keyboardChanged(); };
 
     cableLayer = std::make_unique<CableLayerComponent>(config, *this, context.patch);
     addAndMakeVisible(cableLayer.get());
@@ -159,7 +163,7 @@ void EffectsCanvasComponent::syncFacesWithPatch()
         if (faces.count(slot) != 0)
             continue;
 
-        auto face = std::make_unique<EffectFaceComponent>(faceConfig, slot, context);
+        auto face = std::make_unique<EffectFaceComponent>(faceConfig, slot, context, this);
         face->onHeaderMouseDown = [this, slot](const juce::MouseEvent& e) { headerMouseDown(slot, e); };
         face->onHeaderMouseDrag = [this](const juce::MouseEvent& e) { headerMouseDrag(e); };
         face->onHeaderMouseUp = [this](const juce::MouseEvent& e) { headerMouseUp(e); };
@@ -253,7 +257,7 @@ void EffectsCanvasComponent::resetZoom()
     applyTransforms();
 }
 
-void EffectsCanvasComponent::openWindow(const int slot)
+void EffectsCanvasComponent::openWindow(const int slot, const bool takeFocus)
 {
     auto* layer = context.floatingLayer;
     auto* face = faceFor(slot);
@@ -264,6 +268,10 @@ void EffectsCanvasComponent::openWindow(const int slot)
     if (const auto existing = layer->findWindowForOwner(face); existing != FloatingLayerComponent::invalidWindowId)
     {
         layer->bringToFront(existing);
+
+        if (takeFocus)
+            layer->focusWindow(existing);
+
         return;
     }
 
@@ -271,7 +279,12 @@ void EffectsCanvasComponent::openWindow(const int slot)
                                 [this, slot] { windows.erase(slot); });
 
     if (id != FloatingLayerComponent::invalidWindowId)
+    {
         windows[slot] = id;
+
+        if (takeFocus)
+            layer->focusWindow(id);
+    }
 }
 
 //==============================================================================
@@ -308,6 +321,7 @@ void EffectsCanvasComponent::mouseDown(const juce::MouseEvent& e)
         // A press on a face's own body: only its nodes start anything.
         if (const auto hit = nodeAtScreen(point))
         {
+            keyboard.cancel();
             drag = Drag::Cable;
             cableFrom = hit;
             cableLayer->setPendingCable(std::pair { nodeCentreOnScreen(*hit), point });
@@ -402,16 +416,8 @@ void EffectsCanvasComponent::mouseUp(const juce::MouseEvent& e)
                     result = context.patch.connect(output, input);
                 }
 
-                switch (result)
-                {
-                    case Result::Connected:        break;
-                    case Result::AlreadyConnected: showToast("Already connected", point); break;
-                    case Result::WouldCycle:       showToast("Would make a loop", point); break;
-                    case Result::SourceFull:
-                    case Result::DestinationFull:  showToast("That node is full", point); break;
-                    case Result::SameEffect:       showToast("Can't connect an effect to itself", point); break;
-                    case Result::InvalidNode:      showToast("Not a valid node", point); break;
-                }
+                if (result != Result::Connected)
+                    showToast(messageFor(result), point);
             }
 
             cableFrom.reset();
@@ -459,6 +465,9 @@ void EffectsCanvasComponent::mouseWheelMove(const juce::MouseEvent& e, const juc
 
 bool EffectsCanvasComponent::keyPressed(const juce::KeyPress& key)
 {
+    if (keyboard.keyPressed(key, -1))
+        return true;
+
     if (key == juce::KeyPress::deleteKey || key == juce::KeyPress::backspaceKey)
     {
         if (selection.empty())
@@ -593,6 +602,140 @@ void EffectsCanvasComponent::openNodePopup(const EffectsPatch::NodeRef node, con
 void EffectsCanvasComponent::closeNodePopup()
 {
     nodePopup.reset();
+    popupFromKeyboard = false;
+}
+
+void EffectsCanvasComponent::openKeyboardNodePopup(const EffectsPatch::NodeRef node, const bool isOutput)
+{
+    openNodePopup(node, isOutput);
+    popupFromKeyboard = true;
+
+    // Moved to the navigation host, so the navigation ring reaches its controls as a level.
+    if (auto* host = NavigationHost::findFor(*this))
+    {
+        const auto area = host->asNavigationHostComponent().getLocalArea(this, nodePopup->getBounds());
+        removeChildComponent(nodePopup.get());
+        host->addNavigablePopup(*nodePopup);
+        nodePopup->setBounds(area);
+    }
+
+    nodePopup->onBackToFace = [this, slot = node.slot]
+    {
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<EffectsCanvasComponent>(this), slot]
+        {
+            if (safe == nullptr)
+                return;
+
+            safe->closeNodePopup();
+            safe->focusFace(slot);
+        });
+    };
+
+    nodePopup->grabKeyboardFocus();
+}
+
+juce::String EffectsCanvasComponent::messageFor(const EffectsPatch::ConnectResult result)
+{
+    using Result = EffectsPatch::ConnectResult;
+
+    switch (result)
+    {
+        case Result::Connected:        return {};
+        case Result::AlreadyConnected: return "Already connected";
+        case Result::WouldCycle:       return "Would make a loop";
+        case Result::SourceFull:
+        case Result::DestinationFull:  return "That node is full";
+        case Result::SameEffect:       return "Can't connect an effect to itself";
+        case Result::InvalidNode:      return "Not a valid node";
+    }
+
+    return {};
+}
+
+void EffectsCanvasComponent::showToastOnFace(const juce::String& text, const int slot)
+{
+    if (const auto* face = faceFor(slot))
+        showToast(text, face->getBoundsInParent().toFloat().getCentre());
+}
+
+std::vector<Navigable*> EffectsCanvasComponent::getNavigationChildren()
+{
+    std::vector<Navigable*> children;
+
+    for (auto& [slot, face] : faces)
+        children.push_back(face.get());
+
+    children.push_back(fitButton.get());
+    children.push_back(resetButton.get());
+    return children;
+}
+
+void EffectsCanvasComponent::showAddMenuAtCentre()
+{
+    showAddMenu(getLocalBounds().getCentre().toFloat());
+    addMenu->beginKeyboardNavigation();
+}
+
+void EffectsCanvasComponent::revealFace(const int slot)
+{
+    const auto* face = faceFor(slot);
+
+    if (face == nullptr)
+        return;
+
+    const auto faceCentre = context.patch.getPosition(slot)
+                            + juce::Point<float>((float) faceConfig.getFaceWidth(), (float) faceConfig.getFaceHeight()) / 2.0f;
+    bool moved = false;
+
+    if (zoom < 0.5f)
+    {
+        zoom = 1.0f;
+        pan = faceCentre;
+        moved = true;
+    }
+    else if (! getLocalBounds().toFloat().contains(face->getBoundsInParent().toFloat()))
+    {
+        pan = faceCentre;
+        moved = true;
+    }
+
+    if (moved)
+    {
+        writeView();
+        applyTransforms();
+    }
+}
+
+void EffectsCanvasComponent::focusFace(const int slot)
+{
+    if (auto* face = faceFor(slot))
+        face->grabKeyboardFocus();
+}
+
+void EffectsCanvasComponent::faceFocused(const int slot)
+{
+    focusedSlot = slot;
+    keyboardChanged();
+}
+
+void EffectsCanvasComponent::keyboardChanged()
+{
+    for (auto& [slot, face] : faces)
+        face->repaint();
+
+    const auto source = keyboard.getArmedSource();
+    const auto* target = faceFor(focusedSlot);
+
+    if (source.has_value() && target != nullptr && keyboard.getState() == CanvasKeyboardController::State::Armed)
+    {
+        const auto from = nodeCentreOnScreen({ *source, true });
+        const auto bounds = target->getBoundsInParent().toFloat();
+        cableLayer->setPendingCable(std::pair { from, juce::Point<float>(bounds.getX(), bounds.getCentreY()) }, true);
+    }
+    else if (drag != Drag::Cable)
+    {
+        cableLayer->setPendingCable(std::nullopt);
+    }
 }
 
 bool EffectsCanvasComponent::pointerKeepsPopup(const juce::Point<float> screenPoint) const
@@ -616,6 +759,9 @@ void EffectsCanvasComponent::timerCallback()
     }
 
     const auto pointer = getMouseXYRelative().toFloat();
+
+    if (nodePopup != nullptr && popupFromKeyboard)
+        return;
 
     if (nodePopup != nullptr)
     {

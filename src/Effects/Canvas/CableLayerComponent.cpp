@@ -38,9 +38,11 @@ CableLayerComponent::CableLayerComponent(const EffectsCanvasConfig& configToUse,
     setInterceptsMouseClicks(false, false);
 }
 
-void CableLayerComponent::setPendingCable(std::optional<std::pair<juce::Point<float>, juce::Point<float>>> pending)
+void CableLayerComponent::setPendingCable(std::optional<std::pair<juce::Point<float>, juce::Point<float>>> pending,
+                                          const bool dashed)
 {
     pendingCable = pending;
+    pendingDashed = dashed;
     repaint();
 }
 
@@ -104,7 +106,19 @@ void CableLayerComponent::paint(juce::Graphics& g)
     if (pendingCable.has_value())
     {
         g.setColour(colourOf(config.getCableKey()));
-        g.strokePath(cablePath(pendingCable->first, pendingCable->second), juce::PathStrokeType(width));
+        const auto path = cablePath(pendingCable->first, pendingCable->second);
+
+        if (pendingDashed)
+        {
+            const float dashes[] { 6.0f, 4.0f };
+            juce::Path dashed;
+            juce::PathStrokeType(width).createDashedStroke(dashed, path, dashes, 2);
+            g.fillPath(dashed);
+        }
+        else
+        {
+            g.strokePath(path, juce::PathStrokeType(width));
+        }
     }
 
     if (const auto marquee = canvas.getMarquee(); ! marquee.isEmpty())

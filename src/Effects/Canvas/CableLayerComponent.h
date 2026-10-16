@@ -30,8 +30,8 @@ public:
 
     void paint(juce::Graphics& g) override;
 
-    /** The rubber-band cable while dragging one, from `from` to `to` in screen space; nullopt when not. */
-    void setPendingCable(std::optional<std::pair<juce::Point<float>, juce::Point<float>>> pending);
+    /** The rubber-band cable while dragging or arming one, from `from` to `to` in screen space; nullopt when not; `dashed` for an armed keyboard cable. */
+    void setPendingCable(std::optional<std::pair<juce::Point<float>, juce::Point<float>>> pending, bool dashed = false);
 
 private:
     /** A horizontal-tangent Bezier: control points at +/- max(40 px, |dx| / 2) along x. */
@@ -44,4 +44,5 @@ private:
     const EffectsCanvasComponent& canvas;
     const EffectsPatch& patch;
     std::optional<std::pair<juce::Point<float>, juce::Point<float>>> pendingCable;
+    bool pendingDashed = false;
 };

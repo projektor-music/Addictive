@@ -33,11 +33,13 @@
     Laid out once at faceWidth x faceHeight; the canvas scales and places it with a transform.
     The header's close removes the effect rather than closing the panel, as the insert slot's does.
 */
+class EffectsCanvasComponent;
+
 class EffectFaceComponent final : public PanelComponent
 {
 public:
-    /** Builds `slot`'s face from `config`; `config` and `context` must outlive it. */
-    EffectFaceComponent(const EffectFaceConfig& config, int slot, EffectUiContext& context);
+    /** Builds `slot`'s face from `config`; `config`, `context` and `canvas` must outlive it, and `canvas` may be null. */
+    EffectFaceComponent(const EffectFaceConfig& config, int slot, EffectUiContext& context, EffectsCanvasComponent* canvas);
 
     /** Unregisters every watch. */
     ~EffectFaceComponent() override;
@@ -52,6 +54,12 @@ public:
     void mouseDrag(const juce::MouseEvent& e) override;
     void mouseUp(const juce::MouseEvent& e) override;
     void mouseDoubleClick(const juce::MouseEvent& e) override;
+
+    /** Forwards every key to the canvas's keyboard controller first. */
+    bool keyPressed(const juce::KeyPress& key) override;
+
+    /** Reveals the face when the keyboard brought focus here, and tells the canvas. */
+    void focusGained(FocusChangeType cause) override;
 
     [[nodiscard]] int getSlot() const noexcept { return slot; }
 
@@ -98,6 +106,7 @@ private:
     const EffectFaceConfig& config;
     const int slot;
     EffectUiContext& context;
+    EffectsCanvasComponent* canvas;
     bool selected = false;
     /** Null for Audio In / Audio Out. */
     std::unique_ptr<ButtonTextComponent> bypassToggle;

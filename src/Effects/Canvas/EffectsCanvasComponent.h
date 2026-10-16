@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include "Effects/Canvas/CableLayerComponent.h"
+#include "Effects/Canvas/CanvasKeyboardController.h"
 #include "Effects/Canvas/EffectFaceComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Canvas/EffectsCanvasConfig.h"
@@ -56,8 +57,38 @@ public:
     void mouseMove(const juce::MouseEvent& e) override;
     void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
 
-    /** Delete or Backspace removes the selection. */
+    /** Delete or Backspace removes the selection; Ctrl+N goes to the keyboard controller, so it works on an empty canvas. */
     bool keyPressed(const juce::KeyPress& key) override;
+
+    /** The faces in ascending slot order, then the Fit and 100% buttons. */
+    [[nodiscard]] std::vector<Navigable*> getNavigationChildren() override;
+
+    /** The canvas's keyboard modes. */
+    [[nodiscard]] CanvasKeyboardController& getKeyboard() noexcept { return keyboard; }
+
+    /** The add menu anchored at the canvas centre, opened for keyboard navigation. */
+    void showAddMenuAtCentre();
+
+    /** Pans `slot`'s face into view when it is not fully inside the canvas, and zooms to 100 % about it below 50 %. */
+    void revealFace(int slot);
+
+    /** Gives `slot`'s face keyboard focus. */
+    void focusFace(int slot);
+
+    /** Records that `slot`'s face took focus, so an armed cable can be drawn to it. */
+    void faceFocused(int slot);
+
+    /** Shows `text` as a toast beside `slot`'s face. */
+    void showToastOnFace(const juce::String& text, int slot);
+
+    /** What a toast says for a refused connection. */
+    [[nodiscard]] static juce::String messageFor(EffectsPatch::ConnectResult result);
+
+    /** Opens `node`'s popup as a navigable level and focuses it; the arrow back toward the face closes it. */
+    void openKeyboardNodePopup(EffectsPatch::NodeRef node, bool isOutput);
+
+    /** Closes the node popup, if open. */
+    void closeNodePopup();
 
     /** `canvasPoint` in this component's coordinates. */
     [[nodiscard]] juce::Point<float> canvasToScreen(juce::Point<float> canvasPoint) const;
@@ -71,8 +102,8 @@ public:
     /** Returns to 100 % about the current centre. */
     void resetZoom();
 
-    /** Opens `slot`'s pop-out window, or focuses it if open. */
-    void openWindow(int slot);
+    /** Opens `slot`'s pop-out window, or brings it to the front if open; `takeFocus` also focuses it. */
+    void openWindow(int slot, bool takeFocus = false);
 
     [[nodiscard]] const std::set<int>& getSelection() const noexcept { return selection; }
 
@@ -114,8 +145,8 @@ private:
     /** Opens `node`'s popup beside it, replacing any open one. */
     void openNodePopup(EffectsPatch::NodeRef node, bool isOutput);
 
-    /** Closes the node popup, if open. */
-    void closeNodePopup();
+    /** Redraws the faces' node marks and the armed cable after a keyboard state change. */
+    void keyboardChanged();
 
     /** patch.setView(pan, zoom). */
     void writeView();
@@ -166,4 +197,9 @@ private:
     int toastRemainingMs = 0;
     std::optional<EffectFaceComponent::NodeHit> hoveredNode;
     int hoverElapsedMs = 0;
+    /** A keyboard-opened popup stays until the keyboard closes it. */
+    bool popupFromKeyboard = false;
+    /** The face that last took focus, or -1. */
+    int focusedSlot = -1;
+    CanvasKeyboardController keyboard { *this, context.patch };
 };

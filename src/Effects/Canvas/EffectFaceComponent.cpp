@@ -14,6 +14,8 @@
 #include "Core/Managers/FontManager.h"
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Canvas/EffectUi.h"
+#include "Effects/Canvas/EffectsCanvasComponent.h"
+#include "Graphics/Navigation/NavigationHost.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
@@ -35,11 +37,12 @@ namespace
 }
 
 EffectFaceComponent::EffectFaceComponent(const EffectFaceConfig& configToUse, const int slotToUse,
-                                         EffectUiContext& contextToUse)
+                                         EffectUiContext& contextToUse, EffectsCanvasComponent* canvasToUse)
     : PanelComponent(configToUse.getPanelKey()),
       config(configToUse),
       slot(slotToUse),
-      context(contextToUse)
+      context(contextToUse),
+      canvas(canvasToUse)
 {
     const auto type = EffectConfigs::typeOfSlot(slot);
     setNavigationLevel(true);
@@ -259,6 +262,25 @@ void EffectFaceComponent::paintOverChildren(juce::Graphics& g)
                    juce::Justification::centred, false);
     }
 
+    if (canvas != nullptr)
+    {
+        const auto& keyboard = canvas->getKeyboard();
+        const float ring = radius + 3.0f;
+
+        if (const auto source = keyboard.getArmedSource(); source.has_value() && source->slot == slot)
+        {
+            g.setColour(colourOf(config.getNodeConnectedKey()));
+            g.fillEllipse(juce::Rectangle<float>(ring * 2.0f, ring * 2.0f).withCentre(getNodeCentre(true, source->node)));
+        }
+
+        if (const auto highlighted = keyboard.getHighlightedNode(); highlighted.has_value() && highlighted->node.slot == slot)
+        {
+            g.setColour(colourOf(config.getNodeConnectedKey()));
+            g.drawEllipse(juce::Rectangle<float>(ring * 2.0f, ring * 2.0f)
+                              .withCentre(getNodeCentre(highlighted->isOutput, highlighted->node.node)), 2.0f);
+        }
+    }
+
     if (selected)
     {
         g.setColour(colourOf(config.getSelectionKey()));
@@ -287,6 +309,26 @@ void EffectFaceComponent::mouseUp(const juce::MouseEvent& e)
 {
     if (isHeaderEvent(e) && onHeaderMouseUp)
         onHeaderMouseUp(e);
+}
+
+bool EffectFaceComponent::keyPressed(const juce::KeyPress& key)
+{
+    return canvas != nullptr && canvas->getKeyboard().keyPressed(key, slot);
+}
+
+void EffectFaceComponent::focusGained(const FocusChangeType cause)
+{
+    PanelComponent::focusGained(cause);
+
+    if (canvas == nullptr)
+        return;
+
+    canvas->faceFocused(slot);
+
+    const auto* host = NavigationHost::findFor(*this);
+
+    if (Navigable::isKeyboardActivationInProgress() || (host != nullptr && host->isKeyboardNavigationEnabled()))
+        canvas->revealFace(slot);
 }
 
 void EffectFaceComponent::mouseDoubleClick(const juce::MouseEvent& e)

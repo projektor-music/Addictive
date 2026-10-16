@@ -21,6 +21,7 @@
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -46,6 +47,12 @@ public:
 
     /** The popup's configured width. */
     [[nodiscard]] int getPreferredWidth() const;
+
+    /** Leaves for the face: Escape, or the arrow back toward the face from the popup or a row's face-side control. */
+    bool keyPressed(const juce::KeyPress& key) override;
+
+    /** Called when the keyboard leaves the popup back toward its face. */
+    std::function<void()> onBackToFace;
 
     [[nodiscard]] EffectsPatch::NodeRef getNode() const noexcept { return node; }
     [[nodiscard]] bool isOutputNode() const noexcept { return isOutput; }

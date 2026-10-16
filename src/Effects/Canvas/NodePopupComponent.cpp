@@ -132,6 +132,36 @@ void NodePopupComponent::rebuildRows()
     resized();
 }
 
+bool NodePopupComponent::keyPressed(const juce::KeyPress& key)
+{
+    if (! onBackToFace)
+        return false;
+
+    if (key == juce::KeyPress::escapeKey)
+    {
+        onBackToFace();
+        return true;
+    }
+
+    // An output's popup sits right of its face, so Left leads back; an input's sits left, so Right does.
+    const auto back = isOutput ? juce::KeyPress::leftKey : juce::KeyPress::rightKey;
+
+    if (key != back)
+        return false;
+
+    auto* focused = juce::Component::getCurrentlyFocusedComponent();
+    bool atFaceSide = focused == this;
+
+    for (const auto& row : rows)
+        atFaceSide = atFaceSide || (isOutput ? focused == row.gain.get() : focused == row.remove.get());
+
+    if (! atFaceSide)
+        return false;
+
+    onBackToFace();
+    return true;
+}
+
 int NodePopupComponent::getPreferredWidth() const
 {
     return config.getWidth();
