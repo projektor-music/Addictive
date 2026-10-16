@@ -15,6 +15,7 @@
         - harmonic-globals.md
         - insert-slot.md
         - remap.md
+  - effects.md
   - modulation.md
     - amp-envelope.md
     - lfo.md
