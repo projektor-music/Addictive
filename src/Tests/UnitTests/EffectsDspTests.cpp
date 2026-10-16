@@ -10,6 +10,9 @@
 
 #include "Core/Parameters/DelayTimeMapping.h"
 #include "Core/Parameters/EffectConfigs.h"
+#include "Effects/Dsp/SvfCore.h"
+
+#include <cmath>
 
 //==============================================================================
 /**
@@ -78,6 +81,68 @@ public:
                 }
             }
         }
+
+        using Response = SvfCore::Response;
+        constexpr double fs = 48000.0;
+
+        beginTest("SVF low pass is 3 dB down at its cutoff");
+        {
+            expectWithinAbsoluteError(SvfCore::magnitudeDb(Response::LowPass, 1000.0, 0.7071, 0.0, fs, 1000.0), -3.01, 0.05);
+
+            SvfCore filter;
+            filter.setup(Response::LowPass, 1000.0, 0.7071, 0.0, fs);
+            expectWithinAbsoluteError(steadyStateGainDb(filter, 1000.0, fs),
+                                      SvfCore::magnitudeDb(Response::LowPass, 1000.0, 0.7071, 0.0, fs, 1000.0), 0.1);
+        }
+
+        beginTest("SVF bell reaches its gain at its centre");
+        {
+            expectWithinAbsoluteError(SvfCore::magnitudeDb(Response::Bell, 2000.0, 1.0, 6.0, fs, 2000.0), 6.0, 0.01);
+
+            SvfCore filter;
+            filter.setup(Response::Bell, 2000.0, 1.0, 6.0, fs);
+            expectWithinAbsoluteError(steadyStateGainDb(filter, 2000.0, fs), 6.0, 0.1);
+        }
+
+        beginTest("SVF notch is deep at its centre");
+        {
+            expect(SvfCore::magnitudeDb(Response::Notch, 1000.0, 1.0, 0.0, fs, 1000.0) < -60.0);
+        }
+
+        beginTest("SVF shelves reach their gain far from the corner");
+        {
+            expectWithinAbsoluteError(SvfCore::magnitudeDb(Response::LowShelf, 1000.0, 0.7071, 6.0, fs, 20.0), 6.0, 0.2);
+            expectWithinAbsoluteError(SvfCore::magnitudeDb(Response::HighShelf, 1000.0, 0.7071, 6.0, fs, 15000.0), 6.0, 0.2);
+        }
+
+        beginTest("SVF band pass peaks at 0 dB and the all pass is flat");
+        {
+            expectWithinAbsoluteError(SvfCore::magnitudeDb(Response::BandPass, 1000.0, 2.0, 0.0, fs, 1000.0), 0.0, 0.01);
+
+            for (const double hz : { 100.0, 1000.0, 10000.0 })
+                expectWithinAbsoluteError(SvfCore::magnitudeDb(Response::AllPass, 1000.0, 0.7071, 0.0, fs, hz), 0.0, 0.01);
+        }
+    }
+
+private:
+    /** 2 s of a unit sine at `hz` through `filter`; 20 log10 of the last 0.5 s's RMS x sqrt 2. */
+    static double steadyStateGainDb(SvfCore& filter, const double hz, const double fs)
+    {
+        const int total = (int) (2.0 * fs);
+        const int measured = (int) (0.5 * fs);
+        double sumSquares = 0.0;
+
+        filter.reset();
+
+        for (int n = 0; n < total; ++n)
+        {
+            const float y = filter.process((float) std::sin(juce::MathConstants<double>::twoPi * hz * (double) n / fs));
+
+            if (n >= total - measured)
+                sumSquares += (double) y * (double) y;
+        }
+
+        return 20.0 * std::log10(std::sqrt(sumSquares / (double) measured) * std::sqrt(2.0));
     }
 };
 
