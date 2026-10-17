@@ -9,6 +9,16 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/fx_filter.wav"
+    },
+    {
+      "name": "EQ: low cut, mid bell, high cut",
+      "preset": "tests/presets/fx_eq.xml",
+      "settings": "tests/settings/default.json",
+      "note": 48,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_eq.wav"
     }
   ]
 }

@@ -17,6 +17,7 @@
         - remap.md
   - effects.md
     - filter.md
+    - eq.md
   - modulation.md
     - amp-envelope.md
     - lfo.md

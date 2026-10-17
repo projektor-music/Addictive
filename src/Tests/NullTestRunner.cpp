@@ -382,6 +382,31 @@ namespace
             setParameter("filter1_resonance", 60.0f);
             setParameter("filter1_drive", 6.0f);
         }
+        else if (recipe == "fx_eq")
+        {
+            // Audio In -> EQ -> Audio Out: a steep low cut, a mid-only bell and a gentle high cut.
+            patch.disconnect(0);
+            const int eq = patch.add(EffectType::Eq, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { eq, 0 });
+            patch.connect({ eq, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+
+            patch.setEqBand(eq, 0, EffectConfigs::eqBandTypeLane, (int) EqBandType::LowCut);
+            patch.setEqBand(eq, 0, EffectConfigs::eqBandSlopeLane, (int) EqSlope::Slope24);
+            patch.setEqBand(eq, 0, EffectConfigs::eqBandEnabledLane, 1);
+            setParameter("eq1_b1Freq", 120.0f);
+
+            patch.setEqBand(eq, 3, EffectConfigs::eqBandTypeLane, (int) EqBandType::Bell);
+            patch.setEqBand(eq, 3, EffectConfigs::eqBandPlacementLane, (int) EqPlacement::Mid);
+            patch.setEqBand(eq, 3, EffectConfigs::eqBandEnabledLane, 1);
+            setParameter("eq1_b4Freq", 1500.0f);
+            setParameter("eq1_b4Gain", 6.0f);
+            setParameter("eq1_b4Q", 2.0f);
+
+            patch.setEqBand(eq, 7, EffectConfigs::eqBandTypeLane, (int) EqBandType::HighCut);
+            patch.setEqBand(eq, 7, EffectConfigs::eqBandSlopeLane, (int) EqSlope::Slope12);
+            patch.setEqBand(eq, 7, EffectConfigs::eqBandEnabledLane, 1);
+            setParameter("eq1_b8Freq", 8000.0f);
+        }
     }
 }
 
