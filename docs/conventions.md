@@ -908,6 +908,11 @@ window, and nothing keeps a pointer to one.
 - **`setFloating(true)` is a header restyle and nothing more.** It does not detach a panel; there is
   no detach-in-place feature. Floating windows are content *hosted by* a `FloatingWindowComponent`.
 
+### Detach lives in a floating window's title-bar menu (settled 2026-10-17)
+
+- **Every floating window's title bar carries one menu holding Detach, and every detached OS window a strip menu holding Attach**, because it matches the menus the component headers already use. *Rejected:* the 2026-10-05 title-bar Detach button.
+- **A detached window stays open across tab switches** and closes only when its owner is destroyed or the editor closes, since seeing it while working elsewhere is the point of detaching. *Rejected:* closing it on a tab switch like a floating window.
+
 ### A parameter belongs to an identity, never to a position (settled 2026-09-05, built the same day)
 
 **In force now**, for the harmonic insert chain and for anything reorderable that follows it.

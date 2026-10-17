@@ -554,6 +554,7 @@ Not a traditional MIDI arpeggiator — a **semi-intelligent LFO** that outputs a
 - The tooltip is a fixed-width popup beside the control, growing to a capped height and scrolling past it, with an "Open in Manual" link at the bottom; clicking another element moves it, and opening the manual leaves the mode armed. *Rejected:* a resizable floating window and a level-scaled popup.
 - The full manual opens in a floating window with the console's Detach/Attach into an OS window, remembered in settings, showing a contents sidebar beside the document scrolled to the requested anchor.
 - *Revised 2026-10-05:* Detach sits in the floating window's title bar beside close, and only the detached OS window keeps a strip for Attach, since its native title bar takes no custom buttons. *Rejected:* a console-style menu button holding the entry.
+- *Revised 2026-10-17:* every floating window carries one title-bar menu holding Detach, and every detached OS window a strip menu holding Attach, because it matches the menus the component headers already use. *Rejected:* the 2026-10-05 title-bar Detach button.
 - *Added 2026-10-05:* a segment's manual button or menu entry opens the viewer scoped to that segment's chapters, while the global menu and a tooltip's "Open in Manual" open the whole manual.
 - The global menu's "Help" entry becomes "Manual" and opens the full manual; the keyboard key list moves into a manual chapter, and `NavigationHelpComponent` is retired.
 - The expertise level lives in `UserSettingsManager` and is chosen from a "Manual Level" folder in the global menu; there is no second selector in the viewer.
@@ -742,6 +743,7 @@ test.render "tests/overtone_c4_2sec.json" (renders to hard coded folder, in the 
 
 ### 14.1 Demo design — **LOCKED (grilled 2026-09-30)**
 - **Window:** opens as its own OS window by default, with an option to switch it to an in-editor floating window, and the OS-window capability is built generic so oscillators and other panels can reuse it later; switched through a Detach/Attach entry in the console header's menu.
+- *Revised 2026-10-17:* Detach and Attach leave the console's own menu for the title-bar menu every floating window now carries.
 - **Lifetime:** the window closes with the editor and remembers whether it was open; the log history lives processor-side so reopening shows everything logged meanwhile. *Rejected:* a window outliving the editor, because it means UI owned outside the editor.
 - **Per-instance logs:** each processor owns its history, and entries from process-global code (`ConfigFactory`, `ColorManager`) are copied into every instance's log. *Rejected:* one shared, instance-tagged log.
 - **Levels and history:** Debug / Info / Warning / Error, held in a ring buffer whose size is a configurable constant; the header menu's Log Level submenu filters display, never capture.
