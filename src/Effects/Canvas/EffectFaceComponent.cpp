@@ -86,7 +86,7 @@ EffectFaceComponent::EffectFaceComponent(const EffectFaceConfig& configToUse, co
         if (auto* close = findHeaderCloseButton())
             ManualAnchor::set(*close, ManualAnchors::effectFaceRemove);
 
-        bypassToggle = std::make_unique<ButtonTextComponent>(config.getBypassKey(), juce::String::charToString(iconPower));
+        bypassToggle = std::make_unique<ButtonTextComponent>(config.getBypassKey(), juce::String::charToString(iconPower).toStdString());
         bypassToggle->setTitle("Bypass");
         bypassToggle->onToggle = [this](const bool on) { context.patch.setBypassed(slot, on); };
 

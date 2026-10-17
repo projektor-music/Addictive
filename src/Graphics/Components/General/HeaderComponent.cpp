@@ -55,7 +55,7 @@ HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
     {
         // Built visible, and hidden by whoever owns it if their content has nothing to open; the
         // effect face and the LFO card declare one.
-        popOutButton = std::make_unique<ButtonTextComponent>(config.getPopOutButtonKey(), juce::String::charToString(iconPopOut));
+        popOutButton = std::make_unique<ButtonTextComponent>(config.getPopOutButtonKey(), juce::String::charToString(iconPopOut).toStdString());
         popOutButton->setTitle("Pop Out");
         ManualAnchor::set(*popOutButton, ManualAnchors::panelPopOut);
         addAndMakeVisible(popOutButton.get());
