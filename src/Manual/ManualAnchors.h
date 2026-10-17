@@ -135,6 +135,18 @@ namespace ManualAnchors
     inline const juce::String nodePopupDelete { "nodePopup.delete" };
     inline const juce::String audioIn { "audioIn" };
     inline const juce::String audioOut { "audioOut" };
+
+    inline const juce::String filter { "filter" };
+    inline const juce::String filterType { "filter.type" };
+    inline const juce::String filterSlope { "filter.slope" };
+    inline const juce::String filterCutoff { "filter.cutoff" };
+    inline const juce::String filterResonance { "filter.resonance" };
+    inline const juce::String filterDrive { "filter.drive" };
+    inline const juce::String filterKeyTrack { "filter.keyTrack" };
+    inline const juce::String filterSpread { "filter.spread" };
+    inline const juce::String filterPeakGain { "filter.peakGain" };
+    inline const juce::String filterMix { "filter.mix" };
+    inline const juce::String filterOutput { "filter.output" };
     /** Every hand-written anchor, top-level ones included, for the coverage test. */
     [[nodiscard]] juce::StringArray all();
 }

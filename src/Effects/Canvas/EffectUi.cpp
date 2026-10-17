@@ -13,6 +13,8 @@
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Canvas/EffectVisualizerComponent.h"
 #include "Effects/Canvas/GenericEffectEditorComponent.h"
+#include "Effects/Filter/FilterEditorComponent.h"
+#include "Effects/Filter/FilterVisualizerComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchors.h"
 
@@ -27,11 +29,23 @@ namespace
 std::unique_ptr<EffectVisualizerComponent> EffectUi::createVisualizer(const int slot, EffectUiContext& context)
 {
     const auto& config = ConfigFactory::getInstance().getEffectFaceConfig(ConfigKeys::EffectFace);
-    return std::make_unique<PlaceholderVisualizerComponent>(config, slot, context);
+
+    switch (EffectConfigs::typeOfSlot(slot))
+    {
+        case EffectType::Filter: return std::make_unique<FilterVisualizerComponent>(config, slot, context);
+        default:                 return std::make_unique<PlaceholderVisualizerComponent>(config, slot, context);
+    }
 }
 
 std::unique_ptr<juce::Component> EffectUi::createEditor(const int slot, EffectUiContext& context)
 {
+    if (EffectConfigs::typeOfSlot(slot) == EffectType::Filter)
+    {
+        auto editor = std::make_unique<FilterEditorComponent>(slot, context);
+        editor->setSize(editor->getPreferredBounds().getWidth(), editor->getPreferredBounds().getHeight());
+        return editor;
+    }
+
     auto editor = std::make_unique<GenericEffectEditorComponent>(slot, context);
     editor->setSize(editor->getPreferredBounds().getWidth(), editor->getPreferredBounds().getHeight());
     return editor;
@@ -112,7 +126,7 @@ juce::String EffectUi::manualAnchor(const EffectType type, const int parameterIn
     return juce::String(EffectConfigs::info(type).idPrefix) + "." + table[(size_t) parameterIndex].key;
 }
 
-bool EffectUi::hasOwnManual(const EffectType)
+bool EffectUi::hasOwnManual(const EffectType type)
 {
-    return false;
+    return type == EffectType::Filter;
 }

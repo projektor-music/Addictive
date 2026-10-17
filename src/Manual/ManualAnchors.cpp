@@ -99,5 +99,16 @@ juce::StringArray ManualAnchors::all()
              nodePopupSolo,
              nodePopupDelete,
              audioIn,
-             audioOut };
+             audioOut,
+             filter,
+             filterType,
+             filterSlope,
+             filterCutoff,
+             filterResonance,
+             filterDrive,
+             filterKeyTrack,
+             filterSpread,
+             filterPeakGain,
+             filterMix,
+             filterOutput };
 }
