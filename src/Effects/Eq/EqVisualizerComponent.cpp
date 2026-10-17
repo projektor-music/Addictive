@@ -87,7 +87,7 @@ juce::Point<float> EqVisualizerComponent::dotCentre(const juce::Rectangle<float>
 
 void EqVisualizerComponent::paintCurve(juce::Graphics& g, const juce::Rectangle<float> area, const int slot, EffectUiContext& context,
                                        const juce::Colour trace, const juce::Colour grid, const juce::Colour text,
-                                       const int highlightedBand)
+                                       const int highlightedBand, const bool showDots)
 {
     g.setColour(grid.withMultipliedAlpha(0.5f));
 
@@ -134,6 +134,9 @@ void EqVisualizerComponent::paintCurve(juce::Graphics& g, const juce::Rectangle<
     g.setColour(trace);
     g.strokePath(path, juce::PathStrokeType(1.5f));
 
+    if (! showDots)
+        return;
+
     g.setFont(FontManager::getInstance().get(FontManager::Small).withHeight(9.0f));
 
     for (int band = 0; band < EffectConfigs::eqBandCount; ++band)
@@ -154,5 +157,5 @@ void EqVisualizerComponent::paintCurve(juce::Graphics& g, const juce::Rectangle<
 
 void EqVisualizerComponent::paintVisualization(juce::Graphics& g, const juce::Rectangle<float> area)
 {
-    paintCurve(g, area, slot, context, traceColour(), gridColour(), textColour(), -1);
+    paintCurve(g, area, slot, context, traceColour(), gridColour(), textColour(), -1, false);
 }

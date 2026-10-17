@@ -134,7 +134,7 @@ void EqCurveEditorComponent::paint(juce::Graphics& g)
     g.drawRect(bounds, 1.0f);
 
     EqVisualizerComponent::paintCurve(g, plotArea(), slot, context, colourOf(config.getVisualizerTraceKey()), grid,
-                                      colourOf(config.getVisualizerTextKey()), lastBand);
+                                      colourOf(config.getVisualizerTextKey()), lastBand, true);
 }
 
 int EqCurveEditorComponent::bandAt(const juce::Point<float> point) const
