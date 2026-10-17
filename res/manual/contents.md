@@ -18,6 +18,7 @@
   - effects.md
     - filter.md
     - eq.md
+    - compressor.md
   - modulation.md
     - amp-envelope.md
     - lfo.md

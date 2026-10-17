@@ -19,6 +19,26 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/fx_eq.wav"
+    },
+    {
+      "name": "Compressor: Glue, downward and upward",
+      "preset": "tests/presets/fx_comp.xml",
+      "settings": "tests/settings/default.json",
+      "note": 48,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_comp.wav"
+    },
+    {
+      "name": "Compressor: sidechain from a low-passed copy",
+      "preset": "tests/presets/fx_comp_sidechain.xml",
+      "settings": "tests/settings/default.json",
+      "note": 48,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_comp_sidechain.wav"
     }
   ]
 }

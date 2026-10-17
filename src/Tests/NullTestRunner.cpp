@@ -407,6 +407,40 @@ namespace
             patch.setEqBand(eq, 7, EffectConfigs::eqBandEnabledLane, 1);
             setParameter("eq1_b8Freq", 8000.0f);
         }
+        else if (recipe == "fx_comp")
+        {
+            // Audio In -> Compressor -> Audio Out, Glue with both downward and upward compression.
+            patch.disconnect(0);
+            const int comp = patch.add(EffectType::Compressor, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { comp, 0 });
+            patch.connect({ comp, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+            patch.setMode(comp, (int) CompressorMode::Glue);
+
+            setParameter("comp1_threshold", -30.0f);
+            setParameter("comp1_ratio", 6.0f);
+            setParameter("comp1_attack", 5.0f);
+            setParameter("comp1_release", 80.0f);
+            setParameter("comp1_makeup", 6.0f);
+            setParameter("comp1_upThreshold", -50.0f);
+            setParameter("comp1_upRatio", 2.0f);
+        }
+        else if (recipe == "fx_comp_sidechain")
+        {
+            // Audio In feeds the Compressor directly and, low-passed, its sidechain, so the bass drives the detector.
+            patch.disconnect(0);
+            const int comp = patch.add(EffectType::Compressor, {});
+            const int filter = patch.add(EffectType::Filter, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { comp, 0 });
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { filter, 0 });
+            patch.connect({ filter, 0 }, { comp, 1 });
+            patch.connect({ comp, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+            patch.setMode(comp, (int) CompressorMode::Clean);
+            patch.setOption(comp, (int) DetectorSource::Sidechain);
+
+            setParameter("filter1_cutoff", 300.0f);
+            setParameter("comp1_threshold", -24.0f);
+            setParameter("comp1_ratio", 8.0f);
+        }
     }
 }
 
