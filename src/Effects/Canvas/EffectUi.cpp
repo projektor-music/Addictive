@@ -13,6 +13,8 @@
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Canvas/EffectVisualizerComponent.h"
 #include "Effects/Canvas/GenericEffectEditorComponent.h"
+#include "Effects/Chorus/ChorusEditorComponent.h"
+#include "Effects/Chorus/ChorusVisualizerComponent.h"
 #include "Effects/Compressor/CompressorEditorComponent.h"
 #include "Effects/Compressor/CompressorGraphComponent.h"
 #include "Effects/Distortion/DistortionEditorComponent.h"
@@ -38,6 +40,7 @@ std::unique_ptr<EffectVisualizerComponent> EffectUi::createVisualizer(const int 
 
     switch (EffectConfigs::typeOfSlot(slot))
     {
+        case EffectType::Chorus:     return std::make_unique<ChorusVisualizerComponent>(config, slot, context);
         case EffectType::Distortion: return std::make_unique<DistortionVisualizerComponent>(config, slot, context);
         case EffectType::Eq:         return std::make_unique<EqVisualizerComponent>(config, slot, context);
         case EffectType::Compressor: return std::make_unique<CompressorGraphComponent>(config, slot, context, false);
@@ -51,6 +54,13 @@ std::unique_ptr<juce::Component> EffectUi::createEditor(const int slot, EffectUi
     if (EffectConfigs::typeOfSlot(slot) == EffectType::Eq)
     {
         auto editor = std::make_unique<EqEditorComponent>(slot, context);
+        editor->setSize(editor->getPreferredBounds().getWidth(), editor->getPreferredBounds().getHeight());
+        return editor;
+    }
+
+    if (EffectConfigs::typeOfSlot(slot) == EffectType::Chorus)
+    {
+        auto editor = std::make_unique<ChorusEditorComponent>(slot, context);
         editor->setSize(editor->getPreferredBounds().getWidth(), editor->getPreferredBounds().getHeight());
         return editor;
     }
@@ -165,7 +175,8 @@ juce::String EffectUi::manualAnchor(const EffectType type, const int parameterIn
 
 bool EffectUi::hasOwnManual(const EffectType type)
 {
-    return type == EffectType::Filter || type == EffectType::Eq || type == EffectType::Compressor || type == EffectType::Distortion;
+    return type == EffectType::Filter || type == EffectType::Eq || type == EffectType::Compressor || type == EffectType::Distortion
+           || type == EffectType::Chorus;
 }
 
 std::vector<juce::String> EffectUi::eqBandTypeLabels()

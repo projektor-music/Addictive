@@ -189,6 +189,20 @@ namespace ManualAnchors
     inline const juce::String distMix { "dist.mix" };
     inline const juce::String distOutput { "dist.output" };
     inline const juce::String distAutoGain { "dist.autoGain" };
+
+    inline const juce::String chorus { "chorus" };
+    inline const juce::String chorusMode { "chorus.mode" };
+    inline const juce::String chorusVoices { "chorus.voices" };
+    inline const juce::String chorusRate { "chorus.rate" };
+    inline const juce::String chorusDepth { "chorus.depth" };
+    inline const juce::String chorusDrift { "chorus.drift" };
+    inline const juce::String chorusDelay { "chorus.delay" };
+    inline const juce::String chorusFeedback { "chorus.feedback" };
+    inline const juce::String chorusSpread { "chorus.spread" };
+    inline const juce::String chorusCharacter { "chorus.character" };
+    inline const juce::String chorusLowCut { "chorus.lowCut" };
+    inline const juce::String chorusHighCut { "chorus.highCut" };
+    inline const juce::String chorusMix { "chorus.mix" };
     /** Every hand-written anchor, top-level ones included, for the coverage test. */
     [[nodiscard]] juce::StringArray all();
 }

@@ -149,5 +149,18 @@ juce::StringArray ManualAnchors::all()
              distPostTilt,
              distMix,
              distOutput,
-             distAutoGain };
+             distAutoGain,
+             chorus,
+             chorusMode,
+             chorusVoices,
+             chorusRate,
+             chorusDepth,
+             chorusDrift,
+             chorusDelay,
+             chorusFeedback,
+             chorusSpread,
+             chorusCharacter,
+             chorusLowCut,
+             chorusHighCut,
+             chorusMix };
 }
