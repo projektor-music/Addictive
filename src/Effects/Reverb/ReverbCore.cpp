@@ -29,6 +29,14 @@ namespace
     constexpr double glideSeconds = 0.05, duckAttackSeconds = 0.005, modDepthSeconds = 0.0015;
     constexpr float maxInputDiffusion = 0.8f;
     constexpr float duckFloorDb = -40.0f;
+    constexpr float minTapMs = 50.0f, maxTapMs = 2000.0f, tapJitter = 0.04f, tapDiffusionScale = 0.6f;
+    constexpr float shimmerFeed = 0.5f;
+    constexpr std::array<juce::uint32, 2> tapSeeds { 1234u, 5678u };
+
+    bool isTapMode(const ReverbMode mode) noexcept
+    {
+        return mode == ReverbMode::Gated || mode == ReverbMode::Reverse;
+    }
     /** The 4 x 4 Hadamard's normalisation, which keeps it orthogonal and so lossless. */
     constexpr float hadamardScale = 0.5f;
 
@@ -87,8 +95,24 @@ std::pair<float, float> ReverbCore::erTap(const Settings& settings, const int ch
     return { timeMs, gain };
 }
 
+float ReverbCore::tapLengthMs(const Settings& settings) noexcept
+{
+    return juce::jlimit(minTapMs, maxTapMs, settings.decayMs);
+}
+
 float ReverbCore::tailLevel(const Settings& settings, const double seconds) noexcept
 {
+    if (isTapMode(settings.mode))
+    {
+        const double u = seconds / ((double) tapLengthMs(settings) / 1000.0);
+
+        if (u < 0.0 || u > 1.0)
+            return 0.0f;
+
+        const auto& tap = ReverbVoicings::tapVoicing(settings.mode, settings.tonality);
+        return ReverbVoicings::tapEnvelope(tap, juce::roundToInt(u * (tapCount - 1)), tapCount);
+    }
+
     const auto& voicing = ReverbVoicings::voicing(settings.mode, settings.tonality);
     const auto [shortDecay, longDecay] = groupDecays(settings);
     const double t = juce::jmax(0.0, seconds);
@@ -131,16 +155,81 @@ void ReverbCore::prepare(const double newSampleRate, int)
         erDiffusers[index].prepare({ sampleRate, 1, 1 });
     }
 
+    for (size_t index = 0; index < rightTapDiffusers.size(); ++index)
+    {
+        rightTapDiffusers[index].setMaximumDelayInSamples(inputDiffuserSamples[index] + 2);
+        rightTapDiffusers[index].prepare({ sampleRate, 1, 1 });
+    }
+
+    for (auto& buffer : tapBuffers)
+    {
+        buffer.setMaximumDelayInSamples((int) std::ceil(tapBufferSeconds * sampleRate) + 2);
+        buffer.prepare({ sampleRate, 1, 1 });
+    }
+
+    for (auto& shifter : shifters)
+        shifter.prepare(sampleRate);
+
     preDelay.setMaximumDelayInSamples((int) std::ceil((maxPreDelaySeconds + maxErSeconds) * sampleRate) + 4);
     preDelay.prepare({ sampleRate, 1, 2 });
 
     reset();
 }
 
-void ReverbCore::reset() noexcept
+void ReverbCore::resetFdn() noexcept
 {
     for (auto& line : lines)
         line.reset();
+
+    lineOutputs.fill(0.0f);
+    dampState.fill(0.0f);
+    bassState.fill(0.0f);
+}
+
+void ReverbCore::rebuildTaps(const Settings& settings) noexcept
+{
+    const float lengthMs = tapLengthMs(settings);
+
+    if (juce::exactlyEqual(lengthMs, builtTapLengthMs) && builtTapMode == (int) settings.mode && builtTapTonality == settings.tonality)
+        return;
+
+    builtTapLengthMs = lengthMs;
+    builtTapMode = (int) settings.mode;
+    builtTapTonality = settings.tonality;
+
+    const auto& voicing = ReverbVoicings::tapVoicing(settings.mode, settings.tonality);
+    const double lengthSamples = (double) lengthMs / 1000.0 * sampleRate;
+    const double maxSamples = tapBufferSeconds * sampleRate;
+
+    for (size_t channel = 0; channel < 2; ++channel)
+    {
+        // Each channel jitters from its own fixed seed, so the taps differ per side yet every render matches.
+        juce::uint32 state = tapSeeds[channel];
+        float energy = 0.0f;
+
+        for (int tap = 0; tap < tapCount; ++tap)
+        {
+            state = state * 1664525u + 1013904223u;
+            const float jitter = ((float) (state >> 8) / (float) (1u << 24) * 2.0f - 1.0f) * tapJitter;
+            const double at = lengthSamples * ((double) tap + 0.5) / (double) tapCount * (1.0 + (double) jitter);
+
+            const float gain = ReverbVoicings::tapEnvelope(voicing, tap, tapCount) * (voicing.alternateSign && tap % 2 == 1 ? -1.0f : 1.0f);
+            tapSamples[channel][(size_t) tap] = (float) juce::jlimit(0.0, maxSamples, at);
+            tapGains[channel][(size_t) tap] = gain;
+            energy += gain * gain;
+        }
+
+        // Unit energy, so every tonality and length plays at one level.
+        const float normaliser = energy > 0.0f ? 1.0f / std::sqrt(energy) : 0.0f;
+
+        for (auto& gain : tapGains[channel])
+            gain *= normaliser;
+    }
+}
+
+void ReverbCore::reset() noexcept
+{
+    resetFdn();
 
     for (auto& diffuser : inputDiffusers)
         diffuser.reset();
@@ -157,9 +246,22 @@ void ReverbCore::reset() noexcept
         for (auto& filter : *filters)
             filter.reset();
 
-    lineOutputs.fill(0.0f);
-    dampState.fill(0.0f);
-    bassState.fill(0.0f);
+    for (auto& diffuser : rightTapDiffusers)
+        diffuser.reset();
+
+    for (auto& buffer : tapBuffers)
+        buffer.reset();
+
+    for (auto& shifter : shifters)
+        shifter.reset();
+
+    for (auto& filter : tapTone)
+        filter.reset();
+
+    builtTapLengthMs = -1.0f;
+    builtTapMode = -1;
+    builtTapTonality = -1;
+    lastMode = -1;
 
     for (size_t line = 0; line < modPhases.size(); ++line)
         modPhases[line] = (double) line / 8.0;
@@ -177,6 +279,35 @@ void ReverbCore::process(float* left, float* right, const int numSamples, const 
     const auto& voicing = ReverbVoicings::voicing(settings.mode, settings.tonality);
     const double msToSamples = sampleRate / 1000.0;
     const double scale = sizeScale(settings.size);
+    const bool tapMode = isTapMode(settings.mode);
+    const bool shimmerMode = settings.mode == ReverbMode::Shimmer;
+
+    // The tap modes skip the FDN, so its state is cleared on the way in rather than replayed on the way out.
+    if (tapMode && lastMode != (int) settings.mode)
+        resetFdn();
+
+    lastMode = (int) settings.mode;
+
+    const auto& tapVoicing = ReverbVoicings::tapVoicing(settings.mode, settings.tonality);
+    const float tapDiffusion = juce::jmin(maxInputDiffusion, tapDiffusionScale * settings.diffusion * tapVoicing.diffusionScale);
+
+    if (tapMode)
+    {
+        rebuildTaps(settings);
+
+        for (auto& filter : tapTone)
+            filter.setup(tapVoicing.toneHz, sampleRate);
+    }
+
+    const auto& shimmerVoicing = ReverbVoicings::shimmerVoicing(settings.tonality);
+    const float shimmerGain = shimmerMode ? settings.shimmer * shimmerFeed : 0.0f;
+    const bool secondShifter = shimmerMode && shimmerVoicing.mixB > 0.0f;
+
+    if (shimmerMode)
+    {
+        shifters[0].setSemitones(shimmerVoicing.semitonesA);
+        shifters[1].setSemitones(shimmerVoicing.semitonesB);
+    }
 
     std::array<double, 2 * linesPerGroup> targetSamples {};
 
@@ -238,7 +369,7 @@ void ReverbCore::process(float* left, float* right, const int numSamples, const 
     const double maxLineSamples = ReverbVoicings::maxLineSeconds * sampleRate;
     const double maxPreDelaySamples = (maxPreDelaySeconds + maxErSeconds) * sampleRate;
 
-    std::array<float, maxErTaps * 2> tapSamples {}, tapGains {};
+    std::array<float, maxErTaps * 2> erTapSamples {}, erTapGains {};
 
     for (int channel = 0; channel < 2; ++channel)
     {
@@ -251,8 +382,8 @@ void ReverbCore::process(float* left, float* right, const int numSamples, const 
         for (int tap = 0; tap < shape.erTaps; ++tap)
         {
             const auto [timeMs, gain] = erTap(settings, channel, tap);
-            tapSamples[(size_t) (channel * maxErTaps + tap)] = (float) (timeMs * msToSamples);
-            tapGains[(size_t) (channel * maxErTaps + tap)] = gain * erNormaliser;
+            erTapSamples[(size_t) (channel * maxErTaps + tap)] = (float) (timeMs * msToSamples);
+            erTapGains[(size_t) (channel * maxErTaps + tap)] = gain * erNormaliser;
         }
     }
 
@@ -281,8 +412,8 @@ void ReverbCore::process(float* left, float* right, const int numSamples, const 
             for (int tap = 0; tap < shape.erTaps; ++tap)
             {
                 const auto index = (size_t) (channel * maxErTaps + tap);
-                const float delay = juce::jlimit(0.0f, (float) maxPreDelaySamples, preSamples + tapSamples[index]);
-                early[channel] += tapGains[index] * preDelay.popSample(channel, delay, false);
+                const float delay = juce::jlimit(0.0f, (float) maxPreDelaySamples, preSamples + erTapSamples[index]);
+                early[channel] += erTapGains[index] * preDelay.popSample(channel, delay, false);
             }
 
             delayed[channel] = preDelay.popSample(channel, preSamples, true);
@@ -297,50 +428,88 @@ void ReverbCore::process(float* left, float* right, const int numSamples, const 
             }
         }
 
-        float input = 0.5f * (delayed[0] + delayed[1]);
+        float late[2] {};
 
-        for (size_t stage = 0; stage < inputDiffusers.size(); ++stage)
-            input = allpass(inputDiffusers[stage], inputDiffuserSamples[stage], inputDiffusion, input);
-
-        // Read every line, then pass each through its bass split, damping and gain.
-        std::array<float, 2 * linesPerGroup> filtered {};
-
-        for (int line = 0; line < 2 * linesPerGroup; ++line)
+        if (tapMode)
         {
-            const auto l = (size_t) line;
-            lineSamples[l] += (targetSamples[l] - lineSamples[l]) * glide;
+            for (int channel = 0; channel < 2; ++channel)
+            {
+                const auto ch = (size_t) channel;
+                auto& buffer = tapBuffers[ch];
+                buffer.pushSample(0, delayed[channel]);
 
-            const double wow = (double) modDepthSamples * std::sin(juce::MathConstants<double>::twoPi * modPhases[l]);
-            modPhases[l] += modSteps[l];
-            modPhases[l] -= std::floor(modPhases[l]);
+                float sum = 0.0f;
 
-            // Read before write, so the feedback can join this sample's input; Lagrange reads one sample newer, hence at least 2.
-            const float y = lines[l].popSample(0, (float) juce::jlimit(2.0, maxLineSamples, lineSamples[l] + wow));
-            lineOutputs[l] = y;
+                for (int tap = 0; tap < tapCount; ++tap)
+                    sum += tapGains[ch][(size_t) tap] * buffer.popSample(0, tapSamples[ch][(size_t) tap], tap == tapCount - 1);
 
-            bassState[l] += bassCoefficient * (y - bassState[l]);
-            const float split = (y - bassState[l]) + bassState[l] * bassGain[l];
+                auto& diffusers = channel == 0 ? inputDiffusers : rightTapDiffusers;
 
-            const float a = dampCoefficient[l];
-            dampState[l] = (1.0f - a) * split + a * dampState[l];
-            filtered[l] = dampState[l] * gainDc[l];
+                for (size_t stage = 0; stage < diffusers.size(); ++stage)
+                    sum = allpass(diffusers[stage], inputDiffuserSamples[stage], tapDiffusion, sum);
+
+                late[channel] = tapTone[ch].process(sum).lowPass;
+            }
+        }
+        else
+        {
+            float input = 0.5f * (delayed[0] + delayed[1]);
+
+            for (size_t stage = 0; stage < inputDiffusers.size(); ++stage)
+                input = allpass(inputDiffusers[stage], inputDiffuserSamples[stage], inputDiffusion, input);
+
+            // Read every line, then pass each through its bass split, damping and gain.
+            std::array<float, 2 * linesPerGroup> filtered {};
+
+            for (int line = 0; line < 2 * linesPerGroup; ++line)
+            {
+                const auto l = (size_t) line;
+                lineSamples[l] += (targetSamples[l] - lineSamples[l]) * glide;
+
+                const double wow = (double) modDepthSamples * std::sin(juce::MathConstants<double>::twoPi * modPhases[l]);
+                modPhases[l] += modSteps[l];
+                modPhases[l] -= std::floor(modPhases[l]);
+
+                // Read before write, so the feedback can join this sample's input; Lagrange reads one sample newer, hence at least 2.
+                const float y = lines[l].popSample(0, (float) juce::jlimit(2.0, maxLineSamples, lineSamples[l] + wow));
+                lineOutputs[l] = y;
+
+                bassState[l] += bassCoefficient * (y - bassState[l]);
+                const float split = (y - bassState[l]) + bassState[l] * bassGain[l];
+
+                const float a = dampCoefficient[l];
+                dampState[l] = (1.0f - a) * split + a * dampState[l];
+                filtered[l] = dampState[l] * gainDc[l];
+            }
+
+            hadamard(filtered.data());
+            hadamard(filtered.data() + linesPerGroup);
+
+            // Shimmer shifts the long group's sum and feeds it back into the long group, so each pass climbs again.
+            float shimmerInput = 0.0f;
+
+            if (shimmerMode)
+            {
+                const float longSum = 0.25f * (lineOutputs[4] + lineOutputs[5] + lineOutputs[6] + lineOutputs[7]);
+                const float shiftedA = shifters[0].process(longSum);
+                const float shiftedB = secondShifter ? shifters[1].process(longSum) : shiftedA;
+                shimmerInput = shimmerGain * (shiftedA + shimmerVoicing.mixB * (shiftedB - shiftedA));
+            }
+
+            for (int line = 0; line < 2 * linesPerGroup; ++line)
+                lines[(size_t) line].pushSample(0, input + filtered[(size_t) line] + (line >= linesPerGroup ? shimmerInput : 0.0f));
+
+            // Each group's even lines feed the left and its odd lines the right, with alternating signs.
+            const auto& y = lineOutputs;
+            const float shortLeft = y[0] - y[2], shortRight = y[1] - y[3];
+            const float longLeft = y[4] - y[6], longRight = y[5] - y[7];
+            const float shortWeight = voicing.shortMix * groupNormaliser[0], longWeight = (1.0f - voicing.shortMix) * groupNormaliser[1];
+            late[0] = shortWeight * shortLeft + longWeight * longLeft;
+            late[1] = shortWeight * shortRight + longWeight * longRight;
         }
 
-        hadamard(filtered.data());
-        hadamard(filtered.data() + linesPerGroup);
-
-        for (int line = 0; line < 2 * linesPerGroup; ++line)
-            lines[(size_t) line].pushSample(0, input + filtered[(size_t) line]);
-
-        // Each group's even lines feed the left and its odd lines the right, with alternating signs.
-        const auto& y = lineOutputs;
-        const float shortLeft = y[0] - y[2], shortRight = y[1] - y[3];
-        const float longLeft = y[4] - y[6], longRight = y[5] - y[7];
-        const float shortWeight = voicing.shortMix * groupNormaliser[0], longWeight = (1.0f - voicing.shortMix) * groupNormaliser[1];
-        float lateLeft = shortWeight * shortLeft + longWeight * longLeft;
-        float lateRight = shortWeight * shortRight + longWeight * longRight;
-        lateLeft = lateHighCut[0].process(lateLowCut[0].process(lateLeft));
-        lateRight = lateHighCut[1].process(lateLowCut[1].process(lateRight));
+        const float lateLeft = lateHighCut[0].process(lateLowCut[0].process(late[0]));
+        const float lateRight = lateHighCut[1].process(lateLowCut[1].process(late[1]));
 
         const float wetLeft = early[0] * earlyGain + lateLeft * lateGain;
         const float wetRight = early[1] * earlyGain + lateRight * lateGain;

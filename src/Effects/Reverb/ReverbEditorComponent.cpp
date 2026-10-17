@@ -25,9 +25,6 @@ namespace
 {
     constexpr int watchDivisor = 4;
 
-    /** The modes the menu lists until Shimmer, Gated and Reverse are built: Room .. Ambient. */
-    constexpr int listedModeCount = 6;
-
     /** `labels` as menu nodes whose ids are their indices. */
     std::vector<MenuNode> indexedNodes(const std::vector<juce::String>& labels)
     {
@@ -62,10 +59,7 @@ ReverbEditorComponent::ReverbEditorComponent(const int slotToUse, EffectUiContex
     setNavigationRole(Role::Level);
     setTitle(EffectConfigs::instanceName(slot));
 
-    auto modeLabels = EffectUi::modeLabels(EffectType::Reverb);
-    modeLabels.resize(listedModeCount);
-
-    modeMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown, indexedNodes(modeLabels),
+    modeMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown, indexedNodes(EffectUi::modeLabels(EffectType::Reverb)),
                                                        juce::String(context.patch.getMode(slot)));
 
     // Each mode lists its own tonalities, so a mode change starts from its first.

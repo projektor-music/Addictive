@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include "Core/Parameters/EffectConfigs.h"
+#include "Effects/Dsp/GranularPitchShifter.h"
 #include "Effects/Dsp/OnePoleTpt.h"
 #include "Effects/Dsp/SvfCore.h"
 
@@ -39,6 +40,12 @@ public:
     static constexpr int linesPerGroup = 4;
     static constexpr int maxErTaps = 12;
     static constexpr double maxPreDelaySeconds = 0.5;
+    /** Gated's and Reverse's taps per channel. */
+    static constexpr int tapCount = 48;
+    static constexpr double tapBufferSeconds = 2.1;
+
+    /** Gated's or Reverse's length in ms: Decay clamped to 50..2000. */
+    [[nodiscard]] static float tapLengthMs(const Settings& settings) noexcept;
 
     /** Allocates every line and diffuser. Message thread. */
     void prepare(double sampleRate, int maximumBlockSize);
@@ -55,7 +62,7 @@ public:
     /** Reflection `tap`'s time (ms) and gain on `channel` for `settings`, or a zero gain past the mode's tap count. */
     [[nodiscard]] static std::pair<float, float> erTap(const Settings& settings, int channel, int tap) noexcept;
 
-    /** The tail's level (0..1) `seconds` after onset, from both groups' decays: what the Visualizer draws. */
+    /** The tail's level (0..1) `seconds` after onset, from both groups' decays, or the tap envelope in Gated and Reverse: what the Visualizer draws. */
     [[nodiscard]] static float tailLevel(const Settings& settings, double seconds) noexcept;
 
 private:
@@ -65,6 +72,12 @@ private:
 
     /** The short group's and the long group's decay times in seconds for `settings`. */
     [[nodiscard]] static std::pair<double, double> groupDecays(const Settings& settings) noexcept;
+
+    /** Rebuilds Gated's or Reverse's tap times and normalised gains when the length, mode or tonality changed. No allocation. */
+    void rebuildTaps(const Settings& settings) noexcept;
+
+    /** Zeroes the FDN's lines and loop state, for a switch into a tap mode. */
+    void resetFdn() noexcept;
 
     std::array<juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Lagrange3rd>, 2 * linesPerGroup> lines;
     std::array<float, 2 * linesPerGroup> lineOutputs {}, dampState {}, bassState {};
@@ -79,6 +92,16 @@ private:
     juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::Linear> preDelay;
     std::array<OnePoleTpt, 2> erTone;
     std::array<SvfCore, 2> erLowCut, erHighCut, lateLowCut, lateHighCut;
+    /** Shimmer's two shifters, fed the long group's sum. */
+    std::array<GranularPitchShifter, 2> shifters;
+    /** Gated's and Reverse's per-channel buffers, fed the pre-delayed input. */
+    std::array<juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::None>, 2> tapBuffers;
+    std::array<std::array<float, tapCount>, 2> tapSamples {}, tapGains {};
+    /** The right channel's diffusers in the tap modes; the left uses inputDiffusers. */
+    std::array<juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::None>, 4> rightTapDiffusers;
+    std::array<OnePoleTpt, 2> tapTone;
+    float builtTapLengthMs = -1.0f;
+    int builtTapMode = -1, builtTapTonality = -1, lastMode = -1;
     float duckEnvelope = 0.0f;
     double sampleRate = 44100.0;
     Settings last;

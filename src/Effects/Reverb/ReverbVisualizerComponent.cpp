@@ -11,6 +11,7 @@
 #include "ReverbVisualizerComponent.h"
 
 #include "Effects/Reverb/ReverbEffect.h"
+#include "Effects/Reverb/ReverbVoicings.h"
 
 #include <cmath>
 
@@ -33,6 +34,28 @@ void ReverbVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
 
     const auto mode = (ReverbMode) juce::jlimit(0, (int) ReverbMode::Reverse, context.patch.getMode(slot));
     const auto settings = ReverbEffect::settingsFrom(mode, context.patch.getOption(slot), values);
+
+    // Gated and Reverse have no reflections or tail curve: their taps' gains across the length are the picture.
+    if (settings.mode == ReverbMode::Gated || settings.mode == ReverbMode::Reverse)
+    {
+        const auto& voicing = ReverbVoicings::tapVoicing(settings.mode, settings.tonality);
+        float loudest = 1.0e-6f;
+
+        for (int tap = 0; tap < ReverbCore::tapCount; ++tap)
+            loudest = juce::jmax(loudest, ReverbVoicings::tapEnvelope(voicing, tap, ReverbCore::tapCount));
+
+        const float barWidth = area.getWidth() / (float) ReverbCore::tapCount;
+        g.setColour(traceColour());
+
+        for (int tap = 0; tap < ReverbCore::tapCount; ++tap)
+        {
+            const float height = ReverbVoicings::tapEnvelope(voicing, tap, ReverbCore::tapCount) / loudest * area.getHeight();
+            g.fillRect(juce::Rectangle<float>(area.getX() + (float) tap * barWidth, area.getBottom() - height,
+                                              juce::jmax(1.0f, barWidth - 1.0f), height));
+        }
+
+        return;
+    }
 
     auto tailArea = area;
     const auto earlyArea = tailArea.removeFromLeft(area.getWidth() * earlyShare);
