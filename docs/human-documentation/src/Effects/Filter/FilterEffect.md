@@ -1,0 +1,33 @@
+# FilterEffect
+
+## Related docs
+
+- [`SvfCore`](docs/human-documentation/src/Effects/Dsp/SvfCore.md)
+- [`EffectProcessor`](docs/human-documentation/src/Effects/Engine/EffectProcessor.md)
+
+## Role
+
+The clean Filter effect.
+
+## Design reasoning
+
+- The demo Filter is the clean SVF; ladder, Sallen-Key, complex and morphing filters are separate later effects (developer, 2026-10-16).
+- Resonance 0 % is Butterworth, and 24 dB cascades the fourth-order Butterworth pair with resonance on the sharper stage.
+- The cutoff glides in log frequency across each sub-block, with coefficients every 4 samples, so modulation stays smooth and cheap.
+- Drive is skipped exactly at 0 dB, so the default Filter is linear.
+
+## History & evolution
+
+- Created 2026-10-16 by the effects set's Filter plan.
+
+## Reference
+
+- `stageSetup()`, `stageCount()`, `stageGainDb()`: the stage layout the Visualizer shares.
+- `prepareEffect()`, `processEffect()`.
+- Private: `Parameter`, `targetLogCutoff()`, the stages and smoothed values.
+
+## Source files
+
+**Documents this file:**
+- [`src/Effects/Filter/FilterEffect.h`](src/Effects/Filter/FilterEffect.h)
+- [`src/Effects/Filter/FilterEffect.cpp`](src/Effects/Filter/FilterEffect.cpp)

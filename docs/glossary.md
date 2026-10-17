@@ -967,3 +967,7 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 ### Node select
 
 *(settled 2026-10-16)* — The canvas's keyboard mode where Up and Down step through one effect's nodes, and Ctrl+L arms an output as a cable's source.
+
+### SVF core
+
+*(settled 2026-10-16)* — The shared zero-delay state-variable filter every Filter and EQ band runs on; its digital response has an exact formula, which is what the curves draw.
