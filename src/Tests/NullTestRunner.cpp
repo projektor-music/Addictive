@@ -441,6 +441,22 @@ namespace
             setParameter("comp1_threshold", -24.0f);
             setParameter("comp1_ratio", 8.0f);
         }
+        else if (recipe == "fx_dist_tube" || recipe == "fx_dist_fold")
+        {
+            // Audio In -> Distortion -> Audio Out, one recipe per family the two cases cover.
+            const bool tube = recipe == "fx_dist_tube";
+            patch.disconnect(0);
+            const int dist = patch.add(EffectType::Distortion, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { dist, 0 });
+            patch.connect({ dist, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+            patch.setMode(dist, (int) (tube ? DistortionMode::Tube : DistortionMode::Wavefold));
+
+            setParameter("dist1_drive", tube ? 18.0f : 12.0f);
+            setParameter("dist1_character", tube ? 60.0f : 30.0f);
+
+            if (tube)
+                setParameter("dist1_postHighCut", 9000.0f);
+        }
     }
 }
 

@@ -39,6 +39,26 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/fx_comp_sidechain.wav"
+    },
+    {
+      "name": "Distortion: Tube, 18 dB",
+      "preset": "tests/presets/fx_dist_tube.xml",
+      "settings": "tests/settings/default.json",
+      "note": 48,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_dist_tube.wav"
+    },
+    {
+      "name": "Distortion: Wavefold, 12 dB",
+      "preset": "tests/presets/fx_dist_fold.xml",
+      "settings": "tests/settings/default.json",
+      "note": 48,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_dist_fold.wav"
     }
   ]
 }
