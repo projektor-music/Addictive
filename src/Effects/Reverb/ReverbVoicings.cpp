@@ -10,6 +10,8 @@
 
 #include "ReverbVoicings.h"
 
+#include <cmath>
+
 //==============================================================================
 
 namespace
@@ -75,10 +77,36 @@ namespace
         { 14000.0f, 1.1f, 0.80f, 0.05f, 0.5f, 0.8f, 1.6f, 1.3f },
     }};
 
-    /** A mode fx-14 has not built yet falls back to Hall. */
-    ReverbMode spaceModeOf(const ReverbMode mode) noexcept
+    /** Shimmer on Hall's lines with more diffusion and modulation; Gated and Reverse on Plate's lines with no reflections. */
+    constexpr ReverbModeShape shimmerShape { 90.0f, 12, { 29.3f, 35.1f, 41.9f, 47.3f }, { 59.7f, 71.3f, 83.9f, 97.1f }, 1.3f, 1.2f };
+    constexpr ReverbModeShape tapShape { 0.0f, 0, { 7.9f, 9.7f, 11.3f, 13.1f }, { 15.7f, 18.9f, 21.7f, 24.1f }, 1.3f, 0.7f };
+
+    constexpr std::array<ShimmerVoicing, 4> shimmer {{
+        { { 8000.0f,  1.0f, 0.6f, 0.10f, 0.8f, 1.0f, 1.2f, 1.2f }, 12.0f, 0.0f,  0.0f },
+        { { 8000.0f,  1.0f, 0.6f, 0.10f, 0.8f, 1.0f, 1.2f, 1.2f }, 7.0f,  0.0f,  0.0f },
+        { { 6000.0f,  1.1f, 0.7f, 0.05f, 1.0f, 1.1f, 1.5f, 1.3f }, 12.0f, 19.0f, 0.4f },
+        { { 12000.0f, 1.0f, 0.7f, 0.05f, 0.5f, 0.8f, 1.0f, 1.3f }, 24.0f, 0.0f,  0.0f },
+    }};
+
+    // reverse, riseEnd, fadeStart, exponent, diffusion, toneHz, alternateSign.
+    constexpr std::array<TapVoicing, 4> gated {{
+        { false, 0.0f, 0.95f, 1.0f, 0.8f, 12000.0f, false },
+        { false, 0.1f, 0.90f, 1.0f, 0.8f, 9000.0f,  false },
+        { false, 0.0f, 0.70f, 1.0f, 1.0f, 7000.0f,  false },
+        { false, 0.0f, 0.85f, 1.0f, 1.0f, 10000.0f, false },
+    }};
+
+    constexpr std::array<TapVoicing, 4> reverse {{
+        { true, 0.0f, 1.0f, 1.0f, 1.0f, 10000.0f, false },
+        { true, 0.0f, 1.0f, 3.0f, 0.8f, 9000.0f,  false },
+        { true, 0.0f, 1.0f, 0.5f, 1.4f, 8000.0f,  true },
+        { true, 0.0f, 1.0f, 2.0f, 1.0f, 14000.0f, false },
+    }};
+
+    /** A stored mode past the nine falls back to Hall. */
+    ReverbMode knownModeOf(const ReverbMode mode) noexcept
     {
-        return (int) mode >= 0 && (int) mode < (int) shapes.size() ? mode : ReverbMode::Hall;
+        return (int) mode >= 0 && (int) mode <= (int) ReverbMode::Reverse ? mode : ReverbMode::Hall;
     }
 
     template <size_t N>
@@ -90,13 +118,22 @@ namespace
 
 const ReverbModeShape& ReverbVoicings::shape(const ReverbMode mode) noexcept
 {
-    return shapes[(size_t) spaceModeOf(mode)];
+    switch (knownModeOf(mode))
+    {
+        case ReverbMode::Shimmer: return shimmerShape;
+        case ReverbMode::Gated:
+        case ReverbMode::Reverse: return tapShape;
+        default:                  return shapes[(size_t) knownModeOf(mode)];
+    }
 }
 
 int ReverbVoicings::tonalityCount(const ReverbMode mode) noexcept
 {
-    switch (spaceModeOf(mode))
+    switch (knownModeOf(mode))
     {
+        case ReverbMode::Shimmer:   return (int) shimmer.size();
+        case ReverbMode::Gated:     return (int) gated.size();
+        case ReverbMode::Reverse:   return (int) reverse.size();
         case ReverbMode::Room:      return (int) room.size();
         case ReverbMode::Chamber:   return (int) chamber.size();
         case ReverbMode::Plate:     return (int) plate.size();
@@ -109,8 +146,11 @@ int ReverbVoicings::tonalityCount(const ReverbMode mode) noexcept
 
 const ReverbVoicing& ReverbVoicings::voicing(const ReverbMode mode, const int index) noexcept
 {
-    switch (spaceModeOf(mode))
+    switch (knownModeOf(mode))
     {
+        case ReverbMode::Shimmer:   return shimmerVoicing(index).base;
+        case ReverbMode::Gated:
+        case ReverbMode::Reverse:   return hall[0];
         case ReverbMode::Room:      return clampedFrom(room, index);
         case ReverbMode::Chamber:   return clampedFrom(chamber, index);
         case ReverbMode::Plate:     return clampedFrom(plate, index);
@@ -119,4 +159,28 @@ const ReverbVoicing& ReverbVoicings::voicing(const ReverbMode mode, const int in
         case ReverbMode::Hall:
         default:                    return clampedFrom(hall, index);
     }
+}
+
+const ShimmerVoicing& ReverbVoicings::shimmerVoicing(const int index) noexcept
+{
+    return shimmer[(size_t) juce::jlimit(0, (int) shimmer.size() - 1, index)];
+}
+
+const TapVoicing& ReverbVoicings::tapVoicing(const ReverbMode mode, const int index) noexcept
+{
+    const auto& list = mode == ReverbMode::Reverse ? reverse : gated;
+    return list[(size_t) juce::jlimit(0, (int) list.size() - 1, index)];
+}
+
+float ReverbVoicings::tapEnvelope(const TapVoicing& voicing, const int tap, const int count) noexcept
+{
+    const float u = count > 1 ? juce::jlimit(0.0f, 1.0f, (float) tap / (float) (count - 1)) : 0.0f;
+
+    if (voicing.reverse)
+        return std::pow(u, voicing.exponent);
+
+    const float rise = voicing.riseEnd > 0.0f ? juce::jmin(1.0f, u / voicing.riseEnd) : 1.0f;
+    const float fade = u > voicing.fadeStart ? juce::jmax(0.0f, (1.0f - u) / juce::jmax(1.0e-6f, 1.0f - voicing.fadeStart)) : 1.0f;
+
+    return rise * fade;
 }

@@ -17,6 +17,7 @@
 #include "Effects/Canvas/EffectUi.h"
 #include "Effects/Reverb/ReverbCore.h"
 #include "Effects/Reverb/ReverbVoicings.h"
+#include "Effects/Dsp/GranularPitchShifter.h"
 #include "Effects/Dsp/SvfCore.h"
 #include "Effects/Eq/EqBand.h"
 
@@ -402,9 +403,9 @@ public:
             expectWithinAbsoluteError(ReverbCore::lineGain(50.0, 2.0), 0.8414, 1.0e-4);
         }
 
-        beginTest("Reverb tonality lists match the menu");
+        beginTest("Reverb tonality lists match the menu in every mode");
         {
-            for (int mode = (int) ReverbMode::Room; mode <= (int) ReverbMode::Ambient; ++mode)
+            for (int mode = (int) ReverbMode::Room; mode <= (int) ReverbMode::Reverse; ++mode)
                 expectEquals(ReverbVoicings::tonalityCount((ReverbMode) mode), (int) EffectUi::optionLabels(EffectType::Reverb, mode).size());
         }
 
@@ -464,6 +465,42 @@ public:
 
             const double fallSeconds = (double) (lastAbove + window - reference) / fs;
             expect(fallSeconds > 0.75 && fallSeconds < 1.25, "fell 60 dB after " + juce::String(fallSeconds) + " s");
+        }
+
+        beginTest("The shifter raises a sine an octave");
+        {
+            GranularPitchShifter shifter;
+            shifter.prepare(fs);
+            shifter.setSemitones(12.0f);
+
+            const int start = (int) (0.3 * fs), length = (int) (0.5 * fs);
+            int crossings = 0;
+            float previous = 0.0f;
+
+            for (int n = 0; n < start + length; ++n)
+            {
+                const float y = shifter.process((float) std::sin(juce::MathConstants<double>::twoPi * 440.0 * (double) n / fs));
+
+                if (n > start && (previous < 0.0f) != (y < 0.0f))
+                    ++crossings;
+
+                previous = y;
+            }
+
+            const double hz = (double) crossings / 2.0 / 0.5;
+            expectWithinAbsoluteError(hz, 880.0, 880.0 * 0.02);
+        }
+
+        beginTest("Gated taps cut at the end and reverse taps rise");
+        {
+            constexpr int taps = 48;
+            const auto& snap = ReverbVoicings::tapVoicing(ReverbMode::Gated, 0);
+            expect(ReverbVoicings::tapEnvelope(snap, taps - 1, taps) < 0.05f * ReverbVoicings::tapEnvelope(snap, 0, taps));
+
+            const auto& swell = ReverbVoicings::tapVoicing(ReverbMode::Reverse, 0);
+
+            for (int tap = 1; tap < taps; ++tap)
+                expect(ReverbVoicings::tapEnvelope(swell, tap, taps) > ReverbVoicings::tapEnvelope(swell, tap - 1, taps));
         }
     }
 
