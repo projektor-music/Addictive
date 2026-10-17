@@ -103,6 +103,7 @@ namespace ConfigKeys
         ConsoleButtonIcon,              // The console's send button
         ConsoleMenuButtonIcon,          // The console header's menu button
         PresetBrowserButtonIcon,        // Shared style for the preset browser's back/forward/menu icon buttons
+        PresetBrowserButtonIconMain,    // The main window's preset browser buttons
         WaveformDisplayButtonIcon,      // The waveform display's options button, which opens its scale menu
         LfoButtonIcon,                  // The LFO card's pop-out button, which opens its curve in a floating window
         ModulationRowButtonIcon,        // The delete icon on a modulator row in the parameter popup -- the ONE way an assignment is removed
@@ -209,7 +210,6 @@ namespace ConfigKeys
         Panel_Padding,                      // Gap between a panel's header strip and its content, on panels that have a header
         ParameterPopup_Padding,             // Inset between the parameter popup's border and its three rows
         PresetBrowserButtonIcon_Margin,     // Spacing around each of the preset browser's back/forward/menu icon buttons
-        PresetBrowserComponent_Margin,      // Inset between the preset browser and the header strip hosting it
         PresetBrowserMenuDropdown_Margin,   // Spacing around the preset browser's preset-name dropdown
         PresetBrowserMenuDropdown_Padding,  // Left inset of the dropdown trigger's selected text from its border box
         TextEntry_Margin,                   // Spacing around an editable text field
@@ -250,6 +250,7 @@ namespace ConfigKeys
         MusicalScaleMenuDropdown,       // Shared style for the scale unit's key dropdown and its nested scale/mode dropdown
         KeyboardScaleMenuDropdown,      // The keyboard strip's key and scale dropdowns, which open upward
         PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
+        PresetBrowserMenuDropdownMain,  // The main window's preset-name dropdown
         InsertSlotMenuDropdown,         // Style for an empty insert slot's effect picker -- a list style only, since the slot itself is the trigger
         WaveformDisplayMenuDropdown,    // Style for the waveform display's options menu -- a list style only, with no trigger box of its own
         LfoMenuDropdown,                // Shared style for the LFO card's trigger and timebase dropdowns

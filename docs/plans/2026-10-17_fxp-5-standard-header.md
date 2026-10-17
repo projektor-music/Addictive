@@ -6,8 +6,8 @@ Gives the OvertoneGenerator, its Remap slot, the modulation panel, the LFO and M
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → fxp-3-visualizers → fxp-4-editor-windows → **fxp-5-standard-header** → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 1.
-- Next: chapter 2.
+- Last completed: chapter 2.
+- Next: chapter 3.
 - Drift: none; written against `03d090b` plus fxp-1 to fxp-4.
 
 ## Settled decisions
@@ -54,12 +54,12 @@ Its buttons were 16 px with 3 px margins inside a 2 px inset, where close and mi
 
 Not testable: sizes are verified by eye.
 
-- [ ] `ConfigKeys::ButtonIconType`: add `PresetBrowserButtonIconMain` ("The main window's preset browser buttons"); `MenuDropdownType`: add `PresetBrowserMenuDropdownMain` ("The main window's preset-name dropdown").
-- [ ] Register `PresetBrowserButtonIconMain` with the current `PresetBrowserButtonIcon` arguments, then drop `PresetBrowserButtonIcon_Margin` from `PresetBrowserButtonIcon`'s entry.
-- [ ] Register `PresetBrowserMenuDropdownMain` with the current `PresetBrowserMenuDropdown` arguments, then pass `std::nullopt` as `PresetBrowserMenuDropdown`'s margin.
-- [ ] `PresetBrowserComponent` entry: margin `std::nullopt`; delete the `PresetBrowserComponent_Margin` key and its edge entry.
-- [ ] `PresetBrowserComponentMain` entry: `PresetBrowserButtonIconMain` and `PresetBrowserMenuDropdownMain`.
-- [ ] Commit.
+- [x] `ConfigKeys::ButtonIconType`: add `PresetBrowserButtonIconMain` ("The main window's preset browser buttons"); `MenuDropdownType`: add `PresetBrowserMenuDropdownMain` ("The main window's preset-name dropdown").
+- [x] Register `PresetBrowserButtonIconMain` with the current `PresetBrowserButtonIcon` arguments, then drop `PresetBrowserButtonIcon_Margin` from `PresetBrowserButtonIcon`'s entry.
+- [x] Register `PresetBrowserMenuDropdownMain` with the current `PresetBrowserMenuDropdown` arguments, then pass `std::nullopt` as `PresetBrowserMenuDropdown`'s margin.
+- [x] `PresetBrowserComponent` entry: margin `std::nullopt`; delete the `PresetBrowserComponent_Margin` key and its edge entry.
+- [x] `PresetBrowserComponentMain` entry: `PresetBrowserButtonIconMain` and `PresetBrowserMenuDropdownMain`.
+- [x] Commit.
 
 ## Chapter 3 — One header height and one button style
 

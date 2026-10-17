@@ -1149,11 +1149,6 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(PresetBrowserButtonIcon_Margin, EdgeConfig(3, 0));
     edgeConfigs.emplace(PresetBrowserMenuDropdown_Margin, EdgeConfig(3, 0));
 
-    // The browser's own inset within the header strip. Vertical only: it is handed a slot of the
-    // header's full height and declines to fill it, where the horizontal extent is exactly the
-    // fixedWidth the host reserved. No bleed applies -- PresetBrowserComponent paints nothing at all,
-    // so there is no stroke to centre on this band's edge.
-    edgeConfigs.emplace(PresetBrowserComponent_Margin, EdgeConfig(0, 2));
 
     // The tuning unit's three edge values, authored together because they only make sense together.
     // Neither of its child types bleeds: the descriptors draw no outline at all, and the draggable
@@ -1271,7 +1266,12 @@ ConfigFactory::ConfigFactory()
         ButtonIconConfig(ConsoleButton_Background, ConsoleButton_Outline, ConsoleButton_Text,
                          FontManager::Icon, 13, 1.0f, 3.0f, std::nullopt, std::nullopt, ConsoleMenuButtonIcon_Margin));
 
+    // A header-hosted browser's buttons are the close button's size: flush, no margin.
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
+        ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
+                         FontManager::Icon, 14, 2.0f, 4.0f));
+
+    buttonIconConfigs.emplace(PresetBrowserButtonIconMain,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
                          FontManager::Icon, 14, 2.0f, 4.0f,
                          std::nullopt, std::nullopt, PresetBrowserButtonIcon_Margin));
@@ -1513,6 +1513,15 @@ ConfigFactory::ConfigFactory()
                             // single long name multiplying by six across the window. The trigger's own
                             // width is a floor underneath both, so the list still lines up with it.
                             120, 320,
+                            std::nullopt, std::nullopt, std::nullopt,
+                            PresetBrowserMenuDropdown_Padding));
+
+    menuDropdownConfigs.emplace(PresetBrowserMenuDropdownMain,
+        MenuDropdownConfig(PresetBrowserMenuItem,
+                            PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
+                            FontManager::Main, 14, 2.0f, 4.0f,
+                            PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline,
+                            6, 120, 320,
                             std::nullopt, std::nullopt, PresetBrowserMenuDropdown_Margin,
                             PresetBrowserMenuDropdown_Padding));
 
@@ -2171,14 +2180,12 @@ ConfigFactory::ConfigFactory()
     presetBrowserConfigs.emplace(PresetBrowserComponent,
         PresetBrowserConfig(PresetBrowserComponent_Background,
                             PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 328, 28,
-                            PresetBrowserComponent_Margin, PresetBrowserButtonIcon));
+                            std::nullopt, PresetBrowserButtonIcon));
 
     presetBrowserConfigs.emplace(PresetBrowserComponentMain,
-        // No margin key: this one filled its host's full height already, where the header-hosted
-        // browser above insets itself by 2. std::nullopt says that outright rather than authoring a
-        // zero-valued key to mean the same thing.
+        // Its own button and dropdown keys, so the main window keeps its look while header-hosted browsers fill their strip.
         PresetBrowserConfig(PresetBrowserComponent_Background,
-                            PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 500, 28, std::nullopt, ManualModeButtonIcon));
+                            PresetBrowserButtonIconMain, PresetBrowserMenuDropdownMain, 500, 28, std::nullopt, ManualModeButtonIcon));
 
     // 200x60, the tuning unit's own authored size, because the two stack as a pair and a mismatched
     // width would read as two unrelated blocks. NO row height is authored: the three rows are equal
