@@ -118,3 +118,5 @@ hidden as "inside the header" and never shown again. Nothing failed; the grip si
 ## Detach in the title bar (2026-10-05)
 
 - Detach sits in the floating title bar because the developer wanted it in the header, and the OS window keeps a strip because its native title bar takes no custom buttons.
+
+`setContentSize()` lets the layer open a window at its content's own size, so an effect editor opens with every knob showing.

@@ -100,7 +100,7 @@ Every effect parameter can be automated by the host and modulated by any modulat
 
 ### Beginner
 
-Chooses which flavour of the effect runs.
+Chooses which flavour of the effect runs. The arrows step to the previous or next choice.
 
 ### Advanced
 
@@ -114,7 +114,7 @@ A mode is part of the patch rather than a parameter, so it is not automatable; s
 
 ### Beginner
 
-Chooses the mode's secondary setting, such as the delay's time unit or the filter's slope.
+Chooses the mode's secondary setting, such as the delay's time unit or the filter's slope. The arrows step to the previous or next choice.
 
 ### Advanced
 

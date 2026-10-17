@@ -4,11 +4,11 @@ Opens every effect window at its editor's full size, adds previous/next arrows t
 
 ## Status
 
-- **Active plan.**
+- **Finished 2026-10-17;** fxp-5-standard-header is now active.
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → fxp-3-visualizers → **fxp-4-editor-windows** → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 3.
-- Next: chapter 4.
-- Drift: none; written against `03d090b` plus fxp-1 to fxp-3.
+- Last completed: chapter 4.
+- Next: none; unit tests pass, the three new ones included, except `UserSettingsManager`'s standalone-qwerty default, which reads this machine's persisted settings.
+- Drift: `ChorusEditorComponent` never called `refreshMenusFromState()` at construction, so chapter 3 added the call for the Voices gating to apply on open.
 
 ## Settled decisions
 
@@ -171,10 +171,10 @@ Not testable: wiring, verified by eye.
 
 ## Chapter 4 — Manual, docs and verification
 
-- [ ] `res/manual/effects.md`: the Mode and Option sections' Beginner bands gain "The arrows step to the previous or next choice."; `res/manual/chorus.md`'s Voices section says it applies in Multi only and is greyed otherwise.
-- [ ] `docs/structure.md` lists `MenuStepperComponent` and `MenuStepperConfig`.
-- [ ] `docs/glossary.md`: "Menu stepper — a dropdown with back and forward arrows that step through its leaves, wrapping."
-- [ ] Create `docs/human-documentation/src/Graphics/Units/MenuStepperComponent.md` and `.../Configs/Units/MenuStepperConfig.md` from this plan's decisions, and append one sentence each to the mirrored docs of `FloatingWindowComponent` and `FloatingLayerComponent`, without reading them; then `python scripts/check_doc_links.py`.
-- [ ] `python scripts/check_comments.py` reports 0 findings.
-- [ ] `python scripts/run_unit_tests.py` passes, including the three new tests.
-- [ ] Commit, tick, and set Status to finished with fxp-5 active.
+- [x] `res/manual/effects.md`: the Mode and Option sections' Beginner bands gain "The arrows step to the previous or next choice."; `res/manual/chorus.md`'s Voices section says it applies in Multi only and is greyed otherwise.
+- [x] `docs/structure.md` lists `MenuStepperComponent` and `MenuStepperConfig`.
+- [x] `docs/glossary.md`: "Menu stepper — a dropdown with back and forward arrows that step through its leaves, wrapping."
+- [x] Create `docs/human-documentation/src/Graphics/Units/MenuStepperComponent.md` and `.../Configs/Units/MenuStepperConfig.md` from this plan's decisions, and append one sentence each to the mirrored docs of `FloatingWindowComponent` and `FloatingLayerComponent`, without reading them; then `python scripts/check_doc_links.py`.
+- [x] `python scripts/check_comments.py` reports 0 findings.
+- [x] `python scripts/run_unit_tests.py` passes, including the three new tests.
+- [x] Commit, tick, and set Status to finished with fxp-5 active.

@@ -30,7 +30,7 @@ Classic is two triangle voices panned apart, Ensemble three voices with a fast s
 
 ### Beginner
 
-How many voices the Multi mode runs, from two to eight.
+How many voices the Multi mode runs, from two to eight; it applies in Multi only and is greyed otherwise.
 
 ### Advanced
 

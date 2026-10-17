@@ -975,3 +975,7 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 ### Tonality voicing
 
 *(settled 2026-10-16)* — One tonality's internal colour constants: reflection tone and timing, the tail's two-slope shape, and scales on damping, bass, modulation and diffusion.
+
+### Menu stepper
+
+*(settled 2026-10-17)* — A dropdown with back and forward arrows that step through its leaves, wrapping.

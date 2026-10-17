@@ -41,6 +41,7 @@ public:
     /** Shows `id` as chosen without firing onSelect. */
     void setSelectedId(const juce::String& id);
 
+    /** The chosen leaf's id, or empty when none is chosen. */
     [[nodiscard]] juce::String getSelectedId() const;
 
     /** Steps one leaf back (-1) or forward (+1), wrapping, and fires onSelect. */

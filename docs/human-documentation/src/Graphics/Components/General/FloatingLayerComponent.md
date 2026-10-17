@@ -152,3 +152,5 @@ A caller that tracks whether its window is open, like the console, has to hear a
 ## focusWindow (2026-10-04)
 
 `focusWindow()` gives one window keyboard focus, so a window opened by a key press takes the selection with it.
+
+`open()` sizes a window to a content that already has a size, and leaves one without at the config's default, which keeps the LFO, insert, console and manual windows unchanged.
