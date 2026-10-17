@@ -6,8 +6,8 @@ Fixes the EQ, Delay, Filter, Reverb and Chorus Visualizers from the 2026-10-17 t
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → **fxp-3-visualizers** → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 4.
-- Next: chapter 5.
+- Last completed: chapter 5.
+- Next: chapter 6.
 - Drift: none; written against `03d090b` plus fxp-1 and fxp-2.
 
 ## Settled decisions
@@ -147,9 +147,9 @@ The y range ran from 0 ms to 110 % of the longest delay, so the traces sat in th
 
 Not testable: a drawing change, verified by eye.
 
-- [ ] Constants: delete `headroom`; add `padding = 0.1f` and `minimumSpanMs = 0.5f`.
-- [ ] Track `smallest` beside `largest`; the y range is `smallest - pad` to `largest + pad`, with `pad = padding × max(minimumSpanMs, largest - smallest)` and the span widened about its centre to `minimumSpanMs` when narrower.
-- [ ] Commit.
+- [x] Constants: delete `headroom`; add `padding = 0.1f` and `minimumSpanMs = 0.5f`.
+- [x] Track `smallest` beside `largest`; the y range is `smallest - pad` to `largest + pad`, with `pad = padding × max(minimumSpanMs, largest - smallest)` and the span widened about its centre to `minimumSpanMs` when narrower.
+- [x] Commit.
 
 ## Chapter 6 — Manual, docs and verification
 

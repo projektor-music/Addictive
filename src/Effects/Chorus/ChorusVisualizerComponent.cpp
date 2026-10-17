@@ -12,12 +12,15 @@
 
 #include "Effects/Chorus/ChorusEffect.h"
 
+#include <limits>
+
 //==============================================================================
 
 namespace
 {
     constexpr int pointCount = 64;
-    constexpr float headroom = 1.1f;
+    constexpr float padding = 0.1f;
+    constexpr float minimumSpanMs = 0.5f;
 }
 
 void ChorusVisualizerComponent::paintVisualization(juce::Graphics& g, const juce::Rectangle<float> area)
@@ -32,7 +35,8 @@ void ChorusVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
     const int count = ChorusCore::voiceCount(settings);
 
     std::array<std::array<float, pointCount>, ChorusCore::maxVoices> delays {};
-    float largest = 1.0f;
+    float smallest = std::numeric_limits<float>::max();
+    float largest = std::numeric_limits<float>::lowest();
 
     for (int voice = 0; voice < count; ++voice)
     {
@@ -40,11 +44,27 @@ void ChorusVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
         {
             const float delay = ChorusCore::voiceDelayMs(settings, voice, (float) point / (float) (pointCount - 1));
             delays[(size_t) voice][(size_t) point] = delay;
+            smallest = juce::jmin(smallest, delay);
             largest = juce::jmax(largest, delay);
         }
     }
 
-    const float top = largest * headroom;
+    if (count <= 0)
+        return;
+
+    // The plotted delays' own range, so the traces fill the height; a near-static one widens about its centre.
+    const float span = largest - smallest;
+    const float pad = padding * juce::jmax(minimumSpanMs, span);
+
+    if (span < minimumSpanMs)
+    {
+        const float middle = (smallest + largest) * 0.5f;
+        smallest = middle - minimumSpanMs * 0.5f;
+        largest = middle + minimumSpanMs * 0.5f;
+    }
+
+    const float bottom = smallest - pad;
+    const float top = largest + pad;
 
     for (int voice = 0; voice < count; ++voice)
     {
@@ -54,7 +74,7 @@ void ChorusVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
         {
             const float proportion = (float) point / (float) (pointCount - 1);
             const juce::Point<float> p(area.getX() + proportion * area.getWidth(),
-                                       juce::jmap(delays[(size_t) voice][(size_t) point], 0.0f, top, area.getBottom(), area.getY()));
+                                       juce::jmap(delays[(size_t) voice][(size_t) point], bottom, top, area.getBottom(), area.getY()));
 
             if (point == 0)
                 path.startNewSubPath(p);
