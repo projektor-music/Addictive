@@ -209,6 +209,12 @@ Addictive/
 │   │   │   ├── FilterEffect             # The clean Filter: drive, one or two SVF stages per channel with a log-frequency cutoff glide, mix and output
 │   │   │   ├── FilterVisualizerComponent # The Filter's response curve from its base values, one curve per channel when Spread is set
 │   │   │   └── FilterEditorComponent    # The Filter's window: Type and Slope menus, the response view and all eight knobs
+│   │   ├── Reverb/
+│   │   │   ├── ReverbVoicings           # The space modes' shapes and every tonality's voicing, as constant tables
+│   │   │   ├── ReverbCore               # The reverb DSP free of any processor: pre-delay, early reflections, input diffusion and two four-line FDN groups
+│   │   │   ├── ReverbEffect             # Reads the reverb's parameters, mode and tonality into ReverbCore each sub-block
+│   │   │   ├── ReverbVisualizerComponent # The reflections over the first 200 ms, then the tail's level in dB
+│   │   │   └── ReverbEditorComponent    # The reverb's window: Mode and Tonality menus, the view and four titled knob sections
 │   │   └── Patch/
 │   │       └── EffectsPatch             # The patch's message-thread API: which slots are occupied, their positions, modes and bypass, the cables between their nodes, and the canvas view, all stored as domain state
 │   │

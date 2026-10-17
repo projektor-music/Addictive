@@ -971,3 +971,7 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 ### SVF core
 
 *(settled 2026-10-16)* — The shared zero-delay state-variable filter every Filter and EQ band runs on; its digital response has an exact formula, which is what the curves draw.
+
+### Tonality voicing
+
+*(settled 2026-10-16)* — One tonality's internal colour constants: reflection tone and timing, the tail's two-slope shape, and scales on damping, bass, modulation and diffusion.
