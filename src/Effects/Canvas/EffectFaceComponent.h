@@ -30,7 +30,7 @@ class EffectsCanvasComponent;
 
 //==============================================================================
 /**
-    One effect instance on the canvas: header, Visualizer, face knobs, and its nodes painted on its edges.
+    One effect instance on the canvas: header, Visualizer, face knobs, and the geometry of the nodes beside its edges.
 
     Laid out once at faceWidth x faceHeight; the canvas scales and places it with a transform.
     The header's close removes the effect rather than closing the panel, as the insert slot's does.
@@ -46,7 +46,7 @@ public:
 
     void resized() override;
 
-    /** Nodes, Audio In's and Audio Out's body text, and the selection outline when selected. */
+    /** The selection outline when selected; the cable layer paints the nodes, which sit outside the face. */
     void paintOverChildren(juce::Graphics& g) override;
 
     /** Routes header presses and drags to the canvas, and a Visualizer double-click to the window. */

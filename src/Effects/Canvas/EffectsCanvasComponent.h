@@ -69,6 +69,12 @@ public:
     /** The canvas's keyboard modes. */
     [[nodiscard]] CanvasKeyboardController& getKeyboard() noexcept { return keyboard; }
 
+    /** The canvas's keyboard modes, read-only. */
+    [[nodiscard]] const CanvasKeyboardController& getKeyboard() const noexcept { return keyboard; }
+
+    /** The node under the pointer, or under a cable being dragged; nullopt when none. */
+    [[nodiscard]] const std::optional<EffectFaceComponent::NodeHit>& getHoveredNode() const noexcept { return hoveredNode; }
+
     /** The add menu anchored at the canvas centre, opened for keyboard navigation. */
     void showAddMenuAtCentre();
 

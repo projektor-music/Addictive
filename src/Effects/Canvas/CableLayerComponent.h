@@ -21,7 +21,7 @@
 class EffectsCanvasComponent;
 
 //==============================================================================
-/** Paints every cable, the cable being dragged, the marquee and the toast, in the canvas's screen space. Never takes the mouse. */
+/** Paints every cable, the cable being dragged, every node, the marquee and the toast, in the canvas's screen space. Never takes the mouse. */
 class CableLayerComponent final : public juce::Component
 {
 public:
@@ -47,6 +47,9 @@ private:
 
     /** A horizontal-tangent Bezier: control points at +/- max(40 px, |dx| / 2) along x. */
     [[nodiscard]] static juce::Path cablePath(juce::Point<float> from, juce::Point<float> to);
+
+    /** Every occupied face's nodes, then the keyboard's armed and highlighted rings, over the cables. */
+    void paintNodes(juce::Graphics& g) const;
 
     /** Whether cable `index` is muted, or silenced by a solo on a cable sharing one of its nodes. */
     [[nodiscard]] bool isSilenced(int index) const;

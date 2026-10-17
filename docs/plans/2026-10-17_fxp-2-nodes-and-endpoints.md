@@ -6,8 +6,8 @@ Moves the nodes outside the faces in two greys with an accent hover, and shrinks
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → **fxp-2-nodes-and-endpoints** → fxp-3-visualizers → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 1.
-- Next: chapter 2.
+- Last completed: chapter 2.
+- Next: chapter 3.
 - Drift: the canvas's node press had to move out of the face-body branch, added to chapter 1.
 
 ## Settled decisions
@@ -81,13 +81,13 @@ Not testable: painting is verified by eye.
 void paintNodes(juce::Graphics& g) const;
 ```
 
-- [ ] Move the node loop and the two keyboard rings from `EffectFaceComponent::paintOverChildren()` into `paintNodes()`, transforming each centre by its face's transform and scaling the radius and ring by `canvas.getZoom()`.
-- [ ] `paintNodes()` colours a node `getNodeHoverKey()` when it equals `canvas.getHoveredNode()`, else `getNodeOutputKey()` or `getNodeInputKey()`; both rings use `getNodeHoverKey()`.
-- [ ] `paint()` calls `paintNodes()` after the cables and the pending cable, before the marquee.
-- [ ] `EffectFaceComponent::paintOverChildren()` keeps only the selection outline; delete the endpoint body text there.
-- [ ] Canvas: `mouseMove()` repaints the cable layer when `hoveredNode` changes; `mouseDrag()` in `Drag::Cable` sets `hoveredNode` to `nodeAtScreen(point)` and repaints; `mouseUp()` and the timer's reset path repaint too.
-- [ ] `keyboardChanged()` also repaints the cable layer.
-- [ ] Commit.
+- [x] Move the node loop and the two keyboard rings from `EffectFaceComponent::paintOverChildren()` into `paintNodes()`, transforming each centre by its face's transform and scaling the radius and ring by `canvas.getZoom()`.
+- [x] `paintNodes()` colours a node `getNodeHoverKey()` when it equals `canvas.getHoveredNode()`, else `getNodeOutputKey()` or `getNodeInputKey()`; both rings use `getNodeHoverKey()`.
+- [x] `paint()` calls `paintNodes()` after the cables and the pending cable, before the marquee.
+- [x] `EffectFaceComponent::paintOverChildren()` keeps only the selection outline; delete the endpoint body text there.
+- [x] Canvas: `mouseMove()` repaints the cable layer when `hoveredNode` changes; `mouseDrag()` in `Drag::Cable` sets `hoveredNode` to `nodeAtScreen(point)` and repaints; `mouseUp()` and the timer's reset path repaint too.
+- [x] `keyboardChanged()` also repaints the cable layer.
+- [x] Commit.
 
 ## Chapter 3 — Audio In and Audio Out shrink to their title
 

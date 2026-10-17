@@ -11,7 +11,6 @@
 #include "EffectFaceComponent.h"
 
 #include "Core/Managers/ColorManager.h"
-#include "Core/Managers/FontManager.h"
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Canvas/EffectUi.h"
 #include "Effects/Canvas/EffectsCanvasComponent.h"
@@ -237,47 +236,6 @@ void EffectFaceComponent::setSelected(const bool shouldBeSelected)
 
 void EffectFaceComponent::paintOverChildren(juce::Graphics& g)
 {
-    const auto& info = EffectConfigs::info(EffectConfigs::typeOfSlot(slot));
-    const float radius = (float) config.getNodeRadius();
-
-    for (const bool isOutput : { false, true })
-    {
-        for (int node = 0; node < (isOutput ? info.outputNodes : info.inputNodes); ++node)
-        {
-            g.setColour(colourOf(isOutput ? config.getNodeOutputKey() : config.getNodeInputKey()));
-            g.fillEllipse(juce::Rectangle<float>(radius * 2.0f, radius * 2.0f).withCentre(getNodeCentre(isOutput, node)));
-        }
-    }
-
-    if (isEndpoint())
-    {
-        auto body = getLocalBounds();
-        body.setTop(getContentTop());
-        g.setColour(colourOf(config.getVisualizerTextKey()));
-        g.setFont(FontManager::getInstance().get(FontManager::Small).withHeight(12.0f));
-        g.drawText(info.type == EffectType::AudioIn ? "From the generator" : "To the host", body,
-                   juce::Justification::centred, false);
-    }
-
-    if (canvas != nullptr)
-    {
-        const auto& keyboard = canvas->getKeyboard();
-        const float ring = radius + 3.0f;
-
-        if (const auto source = keyboard.getArmedSource(); source.has_value() && source->slot == slot)
-        {
-            g.setColour(colourOf(config.getNodeHoverKey()));
-            g.fillEllipse(juce::Rectangle<float>(ring * 2.0f, ring * 2.0f).withCentre(getNodeCentre(true, source->node)));
-        }
-
-        if (const auto highlighted = keyboard.getHighlightedNode(); highlighted.has_value() && highlighted->node.slot == slot)
-        {
-            g.setColour(colourOf(config.getNodeHoverKey()));
-            g.drawEllipse(juce::Rectangle<float>(ring * 2.0f, ring * 2.0f)
-                              .withCentre(getNodeCentre(highlighted->isOutput, highlighted->node.node)), 2.0f);
-        }
-    }
-
     if (selected)
     {
         g.setColour(colourOf(config.getSelectionKey()));

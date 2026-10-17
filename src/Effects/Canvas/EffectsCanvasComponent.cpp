@@ -362,8 +362,13 @@ void EffectsCanvasComponent::mouseDrag(const juce::MouseEvent& e)
             break;
 
         case Drag::Cable:
+            hoveredNode = nodeAtScreen(point);
+            hoverElapsedMs = 0;
+
             if (cableFrom.has_value())
                 cableLayer->setPendingCable(std::pair { nodeCentreOnScreen(*cableFrom), point });
+
+            cableLayer->repaint();
             break;
 
         case Drag::MoveSelection:
@@ -432,6 +437,7 @@ void EffectsCanvasComponent::mouseUp(const juce::MouseEvent& e)
     }
 
     drag = Drag::None;
+    cableLayer->repaint();
 }
 
 void EffectsCanvasComponent::mouseMove(const juce::MouseEvent& e)
@@ -448,6 +454,7 @@ void EffectsCanvasComponent::mouseMove(const juce::MouseEvent& e)
     {
         hoveredNode = hit;
         hoverElapsedMs = 0;
+        cableLayer->repaint();
     }
 }
 
@@ -762,6 +769,8 @@ void EffectsCanvasComponent::keyboardChanged()
     for (auto& [slot, face] : faces)
         face->repaint();
 
+    cableLayer->repaint();
+
     const auto source = keyboard.getArmedSource();
     const auto* target = faceFor(focusedSlot);
 
@@ -819,6 +828,7 @@ void EffectsCanvasComponent::timerCallback()
     if (const auto hit = nodeAtScreen(pointer); ! hit.has_value() || ! (hit->node == hoveredNode->node))
     {
         hoveredNode.reset();
+        cableLayer->repaint();
         return;
     }
 

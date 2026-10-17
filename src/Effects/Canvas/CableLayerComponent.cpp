@@ -126,6 +126,61 @@ bool CableLayerComponent::isSilenced(const int index) const
     return false;
 }
 
+void CableLayerComponent::paintNodes(juce::Graphics& g) const
+{
+    const auto& faceConfig = ConfigFactory::getInstance().getEffectFaceConfig(config.getFaceKey());
+    const float zoom = canvas.getZoom();
+    const float radius = (float) faceConfig.getNodeRadius() * zoom;
+    const auto& hovered = canvas.getHoveredNode();
+
+    // The centre of `slot`'s node in screen space, or nullopt when the face is missing.
+    const auto centreOf = [this](const int slot, const bool isOutput, const int node) -> std::optional<juce::Point<float>>
+    {
+        if (const auto* face = canvas.faceFor(slot))
+            return face->getNodeCentre(isOutput, node).transformedBy(face->getTransform());
+
+        return std::nullopt;
+    };
+
+    for (const int slot : patch.getOccupiedSlots())
+    {
+        const auto& info = EffectConfigs::info(EffectConfigs::typeOfSlot(slot));
+
+        for (const bool isOutput : { false, true })
+        {
+            for (int node = 0; node < (isOutput ? info.outputNodes : info.inputNodes); ++node)
+            {
+                const auto centre = centreOf(slot, isOutput, node);
+
+                if (! centre.has_value())
+                    continue;
+
+                const bool isHovered = hovered.has_value() && hovered->node == EffectsPatch::NodeRef { slot, node }
+                                       && hovered->isOutput == isOutput;
+
+                const auto key = isHovered ? faceConfig.getNodeHoverKey()
+                               : isOutput  ? faceConfig.getNodeOutputKey()
+                                           : faceConfig.getNodeInputKey();
+
+                g.setColour(colourOf(key));
+                g.fillEllipse(juce::Rectangle<float>(radius * 2.0f, radius * 2.0f).withCentre(*centre));
+            }
+        }
+    }
+
+    const auto& keyboard = canvas.getKeyboard();
+    const float ring = ((float) faceConfig.getNodeRadius() + 3.0f) * zoom;
+    g.setColour(colourOf(faceConfig.getNodeHoverKey()));
+
+    if (const auto source = keyboard.getArmedSource())
+        if (const auto centre = centreOf(source->slot, true, source->node))
+            g.fillEllipse(juce::Rectangle<float>(ring * 2.0f, ring * 2.0f).withCentre(*centre));
+
+    if (const auto highlighted = keyboard.getHighlightedNode())
+        if (const auto centre = centreOf(highlighted->node.slot, highlighted->isOutput, highlighted->node.node))
+            g.drawEllipse(juce::Rectangle<float>(ring * 2.0f, ring * 2.0f).withCentre(*centre), 2.0f * zoom);
+}
+
 void CableLayerComponent::paint(juce::Graphics& g)
 {
     const float width = juce::jmax(1.0f, config.getCableWidth() * canvas.getZoom());
@@ -163,6 +218,8 @@ void CableLayerComponent::paint(juce::Graphics& g)
             g.strokePath(path, juce::PathStrokeType(width));
         }
     }
+
+    paintNodes(g);
 
     if (const auto marquee = canvas.getMarquee(); ! marquee.isEmpty())
     {
