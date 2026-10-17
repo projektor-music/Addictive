@@ -11,6 +11,7 @@
 #include "Core/Parameters/DelayTimeMapping.h"
 #include "Core/Parameters/EffectConfigs.h"
 #include "Effects/Compressor/CompressorCurve.h"
+#include "Effects/Distortion/DistortionShapers.h"
 #include "Effects/Dsp/SvfCore.h"
 #include "Effects/Eq/EqBand.h"
 
@@ -212,6 +213,38 @@ public:
                 gain = CompressorCurve::smooth(CompressorMode::Clean, gain, -20.0f, 10.0f, 100.0f, fs);
 
             expectWithinAbsoluteError(gain, -12.64f, 0.5f);
+        }
+
+        beginTest("Hard clip is a pure clip at full character and continuous at its knee");
+        {
+            expectEquals(DistortionShapers::hardClip(2.0f, 1.0f), 1.0f);
+            expectEquals(DistortionShapers::hardClip(0.3f, 0.0f), 0.3f);
+
+            for (const float edge : { 0.75f, 1.25f })
+                expect(std::abs(DistortionShapers::hardClip(edge - 1.0e-5f, 0.5f) - DistortionShapers::hardClip(edge + 1.0e-5f, 0.5f)) < 1.0e-4f);
+        }
+
+        beginTest("Wavefold folds back at one");
+        {
+            expectWithinAbsoluteError(DistortionShapers::wavefold(1.5f, 0.5f), 0.5f, 1.0e-6f);
+            expectWithinAbsoluteError(DistortionShapers::wavefold(-1.5f, 0.5f), -0.5f, 1.0e-6f);
+        }
+
+        beginTest("Tube is asymmetric only with character");
+        {
+            expectEquals(DistortionShapers::tube(-0.8f, 0.0f), -DistortionShapers::tube(0.8f, 0.0f));
+            expect(! juce::exactlyEqual(DistortionShapers::tube(-0.8f, 1.0f), -DistortionShapers::tube(0.8f, 1.0f)));
+        }
+
+        beginTest("Asymmetric is silent at rest");
+        {
+            for (const float c : { 0.0f, 0.5f, 1.0f })
+                expectWithinAbsoluteError(DistortionShapers::asymmetric(0.0f, c), 0.0f, 1.0e-7f);
+        }
+
+        beginTest("Soft clip halves one at zero character");
+        {
+            expectWithinAbsoluteError(DistortionShapers::softClip(1.0f, 0.0f), 0.5f, 1.0e-6f);
         }
     }
 
