@@ -12,6 +12,7 @@
 #include "Core/Parameters/EffectConfigs.h"
 #include "Effects/Chorus/ChorusCore.h"
 #include "Effects/Compressor/CompressorCurve.h"
+#include "Effects/Delay/DelayCore.h"
 #include "Effects/Distortion/DistortionShapers.h"
 #include "Effects/Dsp/SvfCore.h"
 #include "Effects/Eq/EqBand.h"
@@ -316,6 +317,81 @@ public:
                 worst = juce::jmax(worst, std::abs(wide[n] - narrow[n]));
 
             expect(worst < 1.0e-4f, "worst difference " + juce::String(worst));
+        }
+
+        const auto delayImpulse = [&](const DelayCore::Settings& settings, const int length)
+        {
+            DelayCore core;
+            core.prepare(fs, length);
+
+            std::vector<float> left((size_t) length, 0.0f), right((size_t) length, 0.0f);
+            left[0] = right[0] = 1.0f;
+            core.process(left.data(), right.data(), length, settings);
+            return std::pair { left, right };
+        };
+
+        const auto plainDelay = [](const DelayMode mode, const double seconds, const float feedback)
+        {
+            DelayCore::Settings settings;
+            settings.mode = mode;
+            settings.secondsA = settings.secondsB = seconds;
+            settings.feedbackA = settings.feedbackB = feedback;
+            settings.modDepth = 0.0f;
+            settings.mix = 1.0f;
+            settings.lowCutHz = 20.0f;
+            settings.highCutHz = 20000.0f;
+            return settings;
+        };
+
+        const auto peakNear = [](const std::vector<float>& samples, const int centre)
+        {
+            int best = centre - 2;
+
+            for (int n = centre - 2; n <= centre + 2; ++n)
+                if (std::abs(samples[(size_t) n]) > std::abs(samples[(size_t) best]))
+                    best = n;
+
+            return std::pair { best, samples[(size_t) best] };
+        };
+
+        const auto loudestBetween = [](const std::vector<float>& samples, const int from, const int to)
+        {
+            float loudest = 0.0f;
+
+            for (int n = from; n < to; ++n)
+                loudest = juce::jmax(loudest, std::abs(samples[(size_t) n]));
+
+            return loudest;
+        };
+
+        beginTest("A delay without feedback repeats once at its time");
+        {
+            const auto [left, right] = delayImpulse(plainDelay(DelayMode::Stereo, 0.1, 0.0f), 9600);
+
+            for (const auto* side : { &left, &right })
+            {
+                expect(std::abs(peakNear(*side, 4800).second) > 0.9f);
+                expect(loudestBetween(*side, 1, 4798) < 1.0e-3f);
+                expect(loudestBetween(*side, 4811, (int) side->size()) < 1.0e-3f);
+            }
+        }
+
+        beginTest("Ping-pong alternates sides");
+        {
+            const auto [left, right] = delayImpulse(plainDelay(DelayMode::PingPong, 0.05, 0.5f), 6000);
+
+            expect(std::abs(peakNear(left, 2400).second) > 0.5f);
+            expect(std::abs(peakNear(right, 2400).second) < 1.0e-3f);
+            expect(std::abs(peakNear(right, 4800).second) > 0.2f);
+            expect(std::abs(peakNear(left, 4800).second) < 1.0e-3f);
+        }
+
+        beginTest("Wide inverts the right repeat");
+        {
+            const auto [left, right] = delayImpulse(plainDelay(DelayMode::Wide, 0.05, 0.0f), 4800);
+
+            expect(peakNear(left, 2400).second > 0.5f);
+            expect(peakNear(right, 2400).second < -0.5f);
         }
     }
 
