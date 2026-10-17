@@ -172,6 +172,11 @@ Addictive/
 │   │   │   ├── CompressorEffect         # The feed-forward compressor: low-cut detector, peak or RMS, stereo link, curve, ballistics, FET colour, makeup and mix
 │   │   │   ├── CompressorGraphComponent # The transfer curve with both segments: display-only on the face, four draggable handles in the window
 │   │   │   └── CompressorEditorComponent # The compressor's window: Mode and Detector menus, the editable graph and the eleven knobs
+│   │   ├── Distortion/
+│   │   │   ├── DistortionShapers        # The twelve modes' memoryless curves, pure, and the static curve each mode draws
+│   │   │   ├── DistortionEffect         # The distortion: pre-filters, drive and bias, the oversampled stateful shaper, DC blocker, post-filters, tilt, auto gain and mix
+│   │   │   ├── DistortionVisualizerComponent # The current mode's static curve with Drive and Bias applied
+│   │   │   └── DistortionEditorComponent # The distortion's window: the family-folder mode menu, the curve and the eleven knobs
 │   │   ├── Dsp/                         # The effects' shared DSP building blocks
 │   │   │   ├── OnePoleTpt               # One channel of a first-order zero-delay low/high pass, with its exact digital magnitude
 │   │   │   └── SvfCore                  # One channel of Simper's state-variable filter, every response from one structure, with its exact digital magnitude

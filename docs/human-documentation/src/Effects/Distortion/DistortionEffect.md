@@ -1,0 +1,33 @@
+# DistortionEffect
+
+## Related docs
+
+- [`DistortionShapers`](docs/human-documentation/src/Effects/Distortion/DistortionShapers.md)
+- [`EffectProcessor`](docs/human-documentation/src/Effects/Engine/EffectProcessor.md)
+- [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md)
+
+## Role
+
+The twelve-mode distortion processor.
+
+## Design reasoning
+
+- Oversampling is per element type, so the distortion reads its own machine setting, `distortionOversamplingFactor`, when it prepares (vision section 18).
+- Polyphase IIR half-bands at integer latency keep the latency reportable, so the graph compensates it and the dry path is delayed to match.
+- Overdrive is modelled as a clean low path plus a clipped high path, because that keeps its dynamics and its mid hump.
+- The pre and post cuts are fixed 12 dB per octave (2026-10-16 grilling).
+
+## History & evolution
+
+- Created 2026-10-17 by the effects set's Distortion plan.
+
+## Reference
+
+- `prepareEffect()`, `processEffect()`, `getEffectLatency()`.
+- Private: `shape()`, the oversampler, dry delay, filters and the stateful modes' state.
+
+## Source files
+
+**Documents this file:**
+- [`src/Effects/Distortion/DistortionEffect.h`](src/Effects/Distortion/DistortionEffect.h)
+- [`src/Effects/Distortion/DistortionEffect.cpp`](src/Effects/Distortion/DistortionEffect.cpp)

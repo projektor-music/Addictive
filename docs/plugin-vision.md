@@ -871,6 +871,8 @@ Inactive slots register parameters with the DAW but hide them from automation vi
 - **Host-facing (correctness):** the true latency is always reported to the DAW via `setLatencySamples()` so plugin-delay-compensation keeps everything phase-aligned. The **null-test harness (§15)** depends on this too — it pins an oversampling settings fixture (`tests/settings/*.json`) *and* aligns by the reported latency before comparing, so oversampling never causes a false baseline failure.
 - **User-facing (Expert-tier):** a **latency-breakdown popup** lists every latency-introducing element together with the settings that drive it (oversampling factor, filter phase-mode, …) and the total — so an expert who just set a distortion to 8× can *see* what it cost, closing the loop between an expert choice and its consequence instead of leaving latency invisible until the host misbehaves.
 
+The distortion's factor is the first per-type one, `distortionOversamplingFactor` (built 2026-10-17).
+
 ---
 
 ## 19. Technical Constraints — **LOCKED (2026-07-21)**
