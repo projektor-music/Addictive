@@ -16,8 +16,8 @@
 #include "Effects/Reverb/ReverbVisualizerComponent.h"
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
+#include "Graphics/Units/MenuStepperComponent.h"
 
 #include <array>
 #include <memory>
@@ -48,7 +48,7 @@ private:
 
     const int slot;
     EffectUiContext& context;
-    std::unique_ptr<MenuDropdownComponent> modeMenu, tonalityMenu;
+    std::unique_ptr<MenuStepperComponent> modeMenu, tonalityMenu;
     std::unique_ptr<ReverbVisualizerComponent> view;
     /** Global, Early, Late, Ducking. */
     std::array<std::unique_ptr<TextLabelStaticComponent>, 4> sectionTitles;

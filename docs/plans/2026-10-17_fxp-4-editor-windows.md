@@ -6,8 +6,8 @@ Opens every effect window at its editor's full size, adds previous/next arrows t
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → fxp-3-visualizers → **fxp-4-editor-windows** → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 2.
-- Next: chapter 3.
+- Last completed: chapter 3.
+- Next: chapter 4.
 - Drift: none; written against `03d090b` plus fxp-1 to fxp-3.
 
 ## Settled decisions
@@ -164,10 +164,10 @@ The seven editors with menus each hold `MenuDropdownComponent`s built from `Effe
 
 Not testable: wiring, verified by eye.
 
-- [ ] Replace each pair below with `std::unique_ptr<MenuStepperComponent>` built from `ConfigKeys::EffectEditorMenuStepper`, keeping its nodes, selected id, `onSelect`, `ManualAnchor` and bounds: `GenericEffectEditorComponent` (`modeMenu`, `optionMenu`), `ChorusEditorComponent` (`modeMenu`, `voicesMenu`), `CompressorEditorComponent` (`modeMenu`, `detectorMenu`), `DelayEditorComponent` (`modeMenu`, `timeModeMenu`), `DistortionEditorComponent` (`modeMenu`), `FilterEditorComponent` (`typeMenu`, `slopeMenu`), `ReverbEditorComponent` (`modeMenu`, `tonalityMenu`).
-- [ ] Each header swaps its `MenuDropdownComponent.h` include for `Graphics/Units/MenuStepperComponent.h` where no other dropdown remains.
-- [ ] `ChorusEditorComponent::refreshMenusFromState()`: `voicesMenu->setEnabled(multi)` and `setAlpha(multi ? 1.0f : disabledAlpha)`, with `multi` the mode being `ChorusMode::Multi` and `constexpr float disabledAlpha = 0.4f` in the `.cpp`.
-- [ ] Commit.
+- [x] Replace each pair below with `std::unique_ptr<MenuStepperComponent>` built from `ConfigKeys::EffectEditorMenuStepper`, keeping its nodes, selected id, `onSelect`, `ManualAnchor` and bounds: `GenericEffectEditorComponent` (`modeMenu`, `optionMenu`), `ChorusEditorComponent` (`modeMenu`, `voicesMenu`), `CompressorEditorComponent` (`modeMenu`, `detectorMenu`), `DelayEditorComponent` (`modeMenu`, `timeModeMenu`), `DistortionEditorComponent` (`modeMenu`), `FilterEditorComponent` (`typeMenu`, `slopeMenu`), `ReverbEditorComponent` (`modeMenu`, `tonalityMenu`).
+- [x] Each header swaps its `MenuDropdownComponent.h` include for `Graphics/Units/MenuStepperComponent.h` where no other dropdown remains.
+- [x] `ChorusEditorComponent::refreshMenusFromState()`: `voicesMenu->setEnabled(multi)` and `setAlpha(multi ? 1.0f : disabledAlpha)`, with `multi` the mode being `ChorusMode::Multi` and `constexpr float disabledAlpha = 0.4f` in the `.cpp`.
+- [x] Commit.
 
 ## Chapter 4 — Manual, docs and verification
 

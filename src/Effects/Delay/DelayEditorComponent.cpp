@@ -47,14 +47,14 @@ DelayEditorComponent::DelayEditorComponent(const int slotToUse, EffectUiContext&
     setNavigationRole(Role::Level);
     setTitle(EffectConfigs::instanceName(slot));
 
-    modeMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown,
+    modeMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper,
                                                        indexedNodes(EffectUi::modeLabels(EffectType::Delay)),
                                                        juce::String(context.patch.getMode(slot)));
     modeMenu->onSelect = [this](const juce::String& id) { context.patch.setMode(slot, id.getIntValue()); };
     ManualAnchor::set(*modeMenu, ManualAnchors::delayMode);
     addAndMakeVisible(modeMenu.get());
 
-    timeModeMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown,
+    timeModeMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper,
                                                          indexedNodes(EffectUi::optionLabels(EffectType::Delay, 0)),
                                                          juce::String(context.patch.getOption(slot)));
     timeModeMenu->onSelect = [this](const juce::String& id) { context.patch.setOption(slot, id.getIntValue()); };

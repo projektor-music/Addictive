@@ -53,7 +53,7 @@ GenericEffectEditorComponent::GenericEffectEditorComponent(const int slotToUse, 
 
     if (! modes.empty())
     {
-        modeMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown, indexedNodes(modes),
+        modeMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper, indexedNodes(modes),
                                                            juce::String(mode));
         modeMenu->onSelect = [this](const juce::String& id)
         {
@@ -66,7 +66,7 @@ GenericEffectEditorComponent::GenericEffectEditorComponent(const int slotToUse, 
 
     if (EffectUi::optionTitle(type).isNotEmpty())
     {
-        optionMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown, std::vector<MenuNode> {});
+        optionMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper, std::vector<MenuNode> {});
         optionMenu->onSelect = [this](const juce::String& id)
         {
             context.patch.setOption(slot, EffectUi::optionValueForIndex(type, id.getIntValue()));

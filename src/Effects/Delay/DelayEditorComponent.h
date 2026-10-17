@@ -16,8 +16,8 @@
 #include "Effects/Delay/DelayVisualizerComponent.h"
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
+#include "Graphics/Units/MenuStepperComponent.h"
 
 #include <memory>
 #include <vector>
@@ -47,7 +47,7 @@ private:
 
     const int slot;
     EffectUiContext& context;
-    std::unique_ptr<MenuDropdownComponent> modeMenu, timeModeMenu;
+    std::unique_ptr<MenuStepperComponent> modeMenu, timeModeMenu;
     std::unique_ptr<DelayVisualizerComponent> timeline;
     std::vector<std::unique_ptr<KnobComponent>> knobs;
     std::vector<std::unique_ptr<TextLabelStaticComponent>> labels;

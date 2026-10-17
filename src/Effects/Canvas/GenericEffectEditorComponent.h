@@ -15,8 +15,8 @@
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
+#include "Graphics/Units/MenuStepperComponent.h"
 
 #include <memory>
 #include <vector>
@@ -54,7 +54,7 @@ private:
     EffectUiContext& context;
     EffectType type;
     /** Null where the type has none. */
-    std::unique_ptr<MenuDropdownComponent> modeMenu, optionMenu;
+    std::unique_ptr<MenuStepperComponent> modeMenu, optionMenu;
     std::vector<std::unique_ptr<KnobComponent>> knobs;
     std::vector<std::unique_ptr<TextLabelStaticComponent>> labels;
     int shownMode = -1;

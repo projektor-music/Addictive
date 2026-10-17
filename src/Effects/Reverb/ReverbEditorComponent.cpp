@@ -59,7 +59,7 @@ ReverbEditorComponent::ReverbEditorComponent(const int slotToUse, EffectUiContex
     setNavigationRole(Role::Level);
     setTitle(EffectConfigs::instanceName(slot));
 
-    modeMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown, indexedNodes(EffectUi::modeLabels(EffectType::Reverb)),
+    modeMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper, indexedNodes(EffectUi::modeLabels(EffectType::Reverb)),
                                                        juce::String(context.patch.getMode(slot)));
 
     // Each mode lists its own tonalities, so a mode change starts from its first.
@@ -72,7 +72,7 @@ ReverbEditorComponent::ReverbEditorComponent(const int slotToUse, EffectUiContex
     addAndMakeVisible(modeMenu.get());
 
     listedMode = context.patch.getMode(slot);
-    tonalityMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown,
+    tonalityMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper,
                                                            indexedNodes(EffectUi::optionLabels(EffectType::Reverb, listedMode)),
                                                            juce::String(context.patch.getOption(slot)));
     tonalityMenu->onSelect = [this](const juce::String& id) { context.patch.setOption(slot, id.getIntValue()); };

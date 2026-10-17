@@ -16,8 +16,8 @@
 #include "Effects/Filter/FilterVisualizerComponent.h"
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
+#include "Graphics/Units/MenuStepperComponent.h"
 
 #include <memory>
 #include <vector>
@@ -46,7 +46,7 @@ private:
 
     const int slot;
     EffectUiContext& context;
-    std::unique_ptr<MenuDropdownComponent> typeMenu, slopeMenu;
+    std::unique_ptr<MenuStepperComponent> typeMenu, slopeMenu;
     std::unique_ptr<FilterVisualizerComponent> response;
     std::vector<std::unique_ptr<KnobComponent>> knobs;
     std::vector<std::unique_ptr<TextLabelStaticComponent>> labels;

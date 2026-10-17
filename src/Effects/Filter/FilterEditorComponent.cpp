@@ -47,14 +47,14 @@ FilterEditorComponent::FilterEditorComponent(const int slotToUse, EffectUiContex
     setNavigationRole(Role::Level);
     setTitle(EffectConfigs::instanceName(slot));
 
-    typeMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown,
+    typeMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper,
                                                        indexedNodes(EffectUi::modeLabels(EffectType::Filter)),
                                                        juce::String(context.patch.getMode(slot)));
     typeMenu->onSelect = [this](const juce::String& id) { context.patch.setMode(slot, id.getIntValue()); };
     ManualAnchor::set(*typeMenu, ManualAnchors::filterType);
     addAndMakeVisible(typeMenu.get());
 
-    slopeMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown,
+    slopeMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper,
                                                         indexedNodes(EffectUi::optionLabels(EffectType::Filter, 0)),
                                                         juce::String(context.patch.getOption(slot)));
     slopeMenu->onSelect = [this](const juce::String& id) { context.patch.setOption(slot, id.getIntValue()); };

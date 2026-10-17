@@ -58,7 +58,7 @@ DistortionEditorComponent::DistortionEditorComponent(const int slotToUse, Effect
     setNavigationRole(Role::Level);
     setTitle(EffectConfigs::instanceName(slot));
 
-    modeMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown, familyNodes(),
+    modeMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper, familyNodes(),
                                                        juce::String(context.patch.getMode(slot)));
     modeMenu->onSelect = [this](const juce::String& id) { context.patch.setMode(slot, id.getIntValue()); };
     ManualAnchor::set(*modeMenu, ManualAnchors::distMode);

@@ -22,6 +22,7 @@
 namespace
 {
     constexpr int watchDivisor = 4;
+    constexpr float disabledAlpha = 0.4f;
 
     /** `labels` as menu nodes whose ids are their indices. */
     std::vector<MenuNode> indexedNodes(const std::vector<juce::String>& labels)
@@ -47,7 +48,7 @@ ChorusEditorComponent::ChorusEditorComponent(const int slotToUse, EffectUiContex
     setNavigationRole(Role::Level);
     setTitle(EffectConfigs::instanceName(slot));
 
-    modeMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown,
+    modeMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper,
                                                        indexedNodes(EffectUi::modeLabels(EffectType::Chorus)),
                                                        juce::String(context.patch.getMode(slot)));
     modeMenu->onSelect = [this](const juce::String& id) { context.patch.setMode(slot, id.getIntValue()); };
@@ -55,7 +56,7 @@ ChorusEditorComponent::ChorusEditorComponent(const int slotToUse, EffectUiContex
     addAndMakeVisible(modeMenu.get());
 
     // The menu lists voice counts from two, so its indices and the stored count differ by the first count.
-    voicesMenu = std::make_unique<MenuDropdownComponent>(ConfigKeys::EffectsCanvasMenuDropdown,
+    voicesMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper,
                                                          indexedNodes(EffectUi::optionLabels(EffectType::Chorus, 0)),
                                                          juce::String(EffectUi::indexForOptionValue(EffectType::Chorus, context.patch.getOption(slot))));
     voicesMenu->onSelect = [this](const juce::String& id)
@@ -95,6 +96,8 @@ ChorusEditorComponent::ChorusEditorComponent(const int slotToUse, EffectUiContex
 
     for (const auto& id : { EffectConfigs::modeID, EffectConfigs::optionID })
         context.watcher.watch(this, context.domainState.resolve(id), watchDivisor, [this] { refreshMenusFromState(); });
+
+    refreshMenusFromState();
 }
 
 ChorusEditorComponent::~ChorusEditorComponent()
@@ -106,6 +109,11 @@ void ChorusEditorComponent::refreshMenusFromState()
 {
     modeMenu->setSelectedId(juce::String(context.patch.getMode(slot)));
     voicesMenu->setSelectedId(juce::String(EffectUi::indexForOptionValue(EffectType::Chorus, context.patch.getOption(slot))));
+
+    // Only Multi reads the voice count.
+    const bool multi = (ChorusMode) context.patch.getMode(slot) == ChorusMode::Multi;
+    voicesMenu->setEnabled(multi);
+    voicesMenu->setAlpha(multi ? 1.0f : disabledAlpha);
 }
 
 juce::Rectangle<int> ChorusEditorComponent::getPreferredBounds() const
