@@ -110,6 +110,7 @@ namespace ConfigKeys
         VoiceKeyboardButtonIcon,        // The voice section's computer-keyboard toggle
         ManualModeButtonIcon,           // The global preset browser's latching manual-mode toggle
         NodePopupButtonIcon,            // The node popup's per-cable delete button
+        EffectsCanvasButtonIcon,        // The canvas's Fit button
     };
 
     enum ButtonTextType
@@ -132,7 +133,6 @@ namespace ConfigKeys
         ManualTooltipLinkButton,        // The manual tooltip's "Open in Manual" button
         EffectFaceBypassButton,         // An effect face's latching bypass toggle
         NodePopupToggleButton,          // Shared style for the node popup's mute and solo toggles
-        EffectsCanvasViewButton,        // The canvas's Fit and 100% buttons
     };
 
     //==============================================================================
@@ -187,6 +187,7 @@ namespace ConfigKeys
         InsertSlotButtonText_Margin,        // Spacing around each of an insert slot's three target toggles
         InsertSlotTextLabelDraggable_Margin,// Spacing around each of an insert slot's three depth fields
         InsertSlotButtonIcon_Margin,        // Spacing around an insert slot's pop-out button
+        EffectsCanvasButtonIcon_Margin,     // Spacing around the canvas's Fit button
         HarmonicGlobalsTextLabelDraggable_Margin, // Spacing around each of the locked slot's three value fields
         HarmonicGlobalsTextLabelStatic_Margin,    // Spacing around each of the locked slot's three descriptor labels
         CurveEditorTextLabelStatic_Margin,        // Spacing around each of a curve editor's three strip labels
@@ -634,6 +635,9 @@ namespace ConfigKeys
         EffectsCanvas_CableDelete,                      // The cable Alt+click would delete
         EffectsCanvas_Marquee,                          // The canvas marquee
         EffectsCanvas_Toast,                            // A canvas toast text
+        EffectsCanvasButtonIcon_Background,             // The canvas Fit button's fill
+        EffectsCanvasButtonIcon_Icon,                   // The canvas Fit button's glyph
+        EffectsCanvasButtonIcon_Outline,                // The canvas Fit button's outline
         EffectFace_Node,                                // An unconnected effect node
         EffectFace_NodeConnected,                       // A connected effect node
         EffectFace_Selection,                           // A selected face's outline

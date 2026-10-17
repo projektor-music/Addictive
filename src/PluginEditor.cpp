@@ -433,7 +433,7 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
 
     mixPanel->setBounds(tabBounds);
     effectPanel->setBounds(tabBounds);
-    effectsCanvas->setBounds(effectPanel->getLocalBounds().withTop(effectPanel->getContentTop()));
+    effectsCanvas->setBounds(effectPanel->getLocalBounds().withTop(effectPanel->getContentTop()).reduced(effectPanel->getOutlineWidth()));
     matrixPanel->setBounds(tabBounds);
 
     generateViewport->setBounds(tabBounds);

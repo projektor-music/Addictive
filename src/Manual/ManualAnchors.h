@@ -121,7 +121,6 @@ namespace ManualAnchors
     inline const juce::String effects { "effects" };
     inline const juce::String effectsCanvas { "effectsCanvas" };
     inline const juce::String effectsCanvasFit { "effectsCanvas.fit" };
-    inline const juce::String effectsCanvasReset { "effectsCanvas.reset" };
     inline const juce::String effectFace { "effectFace" };
     inline const juce::String effectFaceBypass { "effectFace.bypass" };
     inline const juce::String effectFaceRemove { "effectFace.remove" };

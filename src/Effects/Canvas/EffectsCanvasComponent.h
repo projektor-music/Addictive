@@ -20,7 +20,7 @@
 #include "Effects/Canvas/NodePopupComponent.h"
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/FloatingLayerComponent.h"
-#include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
 
@@ -63,7 +63,7 @@ public:
     /** Delete or Backspace removes the selection; Ctrl+N goes to the keyboard controller, so it works on an empty canvas. */
     bool keyPressed(const juce::KeyPress& key) override;
 
-    /** The faces in ascending slot order, then the Fit and 100% buttons. */
+    /** The faces in ascending slot order, then the Fit button. */
     [[nodiscard]] std::vector<Navigable*> getNavigationChildren() override;
 
     /** The canvas's keyboard modes. */
@@ -101,9 +101,6 @@ public:
 
     /** Zooms and pans so every face fits with fitMargin around it, never above 100 %. */
     void zoomToFit();
-
-    /** Returns to 100 % about the current centre. */
-    void resetZoom();
 
     /** Opens `slot`'s pop-out window, or brings it to the front if open; `takeFocus` also focuses it. */
     void openWindow(int slot, bool takeFocus = false);
@@ -185,8 +182,8 @@ private:
     std::unique_ptr<CableLayerComponent> cableLayer;
     std::map<int, std::unique_ptr<EffectFaceComponent>> faces;
     std::map<int, FloatingLayerComponent::WindowId> windows;
-    /** Top-right corner, "Fit" and "100%". */
-    std::unique_ptr<ButtonTextComponent> fitButton, resetButton;
+    /** Top-right corner. */
+    std::unique_ptr<ButtonIconComponent> fitButton;
     std::unique_ptr<NodePopupComponent> nodePopup;
     std::unique_ptr<MenuListComponent> addMenu;
     std::set<int> selection;

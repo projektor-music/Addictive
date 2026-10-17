@@ -124,7 +124,7 @@ EffectFaceComponent::EffectFaceComponent(const EffectFaceConfig& configToUse, co
         }
     }
 
-    for (const auto& id : { EffectConfigs::bypassID, EffectConfigs::modeID, EffectConfigs::cablesID })
+    for (const auto& id : { EffectConfigs::bypassID, EffectConfigs::cablesID })
         context.watcher.watch(this, context.domainState.resolve(id), watchDivisor, [this] { refreshFromState(); });
 
     refreshFromState();
@@ -154,16 +154,8 @@ juce::Component* EffectFaceComponent::findHeaderCloseButton() const
 
 void EffectFaceComponent::refreshFromState()
 {
-    const auto type = EffectConfigs::typeOfSlot(slot);
-    auto title = EffectConfigs::instanceName(slot);
-    const auto modes = EffectUi::modeLabels(type);
-    const int mode = context.patch.getMode(slot);
-
-    if (mode >= 0 && mode < (int) modes.size())
-        title += " " + juce::String::charToString((juce::juce_wchar) 0x00b7) + " " + modes[(size_t) mode];
-
     if (auto* strip = getHeader())
-        strip->setTitle(title);
+        strip->setTitle(EffectConfigs::instanceName(slot));
 
     if (bypassToggle != nullptr)
         bypassToggle->setToggleState(context.patch.isBypassed(slot), juce::dontSendNotification);

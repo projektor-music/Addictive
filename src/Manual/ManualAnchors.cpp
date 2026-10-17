@@ -86,7 +86,6 @@ juce::StringArray ManualAnchors::all()
              effects,
              effectsCanvas,
              effectsCanvasFit,
-             effectsCanvasReset,
              effectFace,
              effectFaceBypass,
              effectFaceRemove,

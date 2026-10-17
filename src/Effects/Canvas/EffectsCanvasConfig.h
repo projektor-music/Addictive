@@ -15,15 +15,15 @@
 
 //==============================================================================
 /**
-    Layout data for the EffectsCanvasComponent: the face and popup it builds, its menus and buttons, and
+    Layout data for the EffectsCanvasComponent: the face and popup it builds, its menu and Fit button, and
     the colours it paints cables, the marquee and toasts in.
 */
 class EffectsCanvasConfig
 {
 public:
     /** Every field, in declaration order. */
-    EffectsCanvasConfig(ConfigKeys::EffectFaceType faceKey, ConfigKeys::NodePopupType nodePopupKey, ConfigKeys::MenuDropdownType addMenuKey, ConfigKeys::ButtonTextType viewButtonKey, ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType cableKey, ConfigKeys::StateColorType cableSilencedKey, ConfigKeys::StateColorType cableSoloedKey, ConfigKeys::StateColorType cableDeleteKey, ConfigKeys::StateColorType marqueeKey, ConfigKeys::StateColorType toastKey, float cableWidth, int viewButtonWidth, int viewButtonHeight, int fitMargin, int toastMs)
-        : faceKey(faceKey), nodePopupKey(nodePopupKey), addMenuKey(addMenuKey), viewButtonKey(viewButtonKey), backgroundKey(backgroundKey), cableKey(cableKey), cableSilencedKey(cableSilencedKey), cableSoloedKey(cableSoloedKey), cableDeleteKey(cableDeleteKey), marqueeKey(marqueeKey), toastKey(toastKey), cableWidth(cableWidth), viewButtonWidth(viewButtonWidth), viewButtonHeight(viewButtonHeight), fitMargin(fitMargin), toastMs(toastMs)
+    EffectsCanvasConfig(ConfigKeys::EffectFaceType faceKey, ConfigKeys::NodePopupType nodePopupKey, ConfigKeys::MenuDropdownType addMenuKey, ConfigKeys::ButtonIconType fitButtonKey, ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType cableKey, ConfigKeys::StateColorType cableSilencedKey, ConfigKeys::StateColorType cableSoloedKey, ConfigKeys::StateColorType cableDeleteKey, ConfigKeys::StateColorType marqueeKey, ConfigKeys::StateColorType toastKey, float cableWidth, int fitButtonSize, int fitMargin, int toastMs)
+        : faceKey(faceKey), nodePopupKey(nodePopupKey), addMenuKey(addMenuKey), fitButtonKey(fitButtonKey), backgroundKey(backgroundKey), cableKey(cableKey), cableSilencedKey(cableSilencedKey), cableSoloedKey(cableSoloedKey), cableDeleteKey(cableDeleteKey), marqueeKey(marqueeKey), toastKey(toastKey), cableWidth(cableWidth), fitButtonSize(fitButtonSize), fitMargin(fitMargin), toastMs(toastMs)
     {
     }
 
@@ -36,8 +36,8 @@ public:
     /** The right-click add menu. */
     [[nodiscard]] ConfigKeys::MenuDropdownType getAddMenuKey() const { return addMenuKey; }
 
-    /** The Fit and 100% buttons. */
-    [[nodiscard]] ConfigKeys::ButtonTextType getViewButtonKey() const { return viewButtonKey; }
+    /** The Fit button, in the amp envelope's Fit style. */
+    [[nodiscard]] ConfigKeys::ButtonIconType getFitButtonKey() const { return fitButtonKey; }
 
     /** The canvas fill. */
     [[nodiscard]] ConfigKeys::StateColorType getBackgroundKey() const { return backgroundKey; }
@@ -63,11 +63,8 @@ public:
     /** A cable stroke width at 100 % zoom. */
     [[nodiscard]] float getCableWidth() const { return cableWidth; }
 
-    /** Each view button width. */
-    [[nodiscard]] int getViewButtonWidth() const { return viewButtonWidth; }
-
-    /** Each view button height. */
-    [[nodiscard]] int getViewButtonHeight() const { return viewButtonHeight; }
+    /** The Fit button's side, margin included. */
+    [[nodiscard]] int getFitButtonSize() const { return fitButtonSize; }
 
     /** The canvas margin Fit leaves around every face. */
     [[nodiscard]] int getFitMargin() const { return fitMargin; }
@@ -85,7 +82,7 @@ public:
             Fields::member("faceKey", &EffectsCanvasConfig::faceKey),
             Fields::member("nodePopupKey", &EffectsCanvasConfig::nodePopupKey),
             Fields::member("addMenuKey", &EffectsCanvasConfig::addMenuKey),
-            Fields::member("viewButtonKey", &EffectsCanvasConfig::viewButtonKey),
+            Fields::member("fitButtonKey", &EffectsCanvasConfig::fitButtonKey),
             Fields::member("backgroundKey", &EffectsCanvasConfig::backgroundKey),
             Fields::member("cableKey", &EffectsCanvasConfig::cableKey),
             Fields::member("cableSilencedKey", &EffectsCanvasConfig::cableSilencedKey),
@@ -94,8 +91,7 @@ public:
             Fields::member("marqueeKey", &EffectsCanvasConfig::marqueeKey),
             Fields::member("toastKey", &EffectsCanvasConfig::toastKey),
             Fields::member("cableWidth", &EffectsCanvasConfig::cableWidth, FieldBounds::nonNegative()),
-            Fields::member("viewButtonWidth", &EffectsCanvasConfig::viewButtonWidth, FieldBounds::nonNegative()),
-            Fields::member("viewButtonHeight", &EffectsCanvasConfig::viewButtonHeight, FieldBounds::nonNegative()),
+            Fields::member("fitButtonSize", &EffectsCanvasConfig::fitButtonSize, FieldBounds::nonNegative()),
             Fields::member("fitMargin", &EffectsCanvasConfig::fitMargin, FieldBounds::nonNegative()),
             Fields::member("toastMs", &EffectsCanvasConfig::toastMs, FieldBounds::nonNegative()),
         };
@@ -107,7 +103,7 @@ private:
     ConfigKeys::EffectFaceType faceKey;
     ConfigKeys::NodePopupType nodePopupKey;
     ConfigKeys::MenuDropdownType addMenuKey;
-    ConfigKeys::ButtonTextType viewButtonKey;
+    ConfigKeys::ButtonIconType fitButtonKey;
     ConfigKeys::StateColorType backgroundKey;
     ConfigKeys::StateColorType cableKey;
     ConfigKeys::StateColorType cableSilencedKey;
@@ -116,8 +112,7 @@ private:
     ConfigKeys::StateColorType marqueeKey;
     ConfigKeys::StateColorType toastKey;
     float cableWidth;
-    int viewButtonWidth;
-    int viewButtonHeight;
+    int fitButtonSize;
     int fitMargin;
     int toastMs;
 };

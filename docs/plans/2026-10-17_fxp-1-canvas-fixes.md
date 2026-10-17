@@ -6,8 +6,8 @@ Fixes the canvas behaviours from the 2026-10-17 effects testing notes: the add m
 
 - **Active plan.**
 - Order: **fxp-1-canvas-fixes** → fxp-2-nodes-and-endpoints → fxp-3-visualizers → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 3.
-- Next: chapter 4.
+- Last completed: chapter 4.
+- Next: chapter 5.
 - Drift: none; written against `03d090b`.
 
 ## Settled decisions
@@ -171,17 +171,17 @@ ConfigKeys::ButtonIconType fitButtonKey;   // getter getFitButtonKey(); "The Fit
 int fitButtonSize;                         // getter getFitButtonSize(); "The Fit button's side, margin included."
 ```
 
-- [ ] Constructor order becomes `faceKey, nodePopupKey, addMenuKey, fitButtonKey, backgroundKey, cableKey, cableSilencedKey, cableSoloedKey, cableDeleteKey, marqueeKey, toastKey, cableWidth, fitButtonSize, fitMargin, toastMs`; update getters, `describeFields()` and members to match.
-- [ ] `ConfigKeys::ButtonIconType`: add `EffectsCanvasButtonIcon` ("The canvas's Fit button"); `ConfigKeys::ButtonTextType`: delete `EffectsCanvasViewButton` and its `buttonTextConfigs` entry.
-- [ ] Add `EffectsCanvasButtonIcon_Background` (`Background_2`), `EffectsCanvasButtonIcon_Icon` (`Foreground_2`), `EffectsCanvasButtonIcon_Outline` (`Foreground_2`) state colours and `EffectsCanvasButtonIcon_Margin` as `EdgeConfig(3)`, the amp envelope's values under the canvas's own keys.
-- [ ] Register `EffectsCanvasButtonIcon` as `ButtonIconConfig(EffectsCanvasButtonIcon_Background, EffectsCanvasButtonIcon_Outline, EffectsCanvasButtonIcon_Icon, FontManager::Icon, 12, 1.0f, 3.0f, std::nullopt, std::nullopt, EffectsCanvasButtonIcon_Margin)`.
-- [ ] The `EffectsCanvas` entry passes `EffectsCanvasButtonIcon` and `27` (the amp envelope's `fitButtonSize`) in the new positions.
-- [ ] Canvas: `fitButton` becomes `std::unique_ptr<ButtonIconComponent>` built with glyph `0xE626` (a named `iconFrameCorners` constant) and title "Fit"; delete `resetButton`, `resetZoom()` and the `viewButtonInset` constant.
-- [ ] `resized()`: `fitButton->setBounds(getWidth() - size, 0, size, size)`, its margin giving the inset as the amp envelope's does.
-- [ ] `syncFacesWithPatch()` and `getNavigationChildren()` drop `resetButton`; the class doc and `getNavigationChildren()` doc say "then the Fit button".
-- [ ] Delete `ManualAnchors::effectsCanvasReset` from `ManualAnchors.h` and `ManualAnchors.cpp`.
-- [ ] `EffectFaceComponent::refreshFromState()`: the title is `EffectConfigs::instanceName(slot)`; drop the mode lookup and drop `EffectConfigs::modeID` from the constructor's watch list.
-- [ ] `AddictiveAudioProcessorEditor::layoutTabArea()`: the canvas bounds become `effectPanel->getLocalBounds().withTop(effectPanel->getContentTop()).reduced(effectPanel->getOutlineWidth())`.
+- [x] Constructor order becomes `faceKey, nodePopupKey, addMenuKey, fitButtonKey, backgroundKey, cableKey, cableSilencedKey, cableSoloedKey, cableDeleteKey, marqueeKey, toastKey, cableWidth, fitButtonSize, fitMargin, toastMs`; update getters, `describeFields()` and members to match.
+- [x] `ConfigKeys::ButtonIconType`: add `EffectsCanvasButtonIcon` ("The canvas's Fit button"); `ConfigKeys::ButtonTextType`: delete `EffectsCanvasViewButton` and its `buttonTextConfigs` entry.
+- [x] Add `EffectsCanvasButtonIcon_Background` (`Background_2`), `EffectsCanvasButtonIcon_Icon` (`Foreground_2`), `EffectsCanvasButtonIcon_Outline` (`Foreground_2`) state colours and `EffectsCanvasButtonIcon_Margin` as `EdgeConfig(3)`, the amp envelope's values under the canvas's own keys.
+- [x] Register `EffectsCanvasButtonIcon` as `ButtonIconConfig(EffectsCanvasButtonIcon_Background, EffectsCanvasButtonIcon_Outline, EffectsCanvasButtonIcon_Icon, FontManager::Icon, 12, 1.0f, 3.0f, std::nullopt, std::nullopt, EffectsCanvasButtonIcon_Margin)`.
+- [x] The `EffectsCanvas` entry passes `EffectsCanvasButtonIcon` and `27` (the amp envelope's `fitButtonSize`) in the new positions.
+- [x] Canvas: `fitButton` becomes `std::unique_ptr<ButtonIconComponent>` built with glyph `0xE626` (a named `iconFrameCorners` constant) and title "Fit"; delete `resetButton`, `resetZoom()` and the `viewButtonInset` constant.
+- [x] `resized()`: `fitButton->setBounds(getWidth() - size, 0, size, size)`, its margin giving the inset as the amp envelope's does.
+- [x] `syncFacesWithPatch()` and `getNavigationChildren()` drop `resetButton`; the class doc and `getNavigationChildren()` doc say "then the Fit button".
+- [x] Delete `ManualAnchors::effectsCanvasReset` from `ManualAnchors.h` and `ManualAnchors.cpp`.
+- [x] `EffectFaceComponent::refreshFromState()`: the title is `EffectConfigs::instanceName(slot)`; drop the mode lookup and drop `EffectConfigs::modeID` from the constructor's watch list.
+- [x] `AddictiveAudioProcessorEditor::layoutTabArea()`: the canvas bounds become `effectPanel->getLocalBounds().withTop(effectPanel->getContentTop()).reduced(effectPanel->getOutlineWidth())`.
 - [ ] Commit.
 
 ## Chapter 5 — Manual, docs and verification

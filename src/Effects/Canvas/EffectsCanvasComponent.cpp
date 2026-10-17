@@ -27,7 +27,7 @@ namespace
     constexpr int timerMs = 50;
     constexpr float wheelStep = 1.1f;
     constexpr float toastFadeMs = 500.0f;
-    constexpr int viewButtonInset = 6;
+    constexpr juce::juce_wchar iconFrameCorners = 0xE626;
 }
 
 EffectsCanvasComponent::EffectsCanvasComponent(const ConfigKeys::EffectsCanvasType key, EffectUiContext& contextToUse)
@@ -45,15 +45,12 @@ EffectsCanvasComponent::EffectsCanvasComponent(const ConfigKeys::EffectsCanvasTy
     cableLayer = std::make_unique<CableLayerComponent>(config, *this, context.patch);
     addAndMakeVisible(cableLayer.get());
 
-    fitButton = std::make_unique<ButtonTextComponent>(config.getViewButtonKey(), "Fit");
+    fitButton = std::make_unique<ButtonIconComponent>(config.getFitButtonKey(), juce::String::charToString(iconFrameCorners));
+    fitButton->setTitle("Fit");
     fitButton->onClick = [this] { zoomToFit(); };
     ManualAnchor::set(*fitButton, ManualAnchors::effectsCanvasFit);
     addAndMakeVisible(fitButton.get());
 
-    resetButton = std::make_unique<ButtonTextComponent>(config.getViewButtonKey(), "100%");
-    resetButton->onClick = [this] { resetZoom(); };
-    ManualAnchor::set(*resetButton, ManualAnchors::effectsCanvasReset);
-    addAndMakeVisible(resetButton.get());
 
     addMenu = std::make_unique<MenuListComponent>(ConfigFactory::getInstance().getMenuDropdownConfig(config.getAddMenuKey()));
     addMenu->onDismiss = [this] { addMenu->hide(); };
@@ -177,9 +174,8 @@ void EffectsCanvasComponent::syncFacesWithPatch()
         faces.emplace(slot, std::move(face));
     }
 
-    // The view buttons and the popup stay in front of every face.
+    // The Fit button and the popup stay in front of every face.
     fitButton->toFront(false);
-    resetButton->toFront(false);
 
     if (nodePopup != nullptr)
         nodePopup->toFront(false);
@@ -214,10 +210,8 @@ void EffectsCanvasComponent::resized()
 {
     cableLayer->setBounds(getLocalBounds());
 
-    auto corner = getLocalBounds().reduced(viewButtonInset).removeFromTop(config.getViewButtonHeight());
-    resetButton->setBounds(corner.removeFromRight(config.getViewButtonWidth()));
-    corner.removeFromRight(viewButtonInset);
-    fitButton->setBounds(corner.removeFromRight(config.getViewButtonWidth()));
+    const int size = config.getFitButtonSize();
+    fitButton->setBounds(getWidth() - size, 0, size, size);
 
     applyTransforms();
 }
@@ -246,13 +240,6 @@ void EffectsCanvasComponent::zoomToFit()
     zoom = juce::jlimit(EffectConfigs::minZoom, EffectConfigs::maxZoom, juce::jmin(widthRatio, heightRatio, 1.0f));
     pan = bounds.getCentre();
 
-    writeView();
-    applyTransforms();
-}
-
-void EffectsCanvasComponent::resetZoom()
-{
-    zoom = 1.0f;
     writeView();
     applyTransforms();
 }
@@ -716,7 +703,6 @@ std::vector<Navigable*> EffectsCanvasComponent::getNavigationChildren()
         children.push_back(face.get());
 
     children.push_back(fitButton.get());
-    children.push_back(resetButton.get());
     return children;
 }
 

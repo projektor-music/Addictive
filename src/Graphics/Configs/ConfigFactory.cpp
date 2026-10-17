@@ -448,6 +448,9 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(EffectsCanvas_CableDelete, StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(EffectsCanvas_Marquee, StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(EffectsCanvas_Toast, StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(EffectsCanvasButtonIcon_Background, StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(EffectsCanvasButtonIcon_Icon, StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(EffectsCanvasButtonIcon_Outline, StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(EffectFace_Node, StateColorConfig(ColorManager::Foreground_1));
     stateColorConfigs.emplace(EffectFace_NodeConnected, StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(EffectFace_Selection, StateColorConfig(ColorManager::Color_2));
@@ -1103,6 +1106,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(InsertSlotComponent_Padding, EdgeConfig(5));
     edgeConfigs.emplace(InsertSlotButtonText_Margin, EdgeConfig(2));
     edgeConfigs.emplace(InsertSlotButtonIcon_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(EffectsCanvasButtonIcon_Margin, EdgeConfig(3));
     edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2, 0));
@@ -1235,6 +1239,11 @@ ConfigFactory::ConfigFactory()
                          FontManager::Icon, 12, 1.0f, 3.0f,
                          std::nullopt, std::nullopt, InsertSlotButtonIcon_Margin));
 
+    buttonIconConfigs.emplace(EffectsCanvasButtonIcon,
+        ButtonIconConfig(EffectsCanvasButtonIcon_Background, EffectsCanvasButtonIcon_Outline, EffectsCanvasButtonIcon_Icon,
+                         FontManager::Icon, 12, 1.0f, 3.0f,
+                         std::nullopt, std::nullopt, EffectsCanvasButtonIcon_Margin));
+
     buttonIconConfigs.emplace(AhdsrGraphButtonIcon,
         ButtonIconConfig(AhdsrGraphButtonIcon_Background, AhdsrGraphButtonIcon_Outline, AhdsrGraphButtonIcon_Icon,
                          FontManager::Icon, 12, 1.0f, 3.0f,
@@ -1354,12 +1363,6 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
                          InsertSlotButtonText_Text,
                          FontManager::Small, 10, 1.0f, 3.0f, true,
-                         std::nullopt, std::nullopt, InsertSlotButtonText_Margin));
-
-    buttonTextConfigs.emplace(EffectsCanvasViewButton,
-        ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
-                         InsertSlotButtonText_Text,
-                         FontManager::Small, 10, 1.0f, 3.0f, false,
                          std::nullopt, std::nullopt, InsertSlotButtonText_Margin));
 
     buttonTextConfigs.emplace(TabButton,
@@ -2052,10 +2055,10 @@ ConfigFactory::ConfigFactory()
                         NodePopupTextLabelStatic, 168, 30, 300));
 
     effectsCanvasConfigs.emplace(EffectsCanvas,
-        EffectsCanvasConfig(EffectFace, NodePopup, EffectsCanvasMenuDropdown, EffectsCanvasViewButton,
+        EffectsCanvasConfig(EffectFace, NodePopup, EffectsCanvasMenuDropdown, EffectsCanvasButtonIcon,
                             EffectsCanvas_Background, EffectsCanvas_Cable, EffectsCanvas_CableSilenced,
                             EffectsCanvas_CableSoloed, EffectsCanvas_CableDelete, EffectsCanvas_Marquee, EffectsCanvas_Toast,
-                            2.0f, 44, 20, 40, 1500));
+                            2.0f, 27, 40, 1500));
 
     // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.
     // 14 + 18 of rows is 32, which leaves 44px of slack inside a 76px slot, split evenly above and
