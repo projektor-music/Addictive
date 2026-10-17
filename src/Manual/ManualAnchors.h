@@ -175,6 +175,20 @@ namespace ManualAnchors
     inline const juce::String compStereoLink { "comp.stereoLink" };
     inline const juce::String compMakeup { "comp.makeup" };
     inline const juce::String compMix { "comp.mix" };
+
+    inline const juce::String dist { "dist" };
+    inline const juce::String distMode { "dist.mode" };
+    inline const juce::String distDrive { "dist.drive" };
+    inline const juce::String distBias { "dist.bias" };
+    inline const juce::String distCharacter { "dist.character" };
+    inline const juce::String distPreLowCut { "dist.preLowCut" };
+    inline const juce::String distPreHighCut { "dist.preHighCut" };
+    inline const juce::String distPostLowCut { "dist.postLowCut" };
+    inline const juce::String distPostHighCut { "dist.postHighCut" };
+    inline const juce::String distPostTilt { "dist.postTilt" };
+    inline const juce::String distMix { "dist.mix" };
+    inline const juce::String distOutput { "dist.output" };
+    inline const juce::String distAutoGain { "dist.autoGain" };
     /** Every hand-written anchor, top-level ones included, for the coverage test. */
     [[nodiscard]] juce::StringArray all();
 }

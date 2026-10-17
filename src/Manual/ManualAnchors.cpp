@@ -136,5 +136,18 @@ juce::StringArray ManualAnchors::all()
              compDetectorLowCut,
              compStereoLink,
              compMakeup,
-             compMix };
+             compMix,
+             dist,
+             distMode,
+             distDrive,
+             distBias,
+             distCharacter,
+             distPreLowCut,
+             distPreHighCut,
+             distPostLowCut,
+             distPostHighCut,
+             distPostTilt,
+             distMix,
+             distOutput,
+             distAutoGain };
 }
