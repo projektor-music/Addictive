@@ -1,0 +1,28 @@
+# ChorusVisualizerComponent
+
+## Related docs
+
+- [`ChorusCore`](docs/human-documentation/src/Effects/Chorus/ChorusCore.md)
+- [`EffectVisualizerComponent`](docs/human-documentation/src/Effects/Canvas/EffectVisualizerComponent.md)
+
+## Role
+
+The chorus's voice view on its face and in its window.
+
+## Design reasoning
+
+- It draws from ChorusCore::voiceDelayMs(), so the view and the sound share one delay formula.
+
+## History & evolution
+
+- Created 2026-10-17 by the effects set's Chorus plan.
+
+## Reference
+
+- `paintVisualization()`.
+
+## Source files
+
+**Documents this file:**
+- [`src/Effects/Chorus/ChorusVisualizerComponent.h`](src/Effects/Chorus/ChorusVisualizerComponent.h)
+- [`src/Effects/Chorus/ChorusVisualizerComponent.cpp`](src/Effects/Chorus/ChorusVisualizerComponent.cpp)

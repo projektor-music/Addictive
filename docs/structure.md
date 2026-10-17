@@ -167,6 +167,11 @@ Addictive/
 │   │   │   ├── NodePopupConfig.h            # The node popup's widget keys, width, row height and hover delay
 │   │   │   ├── EffectsCanvasComponent       # The Effects tab's canvas: faces placed by transform, pan, zoom, selection, the add menu, cable dragging and node popups
 │   │   │   └── EffectsCanvasConfig.h        # The canvas's face and popup keys, its menus and buttons, and its cable, marquee and toast colours
+│   │   ├── Chorus/
+│   │   │   ├── ChorusCore               # The chorus DSP free of any processor: one mid delay line, per-mode voices, seeded drift and wet filters
+│   │   │   ├── ChorusEffect             # Reads the chorus's parameters, mode and voice count into ChorusCore each sub-block
+│   │   │   ├── ChorusVisualizerComponent # Each voice's delay across one LFO cycle, brighter to the right
+│   │   │   └── ChorusEditorComponent    # The chorus's window: Mode and Voices menus, the voice view and the ten knobs
 │   │   ├── Compressor/
 │   │   │   ├── CompressorCurve          # The compressor's soft-knee downward and capped upward curve and its per-mode ballistics, pure
 │   │   │   ├── CompressorEffect         # The feed-forward compressor: low-cut detector, peak or RMS, stereo link, curve, ballistics, FET colour, makeup and mix
