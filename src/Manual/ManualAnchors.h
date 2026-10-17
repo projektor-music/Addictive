@@ -221,6 +221,30 @@ namespace ManualAnchors
     inline const juce::String delayDuckAmount { "delay.duckAmount" };
     inline const juce::String delayDuckRelease { "delay.duckRelease" };
     inline const juce::String delayDiffusion { "delay.diffusion" };
+
+    inline const juce::String reverb { "reverb" };
+    inline const juce::String reverbMode { "reverb.mode" };
+    inline const juce::String reverbTonality { "reverb.tonality" };
+    inline const juce::String reverbMix { "reverb.mix" };
+    inline const juce::String reverbPreDelay { "reverb.preDelay" };
+    inline const juce::String reverbSize { "reverb.size" };
+    inline const juce::String reverbWidth { "reverb.width" };
+    inline const juce::String reverbBalance { "reverb.balance" };
+    inline const juce::String reverbErSize { "reverb.erSize" };
+    inline const juce::String reverbErDiffusion { "reverb.erDiffusion" };
+    inline const juce::String reverbErLowCut { "reverb.erLowCut" };
+    inline const juce::String reverbErHighCut { "reverb.erHighCut" };
+    inline const juce::String reverbDecay { "reverb.decay" };
+    inline const juce::String reverbDiffusion { "reverb.diffusion" };
+    inline const juce::String reverbDamping { "reverb.damping" };
+    inline const juce::String reverbBassDecay { "reverb.bassDecay" };
+    inline const juce::String reverbModRate { "reverb.modRate" };
+    inline const juce::String reverbModDepth { "reverb.modDepth" };
+    inline const juce::String reverbLowCut { "reverb.lowCut" };
+    inline const juce::String reverbHighCut { "reverb.highCut" };
+    inline const juce::String reverbDuckAmount { "reverb.duckAmount" };
+    inline const juce::String reverbDuckRelease { "reverb.duckRelease" };
+    inline const juce::String reverbShimmer { "reverb.shimmer" };
     /** Every hand-written anchor, top-level ones included, for the coverage test. */
     [[nodiscard]] juce::StringArray all();
 }

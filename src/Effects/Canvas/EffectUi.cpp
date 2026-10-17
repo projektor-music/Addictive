@@ -25,6 +25,8 @@
 #include "Effects/Eq/EqVisualizerComponent.h"
 #include "Effects/Filter/FilterEditorComponent.h"
 #include "Effects/Filter/FilterVisualizerComponent.h"
+#include "Effects/Reverb/ReverbEditorComponent.h"
+#include "Effects/Reverb/ReverbVisualizerComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchors.h"
 
@@ -42,6 +44,7 @@ std::unique_ptr<EffectVisualizerComponent> EffectUi::createVisualizer(const int 
 
     switch (EffectConfigs::typeOfSlot(slot))
     {
+        case EffectType::Reverb:     return std::make_unique<ReverbVisualizerComponent>(config, slot, context);
         case EffectType::Delay:      return std::make_unique<DelayVisualizerComponent>(config, slot, context);
         case EffectType::Chorus:     return std::make_unique<ChorusVisualizerComponent>(config, slot, context);
         case EffectType::Distortion: return std::make_unique<DistortionVisualizerComponent>(config, slot, context);
@@ -57,6 +60,13 @@ std::unique_ptr<juce::Component> EffectUi::createEditor(const int slot, EffectUi
     if (EffectConfigs::typeOfSlot(slot) == EffectType::Eq)
     {
         auto editor = std::make_unique<EqEditorComponent>(slot, context);
+        editor->setSize(editor->getPreferredBounds().getWidth(), editor->getPreferredBounds().getHeight());
+        return editor;
+    }
+
+    if (EffectConfigs::typeOfSlot(slot) == EffectType::Reverb)
+    {
+        auto editor = std::make_unique<ReverbEditorComponent>(slot, context);
         editor->setSize(editor->getPreferredBounds().getWidth(), editor->getPreferredBounds().getHeight());
         return editor;
     }
@@ -186,7 +196,7 @@ juce::String EffectUi::manualAnchor(const EffectType type, const int parameterIn
 bool EffectUi::hasOwnManual(const EffectType type)
 {
     return type == EffectType::Filter || type == EffectType::Eq || type == EffectType::Compressor || type == EffectType::Distortion
-           || type == EffectType::Chorus || type == EffectType::Delay;
+           || type == EffectType::Chorus || type == EffectType::Delay || type == EffectType::Reverb;
 }
 
 std::vector<juce::String> EffectUi::eqBandTypeLabels()

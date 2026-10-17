@@ -147,12 +147,12 @@ private:
         return block;
     }
 
-    /** Audio In to a reverb to Audio Out, beside the default direct cable: cables 0 direct, 1 in, 2 out. */
+    /** Audio In to an EQ to Audio Out, beside the default direct cable: cables 0 direct, 1 in, 2 out; every band starts off, so the EQ is an exact identity. */
     static void buildParallelPatch(EffectsPatch& patch)
     {
-        const int reverb = patch.add(EffectType::Reverb, {});
-        patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { reverb, 0 });
-        patch.connect({ reverb, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+        const int eq = patch.add(EffectType::Eq, {});
+        patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { eq, 0 });
+        patch.connect({ eq, 0 }, { EffectConfigs::audioOutSlot(), 0 });
     }
 
     /** Expects `output` to be the last input block times `scale`. */
