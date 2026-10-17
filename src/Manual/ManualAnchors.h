@@ -147,6 +147,18 @@ namespace ManualAnchors
     inline const juce::String filterPeakGain { "filter.peakGain" };
     inline const juce::String filterMix { "filter.mix" };
     inline const juce::String filterOutput { "filter.output" };
+
+    inline const juce::String eq { "eq" };
+    inline const juce::String eqCurve { "eq.curve" };
+    inline const juce::String eqBandEnabled { "eq.bandEnabled" };
+    inline const juce::String eqBandType { "eq.bandType" };
+    inline const juce::String eqBandSlope { "eq.bandSlope" };
+    inline const juce::String eqBandPlacement { "eq.bandPlacement" };
+    inline const juce::String eqBandFreq { "eq.bandFreq" };
+    inline const juce::String eqBandGain { "eq.bandGain" };
+    inline const juce::String eqBandQ { "eq.bandQ" };
+    inline const juce::String eqOutput { "eq.output" };
+    inline const juce::String eqGainScale { "eq.gainScale" };
     /** Every hand-written anchor, top-level ones included, for the coverage test. */
     [[nodiscard]] juce::StringArray all();
 }

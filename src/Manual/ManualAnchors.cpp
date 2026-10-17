@@ -110,5 +110,16 @@ juce::StringArray ManualAnchors::all()
              filterSpread,
              filterPeakGain,
              filterMix,
-             filterOutput };
+             filterOutput,
+             eq,
+             eqCurve,
+             eqBandEnabled,
+             eqBandType,
+             eqBandSlope,
+             eqBandPlacement,
+             eqBandFreq,
+             eqBandGain,
+             eqBandQ,
+             eqOutput,
+             eqGainScale };
 }

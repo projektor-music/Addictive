@@ -13,6 +13,8 @@
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Canvas/EffectVisualizerComponent.h"
 #include "Effects/Canvas/GenericEffectEditorComponent.h"
+#include "Effects/Eq/EqEditorComponent.h"
+#include "Effects/Eq/EqVisualizerComponent.h"
 #include "Effects/Filter/FilterEditorComponent.h"
 #include "Effects/Filter/FilterVisualizerComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
@@ -32,6 +34,7 @@ std::unique_ptr<EffectVisualizerComponent> EffectUi::createVisualizer(const int 
 
     switch (EffectConfigs::typeOfSlot(slot))
     {
+        case EffectType::Eq:     return std::make_unique<EqVisualizerComponent>(config, slot, context);
         case EffectType::Filter: return std::make_unique<FilterVisualizerComponent>(config, slot, context);
         default:                 return std::make_unique<PlaceholderVisualizerComponent>(config, slot, context);
     }
@@ -39,6 +42,13 @@ std::unique_ptr<EffectVisualizerComponent> EffectUi::createVisualizer(const int 
 
 std::unique_ptr<juce::Component> EffectUi::createEditor(const int slot, EffectUiContext& context)
 {
+    if (EffectConfigs::typeOfSlot(slot) == EffectType::Eq)
+    {
+        auto editor = std::make_unique<EqEditorComponent>(slot, context);
+        editor->setSize(editor->getPreferredBounds().getWidth(), editor->getPreferredBounds().getHeight());
+        return editor;
+    }
+
     if (EffectConfigs::typeOfSlot(slot) == EffectType::Filter)
     {
         auto editor = std::make_unique<FilterEditorComponent>(slot, context);
@@ -120,6 +130,13 @@ juce::String EffectUi::manualAnchor(const EffectType type, const int parameterIn
 {
     const auto& table = EffectParameterSpecs::specsFor(type);
 
+    // The EQ's 24 band rows share three entries, one per band parameter, rather than one each.
+    if (type == EffectType::Eq && parameterIndex >= 0 && parameterIndex < 3 * EffectConfigs::eqBandCount)
+    {
+        static const juce::String bandAnchors[3] { ManualAnchors::eqBandFreq, ManualAnchors::eqBandGain, ManualAnchors::eqBandQ };
+        return bandAnchors[parameterIndex % 3];
+    }
+
     if (! hasOwnManual(type) || parameterIndex < 0 || parameterIndex >= (int) table.size())
         return ManualAnchors::effectParameter;
 
@@ -128,5 +145,20 @@ juce::String EffectUi::manualAnchor(const EffectType type, const int parameterIn
 
 bool EffectUi::hasOwnManual(const EffectType type)
 {
-    return type == EffectType::Filter;
+    return type == EffectType::Filter || type == EffectType::Eq;
+}
+
+std::vector<juce::String> EffectUi::eqBandTypeLabels()
+{
+    return { "Bell", "Low Shelf", "High Shelf", "Low Cut", "High Cut", "Notch", "Band Pass", "Tilt" };
+}
+
+std::vector<juce::String> EffectUi::eqSlopeLabels()
+{
+    return { "6 dB", "12 dB", "24 dB", "36 dB", "48 dB" };
+}
+
+std::vector<juce::String> EffectUi::eqPlacementLabels()
+{
+    return { "Stereo", "Left", "Right", "Mid", "Side" };
 }

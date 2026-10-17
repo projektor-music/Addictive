@@ -54,4 +54,13 @@ public:
 
     /** Whether the type has its own manual section yet; flipped as each type's manual is written. */
     [[nodiscard]] static bool hasOwnManual(EffectType type);
+
+    /** An EQ band's type names, in EqBandType order. */
+    [[nodiscard]] static std::vector<juce::String> eqBandTypeLabels();
+
+    /** An EQ band's slope names, in EqSlope order. */
+    [[nodiscard]] static std::vector<juce::String> eqSlopeLabels();
+
+    /** An EQ band's placement names, in EqPlacement order. */
+    [[nodiscard]] static std::vector<juce::String> eqPlacementLabels();
 };
