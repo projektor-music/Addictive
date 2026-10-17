@@ -177,6 +177,11 @@ Addictive/
 │   │   │   ├── CompressorEffect         # The feed-forward compressor: low-cut detector, peak or RMS, stereo link, curve, ballistics, FET colour, makeup and mix
 │   │   │   ├── CompressorGraphComponent # The transfer curve with both segments: display-only on the face, four draggable handles in the window
 │   │   │   └── CompressorEditorComponent # The compressor's window: Mode and Detector menus, the editable graph and the eleven knobs
+│   │   ├── Delay/
+│   │   │   ├── DelayCore                # The delay DSP free of any processor: two gliding lines, per-mode routing, filtered and driven feedback, wow, width and ducking
+│   │   │   ├── DelayEffect              # Maps the delay's parameters and time mode through DelayTimeMapping into DelayCore each sub-block
+│   │   │   ├── DelayVisualizerComponent # The repeats as a timeline, left above the centre line and right below
+│   │   │   └── DelayEditorComponent     # The delay's window: Mode and Time Mode menus, the timeline and the fourteen knobs
 │   │   ├── Distortion/
 │   │   │   ├── DistortionShapers        # The twelve modes' memoryless curves, pure, and the static curve each mode draws
 │   │   │   ├── DistortionEffect         # The distortion: pre-filters, drive and bias, the oversampled stateful shaper, DC blocker, post-filters, tilt, auto gain and mix
