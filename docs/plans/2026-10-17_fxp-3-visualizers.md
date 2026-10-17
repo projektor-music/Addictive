@@ -6,8 +6,8 @@ Fixes the EQ, Delay, Filter, Reverb and Chorus Visualizers from the 2026-10-17 t
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → **fxp-3-visualizers** → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 3.
-- Next: chapter 4.
+- Last completed: chapter 4.
+- Next: chapter 5.
 - Drift: none; written against `03d090b` plus fxp-1 and fxp-2.
 
 ## Settled decisions
@@ -133,13 +133,13 @@ Not testable: a drawing change, verified by eye.
 [[nodiscard]] static float xForMs(float ms, float width) noexcept;
 ```
 
-- [ ] Constants in the `.cpp`'s anonymous namespace: `axisMaxMs = 30000.0f`, `axisCentreMs = 2000.0f`, `floorDb = -60.0f`, `tailTickSpacing = 2.0f`; delete `earlySpanMs`, `earlyShare` and `pointCount`.
-- [ ] `xForMs()` uses a static `juce::NormalisableRange<float>(0, axisMaxMs)` with `setSkewForCentre(axisCentreMs)`.
-- [ ] `paintVisualization()` deletes the Gated/Reverse branch and the tail/early split; a level maps to a tick height of `jmap(gainToDecibels(level, floorDb), floorDb, 0, 0, area.getHeight())`.
-- [ ] Tail first, in `textColour()`: a tick every `tailTickSpacing` px from `xForMs(settings.preDelayMs)` to the right edge, its level `ReverbCore::tailLevel(settings, (ms - settings.preDelayMs) / 1000)`.
-- [ ] Reflections on top, in `traceColour()`: both channels' `ReverbCore::erTap()` ticks at `settings.preDelayMs + timeMs`, levels `|gain|`, skipping zero gains.
-- [ ] The class doc describes the impulse response and its axis.
-- [ ] Commit.
+- [x] Constants in the `.cpp`'s anonymous namespace: `axisMaxMs = 30000.0f`, `axisCentreMs = 2000.0f`, `floorDb = -60.0f`, `tailTickSpacing = 2.0f`; delete `earlySpanMs`, `earlyShare` and `pointCount`.
+- [x] `xForMs()` uses a static `juce::NormalisableRange<float>(0, axisMaxMs)` with `setSkewForCentre(axisCentreMs)`.
+- [x] `paintVisualization()` deletes the Gated/Reverse branch and the tail/early split; a level maps to a tick height of `jmap(gainToDecibels(level, floorDb), floorDb, 0, 0, area.getHeight())`.
+- [x] Tail first, in `textColour()`: a tick every `tailTickSpacing` px from `xForMs(settings.preDelayMs)` to the right edge, its level `ReverbCore::tailLevel(settings, (ms - settings.preDelayMs) / 1000)`.
+- [x] Reflections on top, in `traceColour()`: both channels' `ReverbCore::erTap()` ticks at `settings.preDelayMs + timeMs`, levels `|gain|`, skipping zero gains.
+- [x] The class doc describes the impulse response and its axis.
+- [x] Commit.
 
 ## Chapter 5 — Chorus traces fill the plot
 

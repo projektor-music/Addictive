@@ -15,13 +15,16 @@
 #include "Effects/Canvas/EffectVisualizerComponent.h"
 
 //==============================================================================
-/** The reflections as vertical lines over the first 200 ms, then the tail's level curve in dB to 1.5 x Decay; in Gated and Reverse, the tap gains across the length. */
+/** One full-width impulse response from 0 to -60 dB on a 0 - 30 s axis skewed so 2 s sits at mid-width: the tail as dense grey ticks along its envelope, the early reflections as accent ticks over it. */
 class ReverbVisualizerComponent final : public EffectVisualizerComponent
 {
 public:
     using EffectVisualizerComponent::EffectVisualizerComponent;
 
+    /** Where `ms` after onset sits across `width`: 0 - 30 s, skewed so 2 s lands at mid-width like the Decay knob's centre. */
+    [[nodiscard]] static float xForMs(float ms, float width) noexcept;
+
 protected:
-    /** The left third holds the reflections behind the pre-delay, the rest the tail from 0 to -60 dB; Gated and Reverse draw their 48 tap gains instead. */
+    /** The tail from ReverbCore::tailLevel() behind the pre-delay, then both channels' ReverbCore::erTap() reflections over it; Gated and Reverse draw through the same tail. */
     void paintVisualization(juce::Graphics& g, juce::Rectangle<float> area) override;
 };

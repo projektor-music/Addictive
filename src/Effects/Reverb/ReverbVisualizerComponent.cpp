@@ -11,7 +11,6 @@
 #include "ReverbVisualizerComponent.h"
 
 #include "Effects/Reverb/ReverbEffect.h"
-#include "Effects/Reverb/ReverbVoicings.h"
 
 #include <cmath>
 
@@ -19,10 +18,28 @@
 
 namespace
 {
-    constexpr float earlySpanMs = 200.0f;
-    constexpr float earlyShare = 1.0f / 3.0f;
+    constexpr float axisMaxMs = 30000.0f;
+    constexpr float axisCentreMs = 2000.0f;
     constexpr float floorDb = -60.0f;
-    constexpr int pointCount = 96;
+    constexpr float tailTickSpacing = 2.0f;
+
+    /** 0 - 30 s, skewed so 2 s sits at mid-width like the Decay knob's centre. */
+    const juce::NormalisableRange<float>& axisRange()
+    {
+        static const auto range = []
+        {
+            juce::NormalisableRange<float> skewed(0.0f, axisMaxMs);
+            skewed.setSkewForCentre(axisCentreMs);
+            return skewed;
+        }();
+
+        return range;
+    }
+}
+
+float ReverbVisualizerComponent::xForMs(const float ms, const float width) noexcept
+{
+    return axisRange().convertTo0to1(juce::jlimit(0.0f, axisMaxMs, ms)) * width;
 }
 
 void ReverbVisualizerComponent::paintVisualization(juce::Graphics& g, const juce::Rectangle<float> area)
@@ -35,67 +52,36 @@ void ReverbVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
     const auto mode = (ReverbMode) juce::jlimit(0, (int) ReverbMode::Reverse, context.patch.getMode(slot));
     const auto settings = ReverbEffect::settingsFrom(mode, context.patch.getOption(slot), values);
 
-    // Gated and Reverse have no reflections or tail curve: their taps' gains across the length are the picture.
-    if (settings.mode == ReverbMode::Gated || settings.mode == ReverbMode::Reverse)
+    const auto drawTick = [&g, area](const float x, const float level)
     {
-        const auto& voicing = ReverbVoicings::tapVoicing(settings.mode, settings.tonality);
-        float loudest = 1.0e-6f;
+        const float height = juce::jmap(juce::Decibels::gainToDecibels(level, floorDb), floorDb, 0.0f, 0.0f, area.getHeight());
 
-        for (int tap = 0; tap < ReverbCore::tapCount; ++tap)
-            loudest = juce::jmax(loudest, ReverbVoicings::tapEnvelope(voicing, tap, ReverbCore::tapCount));
+        if (height > 0.0f)
+            g.drawVerticalLine(juce::roundToInt(x), area.getBottom() - height, area.getBottom());
+    };
 
-        const float barWidth = area.getWidth() / (float) ReverbCore::tapCount;
-        g.setColour(traceColour());
+    // The tail behind, densely ticked along its decay envelope; Gated and Reverse return their tap envelope here.
+    g.setColour(textColour());
 
-        for (int tap = 0; tap < ReverbCore::tapCount; ++tap)
-        {
-            const float height = ReverbVoicings::tapEnvelope(voicing, tap, ReverbCore::tapCount) / loudest * area.getHeight();
-            g.fillRect(juce::Rectangle<float>(area.getX() + (float) tap * barWidth, area.getBottom() - height,
-                                              juce::jmax(1.0f, barWidth - 1.0f), height));
-        }
-
-        return;
+    for (float x = area.getX() + xForMs(settings.preDelayMs, area.getWidth()); x <= area.getRight(); x += tailTickSpacing)
+    {
+        const float ms = axisRange().convertFrom0to1(juce::jlimit(0.0f, 1.0f, (x - area.getX()) / juce::jmax(1.0f, area.getWidth())));
+        drawTick(x, ReverbCore::tailLevel(settings, (double) (ms - settings.preDelayMs) / 1000.0));
     }
 
-    auto tailArea = area;
-    const auto earlyArea = tailArea.removeFromLeft(area.getWidth() * earlyShare);
-
-    g.setColour(gridColour());
-    g.drawVerticalLine(juce::roundToInt(tailArea.getX()), area.getY(), area.getBottom());
     g.setColour(traceColour());
 
-    // Both channels' reflections, each behind the pre-delay, height by gain.
+    // Both channels' reflections on top, each behind the pre-delay, height by gain.
     for (int channel = 0; channel < 2; ++channel)
     {
         for (int tap = 0; tap < ReverbCore::maxErTaps; ++tap)
         {
             const auto [timeMs, gain] = ReverbCore::erTap(settings, channel, tap);
-            const float at = settings.preDelayMs + timeMs;
 
-            if (juce::exactlyEqual(gain, 0.0f) || at > earlySpanMs)
+            if (juce::exactlyEqual(gain, 0.0f))
                 continue;
 
-            const float x = earlyArea.getX() + at / earlySpanMs * earlyArea.getWidth();
-            const float height = std::abs(gain) * earlyArea.getHeight();
-            g.drawVerticalLine(juce::roundToInt(x), earlyArea.getBottom() - height, earlyArea.getBottom());
+            drawTick(area.getX() + xForMs(settings.preDelayMs + timeMs, area.getWidth()), std::abs(gain));
         }
     }
-
-    const double span = 1.5 * (double) settings.decayMs / 1000.0;
-    juce::Path path;
-
-    for (int point = 0; point < pointCount; ++point)
-    {
-        const float proportion = (float) point / (float) (pointCount - 1);
-        const float db = juce::jmax(floorDb, juce::Decibels::gainToDecibels(ReverbCore::tailLevel(settings, proportion * span), floorDb));
-        const juce::Point<float> p(tailArea.getX() + proportion * tailArea.getWidth(),
-                                   juce::jmap(db, 0.0f, floorDb, tailArea.getY(), tailArea.getBottom()));
-
-        if (point == 0)
-            path.startNewSubPath(p);
-        else
-            path.lineTo(p);
-    }
-
-    g.strokePath(path, juce::PathStrokeType(1.5f));
 }
