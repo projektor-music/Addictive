@@ -11,6 +11,7 @@
 #include "Core/Parameters/DelayTimeMapping.h"
 #include "Core/Parameters/EffectConfigs.h"
 #include "Effects/Dsp/SvfCore.h"
+#include "Effects/Eq/EqBand.h"
 
 #include <cmath>
 
@@ -122,11 +123,63 @@ public:
             for (const double hz : { 100.0, 1000.0, 10000.0 })
                 expectWithinAbsoluteError(SvfCore::magnitudeDb(Response::AllPass, 1000.0, 0.7071, 0.0, fs, hz), 0.0, 0.01);
         }
+
+        const auto band = [](const EqBandType type, const EqSlope slope, const double hz, const double gainDb, const double q)
+        {
+            EqBand::Settings settings;
+            settings.type = type;
+            settings.slope = slope;
+            settings.frequency = hz;
+            settings.gainDb = gainDb;
+            settings.q = q;
+            return settings;
+        };
+
+        beginTest("EQ 24 dB low cut is 3 dB down at its corner and 24 dB down an octave below");
+        {
+            const auto settings = band(EqBandType::LowCut, EqSlope::Slope24, 100.0, 0.0, 0.7071);
+            expectWithinAbsoluteError(EqBand::magnitudeDb(settings, fs, 100.0), -3.01, 0.1);
+            expectWithinAbsoluteError(EqBand::magnitudeDb(settings, fs, 50.0), -24.1, 0.5);
+        }
+
+        beginTest("EQ 6 dB cut is first order");
+        {
+            const auto settings = band(EqBandType::LowCut, EqSlope::Slope6, 1000.0, 0.0, 0.7071);
+            expectWithinAbsoluteError(EqBand::magnitudeDb(settings, fs, 1000.0), -3.01, 0.05);
+            expectWithinAbsoluteError(EqBand::magnitudeDb(settings, fs, 100.0), -20.0, 0.3);
+        }
+
+        beginTest("EQ 48 dB high cut is 48 dB down an octave above");
+        {
+            // 96 kHz keeps the bilinear warp an octave above 1 kHz inside the tolerance; at 48 kHz it adds 1.2 dB.
+            const auto settings = band(EqBandType::HighCut, EqSlope::Slope48, 1000.0, 0.0, 0.7071);
+            expectWithinAbsoluteError(EqBand::magnitudeDb(settings, 96000.0, 2000.0), -48.2, 1.0);
+        }
+
+        beginTest("EQ tilt reaches half its gain at each extreme");
+        {
+            const auto settings = band(EqBandType::TiltShelf, EqSlope::Slope12, 1000.0, 12.0, 0.7071);
+            expectWithinAbsoluteError(EqBand::magnitudeDb(settings, fs, 20.0), -6.0, 0.3);
+            expectWithinAbsoluteError(EqBand::magnitudeDb(settings, fs, 15000.0), 6.0, 0.3);
+        }
+
+        beginTest("EQ band renders what its formula says");
+        {
+            const auto settings = band(EqBandType::Bell, EqSlope::Slope12, 2000.0, 6.0, 2.0);
+
+            for (const double hz : { 2000.0, 500.0 })
+            {
+                EqBand eq;
+                eq.setup(settings, fs);
+                expectWithinAbsoluteError(steadyStateGainDb(eq, hz, fs), EqBand::magnitudeDb(settings, fs, hz), 0.1);
+            }
+        }
     }
 
 private:
-    /** 2 s of a unit sine at `hz` through `filter`; 20 log10 of the last 0.5 s's RMS x sqrt 2. */
-    static double steadyStateGainDb(SvfCore& filter, const double hz, const double fs)
+    /** 2 s of a unit sine at `hz` through `filter`, an SvfCore or an EqBand; 20 log10 of the last 0.5 s's RMS x sqrt 2. */
+    template <typename Filter>
+    static double steadyStateGainDb(Filter& filter, const double hz, const double fs)
     {
         const int total = (int) (2.0 * fs);
         const int measured = (int) (0.5 * fs);
