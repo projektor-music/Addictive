@@ -130,21 +130,37 @@ void HeaderComponent::setFloating(const bool shouldFloat)
     repaint();
 }
 
-void HeaderComponent::paint (juce::Graphics& g)
+juce::Font HeaderComponent::titleFont() const
 {
     // The title font is derived from the header's own height rather than authored in pixels, so a
     // taller header scales its title with it. The ratio is the only authored part: 1.0 means "as
     // tall as the header", which is what this drew before the ratio existed.
     const float titleHeight = static_cast<float>(getHeaderHeight()) * config.getTextHeightRatio();
 
-    if (config.isItalic()) {
-        g.setFont(FontManager::getInstance().get(FontManager::Header_italic).withHeight(titleHeight).italicised());
-    }
-    else {
-        g.setFont(FontManager::getInstance().get(FontManager::Header).withHeight(titleHeight));
-    }
+    if (config.isItalic())
+        return FontManager::getInstance().get(FontManager::Header_italic).withHeight(titleHeight).italicised();
 
-    const juce::String name = titleOverride.isEmpty() ? config.getName() : titleOverride;
+    return FontManager::getInstance().get(FontManager::Header).withHeight(titleHeight);
+}
+
+juce::String HeaderComponent::titleText() const
+{
+    return titleOverride.isEmpty() ? config.getName() : titleOverride;
+}
+
+int HeaderComponent::getTitleBlockWidth() const
+{
+    // paint()'s divider sits at textTotal + 5 and is stroked 2 px wide, so its right half ends one pixel past it.
+    const int textWidth = (int) juce::TextLayout::getStringWidth(titleFont(), titleText());
+    return textWidth + config.getTextOffset() + 5 + 1;
+}
+
+void HeaderComponent::paint (juce::Graphics& g)
+{
+    const float titleHeight = static_cast<float>(getHeaderHeight()) * config.getTextHeightRatio();
+    g.setFont(titleFont());
+
+    const juce::String name = titleText();
 
     const float textWidth = juce::TextLayout::getStringWidth(g.getCurrentFont(), name);
     const int textTotal = textWidth + config.getTextOffset();
@@ -163,14 +179,18 @@ void HeaderComponent::paint (juce::Graphics& g)
     // Note that the floating branch below sets no colour of its own, so it draws in the outline
     // colour just set here.
 
-    if (floating)
+    // A header no wider than its title block, as Audio In's and Audio Out's are, has no room for bars.
+    const int reserved = rightReservedWidth();
+    const int barsRight = reserved > 0 ? getWidth() - reserved : getWidth() - 1;
+
+    const bool roomForBars = barsRight - (barrierX + 1) > 1;
+
+    if (roomForBars && floating)
     {
         drawHeaderBarsFloating(g, barrierX + 1, getWidth(), lowerY - 2);
     }
-    else {
-        const int reserved = rightReservedWidth();
-        const int barsWidth = reserved > 0 ? getWidth() - reserved : getWidth() - 1;
-        drawHeaderBars(g, barrierX + 1, 1, barsWidth, lowerY - 2);
+    else if (roomForBars) {
+        drawHeaderBars(g, barrierX + 1, 1, barsRight, lowerY - 2);
     }
 
     const auto& text = ConfigFactory::getInstance().getStateColorConfig(config.getTextKey());

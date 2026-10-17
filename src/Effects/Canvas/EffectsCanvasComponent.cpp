@@ -116,7 +116,8 @@ void EffectsCanvasComponent::applyTransforms()
     for (auto& [slot, face] : faces)
     {
         const auto position = context.patch.getPosition(slot);
-        face->setBounds(0, 0, faceConfig.getFaceWidth(), faceConfig.getFaceHeight());
+        const auto size = face->getFaceSize();
+        face->setBounds(0, 0, size.x, size.y);
         face->setTransform(juce::AffineTransform::translation(position - pan).scaled(zoom).translated(centre));
     }
 
@@ -226,8 +227,8 @@ void EffectsCanvasComponent::zoomToFit()
 
     for (const auto& [slot, face] : faces)
     {
-        const auto rect = juce::Rectangle<float>((float) faceConfig.getFaceWidth(), (float) faceConfig.getFaceHeight())
-                              .withPosition(context.patch.getPosition(slot));
+        const auto size = face->getFaceSize().toFloat();
+        const auto rect = juce::Rectangle<float>(size.x, size.y).withPosition(context.patch.getPosition(slot));
         bounds = first ? rect : bounds.getUnion(rect);
         first = false;
     }
@@ -729,8 +730,7 @@ void EffectsCanvasComponent::revealFace(const int slot)
     if (face == nullptr)
         return;
 
-    const auto faceCentre = context.patch.getPosition(slot)
-                            + juce::Point<float>((float) faceConfig.getFaceWidth(), (float) faceConfig.getFaceHeight()) / 2.0f;
+    const auto faceCentre = context.patch.getPosition(slot) + face->getFaceSize().toFloat() / 2.0f;
     bool moved = false;
 
     if (zoom < 0.5f)

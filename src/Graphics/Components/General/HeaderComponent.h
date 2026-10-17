@@ -142,6 +142,9 @@ public:
     */
     int getHeaderHeight() const;
 
+    /** The width from the left edge through the divider after the title, at the title's current text and font. */
+    [[nodiscard]] int getTitleBlockWidth() const;
+
     /**
         Mirrors the owning panel's floating state so the decorative bars restyle, and repaints.
 
@@ -157,6 +160,12 @@ public:
     void mouseDown(const juce::MouseEvent& event) override;
 
 private:
+    /** The title font paint() draws with, from the config's italic flag and height ratio. */
+    [[nodiscard]] juce::Font titleFont() const;
+
+    /** The title paint() draws: the override, else the config's name. */
+    [[nodiscard]] juce::String titleText() const;
+
     const HeaderConfig& config;
 
     bool floating = false;

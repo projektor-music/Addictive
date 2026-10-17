@@ -6,8 +6,8 @@ Moves the nodes outside the faces in two greys with an accent hover, and shrinks
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → **fxp-2-nodes-and-endpoints** → fxp-3-visualizers → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 2.
-- Next: chapter 3.
+- Last completed: chapter 3.
+- Next: chapter 4.
 - Drift: the canvas's node press had to move out of the face-body branch, added to chapter 1.
 
 ## Settled decisions
@@ -119,11 +119,11 @@ Not testable: sizes are verified by eye.
 [[nodiscard]] juce::Point<int> getFaceSize() const;
 ```
 
-- [ ] Factor `titleFont()` and `titleText()` out of `HeaderComponent::paint()`; `getTitleBlockWidth()` returns `textWidth + textOffset + 5 + 1`, the divider's x plus its right half.
-- [ ] `HeaderComponent::paint()` skips `drawHeaderBars()` and `drawHeaderBarsFloating()` when the bar width is 1 px or less.
-- [ ] `getFaceSize()`: for an endpoint `{ header->getTitleBlockWidth(), header->getHeaderHeight() }`, else `{ config.getFaceWidth(), config.getFaceHeight() }`.
-- [ ] Canvas: `applyTransforms()`, `zoomToFit()` and `revealFace()` read `face->getFaceSize()` instead of the config's face size; `showAddMenu()` keeps the config size, since only effects are added.
-- [ ] Commit.
+- [x] Factor `titleFont()` and `titleText()` out of `HeaderComponent::paint()`; `getTitleBlockWidth()` returns `textWidth + textOffset + 5 + 1`, the divider's x plus its right half.
+- [x] `HeaderComponent::paint()` skips `drawHeaderBars()` and `drawHeaderBarsFloating()` when the bar width is 1 px or less.
+- [x] `getFaceSize()`: for an endpoint `{ header->getTitleBlockWidth(), header->getHeaderHeight() }`, else `{ config.getFaceWidth(), config.getFaceHeight() }`.
+- [x] Canvas: `applyTransforms()`, `zoomToFit()` and `revealFace()` read `face->getFaceSize()` instead of the config's face size; `showAddMenu()` keeps the config size, since only effects are added.
+- [x] Commit.
 
 ## Chapter 4 — Manual, docs and verification
 

@@ -32,7 +32,7 @@ class EffectsCanvasComponent;
 /**
     One effect instance on the canvas: header, Visualizer, face knobs, and the geometry of the nodes beside its edges.
 
-    Laid out once at faceWidth x faceHeight; the canvas scales and places it with a transform.
+    Laid out once at getFaceSize(); the canvas scales and places it with a transform.
     The header's close removes the effect rather than closing the panel, as the insert slot's does.
 */
 class EffectFaceComponent final : public PanelComponent
@@ -62,6 +62,9 @@ public:
     void focusGained(FocusChangeType cause) override;
 
     [[nodiscard]] int getSlot() const noexcept { return slot; }
+
+    /** This face's size at 100 % zoom: the config's face size, or the header's title block for Audio In and Audio Out. */
+    [[nodiscard]] juce::Point<int> getFaceSize() const;
 
     /** A node's centre in face-local coordinates, outside the face's edges, `nodeGap` clear of them: inputs left, outputs right, an endpoint's at its vertical centre and every other face's evenly spaced over the body. */
     [[nodiscard]] juce::Point<float> getNodeCentre(bool isOutput, int node) const;

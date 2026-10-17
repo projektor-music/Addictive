@@ -197,6 +197,14 @@ void EffectFaceComponent::resized()
     PanelComponent::resized();
 }
 
+juce::Point<int> EffectFaceComponent::getFaceSize() const
+{
+    if (const auto* strip = getHeader(); strip != nullptr && isEndpoint())
+        return { strip->getTitleBlockWidth(), strip->getHeaderHeight() };
+
+    return { config.getFaceWidth(), config.getFaceHeight() };
+}
+
 juce::Point<float> EffectFaceComponent::getNodeCentre(const bool isOutput, const int node) const
 {
     const auto& info = EffectConfigs::info(EffectConfigs::typeOfSlot(slot));
