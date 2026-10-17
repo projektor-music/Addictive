@@ -167,6 +167,11 @@ Addictive/
 │   │   │   ├── NodePopupConfig.h            # The node popup's widget keys, width, row height and hover delay
 │   │   │   ├── EffectsCanvasComponent       # The Effects tab's canvas: faces placed by transform, pan, zoom, selection, the add menu, cable dragging and node popups
 │   │   │   └── EffectsCanvasConfig.h        # The canvas's face and popup keys, its menus and buttons, and its cable, marquee and toast colours
+│   │   ├── Compressor/
+│   │   │   ├── CompressorCurve          # The compressor's soft-knee downward and capped upward curve and its per-mode ballistics, pure
+│   │   │   ├── CompressorEffect         # The feed-forward compressor: low-cut detector, peak or RMS, stereo link, curve, ballistics, FET colour, makeup and mix
+│   │   │   ├── CompressorGraphComponent # The transfer curve with both segments: display-only on the face, four draggable handles in the window
+│   │   │   └── CompressorEditorComponent # The compressor's window: Mode and Detector menus, the editable graph and the eleven knobs
 │   │   ├── Dsp/                         # The effects' shared DSP building blocks
 │   │   │   ├── OnePoleTpt               # One channel of a first-order zero-delay low/high pass, with its exact digital magnitude
 │   │   │   └── SvfCore                  # One channel of Simper's state-variable filter, every response from one structure, with its exact digital magnitude
