@@ -319,7 +319,7 @@ void EqCurveEditorComponent::showBandMenu(const int band, const juce::Point<int>
         repaint();
     });
 
-    bandMenu->showFor(*this, juce::Rectangle<int>(1, 1).withPosition(where));
+    bandMenu->showAt(*this, where);
 }
 
 int EqCurveEditorComponent::bandForSubItem(const int index) const

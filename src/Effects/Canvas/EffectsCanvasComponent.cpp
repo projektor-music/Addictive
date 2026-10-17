@@ -559,7 +559,7 @@ void EffectsCanvasComponent::showAddMenu(const juce::Point<float> screenPoint)
         }
     });
 
-    addMenu->showFor(*this, juce::Rectangle<int>(1, 1).withPosition(screenPoint.toInt()));
+    addMenu->showAt(*this, screenPoint.toInt());
 }
 
 void EffectsCanvasComponent::showToast(const juce::String& text, const juce::Point<float> screenPoint)

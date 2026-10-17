@@ -146,6 +146,16 @@ public:
     bool showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea);
 
     /**
+        Opens the list as a context menu at `localPoint` in `within`'s coordinates.
+
+        Unlike showFor(), a press anywhere outside the list dismisses it, on `within` included, except
+        on `localPoint` itself, so the press that opened it does not close it again.
+
+        @returns whether the list opened; false in the same cases as showFor().
+    */
+    bool showAt(juce::Component& within, juce::Point<int> localPoint);
+
+    /**
         Detaches from its parent and stops listening, closing any open submenu first.
 
         Idempotent, and cascades: hiding a list hides the whole chain below it.
@@ -450,6 +460,9 @@ private:
     // The component that opened this list, kept only so an outside click can exclude it. Cleared on
     // hide() so a stale pointer can never be dereferenced while the list is closed.
     juce::Component* anchorComponent = nullptr;
+
+    // Set by showAt(): the one screen pixel a press may land on without dismissing, in place of the whole anchor.
+    std::optional<juce::Rectangle<int>> contextPointOnScreen;
 
     bool showing = false;
 

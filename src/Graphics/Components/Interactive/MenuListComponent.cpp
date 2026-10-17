@@ -56,9 +56,17 @@ void MenuListComponent::OutsideClickWatcher::mouseDown(const juce::MouseEvent& e
     if (owner.chainContains(screenPos))
         return;
 
-    // Whatever opened the list -- a trigger's own mouseUp toggles.
-    if (owner.anchorComponent != nullptr && owner.anchorComponent->getScreenBounds().contains(screenPos))
+    // Whatever opened the list -- a trigger's own mouseUp toggles. A context menu spares only the
+    // point it opened at, since its anchor is the whole surface a dismissing press lands on.
+    if (owner.contextPointOnScreen.has_value())
+    {
+        if (owner.contextPointOnScreen->contains(screenPos))
+            return;
+    }
+    else if (owner.anchorComponent != nullptr && owner.anchorComponent->getScreenBounds().contains(screenPos))
+    {
         return;
+    }
 
     if (owner.onDismiss)
         owner.onDismiss();
@@ -629,6 +637,8 @@ bool MenuListComponent::placeAgainstAnchor(juce::Rectangle<int>& area,
 
 bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea)
 {
+    contextPointOnScreen.reset();
+
     auto* top = anchor.getTopLevelComponent();
     if (top == &anchor) return false;
 
@@ -673,6 +683,7 @@ bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> an
 
 void MenuListComponent::hide()
 {
+    contextPointOnScreen.reset();
     if (!showing) return;
     closeSubmenu();
     highlightedRow = -1;
@@ -688,6 +699,15 @@ void MenuListComponent::hide()
         restore->grabKeyboardFocus();
 
     focusToRestore = nullptr;
+}
+
+bool MenuListComponent::showAt(juce::Component& within, juce::Point<int> localPoint)
+{
+    if (!showFor(within, juce::Rectangle<int>(1, 1).withPosition(localPoint)))
+        return false;
+
+    contextPointOnScreen = juce::Rectangle<int>(1, 1).withPosition(within.localPointToGlobal(localPoint));
+    return true;
 }
 
 void MenuListComponent::updateBoundsFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea)
