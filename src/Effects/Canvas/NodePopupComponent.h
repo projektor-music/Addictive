@@ -42,7 +42,7 @@ public:
 
     void resized() override;
 
-    /** How tall the rows need: rowHeight per cable, at least one row reading "No cables". */
+    /** How tall the rows need: rowHeight per cable. */
     [[nodiscard]] int getPreferredHeight() const;
 
     /** The popup's configured width. */
@@ -53,6 +53,9 @@ public:
 
     /** Called when the keyboard leaves the popup back toward its face. */
     std::function<void()> onBackToFace;
+
+    /** Fired from a watcher tick when the node's last cable goes, so the owner can close this popup; never fired during construction. */
+    std::function<void()> onEmptied;
 
     [[nodiscard]] EffectsPatch::NodeRef getNode() const noexcept { return node; }
     [[nodiscard]] bool isOutputNode() const noexcept { return isOutput; }
@@ -78,5 +81,4 @@ private:
     bool isOutput;
     EffectUiContext& context;
     std::vector<Row> rows;
-    std::unique_ptr<TextLabelStaticComponent> emptyLabel;
 };

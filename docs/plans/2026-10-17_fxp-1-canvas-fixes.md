@@ -6,8 +6,8 @@ Fixes the canvas behaviours from the 2026-10-17 effects testing notes: the add m
 
 - **Active plan.**
 - Order: **fxp-1-canvas-fixes** → fxp-2-nodes-and-endpoints → fxp-3-visualizers → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 1.
-- Next: chapter 2.
+- Last completed: chapter 2.
+- Next: chapter 3.
 - Drift: none; written against `03d090b`.
 
 ## Settled decisions
@@ -94,13 +94,13 @@ bool openNodePopup(EffectsPatch::NodeRef node, bool isOutput);
 std::function<void()> onEmptied;
 ```
 
-- [ ] `openNodePopup()`: return false before closing anything when `context.patch.getCablesAt(node, isOutput)` is empty; return true at the end.
-- [ ] In `openNodePopup()`, wire `onEmptied` to a `juce::MessageManager::callAsync` holding a `SafePointer` to the canvas and the node's slot, which reads `popupFromKeyboard`, calls `closeNodePopup()`, and calls `focusFace(slot)` when it was a keyboard popup.
-- [ ] `openKeyboardNodePopup()`: when `openNodePopup()` returns false, call `showToastOnFace("No cables on this node", node.slot)` and return before the reparenting.
-- [ ] `NodePopupComponent`: delete `emptyLabel`, its construction, its `setVisible` and its branch in `resized()`.
-- [ ] `getPreferredHeight()`: `getContentTop() + (int) rows.size() * config.getRowHeight() + getContentTop()`; its doc becomes "How tall the rows need: rowHeight per cable."
-- [ ] End of `rebuildRows()`: when `rows` is empty and `onEmptied` is set, call it through a stack copy.
-- [ ] Commit.
+- [x] `openNodePopup()`: return false before closing anything when `context.patch.getCablesAt(node, isOutput)` is empty; return true at the end.
+- [x] In `openNodePopup()`, wire `onEmptied` to a `juce::MessageManager::callAsync` holding a `SafePointer` to the canvas and the node's slot, which reads `popupFromKeyboard`, calls `closeNodePopup()`, and calls `focusFace(slot)` when it was a keyboard popup.
+- [x] `openKeyboardNodePopup()`: when `openNodePopup()` returns false, call `showToastOnFace("No cables on this node", node.slot)` and return before the reparenting.
+- [x] `NodePopupComponent`: delete `emptyLabel`, its construction, its `setVisible` and its branch in `resized()`.
+- [x] `getPreferredHeight()`: `getContentTop() + (int) rows.size() * config.getRowHeight() + getContentTop()`; its doc becomes "How tall the rows need: rowHeight per cable."
+- [x] End of `rebuildRows()`: when `rows` is empty and `onEmptied` is set, call it through a stack copy.
+- [x] Commit.
 
 ## Chapter 3 — Alt+click deletes a cable
 

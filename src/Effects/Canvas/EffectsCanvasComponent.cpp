@@ -578,8 +578,11 @@ float EffectsCanvasComponent::getToastAlpha() const noexcept
     return juce::jmin(1.0f, (float) toastRemainingMs / toastFadeMs);
 }
 
-void EffectsCanvasComponent::openNodePopup(const EffectsPatch::NodeRef node, const bool isOutput)
+bool EffectsCanvasComponent::openNodePopup(const EffectsPatch::NodeRef node, const bool isOutput)
 {
+    if (context.patch.getCablesAt(node, isOutput).empty())
+        return false;
+
     closeNodePopup();
 
     nodePopup = std::make_unique<NodePopupComponent>(config.getNodePopupKey(), node, isOutput, context);
@@ -597,6 +600,23 @@ void EffectsCanvasComponent::openNodePopup(const EffectsPatch::NodeRef node, con
     nodePopup->setBounds(bounds.constrainedWithin(getLocalBounds()));
     addAndMakeVisible(nodePopup.get());
     nodePopup->toFront(false);
+
+    nodePopup->onEmptied = [this, slot = node.slot]
+    {
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<EffectsCanvasComponent>(this), slot]
+        {
+            if (safe == nullptr)
+                return;
+
+            const bool fromKeyboard = safe->popupFromKeyboard;
+            safe->closeNodePopup();
+
+            if (fromKeyboard)
+                safe->focusFace(slot);
+        });
+    };
+
+    return true;
 }
 
 void EffectsCanvasComponent::closeNodePopup()
@@ -607,7 +627,12 @@ void EffectsCanvasComponent::closeNodePopup()
 
 void EffectsCanvasComponent::openKeyboardNodePopup(const EffectsPatch::NodeRef node, const bool isOutput)
 {
-    openNodePopup(node, isOutput);
+    if (! openNodePopup(node, isOutput))
+    {
+        showToastOnFace("No cables on this node", node.slot);
+        return;
+    }
+
     popupFromKeyboard = true;
 
     // Moved to the navigation host, so the navigation ring reaches its controls as a level.

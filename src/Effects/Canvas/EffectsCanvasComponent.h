@@ -142,8 +142,8 @@ private:
     /** Shows `text` beside `screenPoint` for toastMs, fading out. */
     void showToast(const juce::String& text, juce::Point<float> screenPoint);
 
-    /** Opens `node`'s popup beside it, replacing any open one. */
-    void openNodePopup(EffectsPatch::NodeRef node, bool isOutput);
+    /** Opens `node`'s popup beside it, replacing any open one; refuses and returns false when the node carries no cable. */
+    bool openNodePopup(EffectsPatch::NodeRef node, bool isOutput);
 
     /** Redraws the faces' node marks and the armed cable after a keyboard state change. */
     void keyboardChanged();

@@ -37,9 +37,6 @@ NodePopupComponent::NodePopupComponent(const ConfigKeys::NodePopupType key, cons
     setTitle(EffectConfigs::instanceName(node.slot) + (isOutput ? " Output" : " Input"));
     ManualAnchor::set(*this, ManualAnchors::nodePopup);
 
-    emptyLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "No cables");
-    addChildComponent(emptyLabel.get());
-
     rebuildRows();
 
     for (const auto& id : { EffectConfigs::cablesID, EffectConfigs::cableMuteID, EffectConfigs::cableSoloID })
@@ -127,9 +124,15 @@ void NodePopupComponent::rebuildRows()
         rows.push_back(std::move(row));
     }
 
-    emptyLabel->setVisible(rows.empty());
     setSize(getPreferredWidth(), getPreferredHeight());
     resized();
+
+    // Through a copy, since the owner's handler may destroy this popup.
+    if (rows.empty() && onEmptied)
+    {
+        const auto emptied = onEmptied;
+        emptied();
+    }
 }
 
 bool NodePopupComponent::keyPressed(const juce::KeyPress& key)
@@ -169,7 +172,7 @@ int NodePopupComponent::getPreferredWidth() const
 
 int NodePopupComponent::getPreferredHeight() const
 {
-    return getContentTop() + juce::jmax(1, (int) rows.size()) * config.getRowHeight() + getContentTop();
+    return getContentTop() + (int) rows.size() * config.getRowHeight() + getContentTop();
 }
 
 void NodePopupComponent::resized()
@@ -178,12 +181,6 @@ void NodePopupComponent::resized()
 
     auto area = getLocalBounds();
     area.setTop(getContentTop());
-
-    if (rows.empty())
-    {
-        emptyLabel->setBounds(area.removeFromTop(config.getRowHeight()));
-        return;
-    }
 
     for (auto& row : rows)
     {
