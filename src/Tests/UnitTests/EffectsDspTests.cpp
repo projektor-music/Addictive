@@ -10,12 +10,15 @@
 
 #include "Core/Parameters/DelayTimeMapping.h"
 #include "Core/Parameters/EffectConfigs.h"
+#include "Effects/Chorus/ChorusCore.h"
 #include "Effects/Compressor/CompressorCurve.h"
 #include "Effects/Distortion/DistortionShapers.h"
 #include "Effects/Dsp/SvfCore.h"
 #include "Effects/Eq/EqBand.h"
 
+#include <algorithm>
 #include <cmath>
+#include <vector>
 
 //==============================================================================
 /**
@@ -245,6 +248,74 @@ public:
         beginTest("Soft clip halves one at zero character");
         {
             expectWithinAbsoluteError(DistortionShapers::softClip(1.0f, 0.0f), 0.5f, 1.0e-6f);
+        }
+
+        beginTest("A chorus with no depth is a plain delay of its base time");
+        {
+            ChorusCore::Settings settings;
+            settings.mode = ChorusMode::Classic;
+            settings.depth = 0.0f;
+            settings.drift = 0.0f;
+            settings.feedback = 0.0f;
+            settings.mix = 1.0f;
+            settings.lowCutHz = 20.0f;
+            settings.highCutHz = 20000.0f;
+            settings.delayMs = 10.0f;
+
+            ChorusCore core;
+            core.prepare(fs, 1024, 1);
+
+            std::vector<float> left(1024, 0.0f), right(1024, 0.0f);
+            left[0] = right[0] = 1.0f;
+            core.process(left.data(), right.data(), (int) left.size(), settings);
+
+            const auto peakOf = [](const std::vector<float>& samples)
+            {
+                return (int) std::distance(samples.begin(), std::max_element(samples.begin(), samples.end(),
+                                                                             [](float a, float b) { return std::abs(a) < std::abs(b); }));
+            };
+
+            expect(std::abs(peakOf(left) - 480) <= 1);
+            expect(std::abs(peakOf(right) - 480) <= 1);
+        }
+
+        beginTest("Dimension's difference cancels in the mono sum");
+        {
+            const auto renderSum = [&](const float spread)
+            {
+                ChorusCore::Settings settings;
+                settings.mode = ChorusMode::Dimension;
+                settings.spread = spread;
+
+                ChorusCore core;
+                core.prepare(fs, 512, 1);
+
+                std::vector<float> sum;
+
+                for (int block = 0; block < 48; ++block)
+                {
+                    std::vector<float> left(512), right(512);
+
+                    for (int n = 0; n < 512; ++n)
+                        left[(size_t) n] = right[(size_t) n] = (float) std::sin(juce::MathConstants<double>::twoPi * 440.0 * (double) (block * 512 + n) / fs);
+
+                    core.process(left.data(), right.data(), 512, settings);
+
+                    for (int n = 0; n < 512; ++n)
+                        sum.push_back(left[(size_t) n] + right[(size_t) n]);
+                }
+
+                return sum;
+            };
+
+            const auto wide = renderSum(1.0f);
+            const auto narrow = renderSum(0.0f);
+            float worst = 0.0f;
+
+            for (size_t n = 0; n < wide.size(); ++n)
+                worst = juce::jmax(worst, std::abs(wide[n] - narrow[n]));
+
+            expect(worst < 1.0e-4f, "worst difference " + juce::String(worst));
         }
     }
 
