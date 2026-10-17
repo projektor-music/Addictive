@@ -86,18 +86,26 @@ FloatingWindowComponent::~FloatingWindowComponent()
     resizeGrip.reset();
 }
 
+juce::Rectangle<int> FloatingWindowComponent::contentArea() const
+{
+    // getContentTop() reads the header's config height and the padding, neither of which needs
+    // the base's own pass to have run -- so the band is available before it, and the children can
+    // be placed first as PanelComponent requires.
+    auto bounds = getContentBounds();
+    bounds.setTop(juce::jmax(bounds.getY(), getContentTop()));
+    return bounds;
+}
+
+void FloatingWindowComponent::setContentSize(const int width, const int height)
+{
+    const auto area = contentArea();
+    setSize(getWidth() - area.getWidth() + width, getHeight() - area.getHeight() + height);
+}
+
 void FloatingWindowComponent::resized()
 {
     if (content != nullptr)
-    {
-        // getContentTop() reads the header's config height and the padding, neither of which needs
-        // the base's own pass to have run -- so the band is available before it, and the children can
-        // be placed first as PanelComponent requires.
-        auto bounds = getContentBounds();
-        bounds.setTop(juce::jmax(bounds.getY(), getContentTop()));
-
-        content->setBounds(bounds);
-    }
+        content->setBounds(contentArea());
 
     if (resizeGrip != nullptr)
     {

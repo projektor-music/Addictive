@@ -110,10 +110,16 @@ public:
     /** Places `components` in the title bar left of close, each `width` wide; they must outlive this window, whose destructor releases them first. */
     void setTitleBarAccessories(const std::vector<juce::Component*>& components, int width);
 
+    /** Resizes the window so its content area is `width` x `height`, title bar, border and padding added around it. */
+    void setContentSize(int width, int height);
+
     /** The key that closes a focused window. Named so a test asserts the same key the window uses. */
     [[nodiscard]] static juce::KeyPress closeKey() { return juce::KeyPress(juce::KeyPress::escapeKey); }
 
 private:
+    /** The rectangle resized() gives the content: the content bounds below the header. */
+    [[nodiscard]] juce::Rectangle<int> contentArea() const;
+
     /** Whether `event` began on the title bar itself rather than on one of its buttons. */
     [[nodiscard]] bool isTitleBarEvent(const juce::MouseEvent& event) const;
 

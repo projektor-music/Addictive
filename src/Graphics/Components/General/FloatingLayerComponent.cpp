@@ -49,8 +49,14 @@ FloatingLayerComponent::WindowId FloatingLayerComponent::open(std::unique_ptr<ju
 
     const auto& config = windowConfig();
 
+    // Read before the window takes the content, since hosting it lays it out at the default size.
+    const auto contentBounds = content->getBounds();
+
     auto window = std::make_unique<FloatingWindowComponent>(ConfigKeys::FloatingWindow,
                                                             std::move(content), title);
+
+    if (! contentBounds.isEmpty())
+        window->setContentSize(contentBounds.getWidth(), contentBounds.getHeight());
 
     const auto position = cascadePosition(getLocalBounds(), window->getBounds(),
                                           (int) windows.size(), config.getCascadeStep());

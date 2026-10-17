@@ -101,7 +101,8 @@ public:
 
         The layer takes ownership of `content`, which is what lets a caller open an editor and then
         stop caring about it. The first window is centred and each one after it is offset by the
-        cascade step, wrapping back toward the centre rather than marching off the edge.
+        cascade step, wrapping back toward the centre rather than marching off the edge. A content
+        that already has a size opens at that size; one without opens at the config's default.
 
         @param content the component the window hosts. Must not be null.
         @param title   what the window's header draws.
