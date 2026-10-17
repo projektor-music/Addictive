@@ -111,6 +111,7 @@ namespace ConfigKeys
         ManualModeButtonIcon,           // The global preset browser's latching manual-mode toggle
         NodePopupButtonIcon,            // The node popup's per-cable delete button
         EffectsCanvasButtonIcon,        // The canvas's Fit button
+        MenuStepperButtonIcon,          // A menu stepper's back and forward arrows
     };
 
     enum ButtonTextType
@@ -188,6 +189,7 @@ namespace ConfigKeys
         InsertSlotTextLabelDraggable_Margin,// Spacing around each of an insert slot's three depth fields
         InsertSlotButtonIcon_Margin,        // Spacing around an insert slot's pop-out button
         EffectsCanvasButtonIcon_Margin,     // Spacing around the canvas's Fit button
+        MenuStepperButtonIcon_Margin,       // Spacing around a menu stepper's arrows
         HarmonicGlobalsTextLabelDraggable_Margin, // Spacing around each of the locked slot's three value fields
         HarmonicGlobalsTextLabelStatic_Margin,    // Spacing around each of the locked slot's three descriptor labels
         CurveEditorTextLabelStatic_Margin,        // Spacing around each of a curve editor's three strip labels
@@ -638,6 +640,9 @@ namespace ConfigKeys
         EffectsCanvasButtonIcon_Background,             // The canvas Fit button's fill
         EffectsCanvasButtonIcon_Icon,                   // The canvas Fit button's glyph
         EffectsCanvasButtonIcon_Outline,                // The canvas Fit button's outline
+        MenuStepperButtonIcon_Background,               // A menu stepper arrow's fill
+        MenuStepperButtonIcon_Outline,                  // A menu stepper arrow's outline
+        MenuStepperButtonIcon_Icon,                     // A menu stepper arrow's glyph
         EffectFace_NodeInput,                           // An effect input node at rest
         EffectFace_NodeOutput,                          // An effect output node at rest
         EffectFace_NodeHover,                           // The node under the pointer, and the keyboard's rings
@@ -851,6 +856,12 @@ namespace ConfigKeys
         PresetBrowserComponent,         // The default PresetBrowserComponent configuration (all except exceptions below)
         PresetBrowserComponentMain      // The preset browser for the main window.
     };
+    /** Which menu stepper to style. */
+    enum MenuStepperType
+    {
+        EffectEditorMenuStepper,        // Every effect editor's mode and option menus
+    };
+
     enum TuningType
     {
         TuningComponent,                // The default TuningComponent configuration

@@ -267,6 +267,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("MenuDropdown",         &ConfigFactory::getMenuDropdownConfig,         &ConfigFactory::setMenuDropdownConfig);
     addFamily("MenuItem",             &ConfigFactory::getMenuItemConfig,             &ConfigFactory::setMenuItemConfig);
     addFamily("ModWheel",             &ConfigFactory::getModWheelConfig,             &ConfigFactory::setModWheelConfig);
+    addFamily("MenuStepper",          &ConfigFactory::getMenuStepperConfig,          &ConfigFactory::setMenuStepperConfig);
     addFamily("ModulationBar",        &ConfigFactory::getModulationBarConfig,        &ConfigFactory::setModulationBarConfig);
     addFamily("ModulationChip",       &ConfigFactory::getModulationChipConfig,       &ConfigFactory::setModulationChipConfig);
     addFamily("ModulationRow",        &ConfigFactory::getModulationRowConfig,        &ConfigFactory::setModulationRowConfig);

@@ -879,6 +879,13 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(WaveformDisplayMenu_Text,
         StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
 
+    stateColorConfigs.emplace(MenuStepperButtonIcon_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(MenuStepperButtonIcon_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
+    stateColorConfigs.emplace(MenuStepperButtonIcon_Icon,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+
     stateColorConfigs.emplace(WaveformDisplayMenuDropdown_ListBackground,
         StateColorConfig(ColorManager::Background_popup));
     stateColorConfigs.emplace(WaveformDisplayMenuDropdown_ListOutline,
@@ -1108,6 +1115,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(InsertSlotButtonText_Margin, EdgeConfig(2));
     edgeConfigs.emplace(InsertSlotButtonIcon_Margin, EdgeConfig(2));
     edgeConfigs.emplace(EffectsCanvasButtonIcon_Margin, EdgeConfig(3));
+    edgeConfigs.emplace(MenuStepperButtonIcon_Margin, EdgeConfig(1, 0));
     edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2, 0));
@@ -1244,6 +1252,11 @@ ConfigFactory::ConfigFactory()
         ButtonIconConfig(EffectsCanvasButtonIcon_Background, EffectsCanvasButtonIcon_Outline, EffectsCanvasButtonIcon_Icon,
                          FontManager::Icon, 12, 1.0f, 3.0f,
                          std::nullopt, std::nullopt, EffectsCanvasButtonIcon_Margin));
+
+    buttonIconConfigs.emplace(MenuStepperButtonIcon,
+        ButtonIconConfig(MenuStepperButtonIcon_Background, MenuStepperButtonIcon_Outline, MenuStepperButtonIcon_Icon,
+                         FontManager::Icon, 12, 1.0f, 3.0f,
+                         std::nullopt, std::nullopt, MenuStepperButtonIcon_Margin));
 
     buttonIconConfigs.emplace(AhdsrGraphButtonIcon,
         ButtonIconConfig(AhdsrGraphButtonIcon_Background, AhdsrGraphButtonIcon_Outline, AhdsrGraphButtonIcon_Icon,
@@ -2181,6 +2194,8 @@ ConfigFactory::ConfigFactory()
                            MusicalScaleComponent_Background, MusicalScaleComponent_Outline,
                            200, 60, MusicalScaleComponent_Padding));
 
+    menuStepperConfigs.emplace(EffectEditorMenuStepper, MenuStepperConfig(MenuStepperButtonIcon, EffectsCanvasMenuDropdown));
+
     tuningConfigs.emplace(TuningComponent,
         TuningConfig(TuningTextLabelDraggable, TuningTextLabelDraggable_Octave,
                      TuningTextLabelStatic, TuningComponent_Background, TuningComponent_Outline,
@@ -2406,6 +2421,11 @@ const ParameterPopupConfig& ConfigFactory::getParameterPopupConfig(ConfigKeys::P
 const PresetBrowserConfig& ConfigFactory::getPresetBrowserConfig(ConfigKeys::PresetType key)
 {
     return presetBrowserConfigs.at(key);
+}
+
+const MenuStepperConfig& ConfigFactory::getMenuStepperConfig(ConfigKeys::MenuStepperType key)
+{
+    return menuStepperConfigs.at(key);
 }
 
 const TuningConfig& ConfigFactory::getTuningConfig(ConfigKeys::TuningType key)
@@ -2652,6 +2672,11 @@ void ConfigFactory::setParameterPopupConfig(ConfigKeys::ParameterPopupType key, 
 void ConfigFactory::setPresetBrowserConfig(ConfigKeys::PresetType key, const PresetBrowserConfig& config)
 {
     presetBrowserConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setMenuStepperConfig(ConfigKeys::MenuStepperType key, const MenuStepperConfig& config)
+{
+    menuStepperConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setTuningConfig(ConfigKeys::TuningType key, const TuningConfig& config)

@@ -45,6 +45,7 @@
 #include "Graphics/Configs/Units/OutputSectionConfig.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
 #include "Graphics/Configs/Units/PresetBrowserConfig.h"
+#include "Graphics/Configs/Units/MenuStepperConfig.h"
 #include "Graphics/Configs/Units/TuningConfig.h"
 
 // The configs that live outside Graphics/, because their components are generator-specific rather
@@ -195,6 +196,8 @@ public:
     [[nodiscard]] const ParameterPopupConfig&      getParameterPopupConfig(ConfigKeys::ParameterPopupType key);
     /** The PresetBrowserConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const PresetBrowserConfig&       getPresetBrowserConfig(ConfigKeys::PresetType key);
+    /** The MenuStepperConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const MenuStepperConfig&         getMenuStepperConfig(ConfigKeys::MenuStepperType key);
     /** The TuningConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const TuningConfig&              getTuningConfig(ConfigKeys::TuningType key);
     /** The WaveformComputedViewConfig registered for `key`. Throws if that key was never populated. */
@@ -303,6 +306,8 @@ public:
     void setParameterPopupConfig(ConfigKeys::ParameterPopupType key, const ParameterPopupConfig& config);
     /** Registers or replaces `key`'s PresetBrowserConfig. Existing references to it see the new value. */
     void setPresetBrowserConfig(ConfigKeys::PresetType key, const PresetBrowserConfig& config);
+    /** Registers or replaces `key`'s MenuStepperConfig. Existing references to it see the new value. */
+    void setMenuStepperConfig(ConfigKeys::MenuStepperType key, const MenuStepperConfig& config);
     /** Registers or replaces `key`'s TuningConfig. Existing references to it see the new value. */
     void setTuningConfig(ConfigKeys::TuningType key, const TuningConfig& config);
     /** Registers or replaces `key`'s WaveformComputedViewConfig. Existing references to it see the new value. */
@@ -369,6 +374,7 @@ private:
     std::map<ConfigKeys::OvertoneType,            OvertoneConfig>            overtoneConfigs;
     std::map<ConfigKeys::ParameterPopupType,      ParameterPopupConfig>      parameterPopupConfigs;
     std::map<ConfigKeys::PresetType,              PresetBrowserConfig>       presetBrowserConfigs;
+    std::map<ConfigKeys::MenuStepperType,         MenuStepperConfig>         menuStepperConfigs;
     std::map<ConfigKeys::TuningType,              TuningConfig>              tuningConfigs;
     std::map<ConfigKeys::WaveformComputedViewType, WaveformComputedViewConfig> waveformComputedViewConfigs;
     std::map<ConfigKeys::WaveformMeasuredViewType, WaveformMeasuredViewConfig> waveformMeasuredViewConfigs;

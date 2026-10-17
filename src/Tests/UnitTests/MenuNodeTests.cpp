@@ -9,6 +9,7 @@
 #include <JuceHeader.h>
 
 #include "Graphics/Components/Interactive/MenuNode.h"
+#include "Graphics/Units/MenuStepperComponent.h"
 
 //==============================================================================
 
@@ -83,6 +84,31 @@ public:
             expect(findLeafById(tree, "") == nullptr);
             expect(findLeafById(tree, "Bass") == nullptr);
             expect(findLeafById(tree, "nope") == nullptr);
+        }
+
+        const std::vector<MenuNode> steps {
+            { "A", "a", {} },
+            { "Folder", {}, { { "B", "b", {} }, { "C", "c", {} } } },
+            { "D", "d", {} }
+        };
+
+        beginTest("steppedId walks leaves through folders");
+        {
+            expectEquals(MenuStepperComponent::steppedId(steps, "a", 1), juce::String("b"));
+            expectEquals(MenuStepperComponent::steppedId(steps, "c", 1), juce::String("d"));
+            expectEquals(MenuStepperComponent::steppedId(steps, "d", 1), juce::String("a"));
+            expectEquals(MenuStepperComponent::steppedId(steps, "a", -1), juce::String("d"));
+        }
+
+        beginTest("steppedId starts at an end for an unknown id");
+        {
+            expectEquals(MenuStepperComponent::steppedId(steps, "nope", 1), juce::String("a"));
+            expectEquals(MenuStepperComponent::steppedId(steps, "nope", -1), juce::String("d"));
+        }
+
+        beginTest("steppedId on no leaves is empty");
+        {
+            expect(MenuStepperComponent::steppedId({}, "a", 1).isEmpty());
         }
     }
 };

@@ -6,8 +6,8 @@ Opens every effect window at its editor's full size, adds previous/next arrows t
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → fxp-3-visualizers → **fxp-4-editor-windows** → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 1.
-- Next: chapter 2.
+- Last completed: chapter 2.
+- Next: chapter 3.
 - Drift: none; written against `03d090b` plus fxp-1 to fxp-3.
 
 ## Settled decisions
@@ -149,14 +149,14 @@ private:
 };
 ```
 
-- [ ] Tests first, in `MenuNodeTests`: "steppedId walks leaves through folders" (a folder holding b and c between leaves a and d: a→b, c→d, d→a forward; a→d back), "steppedId starts at an end for an unknown id" (+1 gives a, −1 gives d), "steppedId on no leaves is empty".
-- [ ] Write `MenuStepperConfig.h` by hand (the scaffolder's component interview is interactive) and the stepper's `.h` / `.cpp`.
-- [ ] Arrows use glyphs `0xE138` and `0xE13A` (named constants), titles "Previous" and "Next", each a square of the content height carved off the left, back first; the dropdown takes the rest.
-- [ ] The dropdown's `onSelect` and `step()` both call `onSelect` through a stack copy.
-- [ ] `ConfigKeys`: new `enum MenuStepperType { EffectEditorMenuStepper }`; `ButtonIconType` gains `MenuStepperButtonIcon`; state colours `MenuStepperButtonIcon_Background`, `_Outline`, `_Icon` take `WaveformDisplayMenu_Background`, `_Outline`, `_Text`'s values; edge key `MenuStepperButtonIcon_Margin` is `EdgeConfig(1, 0)`.
-- [ ] Register `MenuStepperButtonIcon` as `ButtonIconConfig(MenuStepperButtonIcon_Background, MenuStepperButtonIcon_Outline, MenuStepperButtonIcon_Icon, FontManager::Icon, 12, 1.0f, 3.0f, std::nullopt, std::nullopt, MenuStepperButtonIcon_Margin)`.
-- [ ] `ConfigFactory`: `menuStepperConfigs` map, `getMenuStepperConfig()` / `setMenuStepperConfig()`, and `EffectEditorMenuStepper` as `MenuStepperConfig(MenuStepperButtonIcon, EffectsCanvasMenuDropdown)`; `ConfigRegistry`: `addFamily("MenuStepper", ...)` in alphabetical place.
-- [ ] Commit.
+- [x] Tests first, in `MenuNodeTests`: "steppedId walks leaves through folders" (a folder holding b and c between leaves a and d: a→b, c→d, d→a forward; a→d back), "steppedId starts at an end for an unknown id" (+1 gives a, −1 gives d), "steppedId on no leaves is empty".
+- [x] Write `MenuStepperConfig.h` by hand (the scaffolder's component interview is interactive) and the stepper's `.h` / `.cpp`.
+- [x] Arrows use glyphs `0xE138` and `0xE13A` (named constants), titles "Previous" and "Next", each a square of the content height carved off the left, back first; the dropdown takes the rest.
+- [x] The dropdown's `onSelect` and `step()` both call `onSelect` through a stack copy.
+- [x] `ConfigKeys`: new `enum MenuStepperType { EffectEditorMenuStepper }`; `ButtonIconType` gains `MenuStepperButtonIcon`; state colours `MenuStepperButtonIcon_Background`, `_Outline`, `_Icon` take `WaveformDisplayMenu_Background`, `_Outline`, `_Text`'s values; edge key `MenuStepperButtonIcon_Margin` is `EdgeConfig(1, 0)`.
+- [x] Register `MenuStepperButtonIcon` as `ButtonIconConfig(MenuStepperButtonIcon_Background, MenuStepperButtonIcon_Outline, MenuStepperButtonIcon_Icon, FontManager::Icon, 12, 1.0f, 3.0f, std::nullopt, std::nullopt, MenuStepperButtonIcon_Margin)`.
+- [x] `ConfigFactory`: `menuStepperConfigs` map, `getMenuStepperConfig()` / `setMenuStepperConfig()`, and `EffectEditorMenuStepper` as `MenuStepperConfig(MenuStepperButtonIcon, EffectsCanvasMenuDropdown)`; `ConfigRegistry`: `addFamily("MenuStepper", ...)` in alphabetical place.
+- [x] Commit.
 
 ## Chapter 3 — Every effect editor steps
 
