@@ -211,6 +211,19 @@ void ReverbCore::process(float* left, float* right, const int numSamples, const 
         dampCoefficient[(size_t) line] = (float) ((1.0 - r) / (1.0 + r));
     }
 
+    // A group's impulse energy is 1 / (1 - g^2) at its mean line gain, so its output is scaled by the root of the inverse to keep the level steady.
+    std::array<float, 2> groupNormaliser {};
+
+    for (int group = 0; group < 2; ++group)
+    {
+        double meanGain = 0.0;
+
+        for (int line = group * linesPerGroup; line < (group + 1) * linesPerGroup; ++line)
+            meanGain += (double) gainDc[(size_t) line] / linesPerGroup;
+
+        groupNormaliser[(size_t) group] = (float) std::sqrt(juce::jmax(0.0, 1.0 - meanGain * meanGain));
+    }
+
     const float bassCoefficient = (float) (1.0 - std::exp(-juce::MathConstants<double>::twoPi * bassSplitHz / sampleRate));
     const float inputDiffusion = juce::jmin(maxInputDiffusion, settings.diffusion * 0.75f * shape.diffusionScale * voicing.diffusionScale);
     const float erDiffusion = 0.7f * settings.erDiffusion;
@@ -323,8 +336,9 @@ void ReverbCore::process(float* left, float* right, const int numSamples, const 
         const auto& y = lineOutputs;
         const float shortLeft = y[0] - y[2], shortRight = y[1] - y[3];
         const float longLeft = y[4] - y[6], longRight = y[5] - y[7];
-        float lateLeft = voicing.shortMix * shortLeft + (1.0f - voicing.shortMix) * longLeft;
-        float lateRight = voicing.shortMix * shortRight + (1.0f - voicing.shortMix) * longRight;
+        const float shortWeight = voicing.shortMix * groupNormaliser[0], longWeight = (1.0f - voicing.shortMix) * groupNormaliser[1];
+        float lateLeft = shortWeight * shortLeft + longWeight * longLeft;
+        float lateRight = shortWeight * shortRight + longWeight * longRight;
         lateLeft = lateHighCut[0].process(lateLowCut[0].process(lateLeft));
         lateRight = lateHighCut[1].process(lateLowCut[1].process(lateRight));
 

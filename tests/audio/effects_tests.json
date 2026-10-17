@@ -99,6 +99,26 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/fx_delay_comb.wav"
+    },
+    {
+      "name": "Reverb: Hall, Concert",
+      "preset": "tests/presets/fx_reverb_hall.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 3.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_reverb_hall.wav"
+    },
+    {
+      "name": "Reverb: Plate, Bright",
+      "preset": "tests/presets/fx_reverb_plate.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 3.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_reverb_plate.wav"
     }
   ]
 }

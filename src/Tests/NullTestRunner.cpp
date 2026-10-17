@@ -506,6 +506,20 @@ namespace
                 setParameter("delay1_highCut", 6000.0f);
             }
         }
+        else if (recipe == "fx_reverb_hall" || recipe == "fx_reverb_plate")
+        {
+            // Audio In -> Reverb -> Audio Out: Hall / Concert, or Plate / Bright.
+            const bool plate = recipe == "fx_reverb_plate";
+            patch.disconnect(0);
+            const int reverb = patch.add(EffectType::Reverb, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { reverb, 0 });
+            patch.connect({ reverb, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+            patch.setMode(reverb, (int) (plate ? ReverbMode::Plate : ReverbMode::Hall));
+            patch.setOption(reverb, plate ? 2 : 0);
+
+            setParameter("reverb1_mix", plate ? 40.0f : 35.0f);
+            setParameter("reverb1_decay", plate ? 1500.0f : 2500.0f);
+        }
     }
 }
 
