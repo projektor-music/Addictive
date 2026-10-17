@@ -173,10 +173,12 @@ void EffectFaceComponent::refreshFromState()
 
 void EffectFaceComponent::resized()
 {
-    PanelComponent::resized();
-
+    // The base pass hides every child still sitting above the content top, so it runs after the children are placed.
     if (visualizer == nullptr)
+    {
+        PanelComponent::resized();
         return;
+    }
 
     auto content = getContentBounds();
     content.setTop(juce::jmax(content.getY(), getContentTop()));
@@ -200,6 +202,8 @@ void EffectFaceComponent::resized()
         knobLabels[index]->setBounds(cell.removeFromBottom(config.getKnobLabelHeight()));
         knobs[index]->setBounds(cell.withSizeKeepingCentre(knobWidth, knobHeight));
     }
+
+    PanelComponent::resized();
 }
 
 juce::Point<float> EffectFaceComponent::getNodeCentre(const bool isOutput, const int node) const
