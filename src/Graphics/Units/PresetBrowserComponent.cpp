@@ -283,9 +283,9 @@ void PresetBrowserComponent::resized()
 
     backButton->setBounds(bounds.removeFromLeft(side + backButton->getTotalMarginWidth()));
     forwardButton->setBounds(bounds.removeFromLeft(side + forwardButton->getTotalMarginWidth()));
+    menuButton->setBounds(bounds.removeFromRight(side + menuButton->getTotalMarginWidth()));
     if (manualButton != nullptr)
         manualButton->setBounds(bounds.removeFromRight(side + manualButton->getTotalMarginWidth()));
-    menuButton->setBounds(bounds.removeFromRight(side + menuButton->getTotalMarginWidth()));
 
     presetDropdown->setBounds(bounds);
 }

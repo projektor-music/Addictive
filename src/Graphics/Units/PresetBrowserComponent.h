@@ -104,7 +104,7 @@ public:
     /** Fired when the manual button is clicked; never fired when the config names no manual button. */
     std::function<void()> onManualButtonClicked;
 
-    /** The manual button right of the menu button, or nullptr when the config names none. */
+    /** The manual button left of the menu button, or nullptr when the config names none. */
     [[nodiscard]] ButtonIconComponent* getManualButton() const noexcept { return manualButton.get(); }
 
     /** Fired with the chosen level when a "Manual Level" entry is chosen; the folder is offered only when this is set. */
