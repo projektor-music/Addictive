@@ -41,3 +41,5 @@ What a delay's 0..1 Time value means in each time mode, with its text format and
 - [`src/Core/Parameters/EffectParameterSpecs.h`](src/Core/Parameters/EffectParameterSpecs.h)
 - [`src/Core/Parameters/ParameterRegistry.h`](src/Core/Parameters/ParameterRegistry.h)
 - [`src/Core/Parameters/ParameterFormats.h`](src/Core/Parameters/ParameterFormats.h)
+
+`normalisedForMs()` inverts the Milliseconds curve so the Delay Visualizer can draw on the Time knob's own scale.

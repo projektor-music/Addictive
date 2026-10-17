@@ -26,3 +26,5 @@ The chorus's voice view on its face and in its window.
 **Documents this file:**
 - [`src/Effects/Chorus/ChorusVisualizerComponent.h`](src/Effects/Chorus/ChorusVisualizerComponent.h)
 - [`src/Effects/Chorus/ChorusVisualizerComponent.cpp`](src/Effects/Chorus/ChorusVisualizerComponent.cpp)
+
+The y range is the plotted delays' own minimum to maximum, padded 10 % each side and never under 0.5 ms, so the traces fill the plot.

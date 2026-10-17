@@ -4,10 +4,10 @@ Fixes the EQ, Delay, Filter, Reverb and Chorus Visualizers from the 2026-10-17 t
 
 ## Status
 
-- **Active plan.**
+- **Finished 2026-10-17;** fxp-4-editor-windows is now active.
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → **fxp-3-visualizers** → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 5.
-- Next: chapter 6.
+- Last completed: chapter 6.
+- Next: none; unit tests pass, the four new ones included, except `UserSettingsManager`'s standalone-qwerty default, which reads this machine's persisted settings.
 - Drift: none; written against `03d090b` plus fxp-1 and fxp-2.
 
 ## Settled decisions
@@ -153,9 +153,9 @@ Not testable: a drawing change, verified by eye.
 
 ## Chapter 6 — Manual, docs and verification
 
-- [ ] Each of `res/manual/eq.md`, `delay.md`, `filter.md`, `reverb.md` and `chorus.md` describes its Visualizer as built here, one sentence each, in the band that describes the face today.
-- [ ] Append one sentence per decision above to the mirrored docs of the five Visualizers, `DelayTimeMapping`, `SvfCore` and `FilterEffect` under `docs/human-documentation/src/`, without reading them.
-- [ ] `python scripts/check_comments.py` reports 0 findings.
-- [ ] `python scripts/run_unit_tests.py` passes, including the four new tests.
-- [ ] `python scripts/run_screenshot_tests.py` once; approve `EffectsCanvas` if only the Visualizers changed.
-- [ ] Commit, tick, and set Status to finished with fxp-4 active.
+- [x] Each of `res/manual/eq.md`, `delay.md`, `filter.md`, `reverb.md` and `chorus.md` describes its Visualizer as built here, one sentence each, in the band that describes the face today.
+- [x] Append one sentence per decision above to the mirrored docs of the five Visualizers, `DelayTimeMapping`, `SvfCore` and `FilterEffect` under `docs/human-documentation/src/`, without reading them.
+- [x] `python scripts/check_comments.py` reports 0 findings.
+- [x] `python scripts/run_unit_tests.py` passes, including the four new tests.
+- [x] `python scripts/run_screenshot_tests.py` once; approve `EffectsCanvas` if only the Visualizers changed.
+- [x] Commit, tick, and set Status to finished with fxp-4 active.

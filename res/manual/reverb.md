@@ -2,7 +2,7 @@
 
 ### Beginner
 
-Places the sound in a space, from a small room to a vast ambient wash.
+Places the sound in a space, from a small room to a vast ambient wash. The face's picture is one impulse response over 0 to 30 s, early reflections as bright ticks over the grey tail, with 2 s at the middle.
 
 ### Advanced
 

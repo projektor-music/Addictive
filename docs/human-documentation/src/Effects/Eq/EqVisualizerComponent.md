@@ -27,3 +27,5 @@ The EQ's summed response on its face, drawn by the window's curve too.
 **Documents this file:**
 - [`src/Effects/Eq/EqVisualizerComponent.h`](src/Effects/Eq/EqVisualizerComponent.h)
 - [`src/Effects/Eq/EqVisualizerComponent.cpp`](src/Effects/Eq/EqVisualizerComponent.cpp)
+
+The face shows the curve alone, because dots that cannot be dragged there only clutter it; the pop-out curve editor keeps them.

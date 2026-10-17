@@ -29,3 +29,5 @@ One channel of Simper's linear trapezoidal state-variable filter, every response
 **Documents this file:**
 - [`src/Effects/Dsp/SvfCore.h`](src/Effects/Dsp/SvfCore.h)
 - [`src/Effects/Dsp/SvfCore.cpp`](src/Effects/Dsp/SvfCore.cpp)
+
+`response()` exposes the complex response so the Filter Visualizer can blend dry and filtered paths with their phase.

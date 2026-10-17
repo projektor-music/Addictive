@@ -2,7 +2,7 @@
 
 ### Beginner
 
-Thickens and widens a sound by layering slightly delayed, gently wobbling copies of it.
+Thickens and widens a sound by layering slightly delayed, gently wobbling copies of it. The face's picture traces each voice's delay over one cycle, scaled to fill the height.
 
 ### Advanced
 

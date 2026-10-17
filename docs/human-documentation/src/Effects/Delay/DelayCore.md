@@ -31,3 +31,5 @@ The delay's DSP, free of any processor.
 **Documents this file:**
 - [`src/Effects/Delay/DelayCore.h`](src/Effects/Delay/DelayCore.h)
 - [`src/Effects/Delay/DelayCore.cpp`](src/Effects/Delay/DelayCore.cpp)
+
+`repeatSmearSeconds()` gives the Visualizer each Diffuse repeat's smear: diffusion times the repeat number times the four diffusers' summed delays.

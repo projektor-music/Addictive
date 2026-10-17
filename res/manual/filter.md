@@ -2,7 +2,7 @@
 
 ### Beginner
 
-A clean filter that removes or boosts part of the spectrum: low pass, high pass, band pass, notch or peak.
+A clean filter that removes or boosts part of the spectrum: low pass, high pass, band pass, notch or peak. The face's curve includes Drive and Mix, so at 0 % Mix it lies flat.
 
 ### Advanced
 

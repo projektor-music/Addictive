@@ -31,3 +31,5 @@ The clean Filter effect.
 **Documents this file:**
 - [`src/Effects/Filter/FilterEffect.h`](src/Effects/Filter/FilterEffect.h)
 - [`src/Effects/Filter/FilterEffect.cpp`](src/Effects/Filter/FilterEffect.cpp)
+
+The display reads Drive as its gain on a -6 dBFS signal, `tanh(g x 0.5) / 0.5`, and exactly 1 at 0 dB where the processor skips the shaper.

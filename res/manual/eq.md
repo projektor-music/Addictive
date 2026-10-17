@@ -2,7 +2,7 @@
 
 ### Beginner
 
-An eight-band equaliser for shaping the tone: boost or cut any part of the spectrum, or trim the lows and highs away.
+An eight-band equaliser for shaping the tone: boost or cut any part of the spectrum, or trim the lows and highs away. The face's picture shows the combined curve alone; the numbered band dots live in the pop-out window.
 
 ### Advanced
 
