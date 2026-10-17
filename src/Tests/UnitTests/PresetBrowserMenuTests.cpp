@@ -166,7 +166,7 @@ private:
             The browser's menu button.
 
             Found by its title rather than its position, because a browser whose config names a manual
-            button carries that one right of the menu button.
+            button carries that one left of the menu button.
         */
         [[nodiscard]] ButtonIconComponent* menuButton() const
         {

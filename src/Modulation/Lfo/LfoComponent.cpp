@@ -27,9 +27,6 @@
 
 namespace
 {
-    /** The icon typeface's expand glyph, which is what a pop-out button draws. */
-    constexpr juce::juce_wchar iconExpand = 0xE136;
-
     /**
         How often the card polls its two setting entries, as a divisor of the watcher's tick.
 
@@ -138,12 +135,13 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
         return juce::String(LfoTiming::divisionNames[(size_t) index]);
     });
 
-    popOutButton = std::make_unique<ButtonIconComponent>(config.getPopOutButtonKey(),
-                                                          juce::String::charToString(iconExpand));
-    ManualAnchor::set(*popOutButton, ManualAnchors::lfoPopOut);
-    popOutButton->onClick = [this] { togglePopOut(); };
-    popOutButton->setTitle("Pop Out");
-    addAndMakeVisible(popOutButton.get());
+    if (auto* strip = getHeader())
+    {
+        strip->onPopOut = [this] { togglePopOut(); };
+
+        if (auto* popOut = strip->getPopOutButton())
+            ManualAnchor::set(*popOut, ManualAnchors::lfoPopOut);
+    }
 
     triggerLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Trigger");
     timebaseLabel = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), "Timebase");
@@ -305,13 +303,6 @@ void LfoComponent::resized()
     // out of GlobalScaleManager without anything reporting it.
     std::vector<LayoutParticipant*> editorRow { editor.get() };
     layoutRow(editorRow, editorArea);
-
-    // On the graph's top-right corner, so the button reads as part of the picture it opens.
-    const auto plot = getLocalArea(editor.get(), editor->getPlotBounds());
-    const int side = config.getPopOutButtonWidth();
-
-    std::vector<LayoutParticipant*> buttonRow { popOutButton.get() };
-    layoutRow(buttonRow, { plot.getRight() - rowGap - side, plot.getY() + rowGap, side, side });
 
     // Each column takes the x-extent of the grid strip column above it, so the two rows line up down the card.
     const auto columns = editor->getGridColumns();

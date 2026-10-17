@@ -105,7 +105,6 @@ namespace ConfigKeys
         PresetBrowserButtonIcon,        // Shared style for the preset browser's back/forward/menu icon buttons
         PresetBrowserButtonIconMain,    // The main window's preset browser buttons
         WaveformDisplayButtonIcon,      // The waveform display's options button, which opens its scale menu
-        LfoButtonIcon,                  // The LFO card's pop-out button, which opens its curve in a floating window
         ModulationRowButtonIcon,        // The delete icon on a modulator row in the parameter popup -- the ONE way an assignment is removed
         InsertSlotButtonIcon,           // An insert slot's pop-out button, which opens the effect's expanded editor
         VoiceKeyboardButtonIcon,        // The voice section's computer-keyboard toggle
@@ -169,7 +168,6 @@ namespace ConfigKeys
         LfoTextLabelStatic_Margin,          // Spacing around each of the LFO card's three descriptor labels
         LfoTextLabelDraggable_Margin,       // Spacing around the LFO card's rate field
         LfoMenuDropdown_Margin,             // Spacing around each of the LFO card's two setting dropdowns
-        LfoButtonIcon_Margin,               // Spacing around the LFO card's pop-out button
         ControlBoxSliderHorizontal_Margin,  // Spacing around the harmonic editor's zoom and slope sliders
         ConsoleButtonIcon_Margin,           // Spacing around the console's send button
         ConsoleMenuButtonIcon_Margin,       // Spacing around the console header's menu button
@@ -462,9 +460,6 @@ namespace ConfigKeys
         LfoTextLabelDraggable_Background,              // Fill color of the LFO card's rate field
         LfoTextLabelDraggable_Outline,                 // Outline color of the LFO card's rate field
         LfoTextLabelDraggable_ValueDisplay,            // Text color of the LFO card's rate field
-        LfoButtonIcon_Background,                      // The LFO card's pop-out button fill color
-        LfoButtonIcon_Outline,                         // The LFO card's pop-out button outline color
-        LfoButtonIcon_Icon,                            // The LFO card's pop-out button glyph color
         LfoSnapButton_Background,                      // Fill color of the LFO's snap toggle, whose Select entry keeps it lit while snap is on
         LfoSnapButton_Text,                            // Text color of the LFO's snap toggle, with its own Select entry for the same reason
         HarmonicGlobalsPanel_Background,               // The locked slot's fill color

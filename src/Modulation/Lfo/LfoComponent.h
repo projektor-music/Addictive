@@ -25,7 +25,6 @@
 #include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
@@ -35,7 +34,7 @@
 
 //==============================================================================
 /**
-    The LFO's card: a curve editor filling the face, one control row beneath it, and a pop-out button on the graph.
+    The LFO's card: a curve editor filling the face, one control row beneath it, and a pop-out button in its header.
 
     **The pop-out hosts the same editor component rather than a second one.** Both bind the same
     curve entry, so there is no syncing to get wrong -- the shape the effects patcher's compact face
@@ -134,10 +133,7 @@ private:
     std::unique_ptr<DomainStateEditableParameter> divisionEditable;
     std::unique_ptr<TextLabelDraggableComponent> rateField;
 
-    std::unique_ptr<ButtonIconComponent> popOutButton;
-
-    // One label per control and none for the pop-out button, which is an icon whose shape is its
-    // meaning -- a label under it would name the one control that does not need naming.
+    // One label per control in the bottom row.
     std::unique_ptr<TextLabelStaticComponent> triggerLabel;
     std::unique_ptr<TextLabelStaticComponent> timebaseLabel;
     std::unique_ptr<TextLabelStaticComponent> rateLabel;

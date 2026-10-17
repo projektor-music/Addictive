@@ -6,8 +6,8 @@ Gives the OvertoneGenerator, its Remap slot, the modulation panel, the LFO and M
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → fxp-3-visualizers → fxp-4-editor-windows → **fxp-5-standard-header** → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 3.
-- Next: chapter 4.
+- Last completed: chapter 4.
+- Next: chapter 5.
 - Drift: none; written against `03d090b` plus fxp-1 to fxp-4.
 
 ## Settled decisions
@@ -105,12 +105,12 @@ LfoConfig(ConfigKeys::PanelType panelKey, ConfigKeys::CurveEditorType editorKey,
           ConfigKeys::TextLabelStaticType labelKey = ConfigKeys::LfoTextLabelStatic, int labelHeight = 0);
 ```
 
-- [ ] Remove both fields' parameters, getters, `describeFields()` entries, members and `@param` lines; the `Lfo` entry becomes `LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, 22, 4, 320, 209, LfoCard_Padding, LfoTextLabelStatic, 11)`.
-- [ ] Delete `LfoButtonIcon`, its config entry, `LfoButtonIcon_Background`, `_Outline`, `_Icon` and `LfoButtonIcon_Margin`.
-- [ ] `LfoComponent`: delete `popOutButton`, its construction and its `resized()` block; the constructor sets `getHeader()->onPopOut` to `togglePopOut()` and re-anchors `getPopOutButton()` to `ManualAnchors::lfoPopOut`.
-- [ ] The class doc says "a pop-out button in its header" in place of "on the graph".
-- [ ] `ConfigFactoryTests`' `LfoConfig` case drops `getPopOutButtonKey()` and `getPopOutButtonWidth()`.
-- [ ] Commit.
+- [x] Remove both fields' parameters, getters, `describeFields()` entries, members and `@param` lines; the `Lfo` entry becomes `LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, 22, 4, 320, 209, LfoCard_Padding, LfoTextLabelStatic, 11)`.
+- [x] Delete `LfoButtonIcon`, its config entry, `LfoButtonIcon_Background`, `_Outline`, `_Icon` and `LfoButtonIcon_Margin`.
+- [x] `LfoComponent`: delete `popOutButton`, its construction and its `resized()` block; the constructor sets `getHeader()->onPopOut` to `togglePopOut()` and re-anchors `getPopOutButton()` to `ManualAnchors::lfoPopOut`.
+- [x] The class doc says "a pop-out button in its header" in place of "on the graph".
+- [x] `ConfigFactoryTests`' `LfoConfig` case drops `getPopOutButtonKey()` and `getPopOutButtonWidth()`.
+- [x] Commit.
 
 ## Chapter 5 — Manual, docs and verification
 

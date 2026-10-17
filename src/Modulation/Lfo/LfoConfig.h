@@ -39,9 +39,7 @@
     comment claimed 22 -- a number that had stopped being true without anything noticing. The graph
     is the one thing in the card that can absorb an arbitrary height, so it is the one that does.
 
-    **The bottom row's three controls take equal thirds of what the pop-out button leaves**, so they
-    line up with the grid strip's three columns above them. The button's width is the one width in
-    the row that is authored: it is square, and its shape is its meaning.
+    **The bottom row's three controls line up with the grid strip's three columns above them.**
 */
 class LfoConfig
 {
@@ -51,12 +49,9 @@ public:
         @param editorKey         Key for the curve editor filling the card's face.
         @param menuKey           Key shared by the trigger and timebase dropdowns.
         @param rateFieldKey      Key for the rate readout, which shows either a frequency or a division.
-        @param popOutButtonKey   Key for the button that opens the curve in a floating window.
         @param controlRowHeight  Pixel height of the card's bottom control row. The editor takes
                                  whatever the row and its gap leave over.
-        @param controlRowGap     Pixel gap between the control row and the editor above it, and the
-                                 pop-out button's inset from the graph's corner.
-        @param popOutButtonWidth Pixel width of the pop-out button, which is square.
+        @param controlRowGap     Pixel gap between the control row and the editor above it.
         @param fixedWidth        Pixel width the card keeps on that axis, or std::nullopt if it flexes.
         @param fixedHeight       Pixel height, same rule as fixedWidth.
         @param paddingKey        Key for the card's padding -- the band inside its border that the
@@ -66,16 +61,13 @@ public:
     */
     LfoConfig(ConfigKeys::PanelType panelKey, ConfigKeys::CurveEditorType editorKey,
               ConfigKeys::MenuDropdownType menuKey, ConfigKeys::TextLabelDraggableType rateFieldKey,
-              ConfigKeys::ButtonIconType popOutButtonKey,
               int controlRowHeight, int controlRowGap,
-              int popOutButtonWidth,
               std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
               std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt,
               ConfigKeys::TextLabelStaticType labelKey = ConfigKeys::LfoTextLabelStatic,
               int labelHeight = 0)
         : panelKey(panelKey), editorKey(editorKey), menuKey(menuKey), rateFieldKey(rateFieldKey),
-          popOutButtonKey(popOutButtonKey), controlRowHeight(controlRowHeight),
-          controlRowGap(controlRowGap), popOutButtonWidth(popOutButtonWidth),
+          controlRowHeight(controlRowHeight), controlRowGap(controlRowGap),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey),
           labelKey(labelKey), labelHeight(labelHeight)
     {
@@ -85,10 +77,8 @@ public:
     [[nodiscard]] ConfigKeys::CurveEditorType          getEditorKey()       const { return editorKey; }
     [[nodiscard]] ConfigKeys::MenuDropdownType         getMenuKey()         const { return menuKey; }
     [[nodiscard]] ConfigKeys::TextLabelDraggableType   getRateFieldKey()    const { return rateFieldKey; }
-    [[nodiscard]] ConfigKeys::ButtonIconType           getPopOutButtonKey() const { return popOutButtonKey; }
     [[nodiscard]] int   getControlRowHeight() const { return controlRowHeight; }
     [[nodiscard]] int   getControlRowGap()     const { return controlRowGap; }
-    [[nodiscard]] int   getPopOutButtonWidth() const { return popOutButtonWidth; }
     [[nodiscard]] std::optional<int> getFixedWidth()  const { return fixedWidth; }
     [[nodiscard]] std::optional<int> getFixedHeight() const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
@@ -113,10 +103,8 @@ public:
             Fields::member("editorKey", &LfoConfig::editorKey),
             Fields::member("menuKey", &LfoConfig::menuKey),
             Fields::member("rateFieldKey", &LfoConfig::rateFieldKey),
-            Fields::member("popOutButtonKey", &LfoConfig::popOutButtonKey),
             Fields::member("controlRowHeight", &LfoConfig::controlRowHeight, FieldBounds::nonNegative()),
             Fields::member("controlRowGap", &LfoConfig::controlRowGap, FieldBounds::nonNegative()),
-            Fields::member("popOutButtonWidth", &LfoConfig::popOutButtonWidth, FieldBounds::nonNegative()),
             Fields::member("fixedWidth", &LfoConfig::fixedWidth, FieldBounds::nonNegative()),
             Fields::member("fixedHeight", &LfoConfig::fixedHeight, FieldBounds::nonNegative()),
             Fields::member("paddingKey", &LfoConfig::paddingKey),
@@ -132,10 +120,8 @@ private:
     ConfigKeys::CurveEditorType editorKey;
     ConfigKeys::MenuDropdownType menuKey;
     ConfigKeys::TextLabelDraggableType rateFieldKey;
-    ConfigKeys::ButtonIconType popOutButtonKey;
     int   controlRowHeight;
     int   controlRowGap;
-    int   popOutButtonWidth;
     std::optional<int> fixedWidth;
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> paddingKey;

@@ -389,9 +389,7 @@ public:
                       {
                           return LfoConfig(original.getPanelKey(), original.getEditorKey(),
                                            original.getMenuKey(), original.getRateFieldKey(),
-                                           original.getPopOutButtonKey(),
                                            original.getControlRowHeight(), original.getControlRowGap(),
-                                           original.getPopOutButtonWidth(),
                                            fixedWidth, original.getFixedHeight(),
                                            original.getPaddingKey(),
                                            original.getLabelKey(), original.getLabelHeight());

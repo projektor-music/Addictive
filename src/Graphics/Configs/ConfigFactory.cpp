@@ -281,12 +281,6 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(LfoTextLabelDraggable_ValueDisplay,
         StateColorConfig(ColorManager::Text_main, { {Hover, ColorManager::Text_header} }));
 
-    stateColorConfigs.emplace(LfoButtonIcon_Background,
-        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3} }));
-    stateColorConfigs.emplace(LfoButtonIcon_Outline,
-        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3} }));
-    stateColorConfigs.emplace(LfoButtonIcon_Icon,
-        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header} }));
 
     stateColorConfigs.emplace(ModulatorRackPanel_Background,
         StateColorConfig(ColorManager::Background_1));
@@ -973,11 +967,9 @@ ConfigFactory::ConfigFactory()
     // A 22px control row and the editor takes the rest -- one row of widgets and nothing more,
     // because the card's object is the curve. 4px of gap, used both between the row and the graph
     // and between the row's own three controls, so the row reads as three controls rather than one
-    // bar. The button is square and sits on the graph; the three controls line up under the grid strip's columns.
+    // bar. The three controls line up under the grid strip's columns.
     lfoConfigs.emplace(Lfo,
-        LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, LfoButtonIcon,
-                  22, 4, 22,
-                  320, 209, LfoCard_Padding,
+        LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, 22, 4, 320, 209, LfoCard_Padding,
                   LfoTextLabelStatic, 11));
 
     // 20px of chip inside a 28px strip, which is the 4px of vertical padding above and below it. The
@@ -1096,7 +1088,6 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(LfoCard_Padding, EdgeConfig(4, 8, 4, 8));
     edgeConfigs.emplace(LfoTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(LfoMenuDropdown_Margin, EdgeConfig(2));
-    edgeConfigs.emplace(LfoButtonIcon_Margin, EdgeConfig(3));
     edgeConfigs.emplace(AhdsrKnob_Margin, EdgeConfig(4));
 
     // The module's four bands. The toggles carry the widest margin of the group because they sit
@@ -1227,11 +1218,6 @@ ConfigFactory::ConfigFactory()
         ButtonIconConfig(VoiceToggleButton_Background, VoiceToggleButton_Outline, VoiceToggleButton_Text,
                          FontManager::Icon, 14, 1.0f, 3.0f,
                          std::nullopt, std::nullopt, VoiceToggleButton_Margin, true));
-
-    buttonIconConfigs.emplace(LfoButtonIcon,
-        ButtonIconConfig(LfoButtonIcon_Background, LfoButtonIcon_Outline, LfoButtonIcon_Icon,
-                         FontManager::Icon, 12, 1.0f, 3.0f,
-                         std::nullopt, std::nullopt, LfoButtonIcon_Margin));
 
     buttonIconConfigs.emplace(InsertSlotButtonIcon,
         ButtonIconConfig(InsertSlotButtonIcon_Background, InsertSlotButtonIcon_Outline, InsertSlotButtonIcon_Icon,
