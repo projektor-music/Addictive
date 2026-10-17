@@ -26,7 +26,7 @@ namespace
     constexpr double displaySampleRate = 48000.0;
 
     /** Table rows, in fx-3's frozen order. */
-    enum Parameter { Cutoff, Resonance, Drive, KeyTrack, Spread, PeakGain };
+    enum Parameter { Cutoff, Resonance, Drive, KeyTrack, Spread, PeakGain, Mix };
 }
 
 void FilterVisualizerComponent::paintVisualization(juce::Graphics& g, const juce::Rectangle<float> area)
@@ -42,7 +42,9 @@ void FilterVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
     const auto type = (FilterType) juce::jlimit(0, (int) FilterType::Peak, context.patch.getMode(slot));
     const auto slope = (FilterSlope) juce::jlimit(0, (int) FilterSlope::Slope24, context.patch.getOption(slot));
     const float resonance = baseValue(Resonance);
-    const double gainDb = type == FilterType::Peak ? FilterEffect::stageGainDb(slope, baseValue(PeakGain)) : 0.0;
+    const float peakGainDb = baseValue(PeakGain);
+    const float driveDb = baseValue(Drive);
+    const float mixPercent = baseValue(Mix);
     const double cutoff = baseValue(Cutoff);
     const double spread = baseValue(Spread);
 
@@ -54,13 +56,8 @@ void FilterVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
         {
             const double proportion = (double) point / (double) (pointCount - 1);
             const double hz = minHz * std::pow(maxHz / minHz, proportion);
-            double db = 0.0;
-
-            for (int stage = 0; stage < FilterEffect::stageCount(slope); ++stage)
-            {
-                const auto [response, q] = FilterEffect::stageSetup(type, slope, stage, resonance);
-                db += SvfCore::magnitudeDb(response, curveCutoff, q, gainDb, displaySampleRate, hz);
-            }
+            const double db = FilterEffect::displayResponseDb(type, slope, curveCutoff, resonance, peakGainDb, driveDb,
+                                                              mixPercent, displaySampleRate, hz);
 
             const juce::Point<float> p(area.getX() + (float) proportion * area.getWidth(), dbToY(db));
 

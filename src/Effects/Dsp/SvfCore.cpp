@@ -76,15 +76,19 @@ float SvfCore::process(const float input) noexcept
     return (float) (m0 * x + m1 * v1 + m2 * v2);
 }
 
-double SvfCore::magnitudeDb(const Response response, const double cutoffHz, const double q, const double gainDb,
-                            const double sampleRate, const double hz) noexcept
+std::complex<double> SvfCore::response(const Response response, const double cutoffHz, const double q, const double gainDb,
+                                       const double sampleRate, const double hz) noexcept
 {
     const auto c = coefficientsFor(response, cutoffHz, q, gainDb, sampleRate);
 
     // The bilinear map this structure is exactly: s = j tan(pi f / fs) against the prewarped g.
     const std::complex<double> s(0.0, std::tan(juce::MathConstants<double>::pi * juce::jlimit(0.0, 0.4999 * sampleRate, hz) / sampleRate));
     const auto d = s * s + c.k * c.g * s + c.g * c.g;
-    const auto h = c.m0 + c.m1 * c.g * s / d + c.m2 * c.g * c.g / d;
+    return c.m0 + c.m1 * c.g * s / d + c.m2 * c.g * c.g / d;
+}
 
-    return 20.0 * std::log10(juce::jmax(1.0e-12, std::abs(h)));
+double SvfCore::magnitudeDb(const Response response, const double cutoffHz, const double q, const double gainDb,
+                            const double sampleRate, const double hz) noexcept
+{
+    return 20.0 * std::log10(juce::jmax(1.0e-12, std::abs(SvfCore::response(response, cutoffHz, q, gainDb, sampleRate, hz))));
 }

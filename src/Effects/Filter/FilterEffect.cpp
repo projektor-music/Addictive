@@ -65,6 +65,33 @@ double FilterEffect::stageGainDb(const FilterSlope slope, const float peakGainDb
     return slope == FilterSlope::Slope24 ? (double) peakGainDb / 2.0 : (double) peakGainDb;
 }
 
+double FilterEffect::displayDriveGain(const float driveDb) noexcept
+{
+    if (juce::exactlyEqual(driveDb, 0.0f))
+        return 1.0;
+
+    const double g = juce::Decibels::decibelsToGain((double) driveDb);
+    return std::tanh(g * displayDriveLevel) / displayDriveLevel;
+}
+
+double FilterEffect::displayResponseDb(const FilterType type, const FilterSlope slope, const double cutoffHz, const float resonance,
+                                       const float peakGainDb, const float driveDb, const float mixPercent,
+                                       const double sampleRate, const double hz) noexcept
+{
+    const double gainDb = type == FilterType::Peak ? stageGainDb(slope, peakGainDb) : 0.0;
+    std::complex<double> wet = displayDriveGain(driveDb);
+
+    for (int stage = 0; stage < stageCount(slope); ++stage)
+    {
+        const auto [response, q] = stageSetup(type, slope, stage, resonance);
+        wet *= SvfCore::response(response, cutoffHz, q, gainDb, sampleRate, hz);
+    }
+
+    const double mix = (double) mixPercent / 100.0;
+    const auto blend = (1.0 - mix) + mix * wet;
+    return 20.0 * std::log10(juce::jmax(1.0e-12, std::abs(blend)));
+}
+
 float FilterEffect::targetLogCutoff(const int channel) const
 {
     const float keyTrack = parameter(KeyTrack) / 100.0f;

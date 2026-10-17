@@ -20,6 +20,7 @@
 #include "Effects/Dsp/GranularPitchShifter.h"
 #include "Effects/Dsp/SvfCore.h"
 #include "Effects/Eq/EqBand.h"
+#include "Effects/Filter/FilterEffect.h"
 
 #include <algorithm>
 #include <cmath>
@@ -106,6 +107,42 @@ public:
 
         using Response = SvfCore::Response;
         constexpr double fs = 48000.0;
+
+        beginTest("Filter display is flat at 0 % mix");
+        {
+            for (const double hz : { 50.0, 1000.0, 15000.0 })
+                expectWithinAbsoluteError(FilterEffect::displayResponseDb(FilterType::LowPass, FilterSlope::Slope24, 1000.0, 0.0f,
+                                                                          0.0f, 0.0f, 0.0f, fs, hz),
+                                          0.0, tolerance);
+        }
+
+        beginTest("Filter display at full mix and no drive is the stages' sum");
+        {
+            for (const double hz : { 50.0, 1000.0, 15000.0 })
+            {
+                double summed = 0.0;
+
+                for (int stage = 0; stage < FilterEffect::stageCount(FilterSlope::Slope24); ++stage)
+                {
+                    const auto [response, q] = FilterEffect::stageSetup(FilterType::LowPass, FilterSlope::Slope24, stage, 40.0f);
+                    summed += SvfCore::magnitudeDb(response, 1000.0, q, 0.0, fs, hz);
+                }
+
+                expectWithinAbsoluteError(FilterEffect::displayResponseDb(FilterType::LowPass, FilterSlope::Slope24, 1000.0, 40.0f,
+                                                                          0.0f, 0.0f, 100.0f, fs, hz),
+                                          summed, tolerance);
+            }
+        }
+
+        beginTest("Filter display lifts by the drive's gain");
+        {
+            const double driven = FilterEffect::displayResponseDb(FilterType::LowPass, FilterSlope::Slope24, 1000.0, 0.0f,
+                                                                  0.0f, 12.0f, 100.0f, fs, 100.0);
+            const double clean = FilterEffect::displayResponseDb(FilterType::LowPass, FilterSlope::Slope24, 1000.0, 0.0f,
+                                                                 0.0f, 0.0f, 100.0f, fs, 100.0);
+            const double lift = 20.0 * std::log10(std::tanh(std::pow(10.0, 12.0 / 20.0) * 0.5) / 0.5);
+            expectWithinAbsoluteError(driven - clean, lift, tolerance);
+        }
 
         beginTest("SVF low pass is 3 dB down at its cutoff");
         {

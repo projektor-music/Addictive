@@ -35,6 +35,17 @@ public:
     /** Each stage's peak gain: the whole of `peakGainDb` at 12 dB/oct, half of it per stage at 24. */
     [[nodiscard]] static double stageGainDb(FilterSlope slope, float peakGainDb) noexcept;
 
+    /** The gain Drive applies to the Visualizer's reference level: tanh(g x) / x at x = displayDriveLevel, exactly 1 at 0 dB, where the processor skips the shaper. */
+    [[nodiscard]] static double displayDriveGain(float driveDb) noexcept;
+
+    /** The level, in dB, of the dry/wet blend at `hz`: (1 - mix) + mix x displayDriveGain(driveDb) x every stage's response; what the Visualizer draws. */
+    [[nodiscard]] static double displayResponseDb(FilterType type, FilterSlope slope, double cutoffHz, float resonance,
+                                                  float peakGainDb, float driveDb, float mixPercent,
+                                                  double sampleRate, double hz) noexcept;
+
+    /** The reference level the Visualizer reads Drive at: -6 dBFS. */
+    static constexpr double displayDriveLevel = 0.5;
+
 protected:
     /** Resets every stage and seeds the smoothed values from the current parameters. */
     void prepareEffect(double sampleRate, int maximumBlockSize) override;

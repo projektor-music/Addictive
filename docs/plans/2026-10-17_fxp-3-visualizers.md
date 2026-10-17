@@ -6,8 +6,8 @@ Fixes the EQ, Delay, Filter, Reverb and Chorus Visualizers from the 2026-10-17 t
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → **fxp-3-visualizers** → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 2.
-- Next: chapter 3.
+- Last completed: chapter 3.
+- Next: chapter 4.
 - Drift: none; written against `03d090b` plus fxp-1 and fxp-2.
 
 ## Settled decisions
@@ -114,11 +114,11 @@ Testable under rule 1 (DSP math): the blend's limits have answers independent of
 static constexpr double displayDriveLevel = 0.5;
 ```
 
-- [ ] Tests first, in `EffectsDspTests`: "Filter display is flat at 0 % mix" (0 dB within 1e-6 at 50 Hz, 1 kHz and 15 kHz, low pass at 1 kHz, 24 dB); "Filter display at full mix and no drive is the stages' sum" (equals the summed `SvfCore::magnitudeDb()` of `stageSetup()`'s stages within 1e-6); "Filter display lifts by the drive's gain" (12 dB drive, full mix, sits `20 log10(tanh(10^(12/20) × 0.5) / 0.5)` above the undriven curve at 100 Hz within 1e-6).
-- [ ] `SvfCore::response()` takes the body of `magnitudeDb()` up to `h`, and `magnitudeDb()` becomes `20 log10(max(1e-12, |response(...)|))`.
-- [ ] `displayResponseDb()` multiplies each stage's `response()` (with `stageGainDb(slope, peakGainDb)` for Peak and 0 otherwise), scales by `displayDriveGain()`, blends with `1 - mix / 100`, and returns its magnitude in dB.
-- [ ] `FilterVisualizerComponent`: `drawCurve()` calls `displayResponseDb()` with the Drive and Mix base values; the Spread split stays.
-- [ ] Commit.
+- [x] Tests first, in `EffectsDspTests`: "Filter display is flat at 0 % mix" (0 dB within 1e-6 at 50 Hz, 1 kHz and 15 kHz, low pass at 1 kHz, 24 dB); "Filter display at full mix and no drive is the stages' sum" (equals the summed `SvfCore::magnitudeDb()` of `stageSetup()`'s stages within 1e-6); "Filter display lifts by the drive's gain" (12 dB drive, full mix, sits `20 log10(tanh(10^(12/20) × 0.5) / 0.5)` above the undriven curve at 100 Hz within 1e-6).
+- [x] `SvfCore::response()` takes the body of `magnitudeDb()` up to `h`, and `magnitudeDb()` becomes `20 log10(max(1e-12, |response(...)|))`.
+- [x] `displayResponseDb()` multiplies each stage's `response()` (with `stageGainDb(slope, peakGainDb)` for Peak and 0 otherwise), scales by `displayDriveGain()`, blends with `1 - mix / 100`, and returns its magnitude in dB.
+- [x] `FilterVisualizerComponent`: `drawCurve()` calls `displayResponseDb()` with the Drive and Mix base values; the Spread split stays.
+- [x] Commit.
 
 ## Chapter 4 — Reverb as one impulse response
 

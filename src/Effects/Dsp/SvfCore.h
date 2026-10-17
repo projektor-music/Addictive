@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include <complex>
+
 //==============================================================================
 /**
     One channel of Simper's linear trapezoidal state-variable filter, every response from one structure.
@@ -32,6 +34,10 @@ public:
 
     /** One sample. */
     [[nodiscard]] float process(float input) noexcept;
+
+    /** The exact digital complex response of `response` at `hz`; magnitudeDb() is its magnitude in dB. */
+    [[nodiscard]] static std::complex<double> response(Response response, double cutoffHz, double q, double gainDb,
+                                                       double sampleRate, double hz) noexcept;
 
     /** The exact digital magnitude, in dB, of `response` at `hz`. */
     [[nodiscard]] static double magnitudeDb(Response response, double cutoffHz, double q, double gainDb,
