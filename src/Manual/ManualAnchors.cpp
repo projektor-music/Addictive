@@ -162,5 +162,22 @@ juce::StringArray ManualAnchors::all()
              chorusCharacter,
              chorusLowCut,
              chorusHighCut,
-             chorusMix };
+             chorusMix,
+             delay,
+             delayMode,
+             delayTimeMode,
+             delayTime,
+             delayTime2,
+             delayFeedback,
+             delayFeedback2,
+             delayLowCut,
+             delayHighCut,
+             delayDrive,
+             delayModRate,
+             delayModDepth,
+             delayMix,
+             delayWidth,
+             delayDuckAmount,
+             delayDuckRelease,
+             delayDiffusion };
 }

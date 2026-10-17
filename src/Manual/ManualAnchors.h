@@ -203,6 +203,24 @@ namespace ManualAnchors
     inline const juce::String chorusLowCut { "chorus.lowCut" };
     inline const juce::String chorusHighCut { "chorus.highCut" };
     inline const juce::String chorusMix { "chorus.mix" };
+
+    inline const juce::String delay { "delay" };
+    inline const juce::String delayMode { "delay.mode" };
+    inline const juce::String delayTimeMode { "delay.timeMode" };
+    inline const juce::String delayTime { "delay.time" };
+    inline const juce::String delayTime2 { "delay.time2" };
+    inline const juce::String delayFeedback { "delay.feedback" };
+    inline const juce::String delayFeedback2 { "delay.feedback2" };
+    inline const juce::String delayLowCut { "delay.lowCut" };
+    inline const juce::String delayHighCut { "delay.highCut" };
+    inline const juce::String delayDrive { "delay.drive" };
+    inline const juce::String delayModRate { "delay.modRate" };
+    inline const juce::String delayModDepth { "delay.modDepth" };
+    inline const juce::String delayMix { "delay.mix" };
+    inline const juce::String delayWidth { "delay.width" };
+    inline const juce::String delayDuckAmount { "delay.duckAmount" };
+    inline const juce::String delayDuckRelease { "delay.duckRelease" };
+    inline const juce::String delayDiffusion { "delay.diffusion" };
     /** Every hand-written anchor, top-level ones included, for the coverage test. */
     [[nodiscard]] juce::StringArray all();
 }
