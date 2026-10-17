@@ -14,6 +14,9 @@
 #include "Effects/Compressor/CompressorCurve.h"
 #include "Effects/Delay/DelayCore.h"
 #include "Effects/Distortion/DistortionShapers.h"
+#include "Effects/Canvas/EffectUi.h"
+#include "Effects/Reverb/ReverbCore.h"
+#include "Effects/Reverb/ReverbVoicings.h"
 #include "Effects/Dsp/SvfCore.h"
 #include "Effects/Eq/EqBand.h"
 
@@ -392,6 +395,75 @@ public:
 
             expect(peakNear(left, 2400).second > 0.5f);
             expect(peakNear(right, 2400).second < -0.5f);
+        }
+
+        beginTest("Reverb line gain follows the decay formula");
+        {
+            expectWithinAbsoluteError(ReverbCore::lineGain(50.0, 2.0), 0.8414, 1.0e-4);
+        }
+
+        beginTest("Reverb tonality lists match the menu");
+        {
+            for (int mode = (int) ReverbMode::Room; mode <= (int) ReverbMode::Ambient; ++mode)
+                expectEquals(ReverbVoicings::tonalityCount((ReverbMode) mode), (int) EffectUi::optionLabels(EffectType::Reverb, mode).size());
+        }
+
+        beginTest("Reverb tail falls 60 dB in its decay time");
+        {
+            ReverbCore::Settings settings;
+            settings.mode = ReverbMode::Chamber;
+            settings.tonality = 1;
+            settings.decayMs = 1000.0f;
+            settings.damping = 0.0f;
+            settings.bassDecay = 1.0f;
+            settings.modDepth = 0.0f;
+            settings.mix = 1.0f;
+            settings.balance = 1.0f;
+
+            // The smallest room and no pre-delay, so the tail has built up by the 50 ms reference.
+            settings.size = 0.0f;
+            settings.preDelayMs = 0.0f;
+
+            ReverbCore core;
+            constexpr int block = 512, blocks = 188;
+            core.prepare(fs, block);
+
+            std::vector<float> energy;
+
+            for (int index = 0; index < blocks; ++index)
+            {
+                std::vector<float> left(block, 0.0f), right(block, 0.0f);
+
+                if (index == 0)
+                    left[0] = right[0] = 1.0f;
+
+                core.process(left.data(), right.data(), block, settings);
+
+                for (int n = 0; n < block; ++n)
+                    energy.push_back(left[(size_t) n] * left[(size_t) n] + right[(size_t) n] * right[(size_t) n]);
+            }
+
+            const int window = 480;
+            const auto rmsDbAt = [&energy, window](const int start)
+            {
+                double sum = 0.0;
+
+                for (int n = start; n < start + window; ++n)
+                    sum += energy[(size_t) n];
+
+                return 10.0 * std::log10(juce::jmax(1.0e-30, sum / window));
+            };
+
+            const int reference = 2400;
+            const double threshold = rmsDbAt(reference) - 60.0;
+            int lastAbove = reference;
+
+            for (int start = reference; start + window <= (int) energy.size(); start += window)
+                if (rmsDbAt(start) >= threshold)
+                    lastAbove = start;
+
+            const double fallSeconds = (double) (lastAbove + window - reference) / fs;
+            expect(fallSeconds > 0.75 && fallSeconds < 1.25, "fell 60 dB after " + juce::String(fallSeconds) + " s");
         }
     }
 
