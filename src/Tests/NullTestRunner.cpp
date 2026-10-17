@@ -520,6 +520,23 @@ namespace
             setParameter("reverb1_mix", plate ? 40.0f : 35.0f);
             setParameter("reverb1_decay", plate ? 1500.0f : 2500.0f);
         }
+        else if (recipe == "fx_reverb_shimmer" || recipe == "fx_reverb_reverse")
+        {
+            // Audio In -> Reverb -> Audio Out: Shimmer / Octave, or Reverse / Swell.
+            const bool shimmer = recipe == "fx_reverb_shimmer";
+            patch.disconnect(0);
+            const int reverb = patch.add(EffectType::Reverb, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { reverb, 0 });
+            patch.connect({ reverb, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+            patch.setMode(reverb, (int) (shimmer ? ReverbMode::Shimmer : ReverbMode::Reverse));
+            patch.setOption(reverb, 0);
+
+            setParameter("reverb1_decay", shimmer ? 4000.0f : 600.0f);
+            setParameter("reverb1_mix", shimmer ? 40.0f : 50.0f);
+
+            if (shimmer)
+                setParameter("reverb1_shimmer", 60.0f);
+        }
     }
 }
 

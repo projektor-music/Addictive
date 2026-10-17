@@ -20,6 +20,8 @@
 #include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Effects/Canvas/EffectUiContext.h"
+#include "Effects/Canvas/EffectsCanvasComponent.h"
 
 #include "Generate/Overtone/OvertoneComponent.h"
 #include "Generate/Overtone/Units/EffectsStripComponent.h"
@@ -163,6 +165,42 @@ void ScreenshotTestRunner::registerEntries()
 
             return std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, registry,
                                                        domainState, watcher, screenshotTap);
+        } });
+
+    // The Effects tab's canvas: a filter feeding a reverb and a compressor in parallel, the compressor's output muted, so
+    // faces, both node kinds, a sounding and a silenced cable and the fan-out all show in one picture.
+    entries.push_back({ "EffectsCanvasComponent", "EffectsCanvas", 1200, 400,
+        [this, &registry, &domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            auto& patch = processor->getEffectsPatch();
+            patch.removeAll(patch.getOccupiedSlots());
+
+            while (patch.getCableCount() > 0)
+                patch.disconnect(0);
+
+            const int audioIn = EffectConfigs::audioInSlot(0), audioOut = EffectConfigs::audioOutSlot();
+            patch.setPosition(audioIn, { -420.0f, 0.0f });
+            patch.setPosition(audioOut, { 420.0f, 0.0f });
+
+            const int filter = patch.add(EffectType::Filter, { -200.0f, -110.0f });
+            const int reverb = patch.add(EffectType::Reverb, { 20.0f, -110.0f });
+            const int compressor = patch.add(EffectType::Compressor, { 20.0f, 110.0f });
+
+            patch.connect({ audioIn, 0 }, { filter, 0 });
+            patch.connect({ filter, 0 }, { reverb, 0 });
+            patch.connect({ reverb, 0 }, { audioOut, 0 });
+            patch.connect({ filter, 0 }, { compressor, 0 });
+            patch.connect({ compressor, 0 }, { audioOut, 0 });
+
+            for (int cable = 0; cable < patch.getCableCount(); ++cable)
+                if (patch.getCable(cable).source.slot == compressor)
+                    patch.setMuted(cable, true);
+
+            patch.setView({ 0.0f, 0.0f }, 1.0f);
+
+            // No modulation and no floating layer: nothing in a still picture opens a window.
+            static EffectUiContext context { registry, domainState, watcher, patch, processor->getTempoSource(), nullptr, nullptr };
+            return std::make_unique<EffectsCanvasComponent>(ConfigKeys::EffectsCanvas, context);
         } });
 }
 

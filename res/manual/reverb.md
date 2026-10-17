@@ -24,7 +24,7 @@ Chooses the kind of space.
 
 ### Expert
 
-Room is a small, close space; Chamber a bright, dense echo chamber; Hall a large concert space with a long, smooth tail; Plate a dense, bright metal plate with no early reflections; Cathedral a huge stone space with few, far reflections; and Ambient a vast, heavily modulated wash for pads and textures.
+Room is a small, close space; Chamber a bright, dense echo chamber; Hall a large concert space with a long, smooth tail; Plate a dense, bright metal plate with no early reflections; Cathedral a huge stone space with few, far reflections; Ambient a vast, heavily modulated wash for pads and textures; Shimmer a hall whose tail climbs in pitch; Gated a dense burst cut off sharply at the end of Decay; and Reverse a swell that rises into the note, with Decay setting its length.
 
 ## Tonality {#reverb.tonality}
 
@@ -38,7 +38,7 @@ Chooses a variation of the mode's space, each with its own colour and decay shap
 
 ### Expert
 
-A tonality never moves a knob; it sets the reflections' tone and timing and the tail's shape inside. Room: Studio, Wood, Tiled, Living, Booth, Garage; Chamber: Stone, Echo, Velvet, Vintage, Marble; Hall: Concert, Opera, Wooden, Modern, Grand, Arena; Plate: Steel, Gold, Bright, Dark, Vintage; Cathedral: Gothic, Crypt, Basilica, Chapel; Ambient: Cloud, Haze, Ocean, Void, Glacier.
+A tonality never moves a knob; it sets the reflections' tone and timing and the tail's shape inside. Room: Studio, Wood, Tiled, Living, Booth, Garage; Chamber: Stone, Echo, Velvet, Vintage, Marble; Hall: Concert, Opera, Wooden, Modern, Grand, Arena; Plate: Steel, Gold, Bright, Dark, Vintage; Cathedral: Gothic, Crypt, Basilica, Chapel; Ambient: Cloud, Haze, Ocean, Void, Glacier; Shimmer: Octave, Fifth, Choir, Crystal; Gated: Snap, Punch, Drum, Long; Reverse: Swell, Suck, Ghost, Rise.
 
 ## Mix {#reverb.mix}
 

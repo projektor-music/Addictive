@@ -119,6 +119,26 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/fx_reverb_plate.wav"
+    },
+    {
+      "name": "Reverb: Shimmer, octave",
+      "preset": "tests/presets/fx_reverb_shimmer.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 4.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_reverb_shimmer.wav"
+    },
+    {
+      "name": "Reverb: Reverse, swell",
+      "preset": "tests/presets/fx_reverb_reverse.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_reverb_reverse.wav"
     }
   ]
 }
