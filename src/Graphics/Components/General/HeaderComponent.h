@@ -90,6 +90,9 @@ public:
     */
     void setPopOutButtonVisible(bool shouldBeVisible);
 
+    /** The pop-out button, or nullptr when the config declares none; an owner may re-anchor it. */
+    [[nodiscard]] ButtonTextComponent* getPopOutButton() const noexcept { return popOutButton.get(); }
+
     /** Fired when the minimize button is clicked. Never fired if the config declares none. */
     std::function<void()> onMinimize;
 

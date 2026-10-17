@@ -28,6 +28,9 @@ namespace
     constexpr float nodeHitSlop = 3.0f;
     constexpr int gridColumns = 2;
 
+    // Phosphor's power glyph (res/Fonts/Icon.otf).
+    constexpr juce::juce_wchar iconPower = 0xE3DA;
+
     /** `key`'s base colour. */
     juce::Colour colourOf(const ConfigKeys::StateColorType key)
     {
@@ -83,7 +86,8 @@ EffectFaceComponent::EffectFaceComponent(const EffectFaceConfig& configToUse, co
         if (auto* close = findHeaderCloseButton())
             ManualAnchor::set(*close, ManualAnchors::effectFaceRemove);
 
-        bypassToggle = std::make_unique<ButtonTextComponent>(config.getBypassKey(), "Byp");
+        bypassToggle = std::make_unique<ButtonTextComponent>(config.getBypassKey(), juce::String::charToString(iconPower));
+        bypassToggle->setTitle("Bypass");
         bypassToggle->onToggle = [this](const bool on) { context.patch.setBypassed(slot, on); };
 
         if (context.modulation != nullptr)
@@ -92,7 +96,7 @@ EffectFaceComponent::EffectFaceComponent(const EffectFaceConfig& configToUse, co
         ManualAnchor::set(*bypassToggle, ManualAnchors::effectFaceBypass);
 
         if (strip != nullptr)
-            strip->setAccessories({ bypassToggle.get() }, config.getBypassWidth());
+            strip->setAccessories({ bypassToggle.get() }, strip->getHeaderHeight());
 
         visualizer = EffectUi::createVisualizer(slot, context);
         visualizer->addMouseListener(this, false);

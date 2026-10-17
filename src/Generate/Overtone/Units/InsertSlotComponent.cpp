@@ -29,8 +29,8 @@ namespace
     /** How often the occupant and toggle watches are polled, as a divisor of the watcher's rate. */
     constexpr int watchRateDivisor = 4;
 
-    // The LFO's pop-out glyph (Phosphor, see res/Fonts/Icon.otf).
-    constexpr juce::juce_wchar iconExpand = 0xE136;
+    // Phosphor's arrow-square-out, the common "open in new window" symbol (res/Fonts/Icon.otf).
+    constexpr juce::juce_wchar iconPopOut = 0xE5DE;
 
     // Leaf ids for the move menu. Stable strings rather than positional indices, for the same reason
     // the waveform display's menu uses them: an index is silently wrong the moment a row is added.
@@ -142,7 +142,7 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     }
 
     popOutButton = std::make_unique<ButtonIconComponent>(config.getPopOutButtonKey(),
-                                                          juce::String::charToString(iconExpand));
+                                                          juce::String::charToString(iconPopOut));
     popOutButton->onClick = [this] { openExpandedEditor(); };
     popOutButton->setTitle("Pop Out");
     ManualAnchor::set(*popOutButton, ManualAnchors::insertSlotPopOut);

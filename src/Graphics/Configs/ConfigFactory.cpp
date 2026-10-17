@@ -1294,6 +1294,10 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
                          FontManager::Small, 14, 2.0f, 4.0f));
 
+    buttonTextConfigs.emplace(PopOutButton,
+        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Icon, 14, 2.0f, 4.0f));
+
     // Rounded a little more than a tab and smaller in the text, so the two toggles read as controls
     // inside a module rather than as navigation. No fixed size: the module's layout gives them the
     // row it has, split in two.
@@ -1328,10 +1332,6 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
                          FontManager::Small, 14, 2.0f, 4.0f));
 
-    buttonTextConfigs.emplace(InsertSlotCloseButton,
-        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 11, 1.0f, 3.0f));
-
     // Latching, which is the whole point of it: a target that is switched off keeps its depth, so
     // the button has to carry the state rather than the depth carrying it.
     // Latching, and filled with the editor's own plotting-area background so the strip reads as part
@@ -1359,20 +1359,16 @@ ConfigFactory::ConfigFactory()
                          FontManager::Main, 12, 1.0f, 3.0f, true,
                          std::nullopt, std::nullopt, LfoMenuDropdown_Margin));
 
+    // The insert slot's target toggles and the face's bypass take the header button style.
     buttonTextConfigs.emplace(InsertSlotToggleButton,
-        ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
-                         InsertSlotButtonText_Text,
-                         FontManager::Small, 10, 1.0f, 3.0f, true,
-                         std::nullopt, std::nullopt, InsertSlotButtonText_Margin));
+        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Small, 14, 2.0f, 4.0f, true));
 
-    // The face's bypass and the popup's mute and solo latch like the insert slot's target toggles;
-    // the canvas's view buttons share the style but do not latch.
     buttonTextConfigs.emplace(EffectFaceBypassButton,
-        ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
-                         InsertSlotButtonText_Text,
-                         FontManager::Small, 10, 1.0f, 3.0f, true,
-                         std::nullopt, std::nullopt, InsertSlotButtonText_Margin));
+        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Icon, 14, 2.0f, 4.0f, true));
 
+    // The popup's mute and solo latch in the insert slot's former toggle style.
     buttonTextConfigs.emplace(NodePopupToggleButton,
         ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
                          InsertSlotButtonText_Text,
@@ -1394,40 +1390,34 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(ManualViewerButton_Background, ManualViewerButton_Outline, ManualViewerButton_Text,
                          FontManager::Main, 13, 1.0f, 3.0f));
 
-    // No close and no minimize button, and no preset browser: a locked slot has nothing to remove
-    // and nothing to pop out, which is what "locked" means here. 18px rather than the 20 the two
-    // panel headers use, because this strip sits on a 76px slot rather than a full panel.
-    // Carries BOTH optional buttons, where the locked slot's header carries neither: an insert can
-    // be removed and may have an expanded editor, and a locked slot can do neither. The pop-out is
-    // declared here and HIDDEN per instance, since whether an effect has an editor is a property of
-    // whatever currently occupies the slot rather than of the slot's style.
-    // A close button and nothing else: a floating window cannot be minimized (there is no docked
-    // state to minimize into) and cannot be popped out of itself.
+    // A close button alone, since a floating window has no docked state to minimize into.
     headerConfigs.emplace(FloatingWindowHeader,
         HeaderConfig(FloatingWindowCloseButton, std::nullopt, std::nullopt, std::nullopt,
                      "", FloatingWindowHeader_Text, FloatingWindowHeader_OutlineMain,
                      FloatingWindowHeader_OutlineAccent, false, 1.0f, 6, 22));
 
+    // An insert's remove button, at the standard 20 px.
     headerConfigs.emplace(InsertSlotHeader,
-        HeaderConfig(InsertSlotCloseButton, std::nullopt, std::nullopt, std::nullopt,
+        HeaderConfig(CloseButton, std::nullopt, std::nullopt, std::nullopt,
                      "", InsertSlotHeader_Text, InsertSlotHeader_OutlineMain,
-                     InsertSlotHeader_OutlineAccent, false, 1.0f, 5, 18));
+                     InsertSlotHeader_OutlineAccent, false, 1.0f, 5, 20));
 
     // The insert slot's strip, plus a pop-out button that opens the effect's window.
     headerConfigs.emplace(EffectFaceHeader,
-        HeaderConfig(InsertSlotCloseButton, std::nullopt, std::nullopt, InsertSlotCloseButton,
+        HeaderConfig(CloseButton, std::nullopt, std::nullopt, PopOutButton,
                      "", InsertSlotHeader_Text, InsertSlotHeader_OutlineMain,
-                     InsertSlotHeader_OutlineAccent, false, 1.0f, 5, 18));
+                     InsertSlotHeader_OutlineAccent, false, 1.0f, 5, 20));
 
+    // The LFO card's strip, with its pop-out button.
     headerConfigs.emplace(LfoHeader,
-        HeaderConfig(std::nullopt, std::nullopt, std::nullopt, std::nullopt,
+        HeaderConfig(std::nullopt, std::nullopt, std::nullopt, PopOutButton,
                      "LFO 1", LfoHeader_Text, LfoHeader_OutlineMain,
-                     ModulatorAccent_Lfo, false, 1.0f, 5, 18));
+                     ModulatorAccent_Lfo, false, 1.0f, 5, 20));
 
     headerConfigs.emplace(ModWheelHeader,
         HeaderConfig(std::nullopt, std::nullopt, std::nullopt, std::nullopt,
                      "Mod Wheel", LfoHeader_Text, LfoHeader_OutlineMain,
-                     ModulatorAccent_ModWheel, false, 1.0f, 5, 18));
+                     ModulatorAccent_ModWheel, false, 1.0f, 5, 20));
 
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent, std::nullopt,
@@ -2071,7 +2061,7 @@ ConfigFactory::ConfigFactory()
                          EffectFace_NodeInput, EffectFace_NodeOutput, EffectFace_NodeHover, EffectFace_Selection,
                          EffectVisualizer_Background, EffectVisualizer_Trace, EffectVisualizer_Grid,
                          EffectVisualizer_Text,
-                         176, 220, 72, 14, 5, 3, 28, 2.0f));
+                         176, 220, 72, 14, 5, 3, 2.0f));
 
     nodePopupConfigs.emplace(NodePopup,
         NodePopupConfig(NodePopupPanel, NodePopupKnob, NodePopupToggleButton, NodePopupButtonIcon,

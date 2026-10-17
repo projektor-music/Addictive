@@ -6,8 +6,8 @@ Gives the OvertoneGenerator, its Remap slot, the modulation panel, the LFO and M
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → fxp-3-visualizers → fxp-4-editor-windows → **fxp-5-standard-header** → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 2.
-- Next: chapter 3.
+- Last completed: chapter 3.
+- Next: chapter 4.
 - Drift: none; written against `03d090b` plus fxp-1 to fxp-4.
 
 ## Settled decisions
@@ -78,15 +78,15 @@ Not testable: sizes and colours are verified by eye.
 
 Constructor order becomes `panelKey, knobKey, knobLabelKey, bypassKey, nodeInputKey, nodeOutputKey, nodeHoverKey, selectionKey, visualizerBackgroundKey, visualizerTraceKey, visualizerGridKey, visualizerTextKey, faceWidth, faceHeight, visualizerHeight, knobLabelHeight, nodeRadius, nodeGap, selectionWidth`.
 
-- [ ] `ConfigKeys::ButtonTextType`: add `PopOutButton` ("A header's pop-out button"), registered as `ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text, FontManager::Icon, 14, 2.0f, 4.0f)`.
-- [ ] `EffectFaceBypassButton` becomes `ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text, FontManager::Icon, 14, 2.0f, 4.0f, true)`.
-- [ ] `InsertSlotToggleButton` becomes `ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text, FontManager::Small, 14, 2.0f, 4.0f, true)`.
-- [ ] `InsertSlotHeader`: close `CloseButton`, height `20`; `EffectFaceHeader`: close `CloseButton`, pop-out `PopOutButton`, height `20`; `LfoHeader`: pop-out `PopOutButton`, height `20`; `ModWheelHeader`: height `20`.
-- [ ] Delete the `InsertSlotCloseButton` key and entry, and rewrite the stale header comments above those entries to one sentence each.
-- [ ] `HeaderComponent`: the pop-out label is the glyph `0xE5DE` (an `iconPopOut` constant), titled "Pop Out"; replace the "No config declares one as of 2026-09-10" comment with one naming the effect face and the LFO.
-- [ ] `EffectFaceComponent`: the bypass label is the glyph `0xE3DA` (an `iconPower` constant), titled "Bypass", and its accessory width is `strip->getHeaderHeight()`; drop `bypassWidth` from `EffectFaceConfig` and the `EffectFace` entry.
-- [ ] `InsertSlotComponent.cpp`: `iconExpand` becomes `iconPopOut = 0xE5DE`.
-- [ ] Commit.
+- [x] `ConfigKeys::ButtonTextType`: add `PopOutButton` ("A header's pop-out button"), registered as `ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text, FontManager::Icon, 14, 2.0f, 4.0f)`.
+- [x] `EffectFaceBypassButton` becomes `ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text, FontManager::Icon, 14, 2.0f, 4.0f, true)`.
+- [x] `InsertSlotToggleButton` becomes `ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text, FontManager::Small, 14, 2.0f, 4.0f, true)`.
+- [x] `InsertSlotHeader`: close `CloseButton`, height `20`; `EffectFaceHeader`: close `CloseButton`, pop-out `PopOutButton`, height `20`; `LfoHeader`: pop-out `PopOutButton`, height `20`; `ModWheelHeader`: height `20`.
+- [x] Delete the `InsertSlotCloseButton` key and entry, and rewrite the stale header comments above those entries to one sentence each.
+- [x] `HeaderComponent`: the pop-out label is the glyph `0xE5DE` (an `iconPopOut` constant), titled "Pop Out"; replace the "No config declares one as of 2026-09-10" comment with one naming the effect face and the LFO.
+- [x] `EffectFaceComponent`: the bypass label is the glyph `0xE3DA` (an `iconPower` constant), titled "Bypass", and its accessory width is `strip->getHeaderHeight()`; drop `bypassWidth` from `EffectFaceConfig` and the `EffectFace` entry.
+- [x] `InsertSlotComponent.cpp`: `iconExpand` becomes `iconPopOut = 0xE5DE`.
+- [x] Commit.
 
 ## Chapter 4 — The LFO pops out from its header
 

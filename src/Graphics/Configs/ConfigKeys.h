@@ -119,6 +119,7 @@ namespace ConfigKeys
     {
         CloseButton,                    // Shared style for every header close (X) button
         MinimizeButton,                 // Shared style for every header minimize (-) button
+        PopOutButton,                   // A header's pop-out button
         MusicalScaleToggleButton,       // The scale unit's full-width coarse-pitch toggle
         VoiceToggleButton,              // Legato and Scaled
         GlideOverlapButton,             // The Always / Overlap switch
@@ -126,7 +127,6 @@ namespace ConfigKeys
         LfoSnapButton,                  // The LFO grid strip's snap toggle, which takes the card's styling rather than the shared curve editor's
         ModulationRowBipolarButton,     // A modulator row's latching unipolar/bipolar toggle
         FloatingWindowCloseButton,      // A floating window's close (X) button
-        InsertSlotCloseButton,          // The insert slot's remove (X) button -- removes the effect, it does not close the panel
         InsertSlotToggleButton,         // Shared style for an insert slot's three latching target toggles
         OutputToggleButton,             // Shared style for the oscillator output module's mute and invert toggles
         TabButton,                      // The Generate/Mix/Effect/Assign tab buttons

@@ -18,6 +18,12 @@
 
 //==============================================================================
 
+namespace
+{
+    // Phosphor's arrow-square-out, the common "open in new window" symbol (res/Fonts/Icon.otf).
+    constexpr juce::juce_wchar iconPopOut = 0xE5DE;
+}
+
 HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
     : config(ConfigFactory::getInstance().getHeaderConfig(key))
 {
@@ -47,11 +53,10 @@ HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
     }
     if (config.hasPopOutButton())
     {
-        // Built visible, and hidden by whoever owns it if their content has nothing to open. The
-        // caret is the same glyph the waveform display's options button uses for "there is more".
-        // No config declares one as of 2026-09-10 -- the insert slot's moved onto its preview band --
-        // so this branch is the capability rather than a live path.
-        popOutButton = std::make_unique<ButtonTextComponent>(config.getPopOutButtonKey(), "^");
+        // Built visible, and hidden by whoever owns it if their content has nothing to open; the
+        // effect face and the LFO card declare one.
+        popOutButton = std::make_unique<ButtonTextComponent>(config.getPopOutButtonKey(), juce::String::charToString(iconPopOut));
+        popOutButton->setTitle("Pop Out");
         ManualAnchor::set(*popOutButton, ManualAnchors::panelPopOut);
         addAndMakeVisible(popOutButton.get());
         popOutButton->onClick = [this]() { if (onPopOut) onPopOut(); };

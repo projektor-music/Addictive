@@ -24,8 +24,8 @@ class EffectFaceConfig
 {
 public:
     /** Every field, in declaration order. */
-    EffectFaceConfig(ConfigKeys::PanelType panelKey, ConfigKeys::KnobType knobKey, ConfigKeys::TextLabelStaticType knobLabelKey, ConfigKeys::ButtonTextType bypassKey, ConfigKeys::StateColorType nodeInputKey, ConfigKeys::StateColorType nodeOutputKey, ConfigKeys::StateColorType nodeHoverKey, ConfigKeys::StateColorType selectionKey, ConfigKeys::StateColorType visualizerBackgroundKey, ConfigKeys::StateColorType visualizerTraceKey, ConfigKeys::StateColorType visualizerGridKey, ConfigKeys::StateColorType visualizerTextKey, int faceWidth, int faceHeight, int visualizerHeight, int knobLabelHeight, int nodeRadius, int nodeGap, int bypassWidth, float selectionWidth)
-        : panelKey(panelKey), knobKey(knobKey), knobLabelKey(knobLabelKey), bypassKey(bypassKey), nodeInputKey(nodeInputKey), nodeOutputKey(nodeOutputKey), nodeHoverKey(nodeHoverKey), selectionKey(selectionKey), visualizerBackgroundKey(visualizerBackgroundKey), visualizerTraceKey(visualizerTraceKey), visualizerGridKey(visualizerGridKey), visualizerTextKey(visualizerTextKey), faceWidth(faceWidth), faceHeight(faceHeight), visualizerHeight(visualizerHeight), knobLabelHeight(knobLabelHeight), nodeRadius(nodeRadius), nodeGap(nodeGap), bypassWidth(bypassWidth), selectionWidth(selectionWidth)
+    EffectFaceConfig(ConfigKeys::PanelType panelKey, ConfigKeys::KnobType knobKey, ConfigKeys::TextLabelStaticType knobLabelKey, ConfigKeys::ButtonTextType bypassKey, ConfigKeys::StateColorType nodeInputKey, ConfigKeys::StateColorType nodeOutputKey, ConfigKeys::StateColorType nodeHoverKey, ConfigKeys::StateColorType selectionKey, ConfigKeys::StateColorType visualizerBackgroundKey, ConfigKeys::StateColorType visualizerTraceKey, ConfigKeys::StateColorType visualizerGridKey, ConfigKeys::StateColorType visualizerTextKey, int faceWidth, int faceHeight, int visualizerHeight, int knobLabelHeight, int nodeRadius, int nodeGap, float selectionWidth)
+        : panelKey(panelKey), knobKey(knobKey), knobLabelKey(knobLabelKey), bypassKey(bypassKey), nodeInputKey(nodeInputKey), nodeOutputKey(nodeOutputKey), nodeHoverKey(nodeHoverKey), selectionKey(selectionKey), visualizerBackgroundKey(visualizerBackgroundKey), visualizerTraceKey(visualizerTraceKey), visualizerGridKey(visualizerGridKey), visualizerTextKey(visualizerTextKey), faceWidth(faceWidth), faceHeight(faceHeight), visualizerHeight(visualizerHeight), knobLabelHeight(knobLabelHeight), nodeRadius(nodeRadius), nodeGap(nodeGap), selectionWidth(selectionWidth)
     {
     }
 
@@ -83,9 +83,6 @@ public:
     /** Pixels between a face's edge and its node circles, at 100 % zoom. */
     [[nodiscard]] int getNodeGap() const { return nodeGap; }
 
-    /** The header width the bypass toggle takes. */
-    [[nodiscard]] int getBypassWidth() const { return bypassWidth; }
-
     /** The selection outline stroke width. */
     [[nodiscard]] float getSelectionWidth() const { return selectionWidth; }
 
@@ -114,7 +111,6 @@ public:
             Fields::member("knobLabelHeight", &EffectFaceConfig::knobLabelHeight, FieldBounds::nonNegative()),
             Fields::member("nodeRadius", &EffectFaceConfig::nodeRadius, FieldBounds::nonNegative()),
             Fields::member("nodeGap", &EffectFaceConfig::nodeGap, FieldBounds::nonNegative()),
-            Fields::member("bypassWidth", &EffectFaceConfig::bypassWidth, FieldBounds::nonNegative()),
             Fields::member("selectionWidth", &EffectFaceConfig::selectionWidth, FieldBounds::nonNegative()),
         };
 
@@ -140,6 +136,5 @@ private:
     int knobLabelHeight;
     int nodeRadius;
     int nodeGap;
-    int bypassWidth;
     float selectionWidth;
 };
