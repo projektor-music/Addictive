@@ -12,6 +12,7 @@
 
 #include "Core/Parameters/EffectConfigs.h"
 #include "Effects/Engine/PassThroughEffect.h"
+#include "Effects/Eq/EqEffect.h"
 #include "Effects/Filter/FilterEffect.h"
 
 //==============================================================================
@@ -26,7 +27,7 @@ std::unique_ptr<EffectProcessor> EffectProcessorFactory::create(const int slot, 
         case EffectType::Reverb:     return std::make_unique<PassThroughEffect>(slot, context);
         case EffectType::Delay:      return std::make_unique<PassThroughEffect>(slot, context);
         case EffectType::Distortion: return std::make_unique<PassThroughEffect>(slot, context);
-        case EffectType::Eq:         return std::make_unique<PassThroughEffect>(slot, context);
+        case EffectType::Eq:         return std::make_unique<EqEffect>(slot, context);
         case EffectType::Compressor: return std::make_unique<PassThroughEffect>(slot, context);
         case EffectType::Chorus:     return std::make_unique<PassThroughEffect>(slot, context);
         case EffectType::Filter:     return std::make_unique<FilterEffect>(slot, context);
