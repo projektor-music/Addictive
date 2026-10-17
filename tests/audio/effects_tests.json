@@ -59,6 +59,26 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/fx_dist_fold.wav"
+    },
+    {
+      "name": "Chorus: Classic",
+      "preset": "tests/presets/fx_chorus.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_chorus.wav"
+    },
+    {
+      "name": "Chorus: Multi, six voices",
+      "preset": "tests/presets/fx_chorus_multi.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_chorus_multi.wav"
     }
   ]
 }

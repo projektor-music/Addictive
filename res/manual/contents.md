@@ -20,6 +20,7 @@
     - eq.md
     - compressor.md
     - distortion.md
+    - chorus.md
   - modulation.md
     - amp-envelope.md
     - lfo.md

@@ -457,6 +457,27 @@ namespace
             if (tube)
                 setParameter("dist1_postHighCut", 9000.0f);
         }
+        else if (recipe == "fx_chorus" || recipe == "fx_chorus_multi")
+        {
+            // Audio In -> Chorus -> Audio Out, Classic or a six-voice Multi.
+            const bool multi = recipe == "fx_chorus_multi";
+            patch.disconnect(0);
+            const int chorus = patch.add(EffectType::Chorus, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { chorus, 0 });
+            patch.connect({ chorus, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+            patch.setMode(chorus, (int) (multi ? ChorusMode::Multi : ChorusMode::Classic));
+
+            setParameter("chorus1_rate", 0.8f);
+            setParameter("chorus1_depth", 60.0f);
+            setParameter("chorus1_mix", 50.0f);
+
+            if (multi)
+            {
+                patch.setOption(chorus, 6);
+                setParameter("chorus1_character", 70.0f);
+                setParameter("chorus1_spread", 100.0f);
+            }
+        }
     }
 }
 
