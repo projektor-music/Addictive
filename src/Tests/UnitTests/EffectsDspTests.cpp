@@ -10,6 +10,7 @@
 
 #include "Core/Parameters/DelayTimeMapping.h"
 #include "Core/Parameters/EffectConfigs.h"
+#include "Effects/Compressor/CompressorCurve.h"
 #include "Effects/Dsp/SvfCore.h"
 #include "Effects/Eq/EqBand.h"
 
@@ -173,6 +174,44 @@ public:
                 eq.setup(settings, fs);
                 expectWithinAbsoluteError(steadyStateGainDb(eq, hz, fs), EqBand::magnitudeDb(settings, fs, hz), 0.1);
             }
+        }
+
+        beginTest("Compressor curve sits on the ratio above its knee");
+        {
+            CompressorCurve::Settings settings;
+            settings.thresholdDb = -20.0f;
+            settings.ratio = 4.0f;
+            settings.kneeDb = 0.0f;
+            expectWithinAbsoluteError(CompressorCurve::downwardDb(settings, -8.0f), -17.0f, 0.001f);
+            expectWithinAbsoluteError(CompressorCurve::downwardDb(settings, -30.0f), -30.0f, 0.001f);
+        }
+
+        beginTest("Compressor soft knee meets its formula at the threshold");
+        {
+            CompressorCurve::Settings settings;
+            settings.thresholdDb = -20.0f;
+            settings.ratio = 4.0f;
+            settings.kneeDb = 12.0f;
+            expectWithinAbsoluteError(CompressorCurve::downwardDb(settings, -20.0f), -21.125f, 0.001f);
+        }
+
+        beginTest("Upward compression lifts quiet signal and leaves silence alone");
+        {
+            CompressorCurve::Settings settings;
+            settings.upThresholdDb = -40.0f;
+            settings.upRatio = 2.0f;
+            expectWithinAbsoluteError(CompressorCurve::upwardBoostDb(settings, -60.0f), 10.0f, 0.001f);
+            expectWithinAbsoluteError(CompressorCurve::upwardBoostDb(settings, -95.0f), 0.0f, 0.001f);
+        }
+
+        beginTest("Compressor attack reaches 63 % of a step in its attack time");
+        {
+            float gain = 0.0f;
+
+            for (int step = 0; step < 480; ++step)
+                gain = CompressorCurve::smooth(CompressorMode::Clean, gain, -20.0f, 10.0f, 100.0f, fs);
+
+            expectWithinAbsoluteError(gain, -12.64f, 0.5f);
         }
     }
 
