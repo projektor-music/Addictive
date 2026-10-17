@@ -188,6 +188,7 @@ Addictive/
 │   │   │   ├── DistortionVisualizerComponent # The current mode's static curve with Drive and Bias applied
 │   │   │   └── DistortionEditorComponent # The distortion's window: the family-folder mode menu, the curve and the eleven knobs
 │   │   ├── Dsp/                         # The effects' shared DSP building blocks
+│   │   │   ├── GranularPitchShifter     # One channel of a two-grain granular pitch shifter, Hann grains half a grain apart
 │   │   │   ├── OnePoleTpt               # One channel of a first-order zero-delay low/high pass, with its exact digital magnitude
 │   │   │   └── SvfCore                  # One channel of Simper's state-variable filter, every response from one structure, with its exact digital magnitude
 │   │   ├── Engine/

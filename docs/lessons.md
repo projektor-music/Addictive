@@ -635,3 +635,6 @@ The oversamplingFactor user setting is read by nothing outside UserSettingsManag
 
 ### 2026-10-17 · #build,msvc,tests · tests/bin/Debug/Addictive_Tests.pdb
 LNK1318 'Unexpected PDB error; LIMIT (12)' on Addictive_Tests means its incrementally linked Debug PDB reached 4 GB; deleting the gitignored PDB lets the next link rebuild it.
+
+### 2026-10-17 · #ui,panel,layout · src/Graphics/Components/General/PanelComponent.cpp,src/Effects/Canvas/EffectFaceComponent.cpp
+A PanelComponent subclass must call PanelComponent::resized() after placing its children, because its visibility pass hides every child still above the content top and only a later resize re-checks them; a face sized once stayed empty.
