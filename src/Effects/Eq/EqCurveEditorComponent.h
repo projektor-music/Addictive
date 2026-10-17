@@ -76,9 +76,16 @@ private:
     /** Where the curve is drawn: the bounds inside the one-pixel border. */
     [[nodiscard]] juce::Rectangle<float> plotArea() const;
 
+    /** `hz`'s x on the plot's log axis, clamped to 20 Hz .. 20 kHz. */
     [[nodiscard]] float xForHz(double hz) const;
+
+    /** The frequency at `x`, clamped to the plot. */
     [[nodiscard]] double hzForX(float x) const;
+
+    /** `db`'s y on the plot, clamped to +-24 dB. */
     [[nodiscard]] float yForDb(double db) const;
+
+    /** The gain at `y`, clamped to +-24 dB. */
     [[nodiscard]] double dbForY(float y) const;
 
     /** Type, Slope (cut types only), Placement and Disable for `band`, at `where` in local coordinates. */

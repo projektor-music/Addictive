@@ -168,6 +168,7 @@ Addictive/
 │   │   │   ├── EffectsCanvasComponent       # The Effects tab's canvas: faces placed by transform, pan, zoom, selection, the add menu, cable dragging and node popups
 │   │   │   └── EffectsCanvasConfig.h        # The canvas's face and popup keys, its menus and buttons, and its cable, marquee and toast colours
 │   │   ├── Dsp/                         # The effects' shared DSP building blocks
+│   │   │   ├── OnePoleTpt               # One channel of a first-order zero-delay low/high pass, with its exact digital magnitude
 │   │   │   └── SvfCore                  # One channel of Simper's state-variable filter, every response from one structure, with its exact digital magnitude
 │   │   ├── Engine/
 │   │   │   ├── EffectContext.h          # What every effect processor reads besides its own parameters: the router, domain state, tempo and last-triggered note
@@ -177,6 +178,13 @@ Addictive/
 │   │   │   ├── CableGainProcessor       # One cable's zero-latency gain node: source volume x destination gain x mute x solo silencing, ramped per sub-block
 │   │   │   ├── EffectProcessorFactory   # Builds a slot's processor for its type, one line per type
 │   │   │   └── EffectsEngine            # Owns the juce::AudioProcessorGraph and reconciles it from the patch on a 30 Hz timer or synchronously after a load or reset
+│   │   ├── Eq/
+│   │   │   ├── EqBand                   # One EQ band on one channel: Butterworth-cascade cuts, SVF bells, shelves, notch and band pass, the first-order tilt
+│   │   │   ├── EqEffect                 # The eight-band EQ: every enabled band on its placement, gliding frequency in log, then Output
+│   │   │   ├── EqVisualizerComponent    # The EQ's summed response with a numbered dot per band, shared by the face and the window
+│   │   │   ├── EqCurveEditorComponent   # The EQ window's draggable curve: dots for frequency and gain, wheel for Q, a menu per band
+│   │   │   ├── EqBandStripComponent     # Eight columns of band controls: On, Type, Slope, Placement, Freq, Gain and Q
+│   │   │   └── EqEditorComponent        # The EQ's window: the curve with Output and Gain Scale beside it, the band strip below
 │   │   ├── Filter/
 │   │   │   ├── FilterEffect             # The clean Filter: drive, one or two SVF stages per channel with a log-frequency cutoff glide, mix and output
 │   │   │   ├── FilterVisualizerComponent # The Filter's response curve from its base values, one curve per channel when Spread is set
