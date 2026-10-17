@@ -121,5 +121,20 @@ juce::StringArray ManualAnchors::all()
              eqBandGain,
              eqBandQ,
              eqOutput,
-             eqGainScale };
+             eqGainScale,
+             comp,
+             compGraph,
+             compMode,
+             compDetector,
+             compThreshold,
+             compRatio,
+             compUpThreshold,
+             compUpRatio,
+             compAttack,
+             compRelease,
+             compKnee,
+             compDetectorLowCut,
+             compStereoLink,
+             compMakeup,
+             compMix };
 }

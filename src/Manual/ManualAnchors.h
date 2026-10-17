@@ -159,6 +159,22 @@ namespace ManualAnchors
     inline const juce::String eqBandQ { "eq.bandQ" };
     inline const juce::String eqOutput { "eq.output" };
     inline const juce::String eqGainScale { "eq.gainScale" };
+
+    inline const juce::String comp { "comp" };
+    inline const juce::String compGraph { "comp.graph" };
+    inline const juce::String compMode { "comp.mode" };
+    inline const juce::String compDetector { "comp.detector" };
+    inline const juce::String compThreshold { "comp.threshold" };
+    inline const juce::String compRatio { "comp.ratio" };
+    inline const juce::String compUpThreshold { "comp.upThreshold" };
+    inline const juce::String compUpRatio { "comp.upRatio" };
+    inline const juce::String compAttack { "comp.attack" };
+    inline const juce::String compRelease { "comp.release" };
+    inline const juce::String compKnee { "comp.knee" };
+    inline const juce::String compDetectorLowCut { "comp.detectorLowCut" };
+    inline const juce::String compStereoLink { "comp.stereoLink" };
+    inline const juce::String compMakeup { "comp.makeup" };
+    inline const juce::String compMix { "comp.mix" };
     /** Every hand-written anchor, top-level ones included, for the coverage test. */
     [[nodiscard]] juce::StringArray all();
 }
