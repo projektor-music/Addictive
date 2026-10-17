@@ -16,6 +16,7 @@
         - insert-slot.md
         - remap.md
   - effects.md
+    - filter.md
   - modulation.md
     - amp-envelope.md
     - lfo.md

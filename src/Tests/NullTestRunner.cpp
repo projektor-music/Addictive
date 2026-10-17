@@ -15,6 +15,7 @@
 
 #include "PluginProcessor.h"
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/EffectConfigs.h"
 #include "Core/Serialization/PresetSerializer.h"
 #include "Modulation/Lfo/LfoTiming.h"
 #include "Modulation/ModulationTargets.h"
@@ -355,6 +356,35 @@ bool NullTestRunner::writeDefaultPreset(const juce::File& destination)
     return destination.existsAsFile();
 }
 
+namespace
+{
+    /** Builds an effects fixture's patch and parameter values; a recipe it does not know leaves the default patch. */
+    void applyEffectRecipe(AddictiveAudioProcessor& processor, const juce::String& recipe)
+    {
+        auto& patch = processor.getEffectsPatch();
+        auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+        const auto setParameter = [&apvts](const juce::String& id, const float plainValue)
+        {
+            if (auto* parameter = apvts.getParameter(id))
+                parameter->setValueNotifyingHost(parameter->convertTo0to1(plainValue));
+        };
+
+        if (recipe == "fx_filter")
+        {
+            // Audio In -> Filter -> Audio Out, with the direct cable removed so only the filtered path sounds.
+            patch.disconnect(0);
+            const int filter = patch.add(EffectType::Filter, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { filter, 0 });
+            patch.connect({ filter, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+
+            setParameter("filter1_cutoff", 800.0f);
+            setParameter("filter1_resonance", 60.0f);
+            setParameter("filter1_drive", 6.0f);
+        }
+    }
+}
+
 bool NullTestRunner::writeFixturePreset(const juce::File& destination, const juce::String& recipe)
 {
     AddictiveAudioProcessor processor;
@@ -386,6 +416,9 @@ bool NullTestRunner::writeFixturePreset(const juce::File& destination, const juc
             set(DomainStateConfigs::lfo1DivisionID, (float) DomainStateConfigs::lfo1DivisionDefault);
         }
     }
+
+    if (recipe.startsWith("fx_"))
+        applyEffectRecipe(processor, recipe);
 
     // Both halves, unlike writeDefaultPreset() above: a recipe's whole point is the domain state it
     // writes, and a fixture carrying only the parameters would render as though none of it happened.

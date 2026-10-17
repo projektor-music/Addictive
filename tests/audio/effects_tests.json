@@ -1,0 +1,14 @@
+{
+  "tests": [
+    {
+      "name": "Filter: low pass 800 Hz, resonance 60 %, drive 6 dB",
+      "preset": "tests/presets/fx_filter.xml",
+      "settings": "tests/settings/default.json",
+      "note": 48,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_filter.wav"
+    }
+  ]
+}
