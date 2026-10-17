@@ -24,7 +24,7 @@ Drag empty space to pan, scroll to zoom about the pointer, and right-click to ad
 
 ### Expert
 
-Hold Alt and drag to select several faces, Ctrl-click a header to add or remove one, and drag any selected header to move them all; the view and every position are saved with the patch.
+Hold Alt and drag to select several faces, Ctrl-click a header to add or remove one, and drag any selected header to move them all; the view and every position are saved with the patch. Hold Alt and click a cable to delete it.
 
 ## Fit {#effectsCanvas.fit}
 
@@ -40,25 +40,11 @@ Zooms and pans so every effect is on screen.
 
 Never zooms in past 100 %, so a small patch stays at its real size.
 
-## 100% {#effectsCanvas.reset}
-
-### Beginner
-
-Returns the canvas to its real size, keeping the same centre.
-
-### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
-
-Use it before fine knob work on a face, since a zoomed-out face is harder to grab.
-
 ## Effect Face {#effectFace}
 
 ### Beginner
 
-One effect on the canvas: its name and mode, a picture of what it does, and its four main knobs.
+One effect on the canvas: its name, a picture of what it does, and its four main knobs.
 
 ### Advanced
 

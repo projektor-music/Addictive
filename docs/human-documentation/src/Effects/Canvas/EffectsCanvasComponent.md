@@ -35,3 +35,9 @@ The Effects tab's free-routing canvas.
 - [`src/Effects/Canvas/EffectsCanvasComponent.h`](src/Effects/Canvas/EffectsCanvasComponent.h)
 - [`src/Effects/Canvas/EffectsCanvasComponent.cpp`](src/Effects/Canvas/EffectsCanvasComponent.cpp)
 - [`src/Effects/Canvas/EffectsCanvasConfig.h`](src/Effects/Canvas/EffectsCanvasConfig.h)
+
+A node opens its popup only when it carries a cable, since an empty popup said nothing the node itself did not.
+
+Alt+left-click on a cable deletes it, highlighting the target while Alt is held, because conventions give Alt the alternative action.
+
+Fit is the only view button, in the amp envelope's Fit style, and the 100% button is gone.

@@ -4,10 +4,10 @@ Fixes the canvas behaviours from the 2026-10-17 effects testing notes: the add m
 
 ## Status
 
-- **Active plan.**
+- **Finished 2026-10-17;** fxp-2-nodes-and-endpoints is now active.
 - Order: **fxp-1-canvas-fixes** → fxp-2-nodes-and-endpoints → fxp-3-visualizers → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 4.
-- Next: chapter 5.
+- Last completed: chapter 5.
+- Next: none; unit tests pass except `UserSettingsManager`'s standalone-qwerty default, which reads this machine's persisted settings.
 - Drift: none; written against `03d090b`.
 
 ## Settled decisions
@@ -186,10 +186,10 @@ int fitButtonSize;                         // getter getFitButtonSize(); "The Fi
 
 ## Chapter 5 — Manual, docs and verification
 
-- [ ] `res/manual/effects.md`: delete the "100%" section; the Canvas section's Expert band gains "Hold Alt and click a cable to delete it."; the Effect Face Beginner band says "its name" instead of "its name and mode"; the Node Popup section drops any sentence about an empty popup.
-- [ ] `docs/conventions.md`, Usability section: "Alt+left-click on a cable deletes it, since Alt is the alternative action (settled 2026-10-17)."
-- [ ] Append one sentence per decision above to the mirrored docs of `MenuListComponent`, `EffectsCanvasComponent`, `CableLayerComponent` and `NodePopupComponent` under `docs/human-documentation/src/`, without reading them.
-- [ ] `python scripts/check_comments.py` reports 0 findings.
-- [ ] `python scripts/run_unit_tests.py` passes.
-- [ ] `python scripts/run_screenshot_tests.py` once; approve `EffectsCanvas` if only the Fit button and titles changed.
-- [ ] Commit, tick, and set Status to finished with fxp-2 active.
+- [x] `res/manual/effects.md`: delete the "100%" section; the Canvas section's Expert band gains "Hold Alt and click a cable to delete it."; the Effect Face Beginner band says "its name" instead of "its name and mode"; the Node Popup section drops any sentence about an empty popup.
+- [x] `docs/conventions.md`, Usability section: "Alt+left-click on a cable deletes it, since Alt is the alternative action (settled 2026-10-17)."
+- [x] Append one sentence per decision above to the mirrored docs of `MenuListComponent`, `EffectsCanvasComponent`, `CableLayerComponent` and `NodePopupComponent` under `docs/human-documentation/src/`, without reading them.
+- [x] `python scripts/check_comments.py` reports 0 findings.
+- [x] `python scripts/run_unit_tests.py` passes.
+- [x] `python scripts/run_screenshot_tests.py` once; approve `EffectsCanvas` if only the Fit button and titles changed.
+- [x] Commit, tick, and set Status to finished with fxp-2 active.

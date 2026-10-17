@@ -373,3 +373,5 @@ An upward list sizes against the room above its bottom edge and stays pinned to 
 ## setLeafChecked (2026-10-04)
 
 `setLeafChecked()` ticks or clears a leaf's checkbox in place without closing the list, and a checkable row widens the column by its box.
+
+A context menu opened through `showAt()` spares only the press point from outside-click dismissal, because sparing the whole anchor meant a click on the canvas that opened the add menu could never close it.
