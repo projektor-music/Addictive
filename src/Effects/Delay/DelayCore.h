@@ -53,8 +53,12 @@ public:
     /** Repeat n's time in seconds on each side, paired as repeatLevels() pairs them. */
     [[nodiscard]] static std::pair<double, double> repeatTimes(const Settings& settings, int repeat) noexcept;
 
+    /** How far repeat n (1-based) smears past its time, in seconds: diffusion x n x the four diffusers' summed delays in Diffuse, 0 in every other mode; what the Visualizer draws. */
+    [[nodiscard]] static double repeatSmearSeconds(const Settings& settings, int repeat) noexcept;
+
 private:
     static constexpr std::array<double, 4> diffuserSeconds { 0.0073, 0.0111, 0.0179, 0.0233 };
+    static constexpr double smearSpanSeconds = diffuserSeconds[0] + diffuserSeconds[1] + diffuserSeconds[2] + diffuserSeconds[3];
 
     /** Low cut, high cut and drive, then the allpasses in Diffuse, on feedback path `path` (0 = A, 1 = B). */
     [[nodiscard]] float feedbackPath(float x, int path, const Settings& settings, float driveGain, float diffuserGain) noexcept;

@@ -10,6 +10,7 @@
 
 #include "DelayVisualizerComponent.h"
 
+#include "Core/Parameters/DelayTimeMapping.h"
 #include "Effects/Delay/DelayEffect.h"
 
 //==============================================================================
@@ -17,7 +18,6 @@
 namespace
 {
     constexpr int maxRepeats = 8;
-    constexpr double maxSpanSeconds = 4.0;
     constexpr float barWidth = 3.0f;
 
     /** The rate a Samples-mode time is shown at; the engine's rate is not visible here. */
@@ -35,8 +35,6 @@ void DelayVisualizerComponent::paintVisualization(juce::Graphics& g, const juce:
     const auto timeMode = (DelayTimeMode) juce::jlimit(0, (int) DelayTimeMode::Frequency, context.patch.getOption(slot));
     const auto settings = DelayEffect::settingsFrom(mode, timeMode, values, context.tempo.getBpmOrFallback(), displaySampleRate);
 
-    const auto lastTimes = DelayCore::repeatTimes(settings, maxRepeats);
-    const double span = juce::jlimit(1.0e-3, maxSpanSeconds, juce::jmax(lastTimes.first, lastTimes.second));
     const float centre = area.getCentreY();
     const float halfHeight = area.getHeight() * 0.5f;
 
@@ -44,23 +42,41 @@ void DelayVisualizerComponent::paintVisualization(juce::Graphics& g, const juce:
     g.drawHorizontalLine(juce::roundToInt(centre), area.getX(), area.getRight());
     g.setColour(traceColour());
 
+    // The Time knob's own curve, so the first repeat sits where the knob points.
+    const auto xFor = [area](const double seconds)
+    {
+        return area.getX() + DelayTimeMapping::normalisedForMs((float) (seconds * 1000.0)) * area.getWidth();
+    };
+
+    // One repeat on one side: a bar, or in Diffuse a triangle whose tail reaches as far as the repeat smears.
+    const auto drawRepeat = [&](const double time, const float level, const double smear, const bool above)
+    {
+        if (time * 1000.0 > (double) DelayTimeMapping::maxMs)
+            return;
+
+        const float x = xFor(time);
+        const float height = juce::jlimit(0.0f, 1.0f, std::abs(level)) * halfHeight;
+        const float apexY = above ? centre - height : centre + height;
+
+        if (smear <= 0.0)
+        {
+            g.fillRect(juce::Rectangle<float>(x - barWidth, above ? apexY : centre, barWidth, height));
+            return;
+        }
+
+        const float xEnd = juce::jmax(x, xFor(time + smear));
+        juce::Path triangle;
+        triangle.addTriangle(x - barWidth, centre, x, apexY, xEnd, centre);
+        g.fillPath(triangle);
+    };
+
     for (int repeat = 1; repeat <= maxRepeats; ++repeat)
     {
         const auto [timeLeft, timeRight] = DelayCore::repeatTimes(settings, repeat);
         const auto [levelLeft, levelRight] = DelayCore::repeatLevels(settings, repeat);
+        const double smear = DelayCore::repeatSmearSeconds(settings, repeat);
 
-        if (timeLeft <= span)
-        {
-            const float x = area.getX() + (float) (timeLeft / span) * area.getWidth();
-            const float height = juce::jlimit(0.0f, 1.0f, std::abs(levelLeft)) * halfHeight;
-            g.fillRect(juce::Rectangle<float>(x - barWidth, centre - height, barWidth, height));
-        }
-
-        if (timeRight <= span)
-        {
-            const float x = area.getX() + (float) (timeRight / span) * area.getWidth();
-            const float height = juce::jlimit(0.0f, 1.0f, std::abs(levelRight)) * halfHeight;
-            g.fillRect(juce::Rectangle<float>(x - barWidth, centre, barWidth, height));
-        }
+        drawRepeat(timeLeft, levelLeft, smear, true);
+        drawRepeat(timeRight, levelRight, smear, false);
     }
 }

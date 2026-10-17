@@ -65,6 +65,11 @@ const std::array<DelayTimeMapping::Division, DelayTimeMapping::divisionCount>& D
     return table;
 }
 
+float DelayTimeMapping::normalisedForMs(const float ms) noexcept
+{
+    return rangeFor(DelayTimeMode::Milliseconds).convertTo0to1(juce::jlimit(minMs, maxMs, ms));
+}
+
 int DelayTimeMapping::divisionIndex(const float normalised) noexcept
 {
     return juce::jlimit(0, divisionCount - 1, juce::roundToInt(juce::jlimit(0.0f, 1.0f, normalised) * (float) (divisionCount - 1)));

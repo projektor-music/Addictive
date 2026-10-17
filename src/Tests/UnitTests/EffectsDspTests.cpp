@@ -93,6 +93,17 @@ public:
             }
         }
 
+        beginTest("Delay normalisedForMs inverts Milliseconds");
+        {
+            for (const float ms : { 0.1f, 1.0f, 250.0f, 1000.0f, 5000.0f })
+                expectWithinAbsoluteError(DelayTimeMapping::seconds(DelayTimeMode::Milliseconds, DelayTimeMapping::normalisedForMs(ms),
+                                                                    bpm, sampleRate) * 1000.0,
+                                          (double) ms, 0.01);
+
+            expectEquals(DelayTimeMapping::normalisedForMs(0.0f), 0.0f);
+            expectEquals(DelayTimeMapping::normalisedForMs(9000.0f), 1.0f);
+        }
+
         using Response = SvfCore::Response;
         constexpr double fs = 48000.0;
 

@@ -6,8 +6,8 @@ Fixes the EQ, Delay, Filter, Reverb and Chorus Visualizers from the 2026-10-17 t
 
 - **Active plan.**
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → **fxp-3-visualizers** → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 1.
-- Next: chapter 2.
+- Last completed: chapter 2.
+- Next: chapter 3.
 - Drift: none; written against `03d090b` plus fxp-1 and fxp-2.
 
 ## Settled decisions
@@ -78,13 +78,13 @@ Testable under rule 1 (DSP math): the inverse mapping round-trips.
 [[nodiscard]] static double repeatSmearSeconds(const Settings& settings, int repeat) noexcept;
 ```
 
-- [ ] Test first, in `EffectsDspTests`: "Delay normalisedForMs inverts Milliseconds" — for 0.1, 1, 250, 1000 and 5000 ms, `seconds(Milliseconds, normalisedForMs(ms), 120, 48000) * 1000` is within 0.01 ms; 0 and 9000 ms clamp to 0 and 1.
-- [ ] Implement with `rangeFor(DelayTimeMode::Milliseconds).convertTo0to1(juce::jlimit(minMs, maxMs, ms))`.
-- [ ] `DelayVisualizerComponent::paintVisualization()`: drop `maxSpanSeconds` and the span; a repeat at `t` seconds draws at `area.getX() + normalisedForMs(t * 1000) * area.getWidth()`, and is skipped when `t * 1000 > maxMs`.
-- [ ] Implement `repeatSmearSeconds()` as `settings.mode == DelayMode::Diffuse ? settings.diffusion * repeat * smearSpanSeconds : 0.0`, with `smearSpanSeconds` a private `static constexpr double` summing `diffuserSeconds`.
-- [ ] In the Visualizer's repeat loop, when `repeatSmearSeconds(settings, repeat) > 0`, fill a `juce::Path` triangle per side instead of the bar: base from `x - barWidth` to `xEnd` on the centre line, apex at `x` on the bar's top (left) or bottom (right), with `xEnd = max(x, area.getX() + normalisedForMs((t + smear) * 1000) * area.getWidth())`.
-- [ ] The class doc adds "drawn as triangles whose tails grow with Diffusion in Diffuse"; `paintVisualization()`'s doc names `repeatSmearSeconds()`.
-- [ ] Commit.
+- [x] Test first, in `EffectsDspTests`: "Delay normalisedForMs inverts Milliseconds" — for 0.1, 1, 250, 1000 and 5000 ms, `seconds(Milliseconds, normalisedForMs(ms), 120, 48000) * 1000` is within 0.01 ms; 0 and 9000 ms clamp to 0 and 1.
+- [x] Implement with `rangeFor(DelayTimeMode::Milliseconds).convertTo0to1(juce::jlimit(minMs, maxMs, ms))`.
+- [x] `DelayVisualizerComponent::paintVisualization()`: drop `maxSpanSeconds` and the span; a repeat at `t` seconds draws at `area.getX() + normalisedForMs(t * 1000) * area.getWidth()`, and is skipped when `t * 1000 > maxMs`.
+- [x] Implement `repeatSmearSeconds()` as `settings.mode == DelayMode::Diffuse ? settings.diffusion * repeat * smearSpanSeconds : 0.0`, with `smearSpanSeconds` a private `static constexpr double` summing `diffuserSeconds`.
+- [x] In the Visualizer's repeat loop, when `repeatSmearSeconds(settings, repeat) > 0`, fill a `juce::Path` triangle per side instead of the bar: base from `x - barWidth` to `xEnd` on the centre line, apex at `x` on the bar's top (left) or bottom (right), with `xEnd = max(x, area.getX() + normalisedForMs((t + smear) * 1000) * area.getWidth())`.
+- [x] The class doc adds "drawn as triangles whose tails grow with Diffusion in Diffuse"; `paintVisualization()`'s doc names `repeatSmearSeconds()`.
+- [x] Commit.
 
 ## Chapter 3 — Filter curve with Drive and Mix
 

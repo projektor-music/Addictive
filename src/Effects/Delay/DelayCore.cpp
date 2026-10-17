@@ -212,6 +212,11 @@ std::pair<double, double> DelayCore::repeatTimes(const Settings& settings, const
     return { n * settings.secondsA, n * (usesSecondLine(settings.mode) ? settings.secondsB : settings.secondsA) };
 }
 
+double DelayCore::repeatSmearSeconds(const Settings& settings, const int repeat) noexcept
+{
+    return settings.mode == DelayMode::Diffuse ? (double) settings.diffusion * (double) repeat * smearSpanSeconds : 0.0;
+}
+
 std::pair<float, float> DelayCore::repeatLevels(const Settings& settings, const int repeat) noexcept
 {
     const int n = juce::jmax(1, repeat);

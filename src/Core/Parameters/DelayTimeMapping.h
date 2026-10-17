@@ -50,6 +50,9 @@ public:
     /** The delay in seconds, clamped to 0..maxSeconds; `bpm` is read only in Synced, `sampleRate` only in Samples. */
     [[nodiscard]] static double seconds(DelayTimeMode mode, float normalised, double bpm, double sampleRate) noexcept;
 
+    /** The Milliseconds-mode 0..1 value of `ms`, clamped to minMs..maxMs: the inverse of seconds() in that mode. */
+    [[nodiscard]] static float normalisedForMs(float ms) noexcept;
+
     /** "250 ms", "1/8D", "256 smp", "220 Hz". */
     [[nodiscard]] static juce::String format(DelayTimeMode mode, float normalised);
 
