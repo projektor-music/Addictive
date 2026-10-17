@@ -15,6 +15,7 @@
 
 #include "PluginProcessor.h"
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/DelayTimeMapping.h"
 #include "Core/Parameters/EffectConfigs.h"
 #include "Core/Serialization/PresetSerializer.h"
 #include "Modulation/Lfo/LfoTiming.h"
@@ -476,6 +477,33 @@ namespace
                 patch.setOption(chorus, 6);
                 setParameter("chorus1_character", 70.0f);
                 setParameter("chorus1_spread", 100.0f);
+            }
+        }
+        else if (recipe == "fx_delay_pingpong" || recipe == "fx_delay_comb")
+        {
+            // Audio In -> Delay -> Audio Out: synced ping-pong eighths, or a 220 Hz comb from Frequency time.
+            const bool comb = recipe == "fx_delay_comb";
+            patch.disconnect(0);
+            const int delay = patch.add(EffectType::Delay, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { delay, 0 });
+            patch.connect({ delay, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+
+            if (comb)
+            {
+                patch.setMode(delay, (int) DelayMode::Stereo);
+                patch.setOption(delay, (int) DelayTimeMode::Frequency);
+                setParameter("delay1_time", DelayTimeMapping::parse(DelayTimeMode::Frequency, "220").value_or(0.5f));
+                setParameter("delay1_feedback", 85.0f);
+                setParameter("delay1_mix", 50.0f);
+            }
+            else
+            {
+                patch.setMode(delay, (int) DelayMode::PingPong);
+                patch.setOption(delay, (int) DelayTimeMode::Synced);
+                setParameter("delay1_time", 0.5f);
+                setParameter("delay1_feedback", 45.0f);
+                setParameter("delay1_mix", 40.0f);
+                setParameter("delay1_highCut", 6000.0f);
             }
         }
     }

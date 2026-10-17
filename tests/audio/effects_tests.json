@@ -79,6 +79,26 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/fx_chorus_multi.wav"
+    },
+    {
+      "name": "Delay: ping-pong eighths",
+      "preset": "tests/presets/fx_delay_pingpong.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_delay_pingpong.wav"
+    },
+    {
+      "name": "Delay: 220 Hz comb",
+      "preset": "tests/presets/fx_delay_comb.xml",
+      "settings": "tests/settings/default.json",
+      "note": 48,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/fx_delay_comb.wav"
     }
   ]
 }

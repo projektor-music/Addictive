@@ -21,6 +21,7 @@
     - compressor.md
     - distortion.md
     - chorus.md
+    - delay.md
   - modulation.md
     - amp-envelope.md
     - lfo.md
