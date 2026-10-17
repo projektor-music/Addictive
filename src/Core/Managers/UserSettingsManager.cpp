@@ -28,6 +28,16 @@ void UserSettingsManager::setOversamplingFactor(int value)
     oversamplingFactor = value;
 }
 
+int UserSettingsManager::getDistortionOversamplingFactor() const
+{
+    return distortionOversamplingFactor;
+}
+
+void UserSettingsManager::setDistortionOversamplingFactor(const int value)
+{
+    distortionOversamplingFactor = value == 1 || value == 2 || value == 4 || value == 8 || value == 16 ? value : 4;
+}
+
 int UserSettingsManager::getEditorWidth() const
 {
     return editorWidth;
@@ -130,6 +140,7 @@ bool UserSettingsManager::load(const juce::File& file)
     }
 
     oversamplingFactor = static_cast<int>(data->getProperty("oversamplingFactor", oversamplingFactor));
+    setDistortionOversamplingFactor(static_cast<int>(data->getProperty("distortionOversamplingFactor", distortionOversamplingFactor)));
     editorWidth = static_cast<int>(data->getProperty("editorWidth", editorWidth));
     editorHeight = static_cast<int>(data->getProperty("editorHeight", editorHeight));
     activeSkin = data->getProperty("activeSkin", activeSkin).toString();
@@ -153,6 +164,7 @@ bool UserSettingsManager::save(const juce::File& file) const
 
     auto* obj = new juce::DynamicObject();
     obj->setProperty("oversamplingFactor", oversamplingFactor);
+    obj->setProperty("distortionOversamplingFactor", distortionOversamplingFactor);
     obj->setProperty("editorWidth", editorWidth);
     obj->setProperty("editorHeight", editorHeight);
     obj->setProperty("activeSkin", activeSkin);

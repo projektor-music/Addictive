@@ -52,6 +52,12 @@ public:
     /** Stores the oversampling multiplier. No range check, and nothing is written to disk. */
     void setOversamplingFactor(int value);
 
+    /** The distortion's own oversampling multiplier: 1, 2, 4, 8 or 16, default 4; read when a distortion prepares. */
+    int getDistortionOversamplingFactor() const;
+
+    /** Stores the distortion's multiplier; a value outside 1, 2, 4, 8, 16 stores 4. Nothing is written to disk. */
+    void setDistortionOversamplingFactor(int value);
+
     /** Persisted editor width in pixels. Defaults to the 1300x700 reference width. */
     int getEditorWidth() const;
 
@@ -130,6 +136,7 @@ private:
     UserSettingsManager() = default;
 
     int oversamplingFactor = 1;
+    int distortionOversamplingFactor = 4;
     int editorWidth = Constants::width;
     int editorHeight = Constants::height;
     juce::String activeSkin;
