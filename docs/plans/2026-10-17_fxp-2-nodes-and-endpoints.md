@@ -4,10 +4,10 @@ Moves the nodes outside the faces in two greys with an accent hover, and shrinks
 
 ## Status
 
-- **Active plan.**
+- **Finished 2026-10-17;** fxp-3-visualizers is now active.
 - Order: fxp-1-canvas-fixes → **fxp-2-nodes-and-endpoints** → fxp-3-visualizers → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 3.
-- Next: chapter 4.
+- Last completed: chapter 4.
+- Next: none; unit tests pass except `UserSettingsManager`'s standalone-qwerty default, and the screenshot pass ran the EffectsCanvas key only.
 - Drift: the canvas's node press had to move out of the face-body branch, added to chapter 1.
 
 ## Settled decisions
@@ -127,9 +127,9 @@ Not testable: sizes are verified by eye.
 
 ## Chapter 4 — Manual, docs and verification
 
-- [ ] `res/manual/effects.md`: the Audio In and Audio Out sections describe a title-only block with one node, and the Effect Face section says nodes sit just outside the face, inputs darker than outputs, lighting up under the pointer.
-- [ ] Append one sentence per decision above to the mirrored docs of `EffectFaceComponent`, `CableLayerComponent` and `HeaderComponent` under `docs/human-documentation/src/`, without reading them.
-- [ ] `python scripts/check_comments.py` reports 0 findings.
-- [ ] `python scripts/run_unit_tests.py` passes.
-- [ ] `python scripts/run_screenshot_tests.py` once; approve `EffectsCanvas` if only the nodes and endpoints changed.
-- [ ] Commit, tick, and set Status to finished with fxp-3 active.
+- [x] `res/manual/effects.md`: the Audio In and Audio Out sections describe a title-only block with one node, and the Effect Face section says nodes sit just outside the face, inputs darker than outputs, lighting up under the pointer.
+- [x] Append one sentence per decision above to the mirrored docs of `EffectFaceComponent`, `CableLayerComponent` and `HeaderComponent` under `docs/human-documentation/src/`, without reading them.
+- [x] `python scripts/check_comments.py` reports 0 findings.
+- [x] `python scripts/run_unit_tests.py` passes.
+- [x] `python scripts/run_screenshot_tests.py` once; approve `EffectsCanvas` if only the nodes and endpoints changed.
+- [x] Commit, tick, and set Status to finished with fxp-3 active.

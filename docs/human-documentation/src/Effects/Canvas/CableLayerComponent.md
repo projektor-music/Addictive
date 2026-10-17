@@ -29,3 +29,5 @@ Paints every cable, the cable being dragged, the marquee and the toast.
 - [`src/Effects/Canvas/CableLayerComponent.cpp`](src/Effects/Canvas/CableLayerComponent.cpp)
 
 The cable under the pointer draws in the delete-highlight colour while Alt is held, so the Alt+click target is visible before the click.
+
+The layer paints every node and the keyboard's rings, because a face cannot paint outside its own bounds.

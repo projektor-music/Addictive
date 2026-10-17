@@ -44,7 +44,7 @@ Never zooms in past 100 %, so a small patch stays at its real size.
 
 ### Beginner
 
-One effect on the canvas: its name, a picture of what it does, and its four main knobs.
+One effect on the canvas: its name, a picture of what it does, and its four main knobs, with its nodes just outside its edges, inputs darker than outputs, lighting up under the pointer.
 
 ### Advanced
 
@@ -198,7 +198,7 @@ Deleting resets the cable's gains, mute and solo, so a new cable in the same pla
 
 ### Beginner
 
-Where the generator's sound enters the effects.
+Where the generator's sound enters the effects: a title-only block with one output node on its right.
 
 ### Advanced
 
@@ -212,7 +212,7 @@ Connect it straight to Audio Out to hear the generator dry, alongside any effect
 
 ### Beginner
 
-Where the effects' sound leaves for the host.
+Where the effects' sound leaves for the host: a title-only block with one input node on its left.
 
 ### Advanced
 

@@ -199,3 +199,5 @@ to use it would be a bet against the next panel that wants one.
 ## Manual button (2026-10-05)
 
 - The manual button moved into the preset browser so every header's manual button sits and looks the same.
+
+A header exposes its title block width so a face can shrink to its title, and skips its bars when there is no room for them.
