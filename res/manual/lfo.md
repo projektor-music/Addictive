@@ -128,7 +128,7 @@ Off by default. Turn it on to draw stepped, sequencer-like patterns that land ex
 
 ### Beginner
 
-Opens the curve in a larger window.
+The button in the card's header opens the curve in a larger window.
 
 ### Advanced
 

@@ -41,3 +41,5 @@ Nodes sit outside the face, `nodeGap` clear of its edge, so they no longer crowd
 Inputs and outputs draw in two greys and the hovered node in the accent, and the connected-node colour is gone, because the developer asked for exactly two greys plus hover.
 
 Audio In and Audio Out are their header's title block alone, its width measured from the title rather than authored, with their node at the vertical centre.
+
+Bypass is a square latching power button, still modulatable, and its width is the header's height rather than an authored number.

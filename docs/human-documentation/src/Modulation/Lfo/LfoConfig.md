@@ -150,3 +150,5 @@ Exhaustive.
 ## controlRowGap (2026-10-04)
 
 `controlRowGap` now also insets the pop-out button from the graph's corner.
+
+The pop-out button key and width are gone, because the header now carries the pop-out.

@@ -72,7 +72,7 @@ Init Preset in a component's own menu resets only that component, which is the q
 
 ### Beginner
 
-Opens the manual for this part of the plugin; in the main header it switches manual mode on and off instead.
+Sits left of the menu button and opens the manual for this part of the plugin; in the main header it switches manual mode on and off instead.
 
 ### Advanced
 

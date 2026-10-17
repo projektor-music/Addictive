@@ -131,3 +131,7 @@ The "Keyboard Navigation" entry is now a checkbox that toggles in place, and the
 ## Manual button (2026-10-05)
 
 - The manual button moved into the preset browser so every header's manual button sits and looks the same.
+
+The manual button sits left of the menu button in every browser, so the menu button ends the row the way close ends a header.
+
+A header-hosted browser's buttons are the close button's size, flush with no margin, and its dropdown fills the strip, while the main window's browser keeps its own look under its own keys.

@@ -201,3 +201,7 @@ to use it would be a bet against the next panel that wants one.
 - The manual button moved into the preset browser so every header's manual button sits and looks the same.
 
 A header exposes its title block width so a face can shrink to its title, and skips its bars when there is no room for them.
+
+The pop-out button draws Phosphor's arrow-square-out glyph, the common "open in new window" symbol, and `getPopOutButton()` lets an owner re-anchor it.
+
+Every listed header is 20 px, the OvertoneGenerator's height, and every header button uses the close button's colours, 2 px outline and 4 px rounding under its own key.

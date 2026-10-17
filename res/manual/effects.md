@@ -52,13 +52,13 @@ One effect on the canvas: its name, a picture of what it does, and its four main
 
 ### Expert
 
-Double-click the picture or press the header arrow to open every parameter in a window; drag the header to move the face.
+Double-click the picture or press the header's pop-out button to open every parameter in a window; drag the header to move the face.
 
 ## Bypass {#effectFace.bypass}
 
 ### Beginner
 
-Lets the sound pass through this effect unchanged while it is lit.
+The power button in the header lets the sound pass through this effect unchanged while it is lit.
 
 ### Advanced
 

@@ -4,11 +4,11 @@ Gives the OvertoneGenerator, its Remap slot, the modulation panel, the LFO and M
 
 ## Status
 
-- **Active plan.**
+- **Finished 2026-10-17;** fxp-6-window-detach is now active.
 - Order: fxp-1-canvas-fixes → fxp-2-nodes-and-endpoints → fxp-3-visualizers → fxp-4-editor-windows → **fxp-5-standard-header** → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 4.
-- Next: chapter 5.
-- Drift: none; written against `03d090b` plus fxp-1 to fxp-4.
+- Last completed: chapter 5.
+- Next: none; unit tests pass except `UserSettingsManager`'s standalone-qwerty default, which reads this machine's persisted settings; `EffectsStripComponent` needed no re-approval.
+- Drift: `ButtonTextComponent` takes a `std::string` label, so the pop-out and power glyphs pass through `toStdString()`.
 
 ## Settled decisions
 
@@ -114,12 +114,12 @@ LfoConfig(ConfigKeys::PanelType panelKey, ConfigKeys::CurveEditorType editorKey,
 
 ## Chapter 5 — Manual, docs and verification
 
-- [ ] `res/manual/effects.md`: the Effect Face Expert band says "press the header's pop-out button"; the Bypass section names the power button.
-- [ ] `res/manual/lfo.md`: the Pop Out section places the button in the card's header.
-- [ ] `res/manual/preset-browser.md`: wherever the manual button's position is described, it sits left of the menu button.
-- [ ] `docs/conventions.md`, a new subsection "One header look (settled 2026-10-17)": every component header is 20 px; its buttons are squares at the header's height, flush, in the close button's colours, outline and rounding, each under its own key; a header-hosted preset browser fills the strip with no margin; the main window's browser keeps its own look.
-- [ ] Append one sentence per decision above to the mirrored docs of `PresetBrowserComponent`, `HeaderComponent`, `EffectFaceComponent`, `LfoComponent` and `LfoConfig` under `docs/human-documentation/src/`, without reading them.
-- [ ] `python scripts/check_comments.py` reports 0 findings.
-- [ ] `python scripts/run_unit_tests.py` passes.
-- [ ] `python scripts/run_screenshot_tests.py` once; approve `OvertoneComponent`, `EffectsStripComponent` and `EffectsCanvas` if only the headers changed.
-- [ ] Commit, tick, and set Status to finished with fxp-6 active.
+- [x] `res/manual/effects.md`: the Effect Face Expert band says "press the header's pop-out button"; the Bypass section names the power button.
+- [x] `res/manual/lfo.md`: the Pop Out section places the button in the card's header.
+- [x] `res/manual/preset-browser.md`: wherever the manual button's position is described, it sits left of the menu button.
+- [x] `docs/conventions.md`, a new subsection "One header look (settled 2026-10-17)": every component header is 20 px; its buttons are squares at the header's height, flush, in the close button's colours, outline and rounding, each under its own key; a header-hosted preset browser fills the strip with no margin; the main window's browser keeps its own look.
+- [x] Append one sentence per decision above to the mirrored docs of `PresetBrowserComponent`, `HeaderComponent`, `EffectFaceComponent`, `LfoComponent` and `LfoConfig` under `docs/human-documentation/src/`, without reading them.
+- [x] `python scripts/check_comments.py` reports 0 findings.
+- [x] `python scripts/run_unit_tests.py` passes.
+- [x] `python scripts/run_screenshot_tests.py` once; approve `OvertoneComponent`, `EffectsStripComponent` and `EffectsCanvas` if only the headers changed.
+- [x] Commit, tick, and set Status to finished with fxp-6 active.

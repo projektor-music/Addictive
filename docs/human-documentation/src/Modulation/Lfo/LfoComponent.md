@@ -205,3 +205,5 @@ The trigger menu gains "Envelope" as its fourth entry.
 ## The pop-out button on the graph (2026-10-04)
 
 The pop-out button sits on the graph's top-right corner, and Trigger, Timebase and Rate line up under the grid strip's three columns.
+
+The pop-out moved from the graph corner into the card's header, since it was the only pop-out outside a header.

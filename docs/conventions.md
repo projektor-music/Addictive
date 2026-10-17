@@ -672,6 +672,13 @@ The §10 grammar's open sub-decisions, settled in one grilling session; the plan
 
 **Logging (planned — `TODO.txt`).** A logging system tracks plugin activity and errors to aid debugging, especially inside a DAW. A small in-plugin window displays the log output and may double as a command input (e.g. for setting the configurable constants above).
 
+### One header look (settled 2026-10-17)
+
+- Every component header is 20 px.
+- Its buttons are squares at the header's height, flush, in the close button's colours, outline and rounding, each under its own key.
+- A header-hosted preset browser fills the strip with no margin.
+- The main window's preset browser keeps its own look.
+
 ### Labels are Title Case (settled 2026-09-06)
 
 Every user-facing label is Title Case, and all-caps is reserved for tokens that are written uppercase in the world outside the plugin: note names (`C`, `F#`, `Bb`), unit symbols (`Hz`, `dB`, `ms`, `ct`, `%`) and acronyms (`LFO`, `MIDI`, `AHDSR`, `FFT`).
