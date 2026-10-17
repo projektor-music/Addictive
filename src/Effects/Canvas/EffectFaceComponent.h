@@ -63,7 +63,7 @@ public:
 
     [[nodiscard]] int getSlot() const noexcept { return slot; }
 
-    /** A node's centre in face-local coordinates; inputs on the left edge, outputs on the right, evenly spaced over the body. */
+    /** A node's centre in face-local coordinates, outside the face's edges, `nodeGap` clear of them: inputs left, outputs right, an endpoint's at its vertical centre and every other face's evenly spaced over the body. */
     [[nodiscard]] juce::Point<float> getNodeCentre(bool isOutput, int node) const;
 
     /** One node and its side. */

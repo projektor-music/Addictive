@@ -638,8 +638,9 @@ namespace ConfigKeys
         EffectsCanvasButtonIcon_Background,             // The canvas Fit button's fill
         EffectsCanvasButtonIcon_Icon,                   // The canvas Fit button's glyph
         EffectsCanvasButtonIcon_Outline,                // The canvas Fit button's outline
-        EffectFace_Node,                                // An unconnected effect node
-        EffectFace_NodeConnected,                       // A connected effect node
+        EffectFace_NodeInput,                           // An effect input node at rest
+        EffectFace_NodeOutput,                          // An effect output node at rest
+        EffectFace_NodeHover,                           // The node under the pointer, and the keyboard's rings
         EffectFace_Selection,                           // A selected face's outline
         EffectVisualizer_Background,                    // An effect Visualizer's fill
         EffectVisualizer_Trace,                         // An effect Visualizer's trace

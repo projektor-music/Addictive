@@ -451,8 +451,9 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(EffectsCanvasButtonIcon_Background, StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(EffectsCanvasButtonIcon_Icon, StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(EffectsCanvasButtonIcon_Outline, StateColorConfig(ColorManager::Foreground_2));
-    stateColorConfigs.emplace(EffectFace_Node, StateColorConfig(ColorManager::Foreground_1));
-    stateColorConfigs.emplace(EffectFace_NodeConnected, StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(EffectFace_NodeInput, StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(EffectFace_NodeOutput, StateColorConfig(ColorManager::Text_alt));
+    stateColorConfigs.emplace(EffectFace_NodeHover, StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(EffectFace_Selection, StateColorConfig(ColorManager::Color_2));
     stateColorConfigs.emplace(EffectVisualizer_Background, StateColorConfig(ColorManager::Background_3));
     stateColorConfigs.emplace(EffectVisualizer_Trace, StateColorConfig(ColorManager::Color_1));
@@ -2045,10 +2046,10 @@ ConfigFactory::ConfigFactory()
     // First-look values: one size for every effect type, retuned by eye once the canvas is on screen.
     effectFaceConfigs.emplace(EffectFace,
         EffectFaceConfig(EffectFacePanel, EffectFaceKnob, EffectFaceTextLabelStatic, EffectFaceBypassButton,
-                         EffectFace_Node, EffectFace_NodeConnected, EffectFace_Selection,
+                         EffectFace_NodeInput, EffectFace_NodeOutput, EffectFace_NodeHover, EffectFace_Selection,
                          EffectVisualizer_Background, EffectVisualizer_Trace, EffectVisualizer_Grid,
                          EffectVisualizer_Text,
-                         176, 220, 72, 14, 5, 28, 2.0f));
+                         176, 220, 72, 14, 5, 3, 28, 2.0f));
 
     nodePopupConfigs.emplace(NodePopup,
         NodePopupConfig(NodePopupPanel, NodePopupKnob, NodePopupToggleButton, NodePopupButtonIcon,

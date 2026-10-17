@@ -204,10 +204,12 @@ juce::Point<float> EffectFaceComponent::getNodeCentre(const bool isOutput, const
     const int count = juce::jmax(1, isOutput ? info.outputNodes : info.inputNodes);
     const float top = (float) getContentTop();
     const float bodyHeight = (float) getHeight() - top;
-    const float radius = (float) config.getNodeRadius();
+    const float offset = (float) (config.getNodeGap() + config.getNodeRadius());
+    const float x = isOutput ? (float) getWidth() + offset : -offset;
 
-    // Inset by the radius so the whole circle sits inside the face's bounds and is never clipped.
-    const float x = isOutput ? (float) getWidth() - radius - 1.0f : radius + 1.0f;
+    if (isEndpoint())
+        return { x, (float) getHeight() / 2.0f };
+
     return { x, top + bodyHeight * (float) (node + 1) / (float) (count + 1) };
 }
 
@@ -242,8 +244,7 @@ void EffectFaceComponent::paintOverChildren(juce::Graphics& g)
     {
         for (int node = 0; node < (isOutput ? info.outputNodes : info.inputNodes); ++node)
         {
-            const bool connected = ! context.patch.getCablesAt({ slot, node }, isOutput).empty();
-            g.setColour(colourOf(connected ? config.getNodeConnectedKey() : config.getNodeKey()));
+            g.setColour(colourOf(isOutput ? config.getNodeOutputKey() : config.getNodeInputKey()));
             g.fillEllipse(juce::Rectangle<float>(radius * 2.0f, radius * 2.0f).withCentre(getNodeCentre(isOutput, node)));
         }
     }
@@ -265,13 +266,13 @@ void EffectFaceComponent::paintOverChildren(juce::Graphics& g)
 
         if (const auto source = keyboard.getArmedSource(); source.has_value() && source->slot == slot)
         {
-            g.setColour(colourOf(config.getNodeConnectedKey()));
+            g.setColour(colourOf(config.getNodeHoverKey()));
             g.fillEllipse(juce::Rectangle<float>(ring * 2.0f, ring * 2.0f).withCentre(getNodeCentre(true, source->node)));
         }
 
         if (const auto highlighted = keyboard.getHighlightedNode(); highlighted.has_value() && highlighted->node.slot == slot)
         {
-            g.setColour(colourOf(config.getNodeConnectedKey()));
+            g.setColour(colourOf(config.getNodeHoverKey()));
             g.drawEllipse(juce::Rectangle<float>(ring * 2.0f, ring * 2.0f)
                               .withCentre(getNodeCentre(highlighted->isOutput, highlighted->node.node)), 2.0f);
         }

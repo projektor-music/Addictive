@@ -304,19 +304,22 @@ void EffectsCanvasComponent::mouseDown(const juce::MouseEvent& e)
     closeNodePopup();
     cableLayer->setDeleteHighlight(std::nullopt);
 
-    if (e.eventComponent != this)
+    // Nodes sit just outside their faces, so a press on one arrives on the canvas or on a neighbouring face.
+    if (! e.mods.isPopupMenu())
     {
-        // A press on a face's own body: only its nodes start anything.
         if (const auto hit = nodeAtScreen(point))
         {
             keyboard.cancel();
             drag = Drag::Cable;
             cableFrom = hit;
             cableLayer->setPendingCable(std::pair { nodeCentreOnScreen(*hit), point });
+            return;
         }
-
-        return;
     }
+
+    // A press on a face's own body starts nothing else.
+    if (e.eventComponent != this)
+        return;
 
     grabKeyboardFocus();
 
