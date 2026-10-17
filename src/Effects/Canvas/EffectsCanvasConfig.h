@@ -22,8 +22,8 @@ class EffectsCanvasConfig
 {
 public:
     /** Every field, in declaration order. */
-    EffectsCanvasConfig(ConfigKeys::EffectFaceType faceKey, ConfigKeys::NodePopupType nodePopupKey, ConfigKeys::MenuDropdownType addMenuKey, ConfigKeys::ButtonTextType viewButtonKey, ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType cableKey, ConfigKeys::StateColorType cableSilencedKey, ConfigKeys::StateColorType cableSoloedKey, ConfigKeys::StateColorType marqueeKey, ConfigKeys::StateColorType toastKey, float cableWidth, int viewButtonWidth, int viewButtonHeight, int fitMargin, int toastMs)
-        : faceKey(faceKey), nodePopupKey(nodePopupKey), addMenuKey(addMenuKey), viewButtonKey(viewButtonKey), backgroundKey(backgroundKey), cableKey(cableKey), cableSilencedKey(cableSilencedKey), cableSoloedKey(cableSoloedKey), marqueeKey(marqueeKey), toastKey(toastKey), cableWidth(cableWidth), viewButtonWidth(viewButtonWidth), viewButtonHeight(viewButtonHeight), fitMargin(fitMargin), toastMs(toastMs)
+    EffectsCanvasConfig(ConfigKeys::EffectFaceType faceKey, ConfigKeys::NodePopupType nodePopupKey, ConfigKeys::MenuDropdownType addMenuKey, ConfigKeys::ButtonTextType viewButtonKey, ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType cableKey, ConfigKeys::StateColorType cableSilencedKey, ConfigKeys::StateColorType cableSoloedKey, ConfigKeys::StateColorType cableDeleteKey, ConfigKeys::StateColorType marqueeKey, ConfigKeys::StateColorType toastKey, float cableWidth, int viewButtonWidth, int viewButtonHeight, int fitMargin, int toastMs)
+        : faceKey(faceKey), nodePopupKey(nodePopupKey), addMenuKey(addMenuKey), viewButtonKey(viewButtonKey), backgroundKey(backgroundKey), cableKey(cableKey), cableSilencedKey(cableSilencedKey), cableSoloedKey(cableSoloedKey), cableDeleteKey(cableDeleteKey), marqueeKey(marqueeKey), toastKey(toastKey), cableWidth(cableWidth), viewButtonWidth(viewButtonWidth), viewButtonHeight(viewButtonHeight), fitMargin(fitMargin), toastMs(toastMs)
     {
     }
 
@@ -50,6 +50,9 @@ public:
 
     /** A soloed cable. */
     [[nodiscard]] ConfigKeys::StateColorType getCableSoloedKey() const { return cableSoloedKey; }
+
+    /** The cable Alt+click would delete. */
+    [[nodiscard]] ConfigKeys::StateColorType getCableDeleteKey() const { return cableDeleteKey; }
 
     /** The marquee fill and outline. */
     [[nodiscard]] ConfigKeys::StateColorType getMarqueeKey() const { return marqueeKey; }
@@ -87,6 +90,7 @@ public:
             Fields::member("cableKey", &EffectsCanvasConfig::cableKey),
             Fields::member("cableSilencedKey", &EffectsCanvasConfig::cableSilencedKey),
             Fields::member("cableSoloedKey", &EffectsCanvasConfig::cableSoloedKey),
+            Fields::member("cableDeleteKey", &EffectsCanvasConfig::cableDeleteKey),
             Fields::member("marqueeKey", &EffectsCanvasConfig::marqueeKey),
             Fields::member("toastKey", &EffectsCanvasConfig::toastKey),
             Fields::member("cableWidth", &EffectsCanvasConfig::cableWidth, FieldBounds::nonNegative()),
@@ -108,6 +112,7 @@ private:
     ConfigKeys::StateColorType cableKey;
     ConfigKeys::StateColorType cableSilencedKey;
     ConfigKeys::StateColorType cableSoloedKey;
+    ConfigKeys::StateColorType cableDeleteKey;
     ConfigKeys::StateColorType marqueeKey;
     ConfigKeys::StateColorType toastKey;
     float cableWidth;

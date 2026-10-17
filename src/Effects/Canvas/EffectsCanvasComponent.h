@@ -57,6 +57,9 @@ public:
     void mouseMove(const juce::MouseEvent& e) override;
     void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
 
+    /** Re-evaluates the Alt delete highlight under the pointer when Alt is pressed or released. */
+    void modifierKeysChanged(const juce::ModifierKeys& modifiers) override;
+
     /** Delete or Backspace removes the selection; Ctrl+N goes to the keyboard controller, so it works on an empty canvas. */
     bool keyPressed(const juce::KeyPress& key) override;
 
@@ -171,6 +174,9 @@ private:
 
     /** Whether the pointer is over `hit`'s node or the open popup. */
     [[nodiscard]] bool pointerKeepsPopup(juce::Point<float> screenPoint) const;
+
+    /** Highlights the cable under `screenPoint` while `altDown`, and clears the highlight otherwise. */
+    void updateDeleteHighlight(juce::Point<float> screenPoint, bool altDown);
 
     const EffectsCanvasConfig& config;
     const EffectFaceConfig& faceConfig;

@@ -6,8 +6,8 @@ Fixes the canvas behaviours from the 2026-10-17 effects testing notes: the add m
 
 - **Active plan.**
 - Order: **fxp-1-canvas-fixes** → fxp-2-nodes-and-endpoints → fxp-3-visualizers → fxp-4-editor-windows → fxp-5-standard-header → fxp-6-window-detach → fxp-7-modulation-display.
-- Last completed: chapter 2.
-- Next: chapter 3.
+- Last completed: chapter 3.
+- Next: chapter 4.
 - Drift: none; written against `03d090b`.
 
 ## Settled decisions
@@ -149,14 +149,14 @@ void updateDeleteHighlight(juce::Point<float> screenPoint, bool altDown);
 ConfigKeys::StateColorType cableDeleteKey;   // getter getCableDeleteKey(); "The cable Alt+click would delete."
 ```
 
-- [ ] Add `cableDeleteKey` to the constructor, getter, `describeFields()` and members, in that position.
-- [ ] Add `EffectsCanvas_CableDelete` to `ConfigKeys::StateColorType` beside the other `EffectsCanvas_` keys, registered as `StateColorConfig(ColorManager::Text_main)`, and pass it in the `EffectsCanvas` entry.
-- [ ] Factor `cableEnds()` out of `paint()`'s loop, and have both `paint()` and `cableAt()` use it.
-- [ ] `cableAt()`: for each cable build `cablePath()`, take `path.getNearestPoint(screenPoint, nearest)`, and return the index with the smallest `nearest.getDistanceFrom(screenPoint)` at or under `cableHitTolerance`.
-- [ ] `paint()`: the cable equal to `deleteHighlight` takes `config.getCableDeleteKey()` ahead of the solo and silenced keys.
-- [ ] `EffectsCanvasComponent::mouseDown()`, on the canvas's own event, before the popup-menu branch: when `e.mods.isAltDown() && e.mods.isLeftButtonDown()` and `cableLayer->cableAt(point)` hits, call `context.patch.disconnect(*hit)`, clear the highlight, set `drag = Drag::None` and return.
-- [ ] `mouseMove()` and `modifierKeysChanged()` call `updateDeleteHighlight()` with the pointer position and `isAltDown()`; `mouseDown()` clears it.
-- [ ] Commit.
+- [x] Add `cableDeleteKey` to the constructor, getter, `describeFields()` and members, in that position.
+- [x] Add `EffectsCanvas_CableDelete` to `ConfigKeys::StateColorType` beside the other `EffectsCanvas_` keys, registered as `StateColorConfig(ColorManager::Text_main)`, and pass it in the `EffectsCanvas` entry.
+- [x] Factor `cableEnds()` out of `paint()`'s loop, and have both `paint()` and `cableAt()` use it.
+- [x] `cableAt()`: for each cable build `cablePath()`, take `path.getNearestPoint(screenPoint, nearest)`, and return the index with the smallest `nearest.getDistanceFrom(screenPoint)` at or under `cableHitTolerance`.
+- [x] `paint()`: the cable equal to `deleteHighlight` takes `config.getCableDeleteKey()` ahead of the solo and silenced keys.
+- [x] `EffectsCanvasComponent::mouseDown()`, on the canvas's own event, before the popup-menu branch: when `e.mods.isAltDown() && e.mods.isLeftButtonDown()` and `cableLayer->cableAt(point)` hits, call `context.patch.disconnect(*hit)`, clear the highlight, set `drag = Drag::None` and return.
+- [x] `mouseMove()` and `modifierKeysChanged()` call `updateDeleteHighlight()` with the pointer position and `isAltDown()`; `mouseDown()` clears it.
+- [x] Commit.
 
 ## Chapter 4 — One Fit button, the title without the mode, and the page outline
 

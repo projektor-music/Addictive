@@ -46,6 +46,53 @@ void CableLayerComponent::setPendingCable(std::optional<std::pair<juce::Point<fl
     repaint();
 }
 
+std::optional<int> CableLayerComponent::cableAt(const juce::Point<float> screenPoint) const
+{
+    std::optional<int> best;
+    float bestDistance = cableHitTolerance;
+
+    for (int index = 0; index < patch.getCableCount(); ++index)
+    {
+        const auto ends = cableEnds(index);
+
+        if (! ends.has_value())
+            continue;
+
+        juce::Point<float> nearest;
+        cablePath(ends->first, ends->second).getNearestPoint(screenPoint, nearest);
+
+        if (const float distance = nearest.getDistanceFrom(screenPoint); distance <= bestDistance)
+        {
+            best = index;
+            bestDistance = distance;
+        }
+    }
+
+    return best;
+}
+
+void CableLayerComponent::setDeleteHighlight(const std::optional<int> index)
+{
+    if (index == deleteHighlight)
+        return;
+
+    deleteHighlight = index;
+    repaint();
+}
+
+std::optional<std::pair<juce::Point<float>, juce::Point<float>>> CableLayerComponent::cableEnds(const int index) const
+{
+    const auto cable = patch.getCable(index);
+    const auto* source = canvas.faceFor(cable.source.slot);
+    const auto* destination = canvas.faceFor(cable.destination.slot);
+
+    if (source == nullptr || destination == nullptr)
+        return std::nullopt;
+
+    return std::pair { source->getNodeCentre(true, cable.source.node).transformedBy(source->getTransform()),
+                       destination->getNodeCentre(false, cable.destination.node).transformedBy(destination->getTransform()) };
+}
+
 juce::Path CableLayerComponent::cablePath(const juce::Point<float> from, const juce::Point<float> to)
 {
     const float tangent = juce::jmax(minimumTangent, std::abs(to.x - from.x) / 2.0f);
@@ -85,22 +132,18 @@ void CableLayerComponent::paint(juce::Graphics& g)
 
     for (int index = 0; index < patch.getCableCount(); ++index)
     {
-        const auto cable = patch.getCable(index);
-        const auto* source = canvas.faceFor(cable.source.slot);
-        const auto* destination = canvas.faceFor(cable.destination.slot);
+        const auto ends = cableEnds(index);
 
-        if (source == nullptr || destination == nullptr)
+        if (! ends.has_value())
             continue;
 
-        const auto from = source->getNodeCentre(true, cable.source.node).transformedBy(source->getTransform());
-        const auto to = destination->getNodeCentre(false, cable.destination.node).transformedBy(destination->getTransform());
-
-        const auto key = patch.isSoloed(index) ? config.getCableSoloedKey()
-                       : isSilenced(index)      ? config.getCableSilencedKey()
-                                                : config.getCableKey();
+        const auto key = deleteHighlight == index ? config.getCableDeleteKey()
+                       : patch.isSoloed(index)    ? config.getCableSoloedKey()
+                       : isSilenced(index)        ? config.getCableSilencedKey()
+                                                  : config.getCableKey();
 
         g.setColour(colourOf(key));
-        g.strokePath(cablePath(from, to), juce::PathStrokeType(width));
+        g.strokePath(cablePath(ends->first, ends->second), juce::PathStrokeType(width));
     }
 
     if (pendingCable.has_value())

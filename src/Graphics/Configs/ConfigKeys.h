@@ -631,6 +631,7 @@ namespace ConfigKeys
         EffectsCanvas_Cable,                            // A sounding cable
         EffectsCanvas_CableSilenced,                    // A muted cable, or one a solo silences
         EffectsCanvas_CableSoloed,                      // A soloed cable
+        EffectsCanvas_CableDelete,                      // The cable Alt+click would delete
         EffectsCanvas_Marquee,                          // The canvas marquee
         EffectsCanvas_Toast,                            // A canvas toast text
         EffectFace_Node,                                // An unconnected effect node

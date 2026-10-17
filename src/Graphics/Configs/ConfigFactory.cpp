@@ -445,6 +445,7 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(EffectsCanvas_Cable, StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(EffectsCanvas_CableSilenced, StateColorConfig(ColorManager::Foreground_3));
     stateColorConfigs.emplace(EffectsCanvas_CableSoloed, StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(EffectsCanvas_CableDelete, StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(EffectsCanvas_Marquee, StateColorConfig(ColorManager::Selected));
     stateColorConfigs.emplace(EffectsCanvas_Toast, StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(EffectFace_Node, StateColorConfig(ColorManager::Foreground_1));
@@ -2053,7 +2054,7 @@ ConfigFactory::ConfigFactory()
     effectsCanvasConfigs.emplace(EffectsCanvas,
         EffectsCanvasConfig(EffectFace, NodePopup, EffectsCanvasMenuDropdown, EffectsCanvasViewButton,
                             EffectsCanvas_Background, EffectsCanvas_Cable, EffectsCanvas_CableSilenced,
-                            EffectsCanvas_CableSoloed, EffectsCanvas_Marquee, EffectsCanvas_Toast,
+                            EffectsCanvas_CableSoloed, EffectsCanvas_CableDelete, EffectsCanvas_Marquee, EffectsCanvas_Toast,
                             2.0f, 44, 20, 40, 1500));
 
     // Holds HarmonicGlobalsPanel as a child key, so the component takes one key rather than two.

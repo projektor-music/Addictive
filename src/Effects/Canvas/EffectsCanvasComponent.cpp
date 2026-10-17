@@ -315,6 +315,7 @@ void EffectsCanvasComponent::mouseDown(const juce::MouseEvent& e)
     dragStart = lastDragPoint = point;
     dragMoved = false;
     closeNodePopup();
+    cableLayer->setDeleteHighlight(std::nullopt);
 
     if (e.eventComponent != this)
     {
@@ -331,6 +332,17 @@ void EffectsCanvasComponent::mouseDown(const juce::MouseEvent& e)
     }
 
     grabKeyboardFocus();
+
+    if (e.mods.isAltDown() && e.mods.isLeftButtonDown())
+    {
+        if (const auto hit = cableLayer->cableAt(point))
+        {
+            context.patch.disconnect(*hit);
+            cableLayer->setDeleteHighlight(std::nullopt);
+            drag = Drag::None;
+            return;
+        }
+    }
 
     if (e.mods.isPopupMenu())
     {
@@ -434,7 +446,10 @@ void EffectsCanvasComponent::mouseUp(const juce::MouseEvent& e)
 
 void EffectsCanvasComponent::mouseMove(const juce::MouseEvent& e)
 {
-    const auto hit = nodeAtScreen(e.getEventRelativeTo(this).position);
+    const auto point = e.getEventRelativeTo(this).position;
+    updateDeleteHighlight(point, e.mods.isAltDown());
+
+    const auto hit = nodeAtScreen(point);
 
     const bool sameNode = hit.has_value() && hoveredNode.has_value() && hit->node == hoveredNode->node
                           && hit->isOutput == hoveredNode->isOutput;
@@ -461,6 +476,16 @@ void EffectsCanvasComponent::mouseWheelMove(const juce::MouseEvent& e, const juc
 
     writeView();
     applyTransforms();
+}
+
+void EffectsCanvasComponent::modifierKeysChanged(const juce::ModifierKeys& modifiers)
+{
+    updateDeleteHighlight(getMouseXYRelative().toFloat(), modifiers.isAltDown());
+}
+
+void EffectsCanvasComponent::updateDeleteHighlight(const juce::Point<float> screenPoint, const bool altDown)
+{
+    cableLayer->setDeleteHighlight(altDown ? cableLayer->cableAt(screenPoint) : std::nullopt);
 }
 
 bool EffectsCanvasComponent::keyPressed(const juce::KeyPress& key)
