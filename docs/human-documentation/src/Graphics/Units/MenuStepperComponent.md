@@ -21,3 +21,5 @@ Outside Multi the chorus Voices stepper is disabled and drawn at 40 % opacity, s
 - `setNodes()`, `setSelectedId()`, `getSelectedId()` — forwarded to the dropdown.
 - `step(direction)` — steps one leaf, wrapping, and fires `onSelect`.
 - `steppedId(nodes, currentId, direction)` — the pure stepping rule the tests pin.
+
+The back arrow now sits left of the dropdown and the forward arrow right of it, instead of both on its left (TODO 2026-10-18).

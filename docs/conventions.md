@@ -682,9 +682,9 @@ The §10 grammar's open sub-decisions, settled in one grilling session; the plan
 ### Modulation display colours (settled 2026-10-17)
 
 - Every knob's value arc is grey, so the accent always means modulation.
-- The focused modulator's band draws in its accent at 50 %.
+- The focused modulator's band draws in its accent at 75 % (raised from 50 % on 2026-10-18).
 - The live modulated position draws in white.
-- A modulated button's outline is white while the modulation turns it on and accent at 50 % while it is off.
+- A modulated button's outline is white while the modulation turns it on and accent at 75 % while it is off.
 
 ### Labels are Title Case (settled 2026-09-06)
 

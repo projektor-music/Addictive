@@ -29,3 +29,5 @@ An effect face's parameter-driven picture, framed the same way for every type.
 **Documents this file:**
 - [`src/Effects/Canvas/EffectVisualizerComponent.h`](src/Effects/Canvas/EffectVisualizerComponent.h)
 - [`src/Effects/Canvas/EffectVisualizerComponent.cpp`](src/Effects/Canvas/EffectVisualizerComponent.cpp)
+
+`tailColour()` reads the face config's new `visualizerTailKey`, a darker grey than the text, for the reverb tail (TODO 2026-10-18).

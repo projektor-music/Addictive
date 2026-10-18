@@ -29,3 +29,5 @@ The EQ's summed response on its face, drawn by the window's curve too.
 - [`src/Effects/Eq/EqVisualizerComponent.cpp`](src/Effects/Eq/EqVisualizerComponent.cpp)
 
 The face shows the curve alone, because dots that cannot be dragged there only clutter it; the pop-out curve editor keeps them.
+
+The curve is built with `curveYFor()`, which clamps at four times `rangeDb`, and clipped to the frame, so it leaves the visualizer instead of riding its edge; the band dots keep `yFor()` (TODO 2026-10-18).
