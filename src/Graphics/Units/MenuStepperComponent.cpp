@@ -108,12 +108,12 @@ juce::String MenuStepperComponent::steppedId(const std::vector<MenuNode>& nodes,
 
 void MenuStepperComponent::resized()
 {
-    // Square arrows of the content height carved off the left, back first, each widened by its own
-    // margin so the margin spaces it rather than shrinking it; the dropdown takes the rest.
+    // Square arrows of the content height, back on the left and forward on the right, each widened by its
+    // own margin so the margin spaces it rather than shrinking it; the dropdown takes the middle.
     auto bounds = getContentBounds();
     const int side = bounds.getHeight();
 
     backButton->setBounds(bounds.removeFromLeft(side + backButton->getTotalMarginWidth()));
-    forwardButton->setBounds(bounds.removeFromLeft(side + forwardButton->getTotalMarginWidth()));
+    forwardButton->setBounds(bounds.removeFromRight(side + forwardButton->getTotalMarginWidth()));
     dropdown->setBounds(bounds);
 }

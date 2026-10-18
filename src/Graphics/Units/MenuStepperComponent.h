@@ -25,7 +25,7 @@
 #include <vector>
 
 //==============================================================================
-/** A dropdown with a back and a forward arrow before it, stepping through the dropdown's leaves in order and wrapping at both ends. Message thread. */
+/** A dropdown between a back arrow on its left and a forward arrow on its right, stepping through the dropdown's leaves in order and wrapping at both ends. Message thread. */
 class MenuStepperComponent final : public BaseComponent
 {
 public:
