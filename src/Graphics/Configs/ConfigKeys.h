@@ -112,6 +112,7 @@ namespace ConfigKeys
         NodePopupButtonIcon,            // The node popup's per-cable delete button
         EffectsCanvasButtonIcon,        // The canvas's Fit button
         MenuStepperButtonIcon,          // A menu stepper's back and forward arrows
+        FloatingWindowMenuButtonIcon,   // The window menu's button, on a floating window's title bar and a detached window's strip
     };
 
     enum ButtonTextType
@@ -249,6 +250,7 @@ namespace ConfigKeys
         KeyboardScaleMenuDropdown,      // The keyboard strip's key and scale dropdowns, which open upward
         PresetBrowserMenuDropdown,      // The preset-name dropdown in PresetBrowserComponent
         PresetBrowserMenuDropdownMain,  // The main window's preset-name dropdown
+        FloatingWindowMenuDropdown,     // The window menu's list
         InsertSlotMenuDropdown,         // Style for an empty insert slot's effect picker -- a list style only, since the slot itself is the trigger
         WaveformDisplayMenuDropdown,    // Style for the waveform display's options menu -- a list style only, with no trigger box of its own
         LfoMenuDropdown,                // Shared style for the LFO card's trigger and timebase dropdowns
@@ -384,6 +386,7 @@ namespace ConfigKeys
         EffectsStrip_Path,                             // The chain's flow line where it leaves a slot that acts on the signal
         EffectsStrip_PathInactive,                     // The chain's flow line where it leaves an EMPTY slot -- dimmed, so 'passes through untouched' reads
         FloatingWindowHeader_Text,                     // A floating window's title text color
+        FloatingWindowDetachedStrip_Background,        // The fill of a detached window's strip
         FloatingWindowHeader_OutlineMain,              // A floating window's title bar border color
         FloatingWindowHeader_OutlineAccent,            // A floating window's title bar accent color
         FloatingWindowPanel_Background,                // A floating window's fill color

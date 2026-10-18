@@ -15,9 +15,9 @@
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Configs/Components/FloatingWindowConfig.h"
 #include "Graphics/Configs/ConfigKeys.h"
+#include "Graphics/Units/WindowMenuComponent.h"
 
 #include <memory>
-#include <vector>
 
 //==============================================================================
 /**
@@ -30,8 +30,8 @@
 
     **Composition, not inheritance, for content.** The window holds a `unique_ptr<Component>` and
     sizes it to the content bounds. An editor therefore knows nothing about windows, which is what
-    keeps the same content reusable in a different host -- a later detach-in-place feature, or an
-    effect editor in the patcher, would want exactly that.
+    keeps the same content reusable in a different host -- detaching moves it into an OS window
+    unchanged.
 
     **The header's close asks its owner to close it; it does not close itself.** PanelComponent wires
     the header's close to its own close(), which detaches and deletes the panel under a non-editor
@@ -79,6 +79,12 @@ public:
     /** Fired when the window is pressed anywhere, so its owner can raise it. */
     std::function<void()> onBroughtToFront;
 
+    /** Fired when the title-bar menu's Detach is chosen; the layer performs it, deferred. */
+    std::function<void()> onDetachRequested;
+
+    /** Takes the hosted content back out, leaving the window empty, for the layer's detach. */
+    [[nodiscard]] std::unique_ptr<juce::Component> releaseContent();
+
     void resized() override;
 
     /** Starts a title-bar drag, and raises the window whatever was pressed. */
@@ -107,9 +113,6 @@ public:
     /** The constrainer enforcing this window's minimum size, so an owner can resize it safely. */
     [[nodiscard]] juce::ComponentBoundsConstrainer& getConstrainer() noexcept { return constrainer; }
 
-    /** Places `components` in the title bar left of close, each `width` wide; they must outlive this window, whose destructor releases them first. */
-    void setTitleBarAccessories(const std::vector<juce::Component*>& components, int width);
-
     /** Resizes the window so its content area is `width` x `height`, title bar, border and padding added around it. */
     void setContentSize(int width, int height);
 
@@ -126,6 +129,8 @@ private:
     const FloatingWindowConfig& config;
 
     std::unique_ptr<juce::Component> content;
+
+    std::unique_ptr<WindowMenuComponent> windowMenu;
 
     // JUCE's own helpers, from the vendored copy. The constrainer is declared BEFORE the grip that
     // holds a pointer to it, so it is still alive when that grip is destroyed.

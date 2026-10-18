@@ -33,6 +33,7 @@ juce::StringArray ManualAnchors::all()
              panelClose,
              panelMinimize,
              panelPopOut,
+             windowMenu,
              generate,
              overtone,
              tuning,

@@ -49,6 +49,15 @@ FloatingWindowComponent::FloatingWindowComponent(const ConfigKeys::FloatingWindo
 
         // Moving a window changes the view, so manual mode leaves its title bar working.
         ManualAnchor::markChrome(*strip);
+
+        windowMenu = std::make_unique<WindowMenuComponent>(config.getMenuButtonKey(), config.getMenuKey());
+        windowMenu->setEntries({ { "Detach", "detach", {} } }, [this](const juce::String&)
+        {
+            // A copy, since detaching moves this window's content out and destroys the window.
+            if (const auto handler = onDetachRequested)
+                handler();
+        });
+        strip->setAccessories({ windowMenu.get() }, strip->getHeaderHeight());
     }
 
     if (content != nullptr)
@@ -73,7 +82,7 @@ FloatingWindowComponent::FloatingWindowComponent(const ConfigKeys::FloatingWindo
 
 FloatingWindowComponent::~FloatingWindowComponent()
 {
-    // Accessories usually belong to the content, which is destroyed after this body runs.
+    // The window menu is destroyed after this body runs, so the header lets go of it first.
     if (auto* strip = getHeader())
         strip->setAccessories({}, 0);
 
@@ -94,6 +103,14 @@ juce::Rectangle<int> FloatingWindowComponent::contentArea() const
     auto bounds = getContentBounds();
     bounds.setTop(juce::jmax(bounds.getY(), getContentTop()));
     return bounds;
+}
+
+std::unique_ptr<juce::Component> FloatingWindowComponent::releaseContent()
+{
+    if (content != nullptr)
+        removeChildComponent(content.get());
+
+    return std::move(content);
 }
 
 void FloatingWindowComponent::setContentSize(const int width, const int height)
@@ -171,10 +188,4 @@ void FloatingWindowComponent::mouseDrag(const juce::MouseEvent& event)
     // coordinates against its own bounds, and a constrainer here would clamp against this window's
     // parent with a second, disagreeing set of limits.
     dragger.dragComponent(this, event, nullptr);
-}
-
-void FloatingWindowComponent::setTitleBarAccessories(const std::vector<juce::Component*>& components, const int width)
-{
-    if (auto* strip = getHeader())
-        strip->setAccessories(components, width);
 }

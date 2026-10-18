@@ -47,6 +47,8 @@ namespace ManualAnchors
     inline const juce::String panelMinimize { "panel.minimize" };
     inline const juce::String panelPopOut { "panel.popOut" };
 
+    inline const juce::String windowMenu { "window.menu" };
+
     inline const juce::String generate { "generate" };
 
     inline const juce::String overtone { "overtone" };

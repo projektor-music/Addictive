@@ -379,6 +379,8 @@ ConfigFactory::ConfigFactory()
 
     stateColorConfigs.emplace(FloatingWindowHeader_Text,
         StateColorConfig(ColorManager::Text_header));
+    stateColorConfigs.emplace(FloatingWindowDetachedStrip_Background,
+        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(FloatingWindowHeader_OutlineMain,
         StateColorConfig(ColorManager::Foreground_3));
     stateColorConfigs.emplace(FloatingWindowHeader_OutlineAccent,
@@ -1234,6 +1236,11 @@ ConfigFactory::ConfigFactory()
                          FontManager::Icon, 12, 1.0f, 3.0f,
                          std::nullopt, std::nullopt, EffectsCanvasButtonIcon_Margin));
 
+    // The header button style, so the window menu reads as one of the title bar's buttons.
+    buttonIconConfigs.emplace(FloatingWindowMenuButtonIcon,
+        ButtonIconConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Icon, 14, 2.0f, 4.0f));
+
     buttonIconConfigs.emplace(MenuStepperButtonIcon,
         ButtonIconConfig(MenuStepperButtonIcon_Background, MenuStepperButtonIcon_Outline, MenuStepperButtonIcon_Icon,
                          FontManager::Icon, 12, 1.0f, 3.0f,
@@ -1452,6 +1459,13 @@ ConfigFactory::ConfigFactory()
 
     // A list style only: the header's icon button is the trigger, so there is no trigger box to style.
     menuDropdownConfigs.emplace(ConsoleMenuDropdown,
+        MenuDropdownConfig(ConsoleMenuItem, ConsoleMenu_Background, ConsoleMenu_Outline, ConsoleMenu_Text,
+                           FontManager::Main, 13, 1.0f, 3.0f,
+                           ConsoleMenuDropdown_ListBackground, ConsoleMenuDropdown_ListOutline,
+                           1, 90, 200));
+
+    // The console menu's list style, which is the other icon-triggered menu.
+    menuDropdownConfigs.emplace(FloatingWindowMenuDropdown,
         MenuDropdownConfig(ConsoleMenuItem, ConsoleMenu_Background, ConsoleMenu_Outline, ConsoleMenu_Text,
                            FontManager::Main, 13, 1.0f, 3.0f,
                            ConsoleMenuDropdown_ListBackground, ConsoleMenuDropdown_ListOutline,
@@ -2034,7 +2048,9 @@ ConfigFactory::ConfigFactory()
     // 28 clears a 22px title bar, so a stacked window's bar is never hidden by the one on top of it.
     // Every one of these is a feel value, meant to be retuned once a real editor is in one.
     floatingWindowConfigs.emplace(FloatingWindow,
-        FloatingWindowConfig(FloatingWindowPanel, 520, 300, 260, 150, 28, 14, 22));
+        FloatingWindowConfig(FloatingWindowPanel, 520, 300, 260, 150, 28, 14, 22,
+                             FloatingWindowMenuButtonIcon, FloatingWindowMenuDropdown,
+                             FloatingWindowDetachedStrip_Background));
 
     insertSlotConfigs.emplace(InsertSlotComponent,
         InsertSlotConfig(InsertSlotPanel, InsertSlotMenuDropdown, InsertSlotToggleButton,

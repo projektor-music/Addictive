@@ -44,16 +44,22 @@ public:
         @param cascadeStep        Pixels each new window is offset from the last, on both axes.
         @param resizeGripSize     Pixel side of the bottom-right resize grip.
         @param minVisibleTopHeight How much of a window's top edge must stay inside the editor.
+        @param menuButtonKey      The title-bar menu button, also on a detached window's strip.
+        @param menuKey            The window menu's list.
+        @param detachedStripKey   The fill of a detached window's strip.
     */
     FloatingWindowConfig(ConfigKeys::PanelType panelKey,
                          int defaultWidth, int defaultHeight,
                          int minWidth, int minHeight,
-                         int cascadeStep, int resizeGripSize, int minVisibleTopHeight)
+                         int cascadeStep, int resizeGripSize, int minVisibleTopHeight,
+                         ConfigKeys::ButtonIconType menuButtonKey, ConfigKeys::MenuDropdownType menuKey,
+                         ConfigKeys::StateColorType detachedStripKey)
         : panelKey(panelKey),
           defaultWidth(defaultWidth), defaultHeight(defaultHeight),
           minWidth(minWidth), minHeight(minHeight),
           cascadeStep(cascadeStep), resizeGripSize(resizeGripSize),
-          minVisibleTopHeight(minVisibleTopHeight)
+          minVisibleTopHeight(minVisibleTopHeight),
+          menuButtonKey(menuButtonKey), menuKey(menuKey), detachedStripKey(detachedStripKey)
     {
     }
 
@@ -65,6 +71,9 @@ public:
     [[nodiscard]] int getCascadeStep()         const { return cascadeStep; }
     [[nodiscard]] int getResizeGripSize()      const { return resizeGripSize; }
     [[nodiscard]] int getMinVisibleTopHeight() const { return minVisibleTopHeight; }
+    [[nodiscard]] ConfigKeys::ButtonIconType   getMenuButtonKey()    const { return menuButtonKey; }
+    [[nodiscard]] ConfigKeys::MenuDropdownType getMenuKey()          const { return menuKey; }
+    [[nodiscard]] ConfigKeys::StateColorType   getDetachedStripKey() const { return detachedStripKey; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -86,6 +95,9 @@ public:
             Fields::member("cascadeStep", &FloatingWindowConfig::cascadeStep),
             Fields::member("resizeGripSize", &FloatingWindowConfig::resizeGripSize, FieldBounds::nonNegative()),
             Fields::member("minVisibleTopHeight", &FloatingWindowConfig::minVisibleTopHeight, FieldBounds::nonNegative()),
+            Fields::member("menuButtonKey", &FloatingWindowConfig::menuButtonKey),
+            Fields::member("menuKey", &FloatingWindowConfig::menuKey),
+            Fields::member("detachedStripKey", &FloatingWindowConfig::detachedStripKey),
         };
 
         return table;
@@ -100,4 +112,7 @@ private:
     int cascadeStep;
     int resizeGripSize;
     int minVisibleTopHeight;
+    ConfigKeys::ButtonIconType menuButtonKey;
+    ConfigKeys::MenuDropdownType menuKey;
+    ConfigKeys::StateColorType detachedStripKey;
 };
