@@ -20,7 +20,6 @@
 #include "Console/ConsoleComponent.h"
 #include "Core/Logging/LogHistory.h"
 #include "Graphics/Components/General/FloatingLayerComponent.h"
-#include "Graphics/Components/Window/OsWindowComponent.h"
 
 //==============================================================================
 
@@ -28,17 +27,16 @@
     Decides where the console lives and keeps that choice and whether it is open in settings.json.
 
     Owned by the editor and declared after its floating layer, so it closes its window before the layer is
-    destroyed. A close or swap requested from inside the console is deferred to the next message-loop turn,
-    because it destroys the component whose click is still on the stack.
+    destroyed. The layer hosts the console in a floating window or, detached, in its own OS window.
 */
-class ConsoleController  : private juce::AsyncUpdater
+class ConsoleController
 {
 public:
     /**
         @param log                   this instance's log.
         @param commandHistoryStorage the processor's command history list.
         @param floatingLayer         the editor's layer, for the in-editor host.
-        @param relayoutEditor        re-lays out the editor; the controller adds its own OS window to it.
+        @param relayoutEditor        re-lays out the editor; the controller adds the layer's detached windows to it.
         @param persistSettings       writes settings.json.
     */
     ConsoleController(LogHistory& log, juce::StringArray& commandHistoryStorage,
@@ -46,7 +44,7 @@ public:
                       std::function<void()> persistSettings);
 
     /** Closes whichever host is open without recording it as closed, so the next editor reopens it. */
-    ~ConsoleController() override;
+    ~ConsoleController();
 
     /** Opens the console in the remembered host, or brings an open one to the front; records it as open. */
     void open();
@@ -57,25 +55,17 @@ public:
     /** close() when open, open() otherwise. */
     void toggle();
 
-    /** Whether either host currently shows the console. */
+    /** Whether the layer shows the console, floating or detached. */
     [[nodiscard]] bool isOpen() const;
 
-    /** Queues moving the console to its other host and recording that host. */
-    void requestSwap();
-
 private:
-    void handleAsyncUpdate() override;
+    /** A new console wired to this controller's log, interpreter and history. */
+    [[nodiscard]] std::unique_ptr<ConsoleComponent> buildContent();
 
-    /** A new console wired to this controller's log, interpreter and history, told whether it is `detached` into its own OS window. */
-    [[nodiscard]] std::unique_ptr<ConsoleComponent> buildContent(bool detached);
-
-    /** Opens the console in its own OS window at the config's size. */
-    void openInOsWindow();
-
-    /** Opens the console in a floating window owned by nothing. */
+    /** Opens the console in a floating window owned by nothing, detaching it at the config's OS window size when that host is remembered. */
     void openInFloatingLayer();
 
-    /** Closes both hosts, touching no setting. */
+    /** Closes the console's window, touching no setting. */
     void closeHosts();
 
     /** The relayout the interpreter's repaint and every skin load call. */
@@ -83,8 +73,6 @@ private:
 
     /** Records whether the console is open, then persists the settings. */
     void recordOpen(bool open);
-
-    enum class Pending { None, Close, Swap };
 
     FloatingLayerComponent& floatingLayer;
     std::function<void()> relayoutEditor;
@@ -94,10 +82,7 @@ private:
     CommandHistory history;
     CommandInterpreter interpreter;
 
-    std::unique_ptr<OsWindowComponent> osWindow;
     FloatingLayerComponent::WindowId floatingWindowId = FloatingLayerComponent::invalidWindowId;
-
-    Pending pending = Pending::None;
 
     // Set while closeHosts() or the destructor runs, so the floating window's onClosed does not record a user close.
     bool closingInternally = false;

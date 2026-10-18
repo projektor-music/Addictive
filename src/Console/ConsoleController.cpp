@@ -12,7 +12,6 @@
 
 #include "Core/FileHandling/UserFolders.h"
 #include "Core/Managers/UserSettingsManager.h"
-#include "Graphics/Components/Relayout.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
@@ -38,18 +37,13 @@ ConsoleController::ConsoleController(LogHistory& logToShow, juce::StringArray& c
 
 ConsoleController::~ConsoleController()
 {
-    cancelPendingUpdate();
     closeHosts();
 }
 
 void ConsoleController::open()
 {
-    if (osWindow != nullptr)
-        osWindow->toFront(true);
-    else if (floatingLayer.getWindow(floatingWindowId) != nullptr)
+    if (floatingLayer.isOpen(floatingWindowId))
         floatingLayer.bringToFront(floatingWindowId);
-    else if (UserSettingsManager::getInstance().isConsoleInOsWindow())
-        openInOsWindow();
     else
         openInFloatingLayer();
 
@@ -72,72 +66,47 @@ void ConsoleController::toggle()
 
 bool ConsoleController::isOpen() const
 {
-    return osWindow != nullptr || floatingLayer.getWindow(floatingWindowId) != nullptr;
+    return floatingLayer.isOpen(floatingWindowId);
 }
 
-void ConsoleController::requestSwap()
+std::unique_ptr<ConsoleComponent> ConsoleController::buildContent()
 {
-    pending = Pending::Swap;
-    triggerAsyncUpdate();
-}
-
-void ConsoleController::handleAsyncUpdate()
-{
-    const auto request = pending;
-    pending = Pending::None;
-
-    if (request == Pending::Close)
-    {
-        close();
-    }
-    else if (request == Pending::Swap)
-    {
-        auto& settings = UserSettingsManager::getInstance();
-        closeHosts();
-        settings.setConsoleInOsWindow(! settings.isConsoleInOsWindow());
-        open();
-    }
-}
-
-std::unique_ptr<ConsoleComponent> ConsoleController::buildContent(const bool detached)
-{
-    auto content = std::make_unique<ConsoleComponent>(ConfigKeys::ConsoleComponent, log, interpreter, history);
-    content->setDetached(detached);
-    content->onDetachToggled = [this] { requestSwap(); };
-    return content;
-}
-
-void ConsoleController::openInOsWindow()
-{
-    const auto& config = ConfigFactory::getInstance().getConsoleConfig(ConfigKeys::ConsoleComponent);
-
-    osWindow = std::make_unique<OsWindowComponent>(consoleTitle, buildContent(true),
-                                                   config.getOsWindowWidth(), config.getOsWindowHeight());
-
-    // Deferred, because the close button that asks is part of the window being destroyed.
-    osWindow->onCloseRequested = [this]
-    {
-        pending = Pending::Close;
-        triggerAsyncUpdate();
-    };
+    return std::make_unique<ConsoleComponent>(ConfigKeys::ConsoleComponent, log, interpreter, history);
 }
 
 void ConsoleController::openInFloatingLayer()
 {
-    floatingWindowId = floatingLayer.open(buildContent(false), consoleTitle, nullptr, [this]
+    floatingWindowId = floatingLayer.open(buildContent(), consoleTitle, nullptr, [this]
     {
         floatingWindowId = FloatingLayerComponent::invalidWindowId;
 
         if (! closingInternally)
             recordOpen(false);
     });
+
+    floatingLayer.setDetachedChangedCallback(floatingWindowId, [this](const bool detached)
+    {
+        UserSettingsManager::getInstance().setConsoleInOsWindow(detached);
+
+        if (persistSettings)
+            persistSettings();
+    });
+
+    if (UserSettingsManager::getInstance().isConsoleInOsWindow())
+    {
+        // The OS window opens at the content's size, so the floating window is sized to the OS window's first.
+        const auto& config = ConfigFactory::getInstance().getConsoleConfig(ConfigKeys::ConsoleComponent);
+
+        if (auto* window = floatingLayer.getWindow(floatingWindowId))
+            window->setContentSize(config.getOsWindowWidth(), config.getOsWindowHeight());
+
+        floatingLayer.detach(floatingWindowId);
+    }
 }
 
 void ConsoleController::closeHosts()
 {
     const juce::ScopedValueSetter<bool> internal(closingInternally, true);
-
-    osWindow.reset();
 
     if (floatingWindowId != FloatingLayerComponent::invalidWindowId)
     {
@@ -151,8 +120,7 @@ void ConsoleController::relayoutAll()
     if (relayoutEditor)
         relayoutEditor();
 
-    if (osWindow != nullptr)
-        Relayout::wholeTree(*osWindow);
+    floatingLayer.relayoutDetachedWindows();
 }
 
 void ConsoleController::recordOpen(bool open)

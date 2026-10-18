@@ -35,7 +35,7 @@
 
     Polls its log every pollIntervalMs and mirrors it into the terminal incrementally: new entries are
     appended and entries the log trimmed are removed, so a selection or a scrolled-back view survives.
-    The header menu holds the Log Level filter and the Detach or Attach entry. Enter and the send button
+    The header menu holds the Log Level folder. Enter and the send button
     both run the field's line; Up and Down browse the history; Tab completes, floating several candidates
     in a list just above the field, which Up, Down and Enter then drive.
 */
@@ -49,12 +49,6 @@ public:
                      CommandHistory& history);
 
     ~ConsoleComponent() override;
-
-    /** Fired when the menu's Detach or Attach entry is chosen; the owner moves the console to its other host. */
-    std::function<void()> onDetachToggled;
-
-    /** Whether the console is in its own OS window, which names the menu entry Attach rather than Detach. */
-    void setDetached(bool isDetached);
 
     void paint(juce::Graphics& g) override;
 
@@ -84,7 +78,7 @@ private:
     /** Opens the header menu under its button, or closes it when open. */
     void toggleMenu();
 
-    /** Fills the header menu: the Log Level folder with the current level selected, then Detach or Attach. */
+    /** Fills the header menu: the Log Level folder with the current level selected. */
     void rebuildMenu();
 
     /** Appends the log's new entries and removes the ones it trimmed, or rebuilds when too much moved to tell. */
@@ -109,7 +103,6 @@ private:
     std::unique_ptr<ButtonIconComponent> sendButton;
 
     LogLevel minimumLevel = LogLevel::Info;
-    bool detached = false;
 
     // The candidatePrefix of the completion the list is showing.
     juce::String completionPrefix;

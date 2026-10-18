@@ -25,10 +25,8 @@ namespace
     /** The Log Level submenu's rows, in LogLevel order, so a row's index is its level. */
     const std::vector<juce::String> levelNames { "Debug", "Info", "Warning", "Error" };
 
-    /** Prefixes a Log Level row's id, so the leaf handler tells it from the Detach entry. */
+    /** Prefixes a Log Level row's id. */
     const juce::String levelIdPrefix = "level/";
-
-    const juce::String detachId = "detach";
 
     /** The list glyph the preset browser's menu button already uses. */
     constexpr juce::juce_wchar iconList = 0xE2F0;
@@ -91,11 +89,6 @@ ConsoleComponent::~ConsoleComponent()
     entry->removeKeyListener(this);
 }
 
-void ConsoleComponent::setDetached(const bool isDetached)
-{
-    detached = isDetached;
-}
-
 //==============================================================================
 
 void ConsoleComponent::paint(juce::Graphics& g)
@@ -152,12 +145,10 @@ void ConsoleComponent::rebuildMenu()
 
     const std::vector<MenuNode> nodes {
         { "Log Level", {}, levels },
-        { detached ? "Attach" : "Detach", detachId, {} },
     };
 
     menu->setNodes(nodes, [this](const juce::String& id, bool)
     {
-        // Hidden first, because Detach destroys this console along with its menu.
         menu->hide();
 
         if (id.startsWith(levelIdPrefix))
@@ -170,10 +161,6 @@ void ConsoleComponent::rebuildMenu()
                 minimumLevel = (LogLevel) index;
                 rebuildTerminal();
             }
-        }
-        else if (id == detachId && onDetachToggled)
-        {
-            onDetachToggled();
         }
     });
 
