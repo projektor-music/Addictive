@@ -12,11 +12,13 @@
 
 #include <JuceHeader.h>
 
+#include <complex>
+
 //==============================================================================
 /**
     One channel of a first-order zero-delay (trapezoidal) low/high pass.
 
-    setup() and process() are audio-thread safe and allocate nothing; magnitudeDb() is pure.
+    setup() and process() are audio-thread safe and allocate nothing; response() and magnitudeDb() are pure.
 */
 class OnePoleTpt
 {
@@ -36,6 +38,9 @@ public:
 
     /** One sample. */
     [[nodiscard]] Outputs process(float input) noexcept;
+
+    /** The exact digital complex response of the low pass (or the high pass) at `hz`; magnitudeDb() is its magnitude in dB. */
+    [[nodiscard]] static std::complex<double> response(bool highPass, double cutoffHz, double sampleRate, double hz) noexcept;
 
     /** The exact digital magnitude, in dB, of the low pass (or the high pass) at `hz`. */
     [[nodiscard]] static double magnitudeDb(bool highPass, double cutoffHz, double sampleRate, double hz) noexcept;

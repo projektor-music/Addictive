@@ -144,6 +144,35 @@ public:
             expectWithinAbsoluteError(driven - clean, lift, tolerance);
         }
 
+        beginTest("Each Low Pass and High Pass slope falls by its order per octave");
+        {
+            for (const auto slope : FilterEffect::slopesFor(FilterType::LowPass))
+            {
+                const auto lowPassDb = [slope](const double hz)
+                {
+                    return FilterEffect::displayResponseDb(FilterType::LowPass, slope, 100.0, 0.0f, 0.0f, 0.0f, 100.0f, fs, hz);
+                };
+                const auto highPassDb = [slope](const double hz)
+                {
+                    return FilterEffect::displayResponseDb(FilterType::HighPass, slope, 10000.0, 0.0f, 0.0f, 0.0f, 100.0f, fs, hz);
+                };
+
+                // Three and four octaves from the cutoff: past the knee, and above the display's -240 dB floor at 48 dB.
+                const double expected = (double) FilterEffect::slopeDb(slope);
+                expectWithinAbsoluteError(lowPassDb(1600.0) - lowPassDb(800.0), -expected, 1.5);
+                expectWithinAbsoluteError(highPassDb(1250.0) - highPassDb(625.0), expected, 1.5);
+            }
+        }
+
+        beginTest("A type runs the nearest slope it offers");
+        {
+            expect(FilterEffect::effectiveSlope(FilterType::BandPass, FilterSlope::Slope6) == FilterSlope::Slope12);
+            expect(FilterEffect::effectiveSlope(FilterType::Notch, FilterSlope::Slope18) == FilterSlope::Slope24);
+            expect(FilterEffect::effectiveSlope(FilterType::Peak, FilterSlope::Slope48) == FilterSlope::Slope24);
+            expect(FilterEffect::effectiveSlope(FilterType::LowPass, FilterSlope::Slope36) == FilterSlope::Slope36);
+            expect(FilterEffect::effectiveSlope(FilterType::HighPass, FilterSlope::Slope6) == FilterSlope::Slope6);
+        }
+
         beginTest("SVF low pass is 3 dB down at its cutoff");
         {
             expectWithinAbsoluteError(SvfCore::magnitudeDb(Response::LowPass, 1000.0, 0.7071, 0.0, fs, 1000.0), -3.01, 0.05);

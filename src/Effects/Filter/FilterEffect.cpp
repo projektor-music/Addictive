@@ -19,8 +19,16 @@ namespace
     constexpr double butterworthQ = 0.7071;
     constexpr double resonanceSpan = 24.0;
 
-    /** The Butterworth fourth-order pair's two stage Qs. */
-    constexpr double fourthOrderQ[2] { 0.5412, 1.3066 };
+    /** Butterworth stage Qs for 12, 24, 36 and 48 dB, lowest first; the 24 dB pair keeps the values the filter shipped with. */
+    constexpr double butterworthQs[FilterEffect::maxStages][FilterEffect::maxStages] {
+        { 0.7071 },
+        { 0.5412, 1.3066 },
+        { 0.51764, 0.70711, 1.93185 },
+        { 0.50980, 0.60134, 0.89998, 2.56292 }
+    };
+
+    /** The SVF stage of a third-order Butterworth, after its pole. */
+    constexpr double thirdOrderQ = 1.0;
 
     /** C3, the note Key Track pivots around. */
     constexpr int keyTrackPivot = 60;
@@ -46,16 +54,77 @@ namespace
     }
 }
 
+std::vector<FilterSlope> FilterEffect::slopesFor(const FilterType type)
+{
+    if (type == FilterType::LowPass || type == FilterType::HighPass)
+        return { FilterSlope::Slope6, FilterSlope::Slope12, FilterSlope::Slope18, FilterSlope::Slope24, FilterSlope::Slope36,
+                 FilterSlope::Slope48 };
+
+    return { FilterSlope::Slope12, FilterSlope::Slope24 };
+}
+
+FilterSlope FilterEffect::effectiveSlope(const FilterType type, const FilterSlope slope) noexcept
+{
+    if (type == FilterType::LowPass || type == FilterType::HighPass)
+        return slope;
+
+    if (slope == FilterSlope::Slope12 || slope == FilterSlope::Slope6)
+        return FilterSlope::Slope12;
+
+    return FilterSlope::Slope24;
+}
+
+int FilterEffect::slopeDb(const FilterSlope slope) noexcept
+{
+    switch (slope)
+    {
+        case FilterSlope::Slope6:  return 6;
+        case FilterSlope::Slope18: return 18;
+        case FilterSlope::Slope24: return 24;
+        case FilterSlope::Slope36: return 36;
+        case FilterSlope::Slope48: return 48;
+        case FilterSlope::Slope12:
+        default:                   return 12;
+    }
+}
+
+int FilterEffect::stageCount(const FilterSlope slope) noexcept
+{
+    switch (slope)
+    {
+        case FilterSlope::Slope6:  return 0;
+        case FilterSlope::Slope24: return 2;
+        case FilterSlope::Slope36: return 3;
+        case FilterSlope::Slope48: return 4;
+        case FilterSlope::Slope12:
+        case FilterSlope::Slope18:
+        default:                   return 1;
+    }
+}
+
+bool FilterEffect::usesPole(const FilterSlope slope) noexcept
+{
+    return slope == FilterSlope::Slope6 || slope == FilterSlope::Slope18;
+}
+
 std::pair<SvfCore::Response, double> FilterEffect::stageSetup(const FilterType type, const FilterSlope slope, const int stage,
                                                              const float resonance)
 {
     const auto response = responseFor(type);
-    const bool cascadesButterworth = type == FilterType::LowPass || type == FilterType::HighPass || type == FilterType::BandPass;
+    const int count = stageCount(slope);
+    const double lastStageResonance = stage == count - 1 ? resonanceTerm(resonance) : 0.0;
 
-    // At 24 dB the pass types cascade the fourth-order Butterworth pair, resonance riding on the sharper stage;
-    // Notch and Peak run two identical stages.
-    if (slope == FilterSlope::Slope24 && cascadesButterworth)
-        return { response, stage == 0 ? fourthOrderQ[0] : fourthOrderQ[1] + resonanceTerm(resonance) };
+    // The pass types cascade Butterworth stages with resonance on the sharpest, last one; Band Pass does so only
+    // at 24 dB, and Notch and Peak run identical stages.
+    if (type == FilterType::LowPass || type == FilterType::HighPass)
+    {
+        const double q = slope == FilterSlope::Slope18 ? thirdOrderQ
+                                                       : butterworthQs[juce::jlimit(0, maxStages - 1, count - 1)][stage];
+        return { response, q + lastStageResonance };
+    }
+
+    if (type == FilterType::BandPass && slope == FilterSlope::Slope24)
+        return { response, butterworthQs[1][stage] + lastStageResonance };
 
     return { response, butterworthQ + resonanceTerm(resonance) };
 }
@@ -80,6 +149,9 @@ double FilterEffect::displayResponseDb(const FilterType type, const FilterSlope 
 {
     const double gainDb = type == FilterType::Peak ? stageGainDb(slope, peakGainDb) : 0.0;
     std::complex<double> wet = displayDriveGain(driveDb);
+
+    if (usesPole(slope))
+        wet *= OnePoleTpt::response(type == FilterType::HighPass, cutoffHz, sampleRate, hz);
 
     for (int stage = 0; stage < stageCount(slope); ++stage)
     {
@@ -112,6 +184,9 @@ void FilterEffect::prepareEffect(double, int)
         for (auto& stage : channel)
             stage.reset();
 
+    for (auto& pole : poles)
+        pole.reset();
+
     for (int channel = 0; channel < 2; ++channel)
         lastLogCutoff[channel] = targetLogCutoff(channel);
 
@@ -128,7 +203,8 @@ void FilterEffect::processEffect(juce::AudioBuffer<float>& buffer)
         return;
 
     const auto type = (FilterType) juce::jlimit(0, (int) FilterType::Peak, mode());
-    const auto slope = (FilterSlope) juce::jlimit(0, (int) FilterSlope::Slope24, option());
+    const auto slope = effectiveSlope(type, (FilterSlope) juce::jlimit(0, (int) FilterSlope::Slope48, option()));
+    const bool runsPole = usesPole(slope);
     const int count = stageCount(slope);
     const float resonance = parameter(Resonance);
     const double gainDb = type == FilterType::Peak ? stageGainDb(slope, parameter(PeakGain)) : 0.0;
@@ -138,9 +214,10 @@ void FilterEffect::processEffect(juce::AudioBuffer<float>& buffer)
     const float targetOutputGain = juce::Decibels::decibelsToGain(parameter(Output));
     const double sampleRate = getEffectSampleRate();
 
-    std::array<std::pair<SvfCore::Response, double>, 2> setups {
-        stageSetup(type, slope, 0, resonance), stageSetup(type, slope, 1, resonance)
-    };
+    std::array<std::pair<SvfCore::Response, double>, maxStages> setups {};
+
+    for (int stage = 0; stage < count; ++stage)
+        setups[(size_t) stage] = stageSetup(type, slope, stage, resonance);
 
     for (int channel = 0; channel < channels; ++channel)
     {
@@ -159,10 +236,18 @@ void FilterEffect::processEffect(juce::AudioBuffer<float>& buffer)
                 for (int stage = 0; stage < count; ++stage)
                     stages[(size_t) channel][(size_t) stage].setup(setups[(size_t) stage].first, cutoff,
                                                                    setups[(size_t) stage].second, gainDb, sampleRate);
+
+                poles[(size_t) channel].setup(cutoff, sampleRate);
             }
 
             const float dry = samples[sample];
             float wet = juce::exactlyEqual(driveDb, 0.0f) ? dry : std::tanh(driveGain * dry);
+
+            if (runsPole)
+            {
+                const auto outputs = poles[(size_t) channel].process(wet);
+                wet = type == FilterType::HighPass ? outputs.highPass : outputs.lowPass;
+            }
 
             for (int stage = 0; stage < count; ++stage)
                 wet = stages[(size_t) channel][(size_t) stage].process(wet);

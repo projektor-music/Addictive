@@ -50,8 +50,8 @@ enum class DetectorSource : int { Internal, Sidechain, Both };
 enum class ChorusMode     : int { Classic, Ensemble, Dimension, Multi };
 /** The filter's frozen type numbers, stored in its mode; a saved patch stores them. */
 enum class FilterType     : int { LowPass, HighPass, BandPass, Notch, Peak };
-/** The filter's frozen slope numbers, stored in its option; a saved patch stores them. */
-enum class FilterSlope    : int { Slope12, Slope24 };
+/** The filter's frozen slope numbers, stored in its option; new slopes are appended so a saved patch keeps its numbers. */
+enum class FilterSlope    : int { Slope12, Slope24, Slope6, Slope18, Slope36, Slope48 };
 /** An EQ band's frozen type numbers; a saved patch stores them. */
 enum class EqBandType     : int { Bell, LowShelf, HighShelf, LowCut, HighCut, Notch, BandPass, TiltShelf };
 /** An EQ band's frozen slope numbers; a saved patch stores them. */
