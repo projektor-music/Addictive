@@ -31,7 +31,7 @@ protected:
     /** Builds the oversampler at UserSettingsManager's distortion factor, sizes the dry delay to its latency and resets every filter. */
     void prepareEffect(double sampleRate, int maximumBlockSize) override;
 
-    /** Pre-filters, drive and bias, the oversampled shaper, DC blocker, post-filters, tilt, auto gain, mix and output. */
+    /** Pre-filters, bias then drive, the oversampled shaper, the DC blocker when DC Filter is on, post-filters, tilt, auto gain, mix and output. */
     void processEffect(juce::AudioBuffer<float>& buffer) override;
 
     /** The oversampler's integer latency in samples. */

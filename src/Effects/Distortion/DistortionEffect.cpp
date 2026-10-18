@@ -159,7 +159,7 @@ void DistortionEffect::processEffect(juce::AudioBuffer<float>& buffer)
             dryDelay.pushSample(channel, samples[sample]);
             dry[sample] = dryDelay.popSample(channel);
 
-            samples[sample] = preHigh[ch].process(preLow[ch].process(samples[sample])) * driveGain + bias;
+            samples[sample] = (preHigh[ch].process(preLow[ch].process(samples[sample])) + bias) * driveGain;
         }
     }
 

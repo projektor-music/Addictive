@@ -15,7 +15,7 @@
 #include "Effects/Canvas/EffectVisualizerComponent.h"
 
 //==============================================================================
-/** The current mode's static curve over input -1..1 with Drive and Bias applied, output -1.2..1.2, unity diagonal in grid colour. */
+/** The current mode's static curve of (input + Bias) x Drive over input -1..1, blended with the input by Mix, output -1.2..1.2, unity diagonal in grid colour. */
 class DistortionVisualizerComponent final : public EffectVisualizerComponent
 {
 public:
