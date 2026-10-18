@@ -17,6 +17,7 @@
 
 //==============================================================================
 
+/** The strip and the content below it; the window's content component. */
 class OsWindowComponent::Frame final : public juce::Component
 {
 public:
