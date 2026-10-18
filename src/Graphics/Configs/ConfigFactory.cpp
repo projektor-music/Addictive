@@ -626,8 +626,6 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(ManualViewerSidebar_Background,
         StateColorConfig(ColorManager::Background_2));
-    stateColorConfigs.emplace(ManualViewerHeader_Background,
-        StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(ManualViewerButton_Background,
         StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
     stateColorConfigs.emplace(ManualViewerButton_Outline,
@@ -1375,10 +1373,6 @@ ConfigFactory::ConfigFactory()
     buttonTextConfigs.emplace(ManualViewerSidebarButton,
         ButtonTextConfig(ManualViewerButton_Background, ManualViewerButton_Outline, ManualViewerButton_Text,
                          FontManager::Main, 13, 1.0f, 3.0f));
-    // The floating title bar's own button style, since that is where it sits.
-    buttonTextConfigs.emplace(ManualViewerDetachButton,
-        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 12, 2.0f, 4.0f));
     buttonTextConfigs.emplace(ManualTooltipLinkButton,
         ButtonTextConfig(ManualViewerButton_Background, ManualViewerButton_Outline, ManualViewerButton_Text,
                          FontManager::Main, 13, 1.0f, 3.0f));
@@ -1432,7 +1426,7 @@ ConfigFactory::ConfigFactory()
         ManualConfig(Manual_Background, Manual_Text, Manual_Heading, Manual_Link, Manual_CodeBackground,
                      Manual_TableLine, FontManager::Header, FontManager::Header_italic, FontManager::Main,
                      FontManager::Mono, FontManager::Header_italic, 14.0f, 22.0f, 18.0f, 15.0f, 1.25f, 8, 16, 4,
-                     ManualViewport, 26, ManualViewerHeader_Background, ManualViewerDetachButton, 64, 200, 22,
+                     ManualViewport, 200, 22,
                      ManualViewerSidebarButton, ManualViewerSidebar_Background, 900, 640,
                      320, 360, 6, ManualTooltip_Outline, 1.0f, ManualTooltipLinkButton, 24,
                      ManualOverlay_Outline, 1.0f, 2.0f, 10, Manual_Padding));

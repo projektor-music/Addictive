@@ -23,17 +23,6 @@ ManualViewerComponent::ManualViewerComponent(ConfigKeys::ManualType key, ManualL
     // Reading the full manual is never intercepted by manual mode.
     ManualAnchor::markChrome(*this);
 
-    detachButton = std::make_unique<ButtonTextComponent>(config.getViewerDetachButtonKey(), "Detach");
-
-    // Marked on its own, because a floating host moves it out of this component into its title bar.
-    ManualAnchor::markChrome(*detachButton);
-    detachButton->onClick = [this]
-    {
-        if (onDetachToggled)
-            onDetachToggled();
-    };
-    addAndMakeVisible(*detachButton);
-
     sidebarViewport = std::make_unique<ViewportVerticalComponent>(config.getViewportKey());
     sidebarViewport->setViewedComponent(&sidebarHolder, false);
     addAndMakeVisible(*sidebarViewport);
@@ -96,26 +85,10 @@ void ManualViewerComponent::setScope(const juce::String& newScope)
     documentViewport->setViewPosition(0, 0);
 }
 
-void ManualViewerComponent::setDetached(bool isDetached)
-{
-    detached = isDetached;
-    detachButton->setLabel(detached ? "Attach" : "Detach");
-    resized();
-    repaint();
-}
-
-int ManualViewerComponent::stripHeight() const
-{
-    return detached ? config.getViewerHeaderHeight() : 0;
-}
-
 void ManualViewerComponent::paint(juce::Graphics& g)
 {
     auto& factory = ConfigFactory::getInstance();
     auto area = getLocalBounds();
-
-    g.setColour(factory.getStateColorConfig(config.getViewerHeaderBackgroundKey()).getColor(std::nullopt));
-    g.fillRect(area.removeFromTop(stripHeight()));
 
     g.setColour(factory.getStateColorConfig(config.getViewerSidebarBackgroundKey()).getColor(std::nullopt));
     g.fillRect(area.removeFromLeft(config.getViewerSidebarWidth()));
@@ -124,10 +97,6 @@ void ManualViewerComponent::paint(juce::Graphics& g)
 void ManualViewerComponent::resized()
 {
     auto area = getLocalBounds();
-
-    auto header = area.removeFromTop(stripHeight());
-    if (detached)
-        detachButton->setBounds(header.removeFromRight(config.getViewerDetachButtonWidth()));
 
     sidebarViewport->setBounds(area.removeFromLeft(config.getViewerSidebarWidth()));
     documentViewport->setBounds(area);

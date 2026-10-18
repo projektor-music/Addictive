@@ -46,10 +46,6 @@ public:
         @param listIndent                 Left inset in pixels of list items and of each sidebar depth step.
         @param tableCellPadding           Inset in pixels of every table cell and of a code block's text.
         @param viewportKey                Key for every scrolling viewport the manual uses.
-        @param viewerHeaderHeight         Height in pixels of the viewer's header strip.
-        @param viewerHeaderBackgroundKey  Key for the viewer header strip's fill.
-        @param viewerDetachButtonKey      Key for the viewer header's Detach/Attach button.
-        @param viewerDetachButtonWidth    Width in pixels of that button.
         @param viewerSidebarWidth         Width in pixels of the viewer's contents sidebar.
         @param viewerSidebarRowHeight     Height in pixels of one sidebar row.
         @param viewerSidebarButtonKey     Key for a sidebar row.
@@ -89,10 +85,6 @@ public:
                  int listIndent,
                  int tableCellPadding,
                  ConfigKeys::ViewportVerticalType viewportKey,
-                 int viewerHeaderHeight,
-                 ConfigKeys::StateColorType viewerHeaderBackgroundKey,
-                 ConfigKeys::ButtonTextType viewerDetachButtonKey,
-                 int viewerDetachButtonWidth,
                  int viewerSidebarWidth,
                  int viewerSidebarRowHeight,
                  ConfigKeys::ButtonTextType viewerSidebarButtonKey,
@@ -118,8 +110,6 @@ public:
           heading2TextHeight(heading2TextHeight), heading3TextHeight(heading3TextHeight),
           lineSpacing(lineSpacing), blockGap(blockGap), listIndent(listIndent),
           tableCellPadding(tableCellPadding), viewportKey(viewportKey),
-          viewerHeaderHeight(viewerHeaderHeight), viewerHeaderBackgroundKey(viewerHeaderBackgroundKey),
-          viewerDetachButtonKey(viewerDetachButtonKey), viewerDetachButtonWidth(viewerDetachButtonWidth),
           viewerSidebarWidth(viewerSidebarWidth), viewerSidebarRowHeight(viewerSidebarRowHeight),
           viewerSidebarButtonKey(viewerSidebarButtonKey),
           viewerSidebarBackgroundKey(viewerSidebarBackgroundKey), viewerOsWindowWidth(viewerOsWindowWidth),
@@ -152,10 +142,6 @@ public:
     [[nodiscard]] int getListIndent() const { return listIndent; }
     [[nodiscard]] int getTableCellPadding() const { return tableCellPadding; }
     [[nodiscard]] ConfigKeys::ViewportVerticalType getViewportKey() const { return viewportKey; }
-    [[nodiscard]] int getViewerHeaderHeight() const { return viewerHeaderHeight; }
-    [[nodiscard]] ConfigKeys::StateColorType getViewerHeaderBackgroundKey() const { return viewerHeaderBackgroundKey; }
-    [[nodiscard]] ConfigKeys::ButtonTextType getViewerDetachButtonKey() const { return viewerDetachButtonKey; }
-    [[nodiscard]] int getViewerDetachButtonWidth() const { return viewerDetachButtonWidth; }
     [[nodiscard]] int getViewerSidebarWidth() const { return viewerSidebarWidth; }
     [[nodiscard]] int getViewerSidebarRowHeight() const { return viewerSidebarRowHeight; }
     [[nodiscard]] ConfigKeys::ButtonTextType getViewerSidebarButtonKey() const { return viewerSidebarButtonKey; }
@@ -202,10 +188,6 @@ public:
             Fields::member("listIndent", &ManualConfig::listIndent, FieldBounds::nonNegative()),
             Fields::member("tableCellPadding", &ManualConfig::tableCellPadding, FieldBounds::nonNegative()),
             Fields::member("viewportKey", &ManualConfig::viewportKey),
-            Fields::member("viewerHeaderHeight", &ManualConfig::viewerHeaderHeight, FieldBounds::nonNegative()),
-            Fields::member("viewerHeaderBackgroundKey", &ManualConfig::viewerHeaderBackgroundKey),
-            Fields::member("viewerDetachButtonKey", &ManualConfig::viewerDetachButtonKey),
-            Fields::member("viewerDetachButtonWidth", &ManualConfig::viewerDetachButtonWidth, FieldBounds::nonNegative()),
             Fields::member("viewerSidebarWidth", &ManualConfig::viewerSidebarWidth, FieldBounds::nonNegative()),
             Fields::member("viewerSidebarRowHeight", &ManualConfig::viewerSidebarRowHeight, FieldBounds::nonNegative()),
             Fields::member("viewerSidebarButtonKey", &ManualConfig::viewerSidebarButtonKey),
@@ -250,10 +232,6 @@ private:
     int listIndent;
     int tableCellPadding;
     ConfigKeys::ViewportVerticalType viewportKey;
-    int viewerHeaderHeight;
-    ConfigKeys::StateColorType viewerHeaderBackgroundKey;
-    ConfigKeys::ButtonTextType viewerDetachButtonKey;
-    int viewerDetachButtonWidth;
     int viewerSidebarWidth;
     int viewerSidebarRowHeight;
     ConfigKeys::ButtonTextType viewerSidebarButtonKey;

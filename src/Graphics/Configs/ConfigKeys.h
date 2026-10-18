@@ -131,7 +131,6 @@ namespace ConfigKeys
         OutputToggleButton,             // Shared style for the oscillator output module's mute and invert toggles
         TabButton,                      // The Generate/Mix/Effect/Assign tab buttons
         ManualViewerSidebarButton,      // One row of the manual viewer's contents sidebar
-        ManualViewerDetachButton,       // The manual viewer header's Detach/Attach button
         ManualTooltipLinkButton,        // The manual tooltip's "Open in Manual" button
         EffectFaceBypassButton,         // An effect face's latching bypass toggle
         NodePopupToggleButton,          // Shared style for the node popup's mute and solo toggles
@@ -620,7 +619,6 @@ namespace ConfigKeys
         Manual_CodeBackground,                          // Fill behind a manual document's code blocks
         Manual_TableLine,                               // The lines around and between a manual table's cells
         ManualViewerSidebar_Background,                 // Fill behind the manual viewer's contents sidebar
-        ManualViewerHeader_Background,                  // Fill behind the manual viewer's header strip
         ManualViewerButton_Background,                  // Shared fill color for the manual viewer's buttons
         ManualViewerButton_Outline,                     // Shared outline color for the manual viewer's buttons
         ManualViewerButton_Text,                        // Shared label color for the manual viewer's buttons

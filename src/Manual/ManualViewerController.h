@@ -15,7 +15,6 @@
 #include <memory>
 
 #include "Graphics/Components/General/FloatingLayerComponent.h"
-#include "Graphics/Components/Window/OsWindowComponent.h"
 #include "Manual/ManualLevel.h"
 #include "Manual/ManualLibrary.h"
 #include "Manual/ManualViewerComponent.h"
@@ -26,10 +25,9 @@
     Decides where the manual viewer lives, remembers that in settings.json, and opens it at an anchor.
 
     Owned by the editor and declared after its floating layer, so it closes its window before the layer is
-    destroyed. A swap asked from inside the viewer is deferred, because it destroys the component whose
-    click is still on the stack. Message thread only.
+    destroyed. The layer hosts the viewer in a floating window or, detached, in its own OS window. Message thread only.
 */
-class ManualViewerController  : private juce::AsyncUpdater
+class ManualViewerController
 {
 public:
     /** `library` and `floatingLayer` must outlive this; `persistSettings` writes settings.json. */
@@ -37,7 +35,7 @@ public:
                            std::function<void()> persistSettings);
 
     /** Closes whichever host is open. */
-    ~ManualViewerController() override;
+    ~ManualViewerController();
 
     /** Opens the viewer in the remembered host, or brings an open one forward, showing the files under `scope` (empty = all), then scrolls to `anchor` (empty = top). */
     void open(const juce::String& anchor, const juce::String& scope = {});
@@ -45,48 +43,33 @@ public:
     /** Closes the viewer. */
     void close();
 
-    /** Whether either host currently shows the viewer. */
+    /** Whether the layer shows the viewer, floating or detached. */
     [[nodiscard]] bool isOpen() const;
 
     /** Re-renders an open viewer at `level`, and opens later ones at it. */
     void setLevel(ManualLevel level);
 
-    /** Queues moving the viewer to its other host and recording that host. */
-    void requestSwap();
-
 private:
-    void handleAsyncUpdate() override;
+    /** A new viewer at the current level and scope. */
+    [[nodiscard]] std::unique_ptr<ManualViewerComponent> buildContent();
 
-    /** A new viewer at the current level, told whether it is `detached` into its own OS window. */
-    [[nodiscard]] std::unique_ptr<ManualViewerComponent> buildContent(bool detached);
-
-    /** Opens the viewer in its own OS window at the config's size. */
-    void openInOsWindow();
-
-    /** Opens the viewer in a floating window owned by nothing. */
+    /** Opens the viewer in a floating window owned by nothing, detaching it at the config's OS window size when that host is remembered. */
     void openInFloatingLayer();
 
-    /** Closes both hosts, touching no setting. */
+    /** Closes the viewer's window, touching no setting. */
     void closeHosts();
 
-    /** The viewer either host shows, or nullptr. */
+    /** The viewer the layer shows, or nullptr. */
     [[nodiscard]] ManualViewerComponent* currentViewer() const;
-
-    enum class Pending { None, Close, Swap };
 
     ManualLibrary& library;
     FloatingLayerComponent& floatingLayer;
     std::function<void()> persistSettings;
 
     ManualLevel level;
-    std::unique_ptr<OsWindowComponent> osWindow;
     FloatingLayerComponent::WindowId floatingWindowId = FloatingLayerComponent::invalidWindowId;
-    Pending pending = Pending::None;
 
-    // The anchor a swap reopens at, so moving hosts keeps the reader's place.
-    juce::String lastAnchor;
-
-    // The scope a swap reopens with.
+    // The scope a new viewer is built with.
     juce::String lastScope;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ManualViewerController)
