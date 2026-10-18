@@ -19,15 +19,6 @@
 
 //==============================================================================
 
-namespace
-{
-    // Translucent rather than solid, so the excursion band reads as a range the value can move
-    // through rather than as a second value arc competing with the real one.
-    constexpr float modulationArcOpacity = 0.45f;
-}
-
-//==============================================================================
-
 KnobComponent::KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& parameter,
                              const TempoSource* tempo)
     : config(ConfigFactory::getInstance().getKnobConfig(key)), parameter(parameter), editable(parameter),
@@ -98,7 +89,7 @@ KnobComponent::TrackGeometry KnobComponent::trackGeometry() const
     return geometry;
 }
 
-void KnobComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent,
+void KnobComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent, const juce::Colour marker,
                                             const float fromNorm, const float toNorm,
                                             const float liveNorm)
 {
@@ -116,19 +107,20 @@ void KnobComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour
         excursion.addCentredArc(geometry.centre.x, geometry.centre.y, geometry.radius, geometry.radius,
                                 0.0f, juce::jmin(fromAngle, toAngle), juce::jmax(fromAngle, toAngle),
                                 true);
-        g.setColour(accent.withAlpha(modulationArcOpacity));
+        // Translucent, so the band reads as a range over the grey value arc rather than a second value.
+        g.setColour(accent.withAlpha(Modulatable::bandOpacity));
         g.strokePath(excursion, juce::PathStrokeType(geometry.thickness, juce::PathStrokeType::curved,
                                                      juce::PathStrokeType::rounded));
     }
 
-    // The live marker at full opacity over the translucent band, so where the modulation IS reads
+    // The live marker solid over the translucent band, so where the modulation IS reads
     // ahead of how far it can go.
     const float liveAngle = angleForProportion(liveNorm);
     const juce::Point<float> direction(std::sin(liveAngle), -std::cos(liveAngle));
-    const auto marker = geometry.centre + direction * geometry.radius;
+    const auto markerCentre = geometry.centre + direction * geometry.radius;
 
-    g.setColour(accent);
-    g.fillEllipse(juce::Rectangle<float>(geometry.thickness, geometry.thickness).withCentre(marker));
+    g.setColour(marker);
+    g.fillEllipse(juce::Rectangle<float>(geometry.thickness, geometry.thickness).withCentre(markerCentre));
 }
 
 float KnobComponent::angleForProportion(float proportion) const

@@ -152,12 +152,12 @@ protected:
     void pressBegan(const juce::MouseEvent& e) override;
 
     /**
-        A thin track under the text from the base to the reach, with the marker riding it.
+        A thin accent track under the text from the base to the reach, with the white marker riding it.
 
         Under rather than behind: a tint across the whole field would fight the value text, which is
         the thing this widget exists to show.
     */
-    void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
+    void paintModulationOverlay(juce::Graphics& g, juce::Colour accent, juce::Colour marker,
                                 float fromNorm, float toNorm, float liveNorm) override;
 
 private:

@@ -152,13 +152,13 @@ protected:
     void clicked() override;
 
     /**
-        An outline in the accent colour, brightened while the modulated value is above the boundary.
+        An outline in white while the modulated value is above the boundary, and in the accent at bandOpacity below it.
 
         A boolean target has no excursion to draw as a band: the router quantises it, so all there is
         to show is which side of 0.5 the modulation currently puts it on. The base and reach are
         therefore unused here, and that is the honest shape rather than a gap.
     */
-    void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
+    void paintModulationOverlay(juce::Graphics& g, juce::Colour accent, juce::Colour marker,
                                 float fromNorm, float toNorm, float liveNorm) override;
 
     /**

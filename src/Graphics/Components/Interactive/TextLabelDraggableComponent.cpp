@@ -25,10 +25,6 @@ namespace
     /** The excursion track's height in pixels, and how far above the field's bottom edge it sits. */
     constexpr int modulationTrackHeight = 2;
     constexpr int modulationTrackInset = 2;
-
-    // Translucent for the reason the knob's band is: the track shows a range the value can move
-    // through, and a solid one would read as a second value display under the first.
-    constexpr float modulationTrackOpacity = 0.45f;
 }
 
 //==============================================================================
@@ -99,6 +95,7 @@ void TextLabelDraggableComponent::pressBegan(const juce::MouseEvent& e)
 }
 
 void TextLabelDraggableComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent,
+                                                          const juce::Colour marker,
                                                           const float fromNorm, const float toNorm,
                                                           const float liveNorm)
 {
@@ -114,14 +111,15 @@ void TextLabelDraggableComponent::paintModulationOverlay(juce::Graphics& g, cons
     const float fromX = band.getX() + band.getWidth() * juce::jmin(fromNorm, toNorm);
     const float toX = band.getX() + band.getWidth() * juce::jmax(fromNorm, toNorm);
 
-    g.setColour(accent.withAlpha(modulationTrackOpacity));
+    // Translucent, so the track reads as a range rather than a second value display.
+    g.setColour(accent.withAlpha(Modulatable::bandOpacity));
     g.fillRect(juce::Rectangle<float>(fromX, band.getY(), juce::jmax(1.0f, toX - fromX), band.getHeight()));
 
     // Square rather than round, and as tall as the track is thick times two, so the marker is
     // findable on a two-pixel band without becoming the thing you see first.
     const float markerX = band.getX() + band.getWidth() * juce::jlimit(0.0f, 1.0f, liveNorm);
 
-    g.setColour(accent);
+    g.setColour(marker);
     g.fillRect(juce::Rectangle<float>((float) modulationTrackHeight, band.getHeight() * 2.0f)
                    .withCentre({ markerX, band.getCentreY() }));
 }

@@ -129,6 +129,9 @@ protected:
     */
     void handleModulationMouseUp();
 
+    /** The opacity every family draws the focused modulator's accent band at. */
+    static constexpr float bandOpacity = 0.5f;
+
     /** Call last from paint. Draws nothing when unwired or when the focused modulator has no entry here. */
     void paintModulation(juce::Graphics& g);
 
@@ -143,12 +146,13 @@ protected:
         to the higher.
 
         @param g         the context, already clipped to this widget.
-        @param accent    the focused modulator's type accent.
+        @param accent    the focused modulator's type accent, for the band at bandOpacity.
+        @param marker    the live position's colour, the palette's white.
         @param fromNorm  one end of the band the modulation covers, 0..1.
         @param toNorm    the other end, 0..1, which may sit either side of fromNorm.
         @param liveNorm  the current modulated value, 0..1, for the marker.
     */
-    virtual void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
+    virtual void paintModulationOverlay(juce::Graphics& g, juce::Colour accent, juce::Colour marker,
                                         float fromNorm, float toNorm, float liveNorm) = 0;
 
 private:

@@ -19,12 +19,8 @@
 
 namespace
 {
-    /** The accent ring's stroke, drawn just inside the button's own outline. */
+    /** The modulation ring's stroke, drawn just inside the button's own outline. */
     constexpr float modulationOutlineWidth = 2.0f;
-
-    // Dimmed rather than hidden while the modulated value sits below the boundary, so the ring keeps
-    // saying "a modulator reaches this" even when it is not currently pushing the toggle over.
-    constexpr float modulationRestOpacity = 0.35f;
 }
 
 //==============================================================================
@@ -98,7 +94,7 @@ void ButtonTextComponent::clicked()
     setToggleState(! toggledOn, juce::sendNotification);
 }
 
-void ButtonTextComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent,
+void ButtonTextComponent::paintModulationOverlay(juce::Graphics& g, const juce::Colour accent, const juce::Colour marker,
                                                   float, float, const float liveNorm)
 {
     // The boundary the router quantises a discrete target on, restated here because what this draws
@@ -106,7 +102,8 @@ void ButtonTextComponent::paintModulationOverlay(juce::Graphics& g, const juce::
     constexpr float booleanBoundary = 0.5f;
 
     const auto border = getBorderBounds().toFloat();
-    const auto colour = liveNorm > booleanBoundary ? accent : accent.withAlpha(modulationRestOpacity);
+    // Dimmed rather than hidden below the boundary, so the ring keeps saying "a modulator reaches this".
+    const auto colour = liveNorm > booleanBoundary ? marker : accent.withAlpha(Modulatable::bandOpacity);
 
     g.setColour(colour);
     g.drawRoundedRectangle(border.reduced(config.getOutlineWidth()), config.getOutlineRounding(),
@@ -154,7 +151,7 @@ void ButtonTextComponent::paint (juce::Graphics& g)
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
     g.drawText (label, getContentBounds(), juce::Justification::centred, true);
 
-    // Last, so the accent ring sits over the button's own outline rather than under it.
+    // Last, so the modulation ring sits over the button's own outline rather than under it.
     paintModulation(g);
 }
 

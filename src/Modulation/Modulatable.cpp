@@ -11,6 +11,7 @@
 #include <JuceHeader.h>
 #include "Modulatable.h"
 
+#include "Core/Managers/ColorManager.h"
 #include "Core/Util/Constants.h"
 
 //==============================================================================
@@ -239,5 +240,6 @@ void Modulatable::paintModulation(juce::Graphics& g)
     const float fromNorm = juce::jlimit(0.0f, 1.0f, assignment->bipolar ? baseNorm - span : baseNorm);
     const float toNorm = juce::jlimit(0.0f, 1.0f, baseNorm + span);
 
-    paintModulationOverlay(g, state->getAccent(state->getFocused()), fromNorm, toNorm, liveNorm);
+    paintModulationOverlay(g, state->getAccent(state->getFocused()), ColorManager::getInstance().get(ColorManager::White),
+                           fromNorm, toNorm, liveNorm);
 }

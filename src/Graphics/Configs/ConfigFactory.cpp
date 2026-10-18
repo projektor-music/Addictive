@@ -103,8 +103,9 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(AhdsrKnob_Outline,
         StateColorConfig(ColorManager::Foreground_2));
+    // Grey, like every knob's value arc, so the accent always means modulation.
     stateColorConfigs.emplace(AhdsrKnob_ValueDisplay,
-        StateColorConfig(ColorManager::Color_1));
+        StateColorConfig(ColorManager::Text_alt));
 
     stateColorConfigs.emplace(ControlBoxSliderHorizontal_Background,
         StateColorConfig(ColorManager::Background_2));
@@ -507,7 +508,7 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(OutputKnob_Outline,
         StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(OutputKnob_ValueDisplay,
-        StateColorConfig(ColorManager::Color_1));
+        StateColorConfig(ColorManager::Text_alt));
 
     stateColorConfigs.emplace(OutputTextLabelDraggable_Background,
         StateColorConfig(ColorManager::Background_2));

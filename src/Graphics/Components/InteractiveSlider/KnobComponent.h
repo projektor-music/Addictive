@@ -163,13 +163,13 @@ public:
 
 protected:
     /**
-        An arc segment on the value track from the base to the reach, with a dot at the live value.
+        An accent arc segment on the value track from the base to the reach, with a white dot at the live value.
 
         Drawn over the value arc rather than beside it, on the same radius: the excursion is a
         portion of the same sweep the value already occupies, and a second concentric ring would read
         as a second control.
     */
-    void paintModulationOverlay(juce::Graphics& g, juce::Colour accent,
+    void paintModulationOverlay(juce::Graphics& g, juce::Colour accent, juce::Colour marker,
                                 float fromNorm, float toNorm, float liveNorm) override;
 
 private:
