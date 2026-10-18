@@ -15,7 +15,6 @@
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
-#include "Modulation/ModulationTargets.h"
 
 #include <utility>
 
@@ -96,23 +95,13 @@ ReverbEditorComponent::ReverbEditorComponent(const int slotToUse, EffectUiContex
     for (int index = 0; index < (int) table.size(); ++index)
     {
         auto* parameter = apvts.getParameter(EffectParameterSpecs::parameterId(slot, index));
-        knobs.push_back(nullptr);
-        labels.push_back(nullptr);
+        cells.push_back(nullptr);
 
         if (parameter == nullptr)
             continue;
 
-        auto knob = std::make_unique<KnobComponent>(ConfigKeys::EffectFaceKnob, *parameter, &context.tempo);
-
-        if (context.modulation != nullptr)
-            knob->wireModulation(*context.modulation, ModulationTargets::effectParamTarget(slot, index));
-
-        ManualAnchor::set(*knob, EffectUi::manualAnchor(EffectType::Reverb, index));
-        addAndMakeVisible(knob.get());
-        knobs.back() = std::move(knob);
-
-        labels.back() = std::make_unique<TextLabelStaticComponent>(ConfigKeys::EffectFaceTextLabelStatic, table[(size_t) index].name);
-        addAndMakeVisible(labels.back().get());
+        cells.back() = std::make_unique<EffectKnobCellComponent>(slot, index, *parameter, table[(size_t) index].name, context);
+        addAndMakeVisible(cells.back().get());
     }
 
     refreshFromState();
@@ -141,11 +130,8 @@ void ReverbEditorComponent::refreshFromState()
 
     const bool shimmer = mode == (int) ReverbMode::Shimmer;
 
-    if (knobs.size() > (size_t) shimmerRow && knobs[(size_t) shimmerRow] != nullptr)
-    {
-        knobs[(size_t) shimmerRow]->setVisible(shimmer);
-        labels[(size_t) shimmerRow]->setVisible(shimmer);
-    }
+    if (cells.size() > (size_t) shimmerRow && cells[(size_t) shimmerRow] != nullptr)
+        cells[(size_t) shimmerRow]->setVisible(shimmer);
 }
 
 juce::Rectangle<int> ReverbEditorComponent::getPreferredBounds() const
@@ -169,19 +155,13 @@ void ReverbEditorComponent::resized()
     for (size_t section = 0; section < sectionTitles.size(); ++section)
         sectionTitles[section]->setBounds(area.getX(), area.getY() + (int) section * sectionHeight, area.getWidth(), titleHeight);
 
-    const auto& knobConfig = ConfigFactory::getInstance().getKnobConfig(ConfigKeys::EffectFaceKnob);
-    const int knobWidth = knobConfig.getFixedWidth().value_or(40);
-    const int knobHeight = knobConfig.getFixedHeight().value_or(40);
-
-    for (size_t index = 0; index < knobs.size(); ++index)
+    for (size_t index = 0; index < cells.size(); ++index)
     {
-        if (knobs[index] == nullptr)
+        if (cells[index] == nullptr)
             continue;
 
         const auto [section, column] = cellOf((int) index);
-        auto cell = juce::Rectangle<int>(area.getX() + column * cellWidth, area.getY() + section * sectionHeight + titleHeight,
-                                         cellWidth, cellHeight);
-        labels[index]->setBounds(cell.removeFromBottom(labelHeight));
-        knobs[index]->setBounds(cell.withSizeKeepingCentre(knobWidth, knobHeight));
+        cells[index]->setBounds(area.getX() + column * cellWidth, area.getY() + section * sectionHeight + titleHeight,
+                                cellWidth, cellHeight);
     }
 }

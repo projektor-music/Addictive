@@ -12,11 +12,10 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Delay/DelayVisualizerComponent.h"
 #include "Graphics/Components/BaseComponent.h"
-#include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 #include "Graphics/Units/MenuStepperComponent.h"
 
 #include <memory>
@@ -39,8 +38,8 @@ public:
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int cellWidth = 72, cellHeight = 64, menuRowHeight = 24, timelineWidth = 320, timelineHeight = 100, padding = 8,
-                         labelHeight = 14, columns = 7;
+    static constexpr int cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24, timelineWidth = 320,
+                         timelineHeight = 100, padding = 8, columns = 7;
 
     /** The menus show what the patch holds. */
     void refreshMenusFromState();
@@ -49,6 +48,5 @@ private:
     EffectUiContext& context;
     std::unique_ptr<MenuStepperComponent> modeMenu, timeModeMenu;
     std::unique_ptr<DelayVisualizerComponent> timeline;
-    std::vector<std::unique_ptr<KnobComponent>> knobs;
-    std::vector<std::unique_ptr<TextLabelStaticComponent>> labels;
+    std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
 };

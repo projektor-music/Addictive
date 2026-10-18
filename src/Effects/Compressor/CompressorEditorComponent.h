@@ -12,11 +12,10 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Compressor/CompressorGraphComponent.h"
 #include "Graphics/Components/BaseComponent.h"
-#include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 #include "Graphics/Units/MenuStepperComponent.h"
 
 #include <memory>
@@ -35,12 +34,12 @@ public:
 
     void resized() override;
 
-    /** The menu row over the graph and the knob grid, with 8 px padding and gap. */
+    /** The menu row over the taller of the graph and the knob grid, with 8 px padding and gap. */
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int graphSize = 240, cellWidth = 72, cellHeight = 64, menuRowHeight = 24, padding = 8, gap = 8, labelHeight = 14,
-                         gridColumns = 4;
+    static constexpr int graphSize = 240, cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24,
+                         padding = 8, gap = 8, gridColumns = 4;
 
     /** The menus show what the patch holds. */
     void refreshMenusFromState();
@@ -49,6 +48,5 @@ private:
     EffectUiContext& context;
     std::unique_ptr<MenuStepperComponent> modeMenu, detectorMenu;
     std::unique_ptr<CompressorGraphComponent> graph;
-    std::vector<std::unique_ptr<KnobComponent>> knobs;
-    std::vector<std::unique_ptr<TextLabelStaticComponent>> labels;
+    std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
 };

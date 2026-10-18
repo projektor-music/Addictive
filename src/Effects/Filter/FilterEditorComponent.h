@@ -12,11 +12,10 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Filter/FilterVisualizerComponent.h"
 #include "Graphics/Components/BaseComponent.h"
-#include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 #include "Graphics/Units/MenuStepperComponent.h"
 
 #include <memory>
@@ -35,11 +34,11 @@ public:
 
     void resized() override;
 
-    /** 8 x 72 wide, 24 + 140 + 64 tall, 8 px padding. */
+    /** 8 x 72 wide, 24 + 140 + 80 tall, 8 px padding. */
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int cellWidth = 72, cellHeight = 64, menuRowHeight = 24, responseHeight = 140, padding = 8, labelHeight = 14;
+    static constexpr int cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24, responseHeight = 140, padding = 8;
 
     /** The menus show what the patch holds, the slope menu listing only what the type offers. */
     void refreshMenusFromState();
@@ -48,6 +47,5 @@ private:
     EffectUiContext& context;
     std::unique_ptr<MenuStepperComponent> typeMenu, slopeMenu;
     std::unique_ptr<FilterVisualizerComponent> response;
-    std::vector<std::unique_ptr<KnobComponent>> knobs;
-    std::vector<std::unique_ptr<TextLabelStaticComponent>> labels;
+    std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
 };

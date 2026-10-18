@@ -15,7 +15,6 @@
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
-#include "Modulation/ModulationTargets.h"
 
 //==============================================================================
 
@@ -84,18 +83,8 @@ DistortionEditorComponent::DistortionEditorComponent(const int slotToUse, Effect
         if (parameter == nullptr)
             continue;
 
-        auto knob = std::make_unique<KnobComponent>(ConfigKeys::EffectFaceKnob, *parameter, &context.tempo);
-
-        if (context.modulation != nullptr)
-            knob->wireModulation(*context.modulation, ModulationTargets::effectParamTarget(slot, index));
-
-        ManualAnchor::set(*knob, EffectUi::manualAnchor(EffectType::Distortion, index));
-        addAndMakeVisible(knob.get());
-        knobs.push_back(std::move(knob));
-
-        auto label = std::make_unique<TextLabelStaticComponent>(ConfigKeys::EffectFaceTextLabelStatic, table[(size_t) index].name);
-        addAndMakeVisible(label.get());
-        labels.push_back(std::move(label));
+        cells.push_back(std::make_unique<EffectKnobCellComponent>(slot, index, *parameter, table[(size_t) index].name, context));
+        addAndMakeVisible(cells.back().get());
     }
 
     context.watcher.watch(this, context.domainState.resolve(EffectConfigs::modeID), watchDivisor, [this] { refreshMenuFromState(); });
@@ -129,20 +118,15 @@ void DistortionEditorComponent::resized()
     dcFilterToggle->setBounds(juce::Rectangle<int>(menuBounds.getRight(), menuRow.getY(), dcToggleWidth, menuRowHeight).reduced(2));
     curve->setBounds(area.removeFromTop(curveHeight).withSizeKeepingCentre(curveWidth, curveHeight));
 
-    const auto& knobConfig = ConfigFactory::getInstance().getKnobConfig(ConfigKeys::EffectFaceKnob);
-    const int knobWidth = knobConfig.getFixedWidth().value_or(40);
-    const int knobHeight = knobConfig.getFixedHeight().value_or(40);
-
     // Drive, Bias, Character and the pre cuts on the first row; the post cuts, tilt, mix, output and auto gain on the second.
-    for (size_t index = 0; index < knobs.size(); ++index)
+    for (size_t index = 0; index < cells.size(); ++index)
     {
         const bool firstRow = (int) index < firstRowCount;
         const int column = firstRow ? (int) index : (int) index - firstRowCount;
         const int rowWidth = (firstRow ? firstRowCount : columns) * cellWidth;
         const int rowX = area.getX() + (area.getWidth() - rowWidth) / 2;
 
-        auto cell = juce::Rectangle<int>(rowX + column * cellWidth, area.getY() + (firstRow ? 0 : cellHeight), cellWidth, cellHeight);
-        labels[index]->setBounds(cell.removeFromBottom(labelHeight));
-        knobs[index]->setBounds(cell.withSizeKeepingCentre(knobWidth, knobHeight));
+        const auto cell = juce::Rectangle<int>(rowX + column * cellWidth, area.getY() + (firstRow ? 0 : cellHeight), cellWidth, cellHeight);
+        cells[index]->setBounds(cell);
     }
 }

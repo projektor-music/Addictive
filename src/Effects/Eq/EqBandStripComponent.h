@@ -13,12 +13,11 @@
 #include <JuceHeader.h>
 
 #include "Core/Parameters/EffectConfigs.h"
+#include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Graphics/Components/BaseComponent.h"
-#include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"
-#include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 
 #include <array>
 #include <memory>
@@ -40,7 +39,7 @@ public:
     /** Four menu rows and three knob cells. */
     [[nodiscard]] int getPreferredHeight() const;
 
-    static constexpr int columnWidth = 72, menuRowHeight = 24, cellHeight = 64, labelHeight = 14;
+    static constexpr int columnWidth = 72, menuRowHeight = 24, cellHeight = EffectKnobCellComponent::cellHeight;
 
 private:
     /** The toggles and menus show what fx_eq_band holds; Slope shows only for a cut. */
@@ -51,8 +50,7 @@ private:
     {
         std::unique_ptr<ButtonTextComponent> enabled;
         std::unique_ptr<MenuDropdownComponent> type, slope, placement;
-        std::array<std::unique_ptr<KnobComponent>, 3> knobs;
-        std::array<std::unique_ptr<TextLabelStaticComponent>, 3> labels;
+        std::array<std::unique_ptr<EffectKnobCellComponent>, 3> cells;
     };
 
     const int slot;

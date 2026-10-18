@@ -12,11 +12,11 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Reverb/ReverbVisualizerComponent.h"
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 #include "Graphics/Units/MenuStepperComponent.h"
 
 #include <array>
@@ -40,8 +40,8 @@ public:
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int cellWidth = 72, cellHeight = 64, menuRowHeight = 24, viewWidth = 320, viewHeight = 110, titleHeight = 16,
-                         padding = 8, labelHeight = 14, columns = 8, shimmerRow = 19;
+    static constexpr int cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24, viewWidth = 320,
+                         viewHeight = 110, titleHeight = 16, padding = 8, columns = 8, shimmerRow = 19;
 
     /** Re-lists the tonalities for the current mode and shows Shimmer Amount only in Shimmer. */
     void refreshFromState();
@@ -53,8 +53,7 @@ private:
     /** Global, Early, Late, Ducking. */
     std::array<std::unique_ptr<TextLabelStaticComponent>, 4> sectionTitles;
     /** In table order, null where a parameter did not resolve. */
-    std::vector<std::unique_ptr<KnobComponent>> knobs;
-    std::vector<std::unique_ptr<TextLabelStaticComponent>> labels;
+    std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
     /** The mode the tonality menu was last listed for, so a tonality change alone does not re-list it. */
     int listedMode = -1;
 };

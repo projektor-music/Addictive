@@ -12,10 +12,8 @@
 
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Canvas/EffectUi.h"
-#include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
-#include "Modulation/ModulationTargets.h"
 
 //==============================================================================
 
@@ -85,18 +83,8 @@ GenericEffectEditorComponent::GenericEffectEditorComponent(const int slotToUse, 
         if (parameter == nullptr)
             continue;
 
-        auto knob = std::make_unique<KnobComponent>(ConfigKeys::EffectFaceKnob, *parameter, &context.tempo);
-
-        if (context.modulation != nullptr)
-            knob->wireModulation(*context.modulation, ModulationTargets::effectParamTarget(slot, index));
-
-        ManualAnchor::set(*knob, EffectUi::manualAnchor(type, index));
-        addAndMakeVisible(knob.get());
-        knobs.push_back(std::move(knob));
-
-        auto label = std::make_unique<TextLabelStaticComponent>(ConfigKeys::EffectFaceTextLabelStatic, table[(size_t) index].name);
-        addAndMakeVisible(label.get());
-        labels.push_back(std::move(label));
+        cells.push_back(std::make_unique<EffectKnobCellComponent>(slot, index, *parameter, table[(size_t) index].name, context));
+        addAndMakeVisible(cells.back().get());
     }
 
     refreshMenusFromState();
@@ -139,7 +127,7 @@ void GenericEffectEditorComponent::refreshMenusFromState()
 
 juce::Rectangle<int> GenericEffectEditorComponent::getPreferredBounds() const
 {
-    const int rows = juce::jmax(1, ((int) knobs.size() + columns - 1) / columns);
+    const int rows = juce::jmax(1, ((int) cells.size() + columns - 1) / columns);
     return { 0, 0, columns * cellWidth + 2 * padding, menuRowHeight + rows * cellHeight + 2 * padding };
 }
 
@@ -154,17 +142,12 @@ void GenericEffectEditorComponent::resized()
     if (optionMenu != nullptr)
         optionMenu->setBounds(menuRow.reduced(2));
 
-    const auto& knobConfig = ConfigFactory::getInstance().getKnobConfig(ConfigKeys::EffectFaceKnob);
-    const int knobWidth = knobConfig.getFixedWidth().value_or(40);
-    const int knobHeight = knobConfig.getFixedHeight().value_or(40);
-
-    for (size_t index = 0; index < knobs.size(); ++index)
+    for (size_t index = 0; index < cells.size(); ++index)
     {
         const int column = (int) index % columns;
         const int row = (int) index / columns;
-        auto cell = juce::Rectangle<int>(area.getX() + column * cellWidth, area.getY() + row * cellHeight, cellWidth, cellHeight);
+        const auto cell = juce::Rectangle<int>(area.getX() + column * cellWidth, area.getY() + row * cellHeight, cellWidth, cellHeight);
 
-        labels[index]->setBounds(cell.removeFromBottom(labelHeight));
-        knobs[index]->setBounds(cell.withSizeKeepingCentre(knobWidth, knobHeight));
+        cells[index]->setBounds(cell);
     }
 }

@@ -12,12 +12,11 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Distortion/DistortionVisualizerComponent.h"
 #include "Graphics/Components/BaseComponent.h"
-#include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
-#include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 #include "Graphics/Units/MenuStepperComponent.h"
 
 #include <memory>
@@ -40,8 +39,8 @@ public:
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int cellWidth = 72, cellHeight = 64, menuRowHeight = 24, curveWidth = 240, curveHeight = 160, padding = 8,
-                         labelHeight = 14, firstRowCount = 5, columns = 6, dcToggleWidth = 72;
+    static constexpr int cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24, curveWidth = 240,
+                         curveHeight = 160, padding = 8, firstRowCount = 5, columns = 6, dcToggleWidth = 72;
 
     /** The menu and the DC Filter toggle show what the patch holds. */
     void refreshMenuFromState();
@@ -51,6 +50,5 @@ private:
     std::unique_ptr<MenuStepperComponent> modeMenu;
     std::unique_ptr<ButtonTextComponent> dcFilterToggle;
     std::unique_ptr<DistortionVisualizerComponent> curve;
-    std::vector<std::unique_ptr<KnobComponent>> knobs;
-    std::vector<std::unique_ptr<TextLabelStaticComponent>> labels;
+    std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
 };

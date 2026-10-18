@@ -12,12 +12,11 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Eq/EqBandStripComponent.h"
 #include "Effects/Eq/EqCurveEditorComponent.h"
 #include "Graphics/Components/BaseComponent.h"
-#include "Graphics/Components/General/TextLabelStaticComponent.h"
-#include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 
 #include <array>
 #include <memory>
@@ -40,6 +39,5 @@ private:
 
     std::unique_ptr<EqCurveEditorComponent> curve;
     std::unique_ptr<EqBandStripComponent> strip;
-    std::array<std::unique_ptr<KnobComponent>, 2> globals;
-    std::array<std::unique_ptr<TextLabelStaticComponent>, 2> globalLabels;
+    std::array<std::unique_ptr<EffectKnobCellComponent>, 2> globalCells;
 };

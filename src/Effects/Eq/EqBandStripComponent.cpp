@@ -12,10 +12,8 @@
 
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Canvas/EffectUi.h"
-#include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
-#include "Modulation/ModulationTargets.h"
 
 //==============================================================================
 
@@ -81,17 +79,8 @@ EqBandStripComponent::EqBandStripComponent(const int slotToUse, EffectUiContext&
             if (parameter == nullptr)
                 continue;
 
-            auto knob = std::make_unique<KnobComponent>(ConfigKeys::EffectFaceKnob, *parameter, &context.tempo);
-
-            if (context.modulation != nullptr)
-                knob->wireModulation(*context.modulation, ModulationTargets::effectParamTarget(slot, index));
-
-            ManualAnchor::set(*knob, EffectUi::manualAnchor(EffectType::Eq, index));
-            addAndMakeVisible(knob.get());
-            column.knobs[(size_t) row] = std::move(knob);
-
-            column.labels[(size_t) row] = std::make_unique<TextLabelStaticComponent>(ConfigKeys::EffectFaceTextLabelStatic, knobNames[row]);
-            addAndMakeVisible(column.labels[(size_t) row].get());
+            column.cells[(size_t) row] = std::make_unique<EffectKnobCellComponent>(slot, index, *parameter, knobNames[row], context);
+            addAndMakeVisible(column.cells[(size_t) row].get());
         }
     }
 
@@ -126,10 +115,6 @@ int EqBandStripComponent::getPreferredHeight() const
 
 void EqBandStripComponent::resized()
 {
-    const auto& knobConfig = ConfigFactory::getInstance().getKnobConfig(ConfigKeys::EffectFaceKnob);
-    const int knobWidth = knobConfig.getFixedWidth().value_or(40);
-    const int knobHeight = knobConfig.getFixedHeight().value_or(40);
-
     for (int band = 0; band < EffectConfigs::eqBandCount; ++band)
     {
         auto& column = columns[(size_t) band];
@@ -140,15 +125,12 @@ void EqBandStripComponent::resized()
         column.slope->setBounds(area.removeFromTop(menuRowHeight).reduced(2));
         column.placement->setBounds(area.removeFromTop(menuRowHeight).reduced(2));
 
-        for (size_t row = 0; row < column.knobs.size(); ++row)
+        for (auto& cell : column.cells)
         {
-            auto cell = area.removeFromTop(cellHeight);
+            const auto bounds = area.removeFromTop(cellHeight);
 
-            if (column.knobs[row] == nullptr)
-                continue;
-
-            column.labels[row]->setBounds(cell.removeFromBottom(labelHeight));
-            column.knobs[row]->setBounds(cell.withSizeKeepingCentre(knobWidth, knobHeight));
+            if (cell != nullptr)
+                cell->setBounds(bounds);
         }
     }
 }

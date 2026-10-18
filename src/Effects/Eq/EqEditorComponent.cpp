@@ -13,8 +13,6 @@
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Canvas/EffectUi.h"
 #include "Graphics/Configs/ConfigFactory.h"
-#include "Manual/ManualAnchor.h"
-#include "Modulation/ModulationTargets.h"
 
 //==============================================================================
 
@@ -30,7 +28,7 @@ EqEditorComponent::EqEditorComponent(const int slot, EffectUiContext& context)
     const auto& table = EffectParameterSpecs::specsFor(EffectType::Eq);
 
     // Output and Gain Scale, the two rows after the 24 band rows.
-    for (size_t global = 0; global < globals.size(); ++global)
+    for (size_t global = 0; global < globalCells.size(); ++global)
     {
         const int index = 3 * EffectConfigs::eqBandCount + (int) global;
         auto* parameter = apvts.getParameter(EffectParameterSpecs::parameterId(slot, index));
@@ -38,16 +36,8 @@ EqEditorComponent::EqEditorComponent(const int slot, EffectUiContext& context)
         if (parameter == nullptr)
             continue;
 
-        globals[global] = std::make_unique<KnobComponent>(ConfigKeys::EffectFaceKnob, *parameter, &context.tempo);
-
-        if (context.modulation != nullptr)
-            globals[global]->wireModulation(*context.modulation, ModulationTargets::effectParamTarget(slot, index));
-
-        ManualAnchor::set(*globals[global], EffectUi::manualAnchor(EffectType::Eq, index));
-        addAndMakeVisible(globals[global].get());
-
-        globalLabels[global] = std::make_unique<TextLabelStaticComponent>(ConfigKeys::EffectFaceTextLabelStatic, table[(size_t) index].name);
-        addAndMakeVisible(globalLabels[global].get());
+        globalCells[global] = std::make_unique<EffectKnobCellComponent>(slot, index, *parameter, table[(size_t) index].name, context);
+        addAndMakeVisible(globalCells[global].get());
     }
 
     strip = std::make_unique<EqBandStripComponent>(slot, context);
@@ -67,19 +57,12 @@ void EqEditorComponent::resized()
 
     curve->setBounds(top.removeFromLeft(curveWidth));
 
-    const auto& knobConfig = ConfigFactory::getInstance().getKnobConfig(ConfigKeys::EffectFaceKnob);
-    const int knobWidth = knobConfig.getFixedWidth().value_or(40);
-    const int knobHeight = knobConfig.getFixedHeight().value_or(40);
-
-    for (size_t global = 0; global < globals.size(); ++global)
+    for (auto& cell : globalCells)
     {
-        auto cell = top.removeFromTop(EqBandStripComponent::cellHeight);
+        const auto bounds = top.removeFromTop(EqBandStripComponent::cellHeight);
 
-        if (globals[global] == nullptr)
-            continue;
-
-        globalLabels[global]->setBounds(cell.removeFromBottom(EqBandStripComponent::labelHeight));
-        globals[global]->setBounds(cell.withSizeKeepingCentre(knobWidth, knobHeight));
+        if (cell != nullptr)
+            cell->setBounds(bounds);
     }
 
     area.removeFromTop(gap);
