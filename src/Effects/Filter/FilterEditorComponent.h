@@ -41,7 +41,7 @@ public:
 private:
     static constexpr int cellWidth = 72, cellHeight = 64, menuRowHeight = 24, responseHeight = 140, padding = 8, labelHeight = 14;
 
-    /** The menus show what the patch holds. */
+    /** The menus show what the patch holds, the slope menu listing only what the type offers. */
     void refreshMenusFromState();
 
     const int slot;

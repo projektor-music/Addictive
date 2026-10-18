@@ -12,6 +12,7 @@
 
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Canvas/EffectUi.h"
+#include "Effects/Filter/FilterEffect.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
@@ -38,6 +39,32 @@ namespace
 
         return nodes;
     }
+
+    /** `type`'s slopes as menu nodes, each id its frozen FilterSlope number and each label its dB per octave. */
+    std::vector<MenuNode> slopeNodes(const FilterType type)
+    {
+        const auto slopes = FilterEffect::slopesFor(type);
+        const auto labels = EffectUi::optionLabels(EffectType::Filter, (int) type);
+        std::vector<MenuNode> nodes;
+
+        for (size_t index = 0; index < slopes.size() && index < labels.size(); ++index)
+        {
+            MenuNode node;
+            node.label = labels[index];
+            node.id = juce::String((int) slopes[index]);
+            nodes.push_back(node);
+        }
+
+        return nodes;
+    }
+
+    /** `slot`'s type and the slope it runs. */
+    std::pair<FilterType, FilterSlope> typeAndSlope(EffectsPatch& patch, const int slot)
+    {
+        const auto type = (FilterType) juce::jlimit(0, (int) FilterType::Peak, patch.getMode(slot));
+        const auto stored = (FilterSlope) juce::jlimit(0, (int) FilterSlope::Slope48, patch.getOption(slot));
+        return { type, FilterEffect::effectiveSlope(type, stored) };
+    }
 }
 
 FilterEditorComponent::FilterEditorComponent(const int slotToUse, EffectUiContext& contextToUse)
@@ -54,9 +81,9 @@ FilterEditorComponent::FilterEditorComponent(const int slotToUse, EffectUiContex
     ManualAnchor::set(*typeMenu, ManualAnchors::filterType);
     addAndMakeVisible(typeMenu.get());
 
-    slopeMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper,
-                                                        indexedNodes(EffectUi::optionLabels(EffectType::Filter, 0)),
-                                                        juce::String(context.patch.getOption(slot)));
+    const auto [type, slope] = typeAndSlope(context.patch, slot);
+    slopeMenu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper, slopeNodes(type),
+                                                        juce::String((int) slope));
     slopeMenu->onSelect = [this](const juce::String& id) { context.patch.setOption(slot, id.getIntValue()); };
     ManualAnchor::set(*slopeMenu, ManualAnchors::filterSlope);
     addAndMakeVisible(slopeMenu.get());
@@ -101,7 +128,10 @@ FilterEditorComponent::~FilterEditorComponent()
 void FilterEditorComponent::refreshMenusFromState()
 {
     typeMenu->setSelectedId(juce::String(context.patch.getMode(slot)));
-    slopeMenu->setSelectedId(juce::String(context.patch.getOption(slot)));
+
+    const auto [type, slope] = typeAndSlope(context.patch, slot);
+    slopeMenu->setNodes(slopeNodes(type));
+    slopeMenu->setSelectedId(juce::String((int) slope));
 }
 
 juce::Rectangle<int> FilterEditorComponent::getPreferredBounds() const

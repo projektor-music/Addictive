@@ -43,7 +43,7 @@ void FilterVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
     g.drawHorizontalLine(juce::roundToInt(dbToY(0.0)), area.getX(), area.getRight());
 
     const auto type = (FilterType) juce::jlimit(0, (int) FilterType::Peak, context.patch.getMode(slot));
-    const auto slope = (FilterSlope) juce::jlimit(0, (int) FilterSlope::Slope24, context.patch.getOption(slot));
+    const auto slope = FilterEffect::effectiveSlope(type, (FilterSlope) juce::jlimit(0, (int) FilterSlope::Slope48, context.patch.getOption(slot)));
     const float resonance = baseValue(Resonance);
     const float peakGainDb = baseValue(PeakGain);
     const float driveDb = baseValue(Drive);

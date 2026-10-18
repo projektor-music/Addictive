@@ -24,6 +24,7 @@
 #include "Effects/Eq/EqEditorComponent.h"
 #include "Effects/Eq/EqVisualizerComponent.h"
 #include "Effects/Filter/FilterEditorComponent.h"
+#include "Effects/Filter/FilterEffect.h"
 #include "Effects/Filter/FilterVisualizerComponent.h"
 #include "Effects/Reverb/ReverbEditorComponent.h"
 #include "Effects/Reverb/ReverbVisualizerComponent.h"
@@ -161,7 +162,16 @@ std::vector<juce::String> EffectUi::optionLabels(const EffectType type, const in
         case EffectType::Delay:      return { "Milliseconds", "Synced", "Samples", "Frequency" };
         case EffectType::Compressor: return { "Internal", "Sidechain", "Both" };
         case EffectType::Chorus:     return { "2", "3", "4", "5", "6", "7", "8" };
-        case EffectType::Filter:     return { "12 dB", "24 dB" };
+        case EffectType::Filter:
+        {
+            std::vector<juce::String> labels;
+
+            for (const auto slope : FilterEffect::slopesFor((FilterType) juce::jlimit(0, (int) FilterType::Peak, mode)))
+                labels.push_back(juce::String(FilterEffect::slopeDb(slope)) + " dB");
+
+            return labels;
+        }
+
         default:                     return {};
     }
 }

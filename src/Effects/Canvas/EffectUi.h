@@ -40,7 +40,7 @@ public:
     /** The option menu's title ("Tonality", "Time Mode", "Detector", "Voices", "Slope"), or "" for none. */
     [[nodiscard]] static juce::String optionTitle(EffectType type);
 
-    /** The option menu's labels in the selected `mode`; index i is option value i, except Voices where it is i + 2. */
+    /** The option menu's labels in the selected `mode`; index i is option value i, except Voices where it is i + 2 and Slope where it is FilterEffect::slopesFor(mode)[i]. */
     [[nodiscard]] static std::vector<juce::String> optionLabels(EffectType type, int mode);
 
     /** The option value menu index `index` stands for; the identity except for Voices. */
