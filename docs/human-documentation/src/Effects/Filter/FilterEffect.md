@@ -33,3 +33,5 @@ The clean Filter effect.
 - [`src/Effects/Filter/FilterEffect.cpp`](src/Effects/Filter/FilterEffect.cpp)
 
 The display reads Drive as its gain on a -6 dBFS signal, `tanh(g x 0.5) / 0.5`, and exactly 1 at 0 dB where the processor skips the shaper.
+
+Low Pass and High Pass gained 6, 18, 36 and 48 dB slopes, run as up to four Butterworth SVF stages with a one-pole stage ahead at 6 and 18 dB, and a stored slope a type does not offer runs as the nearest one it does (TODO 2026-10-18).

@@ -27,3 +27,5 @@ The Filter's window: Type and Slope menus, the response view and all eight knobs
 **Documents this file:**
 - [`src/Effects/Filter/FilterEditorComponent.h`](src/Effects/Filter/FilterEditorComponent.h)
 - [`src/Effects/Filter/FilterEditorComponent.cpp`](src/Effects/Filter/FilterEditorComponent.cpp)
+
+The slope menu now lists only the slopes the selected type offers, each node's id its frozen FilterSlope number (TODO 2026-10-18).

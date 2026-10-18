@@ -1,12 +1,12 @@
 # fxr-5 — Value readouts in the effect editors
 
-> ⛔ **Do not start this plan yet.** Order: fxr-1 → fxr-2 → fxr-3 → fxr-4 → **fxr-5**. Start it only once fxr-4 is finished and this banner has been replaced by an Active status.
-
 Every knob in an effect editor window gets a draggable value field, because the windows have no value readouts (2026-10-18 effects-testing notes).
 
 ## Status
 
-- Not started.
+- **Active.** Last of the sequenced set fxr-1 → fxr-2 → fxr-3 → fxr-4 → fxr-5; fxr-4 finished 2026-10-18.
+- Last completed: nothing yet.
+- Next: chapter 1.
 - Drift: none; validated against the code on 2026-10-18.
 
 ## Settled decisions

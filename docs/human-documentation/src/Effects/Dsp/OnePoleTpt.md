@@ -27,3 +27,5 @@ One channel of a first-order zero-delay low/high pass.
 **Documents this file:**
 - [`src/Effects/Dsp/OnePoleTpt.h`](src/Effects/Dsp/OnePoleTpt.h)
 - [`src/Effects/Dsp/OnePoleTpt.cpp`](src/Effects/Dsp/OnePoleTpt.cpp)
+
+`response()` exposes the complex response `magnitudeDb()` was built on, so the Filter's display can multiply the pole into its curve (TODO 2026-10-18).

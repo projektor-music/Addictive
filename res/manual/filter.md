@@ -30,7 +30,7 @@ Peak boosts or cuts by Peak Gain around the cutoff; the others leave the passban
 
 ### Beginner
 
-How steeply the filter cuts beyond the cutoff: 12 or 24 dB per octave.
+How steeply the filter cuts beyond the cutoff: 6 to 48 dB per octave for Low Pass and High Pass, 12 or 24 for the others.
 
 ### Advanced
 
@@ -38,7 +38,7 @@ How steeply the filter cuts beyond the cutoff: 12 or 24 dB per octave.
 
 ### Expert
 
-At 24 dB two stages run in series, which also makes resonance sharper.
+Every 12 dB adds a stage in series and 6 and 18 dB add a gentler one ahead of them; resonance rides on the sharpest stage, so it does nothing at 6 dB.
 
 ## Cutoff {#filter.cutoff}
 
