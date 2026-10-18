@@ -4,10 +4,10 @@ The delay picture is redrawn as a dry line at the far left with the repeats spac
 
 ## Status
 
-- **Active.** Second of the sequenced set fxr-1 → fxr-2 → fxr-3 → fxr-4 → fxr-5; fxr-1 finished 2026-10-18.
-- Last completed: nothing yet.
-- Next: chapter 1.
-- Drift: none; validated against the code on 2026-10-18.
+- **Finished** 2026-10-18; fxr-3 is active.
+- Last completed: chapter 2; no screenshot key shows the delay, so none changed.
+- Next: none.
+- Drift: none.
 
 ## Settled decisions
 
@@ -33,7 +33,7 @@ The repeats currently sit on the Time knob's skewed curve, so they move by diffe
 
 Not testable: the chapter is a picture whose positions are read off the implementation (testing rule 2).
 
-- [ ] Replace the anonymous namespace in `DelayVisualizerComponent.cpp` with:
+- [x] Replace the anonymous namespace in `DelayVisualizerComponent.cpp` with:
   ```cpp
   namespace
   {
@@ -62,8 +62,8 @@ Not testable: the chapter is a picture whose positions are read off the implemen
       }
   }
   ```
-- [ ] Add `#include "Core/Managers/FontManager.h"` to the .cpp.
-- [ ] Rewrite `paintVisualization` in this order:
+- [x] Add `#include "Core/Managers/FontManager.h"` to the .cpp.
+- [x] Rewrite `paintVisualization` in this order:
   - Read `values`, `mode`, `timeMode` and `settings` as it does now, and take `bpm = context.tempo.getBpmOrFallback()` once.
   - `const double span = axisSeconds(timeMode, bpm);` and `xFor(seconds) = area.getX() + (float) (seconds / span) * area.getWidth()`.
   - Draw the centre line in `gridColour()` as now.
@@ -71,17 +71,17 @@ Not testable: the chapter is a picture whose positions are read off the implemen
   - Switch to `traceColour()` and loop `repeat = 1 .. maxRepeats`: take `repeatTimes`, `repeatLevels` and `repeatSmearSeconds` as now, scale each level by `settings.mix`, and `break` once both scaled levels are below `floorLevel` or both times exceed `span`.
   - Draw each side whose time is within `span` and whose scaled level is at least `floorLevel`: outside Diffuse a rect from `x` to `x + barWidth`; in Diffuse the triangle `(x, centre)`, `(x, apexY)`, `(x + barWidth + smearPixels, centre)`, where `smearPixels = (float) (smear / span) * area.getWidth()`.
   - Draw the label in `textColour()` with `FontManager::getInstance().get(FontManager::Small).withHeight(12.0f)`, justified top-right in `area.reduced(4.0f)`: `DelayTimeMapping::format(timeMode, values[TimeRow])`, followed by `"  |  "` and the Time 2 text when `mode` is Dual or Mid/Side.
-- [ ] Replace the class comment in the .h with "/** The dry signal at the far left and the repeats spaced out from it on a linear axis as long as the time mode's longest Time: left above the centre line, right below, each bar Mix x its level tall, down to -60 dB or 512 repeats, as triangles in Diffuse, with the time in the top-right corner. */".
-- [ ] Replace `paintVisualization`'s comment in the .h with "/** The centre line, the dry line, one bar or triangle per repeat from DelayCore::repeatLevels(), repeatTimes() and repeatSmearSeconds(), then the time label. */".
-- [ ] Commit: `feat(effects): the delay picture starts at the dry line and spaces its repeats by Time`.
+- [x] Replace the class comment in the .h with "/** The dry signal at the far left and the repeats spaced out from it on a linear axis as long as the time mode's longest Time: left above the centre line, right below, each bar Mix x its level tall, down to -60 dB or 512 repeats, as triangles in Diffuse, with the time in the top-right corner. */".
+- [x] Replace `paintVisualization`'s comment in the .h with "/** The centre line, the dry line, one bar or triangle per repeat from DelayCore::repeatLevels(), repeatTimes() and repeatSmearSeconds(), then the time label. */".
+- [x] Commit: `feat(effects): the delay picture starts at the dry line and spaces its repeats by Time`.
 
 ## 2. Docs and verification
 
 The manual still describes the old picture.
 
-- [ ] In `res/manual/delay.md`, replace the Beginner paragraph's second sentence with "The face's picture shows the dry sound at the far left and each repeat spaced out from it by Time, left side above the line and right below, as tall as Feedback and Mix make it. In Diffuse the repeats are triangles that smear further the higher Diffusion is."
-- [ ] Append to `docs/human-documentation/src/Effects/Delay/DelayVisualizerComponent.md`: "Since 2026-10-18 the axis is linear from 0 to the time mode's longest Time with the dry line at its left, because on the Time knob's curve the repeats moved by a different rule in every time mode (TODO 2026-10-18)." and "The tail now runs to -60 dB or 512 repeats instead of eight, and Diffuse always draws triangles, so 0 % to 1 % no longer jumps from bars to triangles (TODO 2026-10-18)."
-- [ ] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`; both report TOTAL 0.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Run `python scripts/run_screenshot_tests.py --details` once; approve each changed key after checking that only the delay picture moved.
-- [ ] Commit: `docs(effects): delay picture manual and design notes; fxr-2 finished`, with this plan ticked, Status set to finished, and fxr-3 activated.
+- [x] In `res/manual/delay.md`, replace the Beginner paragraph's second sentence with "The face's picture shows the dry sound at the far left and each repeat spaced out from it by Time, left side above the line and right below, as tall as Feedback and Mix make it. In Diffuse the repeats are triangles that smear further the higher Diffusion is."
+- [x] Append to `docs/human-documentation/src/Effects/Delay/DelayVisualizerComponent.md`: "Since 2026-10-18 the axis is linear from 0 to the time mode's longest Time with the dry line at its left, because on the Time knob's curve the repeats moved by a different rule in every time mode (TODO 2026-10-18)." and "The tail now runs to -60 dB or 512 repeats instead of eight, and Diffuse always draws triangles, so 0 % to 1 % no longer jumps from bars to triangles (TODO 2026-10-18)."
+- [x] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`; both report TOTAL 0.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Run `python scripts/run_screenshot_tests.py --details` once; approve each changed key after checking that only the delay picture moved.
+- [x] Commit: `docs(effects): delay picture manual and design notes; fxr-2 finished`, with this plan ticked, Status set to finished, and fxr-3 activated.

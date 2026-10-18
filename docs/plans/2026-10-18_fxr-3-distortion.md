@@ -1,12 +1,12 @@
 # fxr-3 — Distortion: bias range, mix on the curve, DC Filter toggle
 
-> ⛔ **Do not start this plan yet.** Order: fxr-1 → fxr-2 → **fxr-3** → fxr-4 → fxr-5. Start it only once fxr-2 is finished and this banner has been replaced by an Active status.
-
 Three distortion changes from the 2026-10-18 effects-testing notes: Bias gets its full range, the curve shows Mix, and the DC blocker becomes a toggle.
 
 ## Status
 
-- Not started.
+- **Active.** Third of the sequenced set fxr-1 → fxr-2 → fxr-3 → fxr-4 → fxr-5; fxr-2 finished 2026-10-18.
+- Last completed: nothing yet.
+- Next: chapter 1.
 - Drift: none; validated against the code on 2026-10-18.
 
 ## Settled decisions

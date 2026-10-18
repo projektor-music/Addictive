@@ -2,7 +2,7 @@
 
 ### Beginner
 
-Repeats the sound as echoes, from tight slapback to long, filtered repeats. The face's picture places each repeat on the Time knob's own scale, left side above the line and right below, drawn as triangles that smear further the higher Diffusion is in Diffuse.
+Repeats the sound as echoes, from tight slapback to long, filtered repeats. The face's picture shows the dry sound at the far left and each repeat spaced out from it by Time, left side above the line and right below, as tall as Feedback and Mix make it. In Diffuse the repeats are triangles that smear further the higher Diffusion is.
 
 ### Advanced
 
