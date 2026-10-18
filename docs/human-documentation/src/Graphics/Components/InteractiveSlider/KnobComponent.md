@@ -106,3 +106,7 @@ at the same speed.
 ## isModulationArmed (2026-10-04)
 
 The knob forwards `isModulationArmed()` to `Modulatable::isArmedForModulation()`, so arrows assign an armed modulator.
+
+Since 2026-10-18 every knob's value arc is grey, the amp envelope's included, so the accent always means modulation (2026-10-17 question round).
+
+The focused band draws in the accent at 50 % and the live dot in white, stacked over the grey value (TODO 2026-10-17, later testing).

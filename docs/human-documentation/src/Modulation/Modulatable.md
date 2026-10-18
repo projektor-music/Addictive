@@ -171,3 +171,5 @@ Exhaustive.
 ## isArmedForModulation (2026-10-04)
 
 `isArmedForModulation()` answers whether a modulator is armed while the widget is wired, so a key step can assign it.
+
+Since 2026-10-18 every family draws the focused band in the accent at `bandOpacity` and the live position in white, so a negative band over a grey value stays visible (TODO 2026-10-17, later testing).

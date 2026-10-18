@@ -99,3 +99,7 @@ Exhaustive.
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
 - [`src/Tests/UnitTests/EditorLayoutTests.cpp`](src/Tests/UnitTests/EditorLayoutTests.cpp)
+
+Since 2026-10-18 a rounded background bar fills the padded row, 4 px below the strip's top and 4 px above its bottom (2026-10-17 question round).
+
+Each chip's bottom edge rises 3 px while its top stays, so the bar shows below every chip and in the gaps (TODO 2026-10-17, later testing).

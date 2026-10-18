@@ -679,6 +679,13 @@ The §10 grammar's open sub-decisions, settled in one grilling session; the plan
 - A header-hosted preset browser fills the strip with no margin.
 - The main window's preset browser keeps its own look.
 
+### Modulation display colours (settled 2026-10-17)
+
+- Every knob's value arc is grey, so the accent always means modulation.
+- The focused modulator's band draws in its accent at 50 %.
+- The live modulated position draws in white.
+- A modulated button's outline is white while the modulation turns it on and accent at 50 % while it is off.
+
 ### Labels are Title Case (settled 2026-09-06)
 
 Every user-facing label is Title Case, and all-caps is reserved for tokens that are written uppercase in the world outside the plugin: note names (`C`, `F#`, `Bb`), unit symbols (`Hz`, `dB`, `ms`, `ct`, `%`) and acronyms (`LFO`, `MIDI`, `AHDSR`, `FFT`).

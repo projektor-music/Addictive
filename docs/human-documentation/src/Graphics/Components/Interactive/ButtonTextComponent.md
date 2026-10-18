@@ -112,3 +112,5 @@ A label became replaceable so a toggle whose text is state can say what it is sh
 
 - A button is a leaf that Enter or Space presses and that is never stepped into, as the developer chose.
 - A screen reader sees a button, or a checkable toggle when the config latches; a text button's label is also its title.
+
+Since 2026-10-18 a modulated latching button's outline is white while the modulation turns it on and accent at 50 % while it is off (2026-10-17 question round).

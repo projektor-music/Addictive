@@ -6,7 +6,7 @@ Right-click a control to see its exact value, type a new one, and see what modul
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+The popup stays open while you work inside it, and closes when you click anywhere outside it.
 
 ### Expert
 

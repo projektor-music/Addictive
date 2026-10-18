@@ -153,3 +153,5 @@ component's own drags, which merely costs a redundant repaint.
 ## isModulationArmed (2026-10-04)
 
 The field forwards `isModulationArmed()` to `Modulatable::isArmedForModulation()`, so arrows assign an armed modulator.
+
+Since 2026-10-18 the modulation track draws in the accent at 50 % and its marker in white, matching the knobs (TODO 2026-10-17, later testing).

@@ -6,7 +6,7 @@ The dock along the bottom holds the modulators; arm one, then drag a control to 
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+A control's own value draws in grey; the focused modulator's range shows over it in that modulator's colour, and a white mark shows where the modulation is right now.
 
 ### Expert
 
