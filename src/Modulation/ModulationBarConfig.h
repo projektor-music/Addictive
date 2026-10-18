@@ -32,19 +32,30 @@ class ModulationBarConfig
 {
 public:
     /**
-        @param chipKey   Key shared by every chip the bar builds.
-        @param chipWidth Pixel width of one chip.
-        @param chipGap   Pixels between two chips.
-        @param paddingKey Key for the inset between the bar's bounds and the row of chips, or
-                          std::nullopt for none.
+        @param chipKey         Key shared by every chip the bar builds.
+        @param backgroundKey   Key for the background bar's fill.
+        @param outlineKey      Key for the background bar's outline.
+        @param chipWidth       Pixel width of one chip.
+        @param chipGap         Pixels between two chips.
+        @param outlineWidth    The background bar's outline stroke width in pixels.
+        @param outlineRounding The background bar's corner radius in pixels.
+        @param paddingKey      Key for the inset between the bar's bounds and the row of chips, which is also where the background bar is drawn, or std::nullopt for none.
     */
-    ModulationBarConfig(ConfigKeys::ModulationChipType chipKey, int chipWidth, int chipGap,
+    ModulationBarConfig(ConfigKeys::ModulationChipType chipKey,
+                        ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
+                        int chipWidth, int chipGap, float outlineWidth, float outlineRounding,
                         std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
-        : chipKey(chipKey), chipWidth(chipWidth), chipGap(chipGap), paddingKey(paddingKey)
+        : chipKey(chipKey), backgroundKey(backgroundKey), outlineKey(outlineKey),
+          chipWidth(chipWidth), chipGap(chipGap), outlineWidth(outlineWidth), outlineRounding(outlineRounding),
+          paddingKey(paddingKey)
     {
     }
 
     [[nodiscard]] ConfigKeys::ModulationChipType getChipKey() const { return chipKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getBackgroundKey() const { return backgroundKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getOutlineKey() const { return outlineKey; }
+    [[nodiscard]] float getOutlineWidth() const { return outlineWidth; }
+    [[nodiscard]] float getOutlineRounding() const { return outlineRounding; }
     [[nodiscard]] int getChipWidth() const { return chipWidth; }
     [[nodiscard]] int getChipGap()   const { return chipGap; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
@@ -64,8 +75,12 @@ public:
     {
         static const FieldTable<ModulationBarConfig> table {
             Fields::member("chipKey", &ModulationBarConfig::chipKey),
+            Fields::member("backgroundKey", &ModulationBarConfig::backgroundKey),
+            Fields::member("outlineKey", &ModulationBarConfig::outlineKey),
             Fields::member("chipWidth", &ModulationBarConfig::chipWidth, FieldBounds::nonNegative()),
             Fields::member("chipGap", &ModulationBarConfig::chipGap, FieldBounds::nonNegative()),
+            Fields::member("outlineWidth", &ModulationBarConfig::outlineWidth, FieldBounds::nonNegative()),
+            Fields::member("outlineRounding", &ModulationBarConfig::outlineRounding, FieldBounds::nonNegative()),
             Fields::member("paddingKey", &ModulationBarConfig::paddingKey),
         };
 
@@ -74,7 +89,11 @@ public:
 
 private:
     ConfigKeys::ModulationChipType chipKey;
+    ConfigKeys::StateColorType backgroundKey;
+    ConfigKeys::StateColorType outlineKey;
     int chipWidth;
     int chipGap;
+    float outlineWidth;
+    float outlineRounding;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };

@@ -57,6 +57,9 @@ public:
 
     ~ModulationBarComponent() override;
 
+    /** Fills the padded row with the background bar and strokes its outline; the chips draw over it. */
+    void paint(juce::Graphics& g) override;
+
     /** Tiles the chips left to right at the config's width and gap. */
     void resized() override;
 

@@ -434,6 +434,8 @@ namespace ConfigKeys
         ModulationRowButtonIcon_Background,            // Fill colour of a modulator row's delete icon
         ModulationRowButtonIcon_Outline,               // Outline colour of that icon
         ModulationRowButtonIcon_Icon,                  // Glyph colour of that icon
+        ModulationBar_Background,                      // Fill of the assignment bar's background bar
+        ModulationBar_Outline,                         // Outline of the assignment bar's background bar
         ModulationChip_Text,                           // Label colour of every assignment-bar chip; the FILL is the modulator's own accent, not a key
         ModulationChipMenu_Background,                 // Shared fill color for a chip menu's rows
         ModulationChipMenu_BackgroundDeepest,          // Row fill for the innermost open submenu, marking where the user currently is

@@ -230,6 +230,10 @@ ConfigFactory::ConfigFactory()
 
     // Header text rather than the accent, because a chip's fill IS the accent: a label in the same
     // colour would vanish into it at full opacity, which is exactly the armed state.
+    stateColorConfigs.emplace(ModulationBar_Background,
+        StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(ModulationBar_Outline,
+        StateColorConfig(ColorManager::Foreground_3));
     stateColorConfigs.emplace(ModulationChip_Text,
         StateColorConfig(ColorManager::Text_header));
 
@@ -989,7 +993,8 @@ ConfigFactory::ConfigFactory()
                             3, 56, 24, 18, 22, ModulationRow_Padding));
 
     modulationBarConfigs.emplace(ModulationBar,
-        ModulationBarConfig(ModulationChip, 84, 6, ModulationBar_Padding));
+        ModulationBarConfig(ModulationChip, ModulationBar_Background, ModulationBar_Outline, 84, 6, 1.0f, 3.0f,
+                            ModulationBar_Padding));
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,
@@ -1083,7 +1088,8 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ModulationRowButtonText_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationRowButtonIcon_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationBar_Padding, EdgeConfig(12, 4));
-    edgeConfigs.emplace(ModulationChip_Margin, EdgeConfig(0));
+    // The bottom lifts 3 px inside the chip's slot, so the background bar shows below every chip.
+    edgeConfigs.emplace(ModulationChip_Margin, EdgeConfig(0, 0, 3, 0));
     // The card's sides keep their inset and its vertical bands give theirs to the graph.
     edgeConfigs.emplace(LfoCard_Padding, EdgeConfig(4, 8, 4, 8));
     edgeConfigs.emplace(LfoTextLabelDraggable_Margin, EdgeConfig(2));

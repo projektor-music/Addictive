@@ -11,6 +11,7 @@
 #include <JuceHeader.h>
 #include "ModulationBarComponent.h"
 
+#include "Core/Managers/ColorManager.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
@@ -45,6 +46,20 @@ int ModulationBarComponent::getRequiredWidth() const
     // One fewer gap than there are chips: the gaps sit BETWEEN them, and counting one per chip is
     // the off-by-one that leaves a trailing gap nothing occupies.
     return count * config.getChipWidth() + (count - 1) * config.getChipGap();
+}
+
+void ModulationBarComponent::paint(juce::Graphics& g)
+{
+    const auto area = getContentBounds().toFloat();
+    const float rounding = config.getOutlineRounding();
+    auto& factory = ConfigFactory::getInstance();
+    auto& colours = ColorManager::getInstance();
+
+    g.setColour(colours.get(factory.getStateColorConfig(config.getBackgroundKey()).getBase()));
+    g.fillRoundedRectangle(area, rounding);
+
+    g.setColour(colours.get(factory.getStateColorConfig(config.getOutlineKey()).getBase()));
+    g.drawRoundedRectangle(area.reduced(config.getOutlineWidth() * 0.5f), rounding, config.getOutlineWidth());
 }
 
 void ModulationBarComponent::resized()
