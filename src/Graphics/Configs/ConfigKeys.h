@@ -674,6 +674,7 @@ namespace ConfigKeys
         OutputTextLabelDraggable,               // The oscillator output module's level readout, shown in decibels
         TuningTextLabelDraggable,               // Every tuning field but octave (semitone, cent, coarse pitch, frequency offset)
         TuningTextLabelDraggable_Octave,        // The octave field (coarser sensitivity)
+        EffectEditorValueField,                 // An effect editor window's value field under each knob
     };
 
     enum TextLabelStaticType

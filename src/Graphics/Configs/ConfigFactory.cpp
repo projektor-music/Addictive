@@ -1830,6 +1830,11 @@ ConfigFactory::ConfigFactory()
                                  AhdsrTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, AhdsrTextLabelDraggable_Margin));
 
+    textLabelDraggableConfigs.emplace(EffectEditorValueField,
+        TextLabelDraggableConfig(AhdsrTextLabelDraggable_Background, AhdsrTextLabelDraggable_Outline,
+                                 AhdsrTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 0.0025f,
+                                 std::nullopt, std::nullopt, AhdsrTextLabelDraggable_Margin));
+
     // Coarse pitch used to need an entry of its own here, purely to print two decimals where the
     // other fields printed none. Now that the parameter decides that, the two entries were identical
     // and collapsed into this one; octave keeps its own only because its sensitivity differs.
