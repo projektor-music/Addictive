@@ -93,7 +93,7 @@ bool ParameterEditable::raiseParameterPopup()
             if (safeAnchor == nullptr)
                 return;
 
-            // Escape or Enter leaves focus inside the popup; a click elsewhere has already moved it.
+            // Escape or Enter leaves focus inside the popup; a press outside leaves it wherever that press put it.
             const bool focusWasInPopup = popup != nullptr && popup->hasKeyboardFocus(true);
 
             dismissParameterPopup();

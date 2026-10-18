@@ -44,6 +44,71 @@ namespace
     constexpr int watchRateDivisor = 4;
 }
 
+//==============================================================================
+// OutsideClickWatcher
+
+ParameterPopupComponent::OutsideClickWatcher::OutsideClickWatcher(ParameterPopupComponent& owner)
+    : owner(owner)
+{
+}
+
+ParameterPopupComponent::OutsideClickWatcher::~OutsideClickWatcher()
+{
+    stop();
+}
+
+void ParameterPopupComponent::OutsideClickWatcher::start()
+{
+    if (listening) return;
+    juce::Desktop::getInstance().addGlobalMouseListener(this);
+    listening = true;
+}
+
+void ParameterPopupComponent::OutsideClickWatcher::stop()
+{
+    if (! listening) return;
+    juce::Desktop::getInstance().removeGlobalMouseListener(this);
+    listening = false;
+}
+
+void ParameterPopupComponent::OutsideClickWatcher::mouseDown(const juce::MouseEvent& event)
+{
+    if (isInsideAnyPopup(event.originalComponent))
+        return;
+
+    // Committed first, so a refused value keeps the popup open as clicking away always did.
+    if (owner.commit() && owner.onDismiss)
+        owner.onDismiss();
+}
+
+//==============================================================================
+// ParameterPopupComponent
+
+bool ParameterPopupComponent::isInsideAnyPopup(const juce::Component* pressed) noexcept
+{
+    return pressed != nullptr
+        && (dynamic_cast<const ParameterPopupComponent*>(pressed) != nullptr
+            || pressed->findParentComponentOfClass<ParameterPopupComponent>() != nullptr);
+}
+
+void ParameterPopupComponent::parentHierarchyChanged()
+{
+    BaseComponent::parentHierarchyChanged();
+
+    if (getParentComponent() == nullptr)
+    {
+        outsideClickWatcher.stop();
+        return;
+    }
+
+    // A turn later, so the press that raised the popup is not taken for an outside one.
+    juce::MessageManager::callAsync([safe = juce::Component::SafePointer<ParameterPopupComponent>(this)]
+    {
+        if (safe != nullptr && safe->getParentComponent() != nullptr)
+            safe->outsideClickWatcher.start();
+    });
+}
+
 ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopupType key,
                                                  EditableParameter& parameterToEdit,
                                                  const TempoSource* tempoToUse,
@@ -96,13 +161,8 @@ ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopu
             onDismiss();
     };
 
-    // Click-away commits rather than cancelling. Cancelling is safer against accidents, but "I
-    // typed it, clicked back on the knob, and nothing happened" is the more confusing failure.
-    valueField->onFocusLost = [this]
-    {
-        if (commit() && onDismiss)
-            onDismiss();
-    };
+    // Focus moving elsewhere commits without closing; only a press outside the popup closes it.
+    valueField->onFocusLost = [this] { commit(); };
 
     parameter.addChangeListener(this);
 

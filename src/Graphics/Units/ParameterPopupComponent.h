@@ -57,6 +57,8 @@
     raises. `parameter` is held by reference and must outlive the popup -- which is why a widget that
     owns its own editable dismisses the popup before that member is destroyed.
 
+    It closes on a press outside it, never on one inside it.
+
     Constructible standalone from (key, editable) and renderable without being parented. That is a
     hard requirement rather than a convenience: the screenshot harness builds every component in
     isolation, so a popup that could only exist through the raise path would be untestable.
@@ -105,6 +107,12 @@ public:
         juce::MessageManager::callAsync().
     */
     std::function<void()> onDismiss;
+
+    /** Whether a press on `pressed` lands in a parameter popup or any of its children, a popup raised from inside one included; false for nullptr. */
+    [[nodiscard]] static bool isInsideAnyPopup(const juce::Component* pressed) noexcept;
+
+    /** Starts watching for outside presses once parented, a message-loop turn later so the opening press is not one, and stops when unparented. */
+    void parentHierarchyChanged() override;
 
     /** This popup's fixed width, forwarded straight from its config. */
     [[nodiscard]] std::optional<int> getFixedWidth() const override { return config.getFixedWidth(); }
@@ -156,6 +164,31 @@ public:
     void resized() override;
 
 private:
+    /** Commits and dismisses the popup when a press lands outside every parameter popup. */
+    class OutsideClickWatcher  : private juce::MouseListener
+    {
+    public:
+        /** Stores `owner` by reference; the watcher is its member, so it cannot outlive it. */
+        explicit OutsideClickWatcher(ParameterPopupComponent& owner);
+
+        /** Stops listening if still active, so no global listener outlives this object. */
+        ~OutsideClickWatcher() override;
+
+        /** Begins listening to every press on the desktop. Idempotent. */
+        void start();
+
+        /** Stops listening. Idempotent. */
+        void stop();
+
+    private:
+        void mouseDown(const juce::MouseEvent& event) override;
+
+        ParameterPopupComponent& owner;
+        bool listening = false;
+
+        JUCE_DECLARE_NON_COPYABLE(OutsideClickWatcher)
+    };
+
     /** Fires onDismiss in keyboard mode when nothing in the popup holds focus. */
     void dismissIfFocusLeft();
 
@@ -223,6 +256,8 @@ private:
     std::unique_ptr<TextLabelStaticComponent> modulationHeader;
 
     std::vector<std::unique_ptr<ModulationRowComponent>> modulationRows;
+
+    OutsideClickWatcher outsideClickWatcher { *this };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ParameterPopupComponent)
 };

@@ -240,6 +240,34 @@ public:
             expectEquals(popup->getModulationRowCount(), 0,
                          "a popup with no state built rows out of nothing");
         }
+
+        beginTest("a press inside the popup or on a modulator row is not an outside press");
+        {
+            Fixture fixture;
+
+            fixture.router.assign(ModulationSourceId::AmpEnv, listedTarget, 0.3f, false);
+
+            const auto popup = fixture.popup(listedTarget);
+
+            ModulationRowComponent* row = nullptr;
+            for (auto* child : popup->getChildren())
+                if (auto* found = dynamic_cast<ModulationRowComponent*>(child))
+                    row = found;
+
+            expect(row != nullptr && row->getNumChildComponents() > 0, "the popup built no row with children");
+            expect(ParameterPopupComponent::isInsideAnyPopup(popup.get()), "the popup itself counted as outside");
+
+            if (row != nullptr && row->getNumChildComponents() > 0)
+            {
+                expect(ParameterPopupComponent::isInsideAnyPopup(row), "a modulator row counted as outside");
+                expect(ParameterPopupComponent::isInsideAnyPopup(row->getChildComponent(0)),
+                       "a control on a modulator row counted as outside");
+            }
+
+            juce::Component elsewhere;
+            expect(! ParameterPopupComponent::isInsideAnyPopup(&elsewhere), "a free-standing component counted as inside");
+            expect(! ParameterPopupComponent::isInsideAnyPopup(nullptr), "nullptr counted as inside");
+        }
     }
 };
 
