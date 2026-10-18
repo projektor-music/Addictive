@@ -1,12 +1,12 @@
 # fxr-4 — Filter slopes 6, 18, 36 and 48 dB
 
-> ⛔ **Do not start this plan yet.** Order: fxr-1 → fxr-2 → fxr-3 → **fxr-4** → fxr-5. Start it only once fxr-3 is finished and this banner has been replaced by an Active status.
-
 The developer asked for 6, 18, 36 and 48 dB slopes on the Filter's Low Pass and High Pass (2026-10-18 effects-testing notes).
 
 ## Status
 
-- Not started.
+- **Active.** Fourth of the sequenced set fxr-1 → fxr-2 → fxr-3 → fxr-4 → fxr-5; fxr-3 finished 2026-10-18.
+- Last completed: nothing yet.
+- Next: chapter 1.
 - Drift: none; validated against the code on 2026-10-18.
 
 ## Settled decisions

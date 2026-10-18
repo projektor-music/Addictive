@@ -26,3 +26,5 @@ The distortion's transfer curve on its face and in its window.
 **Documents this file:**
 - [`src/Effects/Distortion/DistortionVisualizerComponent.h`](src/Effects/Distortion/DistortionVisualizerComponent.h)
 - [`src/Effects/Distortion/DistortionVisualizerComponent.cpp`](src/Effects/Distortion/DistortionVisualizerComponent.cpp)
+
+The curve now applies Bias before Drive, as the sound does, and blends with the input by Mix so it morphs toward the grey diagonal as Mix falls (TODO 2026-10-18).

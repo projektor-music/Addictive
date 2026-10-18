@@ -27,3 +27,5 @@ The distortion's window.
 **Documents this file:**
 - [`src/Effects/Distortion/DistortionEditorComponent.h`](src/Effects/Distortion/DistortionEditorComponent.h)
 - [`src/Effects/Distortion/DistortionEditorComponent.cpp`](src/Effects/Distortion/DistortionEditorComponent.cpp)
+
+A latching DC Filter toggle sits right of the mode menu, as the EQ's band enables do (TODO 2026-10-18).

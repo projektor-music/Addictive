@@ -48,3 +48,5 @@ The effects set's fixed layout: its frozen type and mode numbers, the slot table
 - [`src/Core/Parameters/DomainStateConfigs.h`](src/Core/Parameters/DomainStateConfigs.h)
 - [`src/Effects/Patch/EffectsPatch.h`](src/Effects/Patch/EffectsPatch.h)
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h)
+
+`fx_dist_dc` holds each distortion's DC Filter as domain state, on by default so old presets sound the same, because conventions make a boolean modulatable-only state with no APVTS slot (TODO 2026-10-18).

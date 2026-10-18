@@ -52,7 +52,7 @@ Shifts the waveform before it is distorted, making the effect uneven.
 
 ### Expert
 
-Bias adds even harmonics; the offset it creates is removed after the shaper.
+Bias is added before Drive, so its full range moves the curve across the whole input; DC Filter removes the offset it creates.
 
 ## Character {#dist.character}
 
@@ -142,7 +142,7 @@ It pivots at 1 kHz, cutting half the gain below and adding half above.
 
 ### Beginner
 
-Blends the distorted sound with the original.
+Blends the distorted sound with the original. The face's curve bends toward the straight line as Mix falls.
 
 ### Advanced
 
