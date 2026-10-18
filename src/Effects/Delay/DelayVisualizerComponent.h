@@ -15,13 +15,13 @@
 #include "Effects/Canvas/EffectVisualizerComponent.h"
 
 //==============================================================================
-/** The repeats as a timeline on the Time knob's Milliseconds curve: left above the centre line, right below, each bar's height its level, up to eight repeats or 5 s, drawn as triangles whose tails grow with Diffusion in Diffuse. */
+/** The dry signal at the far left and the repeats spaced out from it on a linear axis as long as the time mode's longest Time: left above the centre line, right below, each bar Mix x its level tall, down to -60 dB or 512 repeats, as triangles in Diffuse, with the time in the top-right corner. */
 class DelayVisualizerComponent final : public EffectVisualizerComponent
 {
 public:
     using EffectVisualizerComponent::EffectVisualizerComponent;
 
 protected:
-    /** The centre line in the grid colour, then one bar or triangle per repeat from DelayCore::repeatLevels(), repeatTimes() and repeatSmearSeconds(). */
+    /** The centre line, the dry line, one bar or triangle per repeat from DelayCore::repeatLevels(), repeatTimes() and repeatSmearSeconds(), then the time label. */
     void paintVisualization(juce::Graphics& g, juce::Rectangle<float> area) override;
 };
