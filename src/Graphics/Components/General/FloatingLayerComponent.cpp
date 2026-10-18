@@ -11,6 +11,7 @@
 #include <JuceHeader.h>
 #include "FloatingLayerComponent.h"
 
+#include "Graphics/Components/Relayout.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
@@ -70,19 +71,129 @@ FloatingLayerComponent::WindowId FloatingLayerComponent::open(std::unique_ptr<ju
     entry.owner = owner;
     entry.hasOwner = owner != nullptr;
     entry.onClosed = std::move(onClosed);
+    entry.title = title;
 
-    // Captured by id rather than by pointer: an id that is already gone is answered benignly, where
-    // a captured pointer would have to be kept valid by whatever closed the window first.
     const auto id = entry.id;
-
-    window->onCloseRequested = [this, id] { requestClose(id); };
-    window->onBroughtToFront = [this, id] { bringToFront(id); };
+    wireWindow(*window, id);
 
     addAndMakeVisible(window.get());
     entry.window = std::move(window);
     windows.push_back(std::move(entry));
 
     return id;
+}
+
+void FloatingLayerComponent::wireWindow(FloatingWindowComponent& window, const WindowId id)
+{
+    // Captured by id rather than by pointer: an id that is already gone is answered benignly, where
+    // a captured pointer would have to be kept valid by whatever closed the window first.
+    window.onCloseRequested = [this, id] { requestClose(id); };
+    window.onBroughtToFront = [this, id] { bringToFront(id); };
+    window.onDetachRequested = [this, id] { requestDetach(id); };
+}
+
+void FloatingLayerComponent::requestDetach(const WindowId id)
+{
+    pendingDetaches.push_back(id);
+    triggerAsyncUpdate();
+}
+
+void FloatingLayerComponent::requestAttach(const WindowId id)
+{
+    pendingAttaches.push_back(id);
+    triggerAsyncUpdate();
+}
+
+void FloatingLayerComponent::detach(const WindowId id)
+{
+    const int index = indexOf(id);
+
+    if (index < 0 || windows[(size_t) index].window == nullptr)
+        return;
+
+    auto& entry = windows[(size_t) index];
+    auto content = entry.window->releaseContent();
+    entry.window.reset();
+
+    // The content keeps its bounds through the release, so the OS window opens at its current size.
+    entry.osWindow = std::make_unique<OsWindowComponent>(ConfigKeys::FloatingWindow, entry.title, std::move(content));
+    entry.osWindow->onCloseRequested = [this, id] { requestClose(id); };
+    entry.osWindow->onAttachRequested = [this, id] { requestAttach(id); };
+
+    if (const auto callback = entry.onDetachedChanged)
+        callback(true);
+}
+
+void FloatingLayerComponent::attach(const WindowId id)
+{
+    const int index = indexOf(id);
+
+    if (index < 0 || windows[(size_t) index].osWindow == nullptr)
+        return;
+
+    auto& entry = windows[(size_t) index];
+    auto content = entry.osWindow->releaseContent();
+    entry.osWindow.reset();
+
+    if (content == nullptr)
+        return;
+
+    const auto contentBounds = content->getBounds();
+    auto window = std::make_unique<FloatingWindowComponent>(ConfigKeys::FloatingWindow, std::move(content), entry.title);
+    window->setContentSize(contentBounds.getWidth(), contentBounds.getHeight());
+
+    const auto& config = windowConfig();
+    window->setTopLeftPosition(cascadePosition(getLocalBounds(), window->getBounds(),
+                                               (int) windows.size(), config.getCascadeStep()));
+    window->setBounds(clampToLayer(window->getBounds(), getLocalBounds(), config.getMinVisibleTopHeight()));
+
+    wireWindow(*window, id);
+    addAndMakeVisible(window.get());
+    entry.window = std::move(window);
+
+    if (const auto callback = entry.onDetachedChanged)
+        callback(false);
+}
+
+bool FloatingLayerComponent::isOpen(const WindowId id) const
+{
+    return indexOf(id) >= 0;
+}
+
+bool FloatingLayerComponent::isDetached(const WindowId id) const
+{
+    const int index = indexOf(id);
+    return index >= 0 && windows[(size_t) index].osWindow != nullptr;
+}
+
+juce::Component* FloatingLayerComponent::getContent(const WindowId id) const
+{
+    const int index = indexOf(id);
+
+    if (index < 0)
+        return nullptr;
+
+    const auto& entry = windows[(size_t) index];
+
+    if (entry.osWindow != nullptr)
+        return entry.osWindow->getContent();
+
+    return entry.window != nullptr ? entry.window->getContent() : nullptr;
+}
+
+void FloatingLayerComponent::setDetachedChangedCallback(const WindowId id, std::function<void(bool detached)> callback)
+{
+    const int index = indexOf(id);
+
+    if (index >= 0)
+        windows[(size_t) index].onDetachedChanged = std::move(callback);
+}
+
+void FloatingLayerComponent::relayoutDetachedWindows()
+{
+    for (auto& entry : windows)
+        if (entry.osWindow != nullptr)
+            Relayout::wholeTree(*entry.osWindow);
 }
 
 void FloatingLayerComponent::close(const WindowId id)
@@ -126,8 +237,11 @@ void FloatingLayerComponent::closeWindowsWithHiddenOwner()
         auto* owner = entry.owner.getComponent();
 
         // Gone, or on a tab that is no longer shown. Both are the same answer: the window is for
-        // something the user cannot see.
-        if (! isVisibleThroughParents(owner))
+        // something the user cannot see. A detached window stays open across tab switches, so only
+        // its owner's destruction closes it.
+        const bool orphaned = entry.osWindow != nullptr ? owner == nullptr : ! isVisibleThroughParents(owner);
+
+        if (orphaned)
         {
             if (entry.onClosed)
                 closedCallbacks.push_back(entry.onClosed);
@@ -147,6 +261,15 @@ void FloatingLayerComponent::bringToFront(const WindowId id)
     if (index < 0)
         return;
 
+    if (auto* osWindow = windows[(size_t) index].osWindow.get())
+    {
+        osWindow->toFront(true);
+        return;
+    }
+
+    if (windows[(size_t) index].window == nullptr)
+        return;
+
     // JUCE's own child order is the z-order, so there is nothing for this class to track: raising
     // the component IS the state change. Keeping a separate order list would be a second source of
     // truth for something JUCE already answers.
@@ -160,7 +283,22 @@ bool FloatingLayerComponent::focusWindow(const WindowId id)
     if (index < 0)
         return false;
 
-    windows[(size_t) index].window->grabKeyboardFocus();
+    const auto& entry = windows[(size_t) index];
+
+    if (entry.osWindow != nullptr)
+    {
+        entry.osWindow->toFront(true);
+
+        if (auto* content = entry.osWindow->getContent())
+            content->grabKeyboardFocus();
+
+        return true;
+    }
+
+    if (entry.window == nullptr)
+        return false;
+
+    entry.window->grabKeyboardFocus();
     return true;
 }
 
@@ -174,11 +312,21 @@ void FloatingLayerComponent::handleAsyncUpdate()
 {
     // Swapped out first, so a close that somehow queued another one cannot iterate the vector it is
     // appending to.
-    const auto pending = std::move(pendingCloses);
+    const auto closes = std::move(pendingCloses);
     pendingCloses.clear();
+    const auto detaches = std::move(pendingDetaches);
+    pendingDetaches.clear();
+    const auto attaches = std::move(pendingAttaches);
+    pendingAttaches.clear();
 
-    for (const auto id : pending)
+    for (const auto id : closes)
         close(id);
+
+    for (const auto id : detaches)
+        detach(id);
+
+    for (const auto id : attaches)
+        attach(id);
 }
 
 void FloatingLayerComponent::childBoundsChanged(juce::Component* child)
@@ -224,7 +372,7 @@ bool FloatingLayerComponent::toggleWindowFocus()
         // Out. giveAwayKeyboardFocus() rather than focusing something specific, because what should
         // receive it depends on what the user was doing before -- and JUCE restores that itself.
         for (const auto& entry : windows)
-            if (entry.window->hasKeyboardFocus(true))
+            if (entry.window != nullptr && entry.window->hasKeyboardFocus(true))
                 entry.window->giveAwayKeyboardFocus();
 
         return true;
@@ -245,7 +393,7 @@ bool FloatingLayerComponent::toggleWindowFocus()
 bool FloatingLayerComponent::aWindowHasFocus() const
 {
     for (const auto& entry : windows)
-        if (entry.window->hasKeyboardFocus(true))
+        if (entry.window != nullptr && entry.window->hasKeyboardFocus(true))
             return true;
 
     return false;
@@ -258,7 +406,8 @@ void FloatingLayerComponent::resized()
     const int minVisible = windowConfig().getMinVisibleTopHeight();
 
     for (auto& entry : windows)
-        entry.window->setBounds(clampToLayer(entry.window->getBounds(), getLocalBounds(), minVisible));
+        if (entry.window != nullptr)
+            entry.window->setBounds(clampToLayer(entry.window->getBounds(), getLocalBounds(), minVisible));
 }
 
 bool FloatingLayerComponent::isVisibleThroughParents(const juce::Component* component) noexcept

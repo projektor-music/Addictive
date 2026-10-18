@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include "Graphics/Components/General/FloatingWindowComponent.h"
+#include "Graphics/Components/Window/OsWindowComponent.h"
 
 #include <functional>
 #include <memory>
@@ -128,8 +129,35 @@ public:
     /** Closes every open window. */
     void closeAll();
 
+    /** Queues detaching `id` until the current callback has finished, for requestClose()'s reason. */
+    void requestDetach(WindowId id);
+
+    /** Queues attaching `id` until the current callback has finished. */
+    void requestAttach(WindowId id);
+
+    /** Moves `id`'s content into its own OS window at the content's current size, keeping the id; does nothing for an id that is gone or detached. */
+    void detach(WindowId id);
+
+    /** Moves detached `id`'s content back into a floating window at the next cascade position; does nothing unless `id` is detached. */
+    void attach(WindowId id);
+
+    /** Whether `id` is open, floating or detached. */
+    [[nodiscard]] bool isOpen(WindowId id) const;
+
+    /** Whether `id` is in its own OS window. */
+    [[nodiscard]] bool isDetached(WindowId id) const;
+
+    /** The content `id` hosts, floating or detached, or nullptr. */
+    [[nodiscard]] juce::Component* getContent(WindowId id) const;
+
+    /** Calls `callback` with the new state after `id` is detached or attached; replaces any earlier one. */
+    void setDetachedChangedCallback(WindowId id, std::function<void(bool detached)> callback);
+
+    /** Re-lays out every detached window's tree, which the editor's own relayout cannot reach. */
+    void relayoutDetachedWindows();
+
     /**
-        Closes every window whose owner has been destroyed or is no longer visible.
+        Closes every window whose owner has been destroyed or is no longer visible; a detached window only when its owner is destroyed.
 
         Called by the editor after anything that could hide an owner -- a tab switch, today. Not a
         timer: polling for this would be work done constantly to catch an event the editor already
@@ -182,7 +210,7 @@ public:
     [[nodiscard]] int getWindowCount() const noexcept { return (int) windows.size(); }
 
     /**
-        The open window with `id`, or nullptr.
+        The floating window with `id`, or nullptr when it is gone or detached.
 
         @param id the window to find.
     */
@@ -242,6 +270,14 @@ private:
         WindowId id = invalidWindowId;
         std::unique_ptr<FloatingWindowComponent> window;
 
+        // What the window was opened with, for re-hosting it.
+        juce::String title;
+
+        // Set while detached, when `window` is null.
+        std::unique_ptr<OsWindowComponent> osWindow;
+
+        std::function<void(bool detached)> onDetachedChanged;
+
         // A SafePointer rather than a raw one: an owner may be destroyed while its window is open,
         // and that is exactly the case the layer has to notice rather than crash on.
         juce::Component::SafePointer<juce::Component> owner;
@@ -255,8 +291,11 @@ private:
         std::function<void()> onClosed;
     };
 
-    /** Closes everything requestClose() has queued. */
+    /** Runs the queued closes, then the queued detaches, then the queued attaches. */
     void handleAsyncUpdate() override;
+
+    /** Sets the window's close, raise and detach callbacks to act on `id`. */
+    void wireWindow(FloatingWindowComponent& window, WindowId id);
 
     /** The index into `windows` of the entry with `id`, or -1. */
     [[nodiscard]] int indexOf(WindowId id) const;
@@ -266,6 +305,8 @@ private:
     // Ids waiting for handleAsyncUpdate(). Ids rather than pointers, so an entry closed by some
     // other path before the flush is simply not found rather than dangling.
     std::vector<WindowId> pendingCloses;
+
+    std::vector<WindowId> pendingDetaches, pendingAttaches;
 
     // Guards the re-clamp in childBoundsChanged() against its own setBounds(). The clamp is
     // idempotent, so this only saves a wasted second pass -- but the recursion is real.
