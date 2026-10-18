@@ -50,6 +50,9 @@ protected:
     /** The text colour. */
     [[nodiscard]] juce::Colour textColour() const;
 
+    /** The reverb tail's colour, a darker grey than the text. */
+    [[nodiscard]] juce::Colour tailColour() const;
+
     const EffectFaceConfig& config;
     const int slot;
     EffectUiContext& context;

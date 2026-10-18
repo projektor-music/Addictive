@@ -130,7 +130,7 @@ protected:
     void handleModulationMouseUp();
 
     /** The opacity every family draws the focused modulator's accent band at. */
-    static constexpr float bandOpacity = 0.5f;
+    static constexpr float bandOpacity = 0.75f;
 
     /** Call last from paint. Draws nothing when unwired or when the focused modulator has no entry here. */
     void paintModulation(juce::Graphics& g);

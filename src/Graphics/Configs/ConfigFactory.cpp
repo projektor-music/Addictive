@@ -453,13 +453,14 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(EffectsCanvasButtonIcon_Icon, StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(EffectsCanvasButtonIcon_Outline, StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(EffectFace_NodeInput, StateColorConfig(ColorManager::Foreground_2));
-    stateColorConfigs.emplace(EffectFace_NodeOutput, StateColorConfig(ColorManager::Text_alt));
+    stateColorConfigs.emplace(EffectFace_NodeOutput, StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(EffectFace_NodeHover, StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(EffectFace_Selection, StateColorConfig(ColorManager::Color_2));
     stateColorConfigs.emplace(EffectVisualizer_Background, StateColorConfig(ColorManager::Background_3));
     stateColorConfigs.emplace(EffectVisualizer_Trace, StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(EffectVisualizer_Grid, StateColorConfig(ColorManager::Foreground_3));
     stateColorConfigs.emplace(EffectVisualizer_Text, StateColorConfig(ColorManager::Text_alt));
+    stateColorConfigs.emplace(EffectVisualizer_Tail, StateColorConfig(ColorManager::Foreground_2));
 
     stateColorConfigs.emplace(HarmonicGlobalsPanel_Background,
         StateColorConfig(ColorManager::Background_1));
@@ -2063,7 +2064,7 @@ ConfigFactory::ConfigFactory()
         EffectFaceConfig(EffectFacePanel, EffectFaceKnob, EffectFaceTextLabelStatic, EffectFaceBypassButton,
                          EffectFace_NodeInput, EffectFace_NodeOutput, EffectFace_NodeHover, EffectFace_Selection,
                          EffectVisualizer_Background, EffectVisualizer_Trace, EffectVisualizer_Grid,
-                         EffectVisualizer_Text,
+                         EffectVisualizer_Text, EffectVisualizer_Tail,
                          176, 220, 72, 14, 5, 3, 2.0f));
 
     nodePopupConfigs.emplace(NodePopup,

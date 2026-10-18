@@ -24,8 +24,8 @@ class EffectFaceConfig
 {
 public:
     /** Every field, in declaration order. */
-    EffectFaceConfig(ConfigKeys::PanelType panelKey, ConfigKeys::KnobType knobKey, ConfigKeys::TextLabelStaticType knobLabelKey, ConfigKeys::ButtonTextType bypassKey, ConfigKeys::StateColorType nodeInputKey, ConfigKeys::StateColorType nodeOutputKey, ConfigKeys::StateColorType nodeHoverKey, ConfigKeys::StateColorType selectionKey, ConfigKeys::StateColorType visualizerBackgroundKey, ConfigKeys::StateColorType visualizerTraceKey, ConfigKeys::StateColorType visualizerGridKey, ConfigKeys::StateColorType visualizerTextKey, int faceWidth, int faceHeight, int visualizerHeight, int knobLabelHeight, int nodeRadius, int nodeGap, float selectionWidth)
-        : panelKey(panelKey), knobKey(knobKey), knobLabelKey(knobLabelKey), bypassKey(bypassKey), nodeInputKey(nodeInputKey), nodeOutputKey(nodeOutputKey), nodeHoverKey(nodeHoverKey), selectionKey(selectionKey), visualizerBackgroundKey(visualizerBackgroundKey), visualizerTraceKey(visualizerTraceKey), visualizerGridKey(visualizerGridKey), visualizerTextKey(visualizerTextKey), faceWidth(faceWidth), faceHeight(faceHeight), visualizerHeight(visualizerHeight), knobLabelHeight(knobLabelHeight), nodeRadius(nodeRadius), nodeGap(nodeGap), selectionWidth(selectionWidth)
+    EffectFaceConfig(ConfigKeys::PanelType panelKey, ConfigKeys::KnobType knobKey, ConfigKeys::TextLabelStaticType knobLabelKey, ConfigKeys::ButtonTextType bypassKey, ConfigKeys::StateColorType nodeInputKey, ConfigKeys::StateColorType nodeOutputKey, ConfigKeys::StateColorType nodeHoverKey, ConfigKeys::StateColorType selectionKey, ConfigKeys::StateColorType visualizerBackgroundKey, ConfigKeys::StateColorType visualizerTraceKey, ConfigKeys::StateColorType visualizerGridKey, ConfigKeys::StateColorType visualizerTextKey, ConfigKeys::StateColorType visualizerTailKey, int faceWidth, int faceHeight, int visualizerHeight, int knobLabelHeight, int nodeRadius, int nodeGap, float selectionWidth)
+        : panelKey(panelKey), knobKey(knobKey), knobLabelKey(knobLabelKey), bypassKey(bypassKey), nodeInputKey(nodeInputKey), nodeOutputKey(nodeOutputKey), nodeHoverKey(nodeHoverKey), selectionKey(selectionKey), visualizerBackgroundKey(visualizerBackgroundKey), visualizerTraceKey(visualizerTraceKey), visualizerGridKey(visualizerGridKey), visualizerTextKey(visualizerTextKey), visualizerTailKey(visualizerTailKey), faceWidth(faceWidth), faceHeight(faceHeight), visualizerHeight(visualizerHeight), knobLabelHeight(knobLabelHeight), nodeRadius(nodeRadius), nodeGap(nodeGap), selectionWidth(selectionWidth)
     {
     }
 
@@ -64,6 +64,9 @@ public:
 
     /** The Visualizer text. */
     [[nodiscard]] ConfigKeys::StateColorType getVisualizerTextKey() const { return visualizerTextKey; }
+
+    /** The reverb Visualizer's tail ticks. */
+    [[nodiscard]] ConfigKeys::StateColorType getVisualizerTailKey() const { return visualizerTailKey; }
 
     /** Every face width in pixels, at 100 % zoom. */
     [[nodiscard]] int getFaceWidth() const { return faceWidth; }
@@ -105,6 +108,7 @@ public:
             Fields::member("visualizerTraceKey", &EffectFaceConfig::visualizerTraceKey),
             Fields::member("visualizerGridKey", &EffectFaceConfig::visualizerGridKey),
             Fields::member("visualizerTextKey", &EffectFaceConfig::visualizerTextKey),
+            Fields::member("visualizerTailKey", &EffectFaceConfig::visualizerTailKey),
             Fields::member("faceWidth", &EffectFaceConfig::faceWidth, FieldBounds::nonNegative()),
             Fields::member("faceHeight", &EffectFaceConfig::faceHeight, FieldBounds::nonNegative()),
             Fields::member("visualizerHeight", &EffectFaceConfig::visualizerHeight, FieldBounds::nonNegative()),
@@ -130,6 +134,7 @@ private:
     ConfigKeys::StateColorType visualizerTraceKey;
     ConfigKeys::StateColorType visualizerGridKey;
     ConfigKeys::StateColorType visualizerTextKey;
+    ConfigKeys::StateColorType visualizerTailKey;
     int faceWidth;
     int faceHeight;
     int visualizerHeight;

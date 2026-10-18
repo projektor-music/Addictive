@@ -61,7 +61,7 @@ void ReverbVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
     };
 
     // The tail behind, densely ticked along its decay envelope; Gated and Reverse return their tap envelope here.
-    g.setColour(textColour());
+    g.setColour(tailColour());
 
     for (float x = area.getX() + xForMs(settings.preDelayMs, area.getWidth()); x <= area.getRight(); x += tailTickSpacing)
     {

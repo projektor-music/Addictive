@@ -650,6 +650,7 @@ namespace ConfigKeys
         EffectVisualizer_Trace,                         // An effect Visualizer's trace
         EffectVisualizer_Grid,                          // An effect Visualizer's grid and border
         EffectVisualizer_Text,                          // An effect Visualizer's text
+        EffectVisualizer_Tail,                          // A reverb Visualizer's tail ticks
     };
 
     enum TextEntryType

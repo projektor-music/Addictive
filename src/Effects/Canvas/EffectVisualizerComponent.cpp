@@ -81,6 +81,11 @@ juce::Colour EffectVisualizerComponent::textColour() const
     return colourOf(config.getVisualizerTextKey());
 }
 
+juce::Colour EffectVisualizerComponent::tailColour() const
+{
+    return colourOf(config.getVisualizerTailKey());
+}
+
 //==============================================================================
 void PlaceholderVisualizerComponent::paintVisualization(juce::Graphics& g, const juce::Rectangle<float> area)
 {
