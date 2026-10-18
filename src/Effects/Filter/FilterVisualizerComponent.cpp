@@ -22,6 +22,9 @@ namespace
     constexpr double minDb = -36.0, maxDb = 24.0;
     constexpr int pointCount = 128;
 
+    /** How far past the frame a curve may run before it is clamped, so it leaves the area instead of riding its edge. */
+    constexpr double overshootDb = 120.0;
+
     /** The rate the curve is evaluated at; the shape barely moves between common rates below 20 kHz. */
     constexpr double displaySampleRate = 48000.0;
 
@@ -33,7 +36,7 @@ void FilterVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
 {
     const auto dbToY = [area](const double db)
     {
-        return juce::jmap((float) juce::jlimit(minDb, maxDb, db), (float) maxDb, (float) minDb, area.getY(), area.getBottom());
+        return juce::jmap((float) juce::jlimit(minDb - overshootDb, maxDb + overshootDb, db), (float) maxDb, (float) minDb, area.getY(), area.getBottom());
     };
 
     g.setColour(gridColour());
@@ -69,6 +72,10 @@ void FilterVisualizerComponent::paintVisualization(juce::Graphics& g, const juce
 
         g.strokePath(path, juce::PathStrokeType(1.5f));
     };
+
+    // The curve may run past the frame, so the stroke is cut at its edge.
+    juce::Graphics::ScopedSaveState state(g);
+    g.reduceClipRegion(area.toNearestInt());
 
     g.setColour(traceColour());
 

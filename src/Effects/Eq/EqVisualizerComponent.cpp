@@ -50,6 +50,14 @@ namespace
         return juce::jmap((float) juce::jlimit(-EqVisualizerComponent::rangeDb, EqVisualizerComponent::rangeDb, db),
                           range, -range, area.getY(), area.getBottom());
     }
+
+    /** yFor() without the clamp to the frame, so a curve leaves the area instead of riding its edge. */
+    float curveYFor(const juce::Rectangle<float> area, const double db)
+    {
+        const auto range = (float) EqVisualizerComponent::rangeDb;
+        const double limit = 4.0 * EqVisualizerComponent::rangeDb;
+        return juce::jmap((float) juce::jlimit(-limit, limit, db), range, -range, area.getY(), area.getBottom());
+    }
 }
 
 bool EqVisualizerComponent::hasGain(const EqBandType type) noexcept
@@ -123,7 +131,7 @@ void EqVisualizerComponent::paintCurve(juce::Graphics& g, const juce::Rectangle<
             if (enabled[(size_t) band])
                 db += EqBand::magnitudeDb(settings[(size_t) band], displaySampleRate, hz);
 
-        const juce::Point<float> p(area.getX() + (float) proportion * area.getWidth(), yFor(area, db));
+        const juce::Point<float> p(area.getX() + (float) proportion * area.getWidth(), curveYFor(area, db));
 
         if (point == 0)
             path.startNewSubPath(p);
@@ -131,8 +139,13 @@ void EqVisualizerComponent::paintCurve(juce::Graphics& g, const juce::Rectangle<
             path.lineTo(p);
     }
 
-    g.setColour(trace);
-    g.strokePath(path, juce::PathStrokeType(1.5f));
+    {
+        // The curve may run past the frame, so the stroke is cut at its edge.
+        const juce::Graphics::ScopedSaveState state(g);
+        g.reduceClipRegion(area.toNearestInt());
+        g.setColour(trace);
+        g.strokePath(path, juce::PathStrokeType(1.5f));
+    }
 
     if (! showDots)
         return;
