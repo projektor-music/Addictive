@@ -58,6 +58,9 @@ void DistortionEffect::prepareEffect(const double sampleRate, const int maximumB
     dryDelay.setMaximumDelayInSamples(juce::jmax(1, latency));
     dryDelay.prepare({ sampleRate, (juce::uint32) juce::jmax(1, maximumBlockSize), 2 });
     dryDelay.setDelay((float) latency);
+
+    dcFilterValue = context.domainState.getRawPointer(context.domainState.resolve(EffectConfigs::distDcFilterID),
+                                                      EffectConfigs::setOfSlot(getSlot()));
     dryDelay.reset();
 
     for (int channel = 0; channel < 2; ++channel)
@@ -135,6 +138,7 @@ void DistortionEffect::processEffect(juce::AudioBuffer<float>& buffer)
     const float autoGain = std::pow(1.0f / std::sqrt(driveGain), parameter(AutoGain) / 100.0f);
     const float targetMix = parameter(Mix) / 100.0f;
     const float targetOutputGain = juce::Decibels::decibelsToGain(parameter(Output));
+    const bool dcFilterOn = dcFilterValue == nullptr || dcFilterValue->load(std::memory_order_relaxed) >= 0.5f;
 
     if (distortionMode == DistortionMode::Overdrive)
         for (auto& filter : toneFilter)
@@ -184,7 +188,7 @@ void DistortionEffect::processEffect(juce::AudioBuffer<float>& buffer)
 
         for (int sample = 0; sample < numSamples; ++sample)
         {
-            float wet = dcBlocker[ch].process(samples[sample]).highPass;
+            float wet = dcFilterOn ? dcBlocker[ch].process(samples[sample]).highPass : samples[sample];
             wet = postHigh[ch].process(postLow[ch].process(wet));
 
             const auto split = tilt[ch].process(wet);

@@ -277,6 +277,8 @@ public:
     static inline const juce::String eqBandID    { "fx_eq_band" };
     /** Float [1] x stride 3 (panX, panY, zoom). */
     static inline const juce::String viewID      { "fx_view" };
+    /** Bool [distortion instanceCap], on by default. */
+    static inline const juce::String distDcFilterID { "fx_dist_dc" };
 
     static constexpr int cableLaneCount = 6;
     static constexpr int cableSourceSlotLane = 0, cableSourceNodeLane = 1, cableSourceCableLane = 2;
@@ -307,14 +309,16 @@ public:
         int defaultActiveCount;
     };
 
-    /** The ten effects entries, in allocation order. */
+    /** The eleven effects entries, in allocation order. */
     [[nodiscard]] static std::vector<EntrySpec> entrySpecs()
     {
         constexpr int boolKind = 0, intKind = 1, floatKind = 2;
         constexpr int cableSlotCount = slotCount * maxOutputNodes * cablesPerNode;
         const int eqCap = info(EffectType::Eq).instanceCap;
+        const int distCap = info(EffectType::Distortion).instanceCap;
 
         const auto alwaysZero = [](int, int) { return 0.0f; };
+        const auto alwaysOne = [](int, int) { return 1.0f; };
 
         const auto occupiedDefault = [](const int slot, int) {
             return (slot == audioInSlot(0) || slot == audioOutSlot()) ? 1.0f : 0.0f;
@@ -357,7 +361,8 @@ public:
             { cableMuteID, boolKind,  cableSlotCount, 1, 0.0f, 1.0f, alwaysZero, -1 },
             { cableSoloID, boolKind,  cableSlotCount, 1, 0.0f, 1.0f, alwaysZero, -1 },
             { eqBandID,    intKind,   eqCap * eqBandCount, eqBandLaneCount, 0.0f, 63.0f, eqDefault, -1 },
-            { viewID,      floatKind, 1, viewLaneCount, -positionLimit, positionLimit, viewDefault, -1 }
+            { viewID,      floatKind, 1, viewLaneCount, -positionLimit, positionLimit, viewDefault, -1 },
+            { distDcFilterID, boolKind, distCap, 1, 0.0f, 1.0f, alwaysOne, -1 }
         };
     }
 

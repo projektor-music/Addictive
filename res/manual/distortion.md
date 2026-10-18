@@ -179,3 +179,17 @@ Turns the output down as Drive goes up, so louder never fools you into thinking 
 ### Expert
 
 At 100 % it divides by the square root of the drive gain.
+
+## DC Filter {#dist.dcFilter}
+
+### Beginner
+
+Removes the offset Bias leaves behind, which keeps the sound centred.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+A 10 Hz high pass after the shaper; turn it off to keep Bias's offset in the sound.

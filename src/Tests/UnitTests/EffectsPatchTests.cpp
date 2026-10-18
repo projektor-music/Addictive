@@ -169,6 +169,22 @@ public:
             expect(! patch.isBypassed(slot));
         }
 
+        beginTest("A distortion's DC Filter starts on and resets to on");
+        {
+            AddictiveAudioProcessor processor;
+            auto& patch = processor.getEffectsPatch();
+
+            const int slot = patch.add(EffectType::Distortion, {});
+            expect(patch.isDcFilterOn(slot));
+
+            patch.setDcFilterOn(slot, false);
+            expect(! patch.isDcFilterOn(slot));
+
+            patch.remove(slot);
+            expectEquals(patch.add(EffectType::Distortion, {}), slot);
+            expect(patch.isDcFilterOn(slot));
+        }
+
         beginTest("A patch survives a serialization round trip");
         {
             AddictiveAudioProcessor original;

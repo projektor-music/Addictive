@@ -18,6 +18,7 @@
 #include "Effects/Engine/EffectProcessor.h"
 
 #include <array>
+#include <atomic>
 #include <memory>
 
 //==============================================================================
@@ -60,4 +61,6 @@ private:
     std::array<OnePoleTpt, 2> overdriveSplit, toneFilter;
     std::array<float, 2> tapePrevious { 0.0f, 0.0f }, fuzzEnvelope { 0.0f, 0.0f };
     float lastMix = 1.0f, lastOutputGain = 1.0f;
+    /** fx_dist_dc for this instance, resolved in prepareEffect(). */
+    const std::atomic<float>* dcFilterValue = nullptr;
 };

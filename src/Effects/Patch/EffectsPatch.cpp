@@ -39,7 +39,8 @@ EffectsPatch::EffectsPatch(DomainStateRegistry& domainStateToUse, ParameterRegis
       muteHandle(domainState.resolve(EffectConfigs::cableMuteID)),
       soloHandle(domainState.resolve(EffectConfigs::cableSoloID)),
       eqBandHandle(domainState.resolve(EffectConfigs::eqBandID)),
-      viewHandle(domainState.resolve(EffectConfigs::viewID))
+      viewHandle(domainState.resolve(EffectConfigs::viewID)),
+      distDcFilterHandle(domainState.resolve(EffectConfigs::distDcFilterID))
 {
 }
 
@@ -105,6 +106,9 @@ int EffectsPatch::add(const EffectType type, const juce::Point<float> position)
             for (int band = 0; band < EffectConfigs::eqBandCount; ++band)
                 restoreDefault(eqBandHandle, set * EffectConfigs::eqBandCount + band);
 
+        if (type == EffectType::Distortion)
+            restoreDefault(distDcFilterHandle, set);
+
         setPosition(slot, position);
         domainState.set(occupiedHandle, slot, 1.0f);
         return slot;
@@ -140,6 +144,9 @@ void EffectsPatch::remove(const int slot)
     if (type == EffectType::Eq)
         for (int band = 0; band < EffectConfigs::eqBandCount; ++band)
             restoreDefault(eqBandHandle, EffectConfigs::setOfSlot(slot) * EffectConfigs::eqBandCount + band);
+
+    if (type == EffectType::Distortion)
+        restoreDefault(distDcFilterHandle, EffectConfigs::setOfSlot(slot));
 
     domainState.set(occupiedHandle, slot, 0.0f);
 }
@@ -241,6 +248,22 @@ void EffectsPatch::setEqBand(const int slot, const int band, const int lane, con
 
     domainState.set(eqBandHandle, EffectConfigs::setOfSlot(slot) * EffectConfigs::eqBandCount + band,
                     (float) value, lane);
+}
+
+bool EffectsPatch::isDcFilterOn(const int slot) const
+{
+    if (EffectConfigs::typeOfSlot(slot) != EffectType::Distortion)
+        return false;
+
+    return domainState.get(distDcFilterHandle, EffectConfigs::setOfSlot(slot)) > 0.5f;
+}
+
+void EffectsPatch::setDcFilterOn(const int slot, const bool on)
+{
+    if (EffectConfigs::typeOfSlot(slot) != EffectType::Distortion)
+        return;
+
+    domainState.set(distDcFilterHandle, EffectConfigs::setOfSlot(slot), on ? 1.0f : 0.0f);
 }
 
 //==============================================================================

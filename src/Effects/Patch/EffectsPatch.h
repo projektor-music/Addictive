@@ -122,6 +122,12 @@ public:
     /** Writes one EQ band lane of an EQ slot; ignored for a non-EQ slot. */
     void setEqBand(int slot, int band, int lane, int value);
 
+    /** Whether a distortion slot's DC Filter is on; false for a non-distortion slot. */
+    [[nodiscard]] bool isDcFilterOn(int slot) const;
+
+    /** Turns a distortion slot's DC Filter on or off; ignored for a non-distortion slot. */
+    void setDcFilterOn(int slot, bool on);
+
     //==============================================================================
     // Cables.
 
@@ -202,7 +208,8 @@ private:
     ParameterRegistry& parameters;
 
     DomainStateRegistry::Handle occupiedHandle, positionHandle, bypassHandle, modeHandle, optionHandle,
-                                cablesHandle, muteHandle, soloHandle, eqBandHandle, viewHandle;
+                                cablesHandle, muteHandle, soloHandle, eqBandHandle, viewHandle,
+                                distDcFilterHandle;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EffectsPatch)
 };
