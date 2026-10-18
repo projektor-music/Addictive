@@ -120,3 +120,5 @@ hidden as "inside the header" and never shown again. Nothing failed; the grip si
 - Detach sits in the floating title bar because the developer wanted it in the header, and the OS window keeps a strip because its native title bar takes no custom buttons.
 
 `setContentSize()` lets the layer open a window at its content's own size, so an effect editor opens with every knob showing.
+
+Since 2026-10-18 its title bar carries the window menu with Detach, replacing setTitleBarAccessories(), because every floating window detaches the same way.

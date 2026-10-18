@@ -53,3 +53,17 @@ Opens the panel's content in its own window.
 ### Expert
 
 No panel offers this yet, so arrange your work by minimizing the panels you are not using instead.
+
+## Window Menu {#window.menu}
+
+### Beginner
+
+Detach moves the window into its own window outside the plugin, and Attach brings it back.
+
+### Advanced
+
+A detached window stays open when you switch tabs.
+
+### Expert
+
+The console and the manual remember which host they were last in.

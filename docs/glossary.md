@@ -979,3 +979,7 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 ### Menu stepper
 
 *(settled 2026-10-17)* — A dropdown with back and forward arrows that step through its leaves, wrapping.
+
+### Window menu
+
+*(settled 2026-10-17)* — The title-bar menu on every floating window, and the strip menu on a detached one, holding Detach or Attach.

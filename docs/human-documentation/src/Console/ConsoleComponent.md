@@ -26,3 +26,5 @@ The command field no longer selects all its text on gaining focus, so a clicked 
 ## Keyboard navigation (2026-10-04)
 
 - The menu and send buttons carry Title Case titles, since they show only icons.
+
+Since 2026-10-18 the menu's Detach entry is gone, because the window menu on every floating window replaces it.

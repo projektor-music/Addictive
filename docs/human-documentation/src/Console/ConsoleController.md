@@ -13,3 +13,5 @@ The close and swap buttons belong to the component being destroyed, so acting on
 ## Why closing the editor does not record the console as closed
 
 The next editor reopens whatever was open when the last one went away, so only a close the user made is remembered.
+
+Since 2026-10-18 the console detaches through the layer's window menu, and the controller remembers the host through the layer's detached-changed callback instead of swapping hosts itself.

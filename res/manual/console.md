@@ -16,7 +16,7 @@ Type `help` to list every command and Tab to complete one as you type. Save the 
 
 ### Beginner
 
-Chooses how much of the log shows, and detaches the console into its own window.
+Chooses how much of the log shows; the window menu in the title bar detaches the console into its own window.
 
 ### Advanced
 
@@ -24,7 +24,7 @@ Chooses how much of the log shows, and detaches the console into its own window.
 
 ### Expert
 
-Raise the log level while chasing a problem and lower it again afterwards, so the log stays readable; detach the console to keep it beside the plugin.
+Raise the log level while chasing a problem and lower it again afterwards, so the log stays readable; detach the console from the window menu to keep it beside the plugin.
 
 ## Terminal {#console.terminal}
 
