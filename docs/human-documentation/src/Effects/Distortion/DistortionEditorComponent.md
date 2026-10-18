@@ -29,3 +29,5 @@ The distortion's window.
 - [`src/Effects/Distortion/DistortionEditorComponent.cpp`](src/Effects/Distortion/DistortionEditorComponent.cpp)
 
 A latching DC Filter toggle sits right of the mode menu, as the EQ's band enables do (TODO 2026-10-18).
+
+Each knob is now a knob cell with a draggable value readout, and the window grew with the 80 px cells (TODO 2026-10-18).

@@ -28,3 +28,5 @@ The reverb's window.
 **Documents this file:**
 - [`src/Effects/Reverb/ReverbEditorComponent.h`](src/Effects/Reverb/ReverbEditorComponent.h)
 - [`src/Effects/Reverb/ReverbEditorComponent.cpp`](src/Effects/Reverb/ReverbEditorComponent.cpp)
+
+Each knob is now a knob cell with a draggable value readout, and Shimmer Amount shows or hides as one cell (TODO 2026-10-18).

@@ -4,10 +4,10 @@ Every knob in an effect editor window gets a draggable value field, because the 
 
 ## Status
 
-- **Active.** Last of the sequenced set fxr-1 → fxr-2 → fxr-3 → fxr-4 → fxr-5; fxr-4 finished 2026-10-18.
-- Last completed: nothing yet.
-- Next: chapter 1.
-- Drift: none; validated against the code on 2026-10-18.
+- **Finished** 2026-10-18; the fxr set is complete.
+- Last completed: chapter 3.
+- Next: none.
+- Drift: the cell pair was made with `new_file.py --type cpp`, because `--type component` asks for a config group at a prompt and the cell has no config.
 
 ## Settled decisions
 
@@ -39,16 +39,16 @@ Every knob in an effect editor window gets a draggable value field, because the 
 
 Not testable: the chapter is layout and wiring whose values are read off the implementation (testing rule 2).
 
-- [ ] Create the pair with `python scripts/new_file.py --name EffectKnobCellComponent --type component --dest src/Effects/Canvas`.
-- [ ] In `ConfigKeys.h`, add `EffectEditorValueField,` at the end of `TextLabelDraggableType`, with the comment `// An effect editor window's value field under each knob`.
-- [ ] In `ConfigFactory.cpp`, after the `AhdsrTextLabelDraggable_Sustain` entry, add:
+- [x] Create the pair with `python scripts/new_file.py --name EffectKnobCellComponent --type component --dest src/Effects/Canvas`.
+- [x] In `ConfigKeys.h`, add `EffectEditorValueField,` at the end of `TextLabelDraggableType`, with the comment `// An effect editor window's value field under each knob`.
+- [x] In `ConfigFactory.cpp`, after the `AhdsrTextLabelDraggable_Sustain` entry, add:
   ```cpp
   textLabelDraggableConfigs.emplace(EffectEditorValueField,
       TextLabelDraggableConfig(AhdsrTextLabelDraggable_Background, AhdsrTextLabelDraggable_Outline,
                                AhdsrTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 0.0025f,
                                std::nullopt, std::nullopt, AhdsrTextLabelDraggable_Margin));
   ```
-- [ ] Write `EffectKnobCellComponent.h`:
+- [x] Write `EffectKnobCellComponent.h`:
   ```cpp
   #pragma once
 
@@ -89,32 +89,32 @@ Not testable: the chapter is layout and wiring whose values are read off the imp
       std::unique_ptr<TextLabelDraggableComponent> valueField;
   };
   ```
-- [ ] Write the constructor: `setNavigationRole(Role::Transparent)`; build the knob with `ConfigKeys::EffectFaceKnob, parameter, &context.tempo`, the name with `ConfigKeys::EffectFaceTextLabelStatic`, `editable` from `parameter`, and the field with `ConfigKeys::EffectEditorValueField, *editable, &context.tempo`; when `context.modulation != nullptr`, wire both to `ModulationTargets::effectParamTarget(slot, index)`; set both anchors to `EffectUi::manualAnchor(EffectConfigs::typeOfSlot(slot), index)`; make all three visible.
-- [ ] Write `resized()`: take `valueHeight` off the bottom for the field, then `nameHeight` for the name, and centre the knob in the rest at `EffectFaceKnob`'s fixed size (`value_or(40)` on each axis), as the editors do now.
-- [ ] Commit: `feat(effects): a shared knob cell with a draggable value field`.
+- [x] Write the constructor: `setNavigationRole(Role::Transparent)`; build the knob with `ConfigKeys::EffectFaceKnob, parameter, &context.tempo`, the name with `ConfigKeys::EffectFaceTextLabelStatic`, `editable` from `parameter`, and the field with `ConfigKeys::EffectEditorValueField, *editable, &context.tempo`; when `context.modulation != nullptr`, wire both to `ModulationTargets::effectParamTarget(slot, index)`; set both anchors to `EffectUi::manualAnchor(EffectConfigs::typeOfSlot(slot), index)`; make all three visible.
+- [x] Write `resized()`: take `valueHeight` off the bottom for the field, then `nameHeight` for the name, and centre the knob in the rest at `EffectFaceKnob`'s fixed size (`value_or(40)` on each axis), as the editors do now.
+- [x] Commit: `feat(effects): a shared knob cell with a draggable value field`.
 
 ## 2. Every editor uses the cell
 
-- [ ] In each of `GenericEffectEditorComponent`, `ChorusEditorComponent`, `CompressorEditorComponent`, `DelayEditorComponent`, `DistortionEditorComponent`, `FilterEditorComponent` and `ReverbEditorComponent`:
+- [x] In each of `GenericEffectEditorComponent`, `ChorusEditorComponent`, `CompressorEditorComponent`, `DelayEditorComponent`, `DistortionEditorComponent`, `FilterEditorComponent` and `ReverbEditorComponent`:
   - replace the `knobs` and `labels` vectors with `std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;`;
   - in the constructor's parameter loop, keep the parameter lookup and replace the knob, wiring, anchor and label code with `cells.push_back(std::make_unique<EffectKnobCellComponent>(slot, index, *parameter, table[(size_t) index].name, context));` and `addAndMakeVisible(cells.back().get());`;
   - in `resized()`, set each cell's bounds to the whole `cellWidth x cellHeight` rectangle it already computes, and drop the knob-size lookup;
   - set `cellHeight` to `EffectKnobCellComponent::cellHeight` and drop `labelHeight` where nothing else reads it;
   - drop the `KnobComponent.h` include, and `TextLabelStaticComponent.h` where nothing else uses it.
-- [ ] In `ReverbEditorComponent`, keep the `nullptr` placeholders in `cells`, and show or hide the Shimmer row's cell instead of its knob and label.
-- [ ] In `CompressorEditorComponent::getPreferredBounds()`, make the height `menuRowHeight + juce::jmax(graphSize, rows * cellHeight) + 2 * padding`, with `rows = ((int) cells.size() + gridColumns - 1) / gridColumns`, and update its comment to say so.
-- [ ] In `EqBandStripComponent`, replace `Column::knobs` and `Column::labels` with `std::array<std::unique_ptr<EffectKnobCellComponent>, 3> cells;`, built with `knobNames[row]` as the name, set `cellHeight = EffectKnobCellComponent::cellHeight`, drop `labelHeight`, and lay each cell out on its whole `cellHeight` row.
-- [ ] In `EqEditorComponent`, replace `globals` and `globalLabels` with `std::array<std::unique_ptr<EffectKnobCellComponent>, 2> globalCells;` and lay each out on a whole `EqBandStripComponent::cellHeight` row.
-- [ ] Update every class or method comment that names a 64 px cell or "knob above, name below" to the 80 px cell and "knob, name, value".
-- [ ] Commit: `feat(effects): every effect editor knob shows its value in a draggable field`.
+- [x] In `ReverbEditorComponent`, keep the `nullptr` placeholders in `cells`, and show or hide the Shimmer row's cell instead of its knob and label.
+- [x] In `CompressorEditorComponent::getPreferredBounds()`, make the height `menuRowHeight + juce::jmax(graphSize, rows * cellHeight) + 2 * padding`, with `rows = ((int) cells.size() + gridColumns - 1) / gridColumns`, and update its comment to say so.
+- [x] In `EqBandStripComponent`, replace `Column::knobs` and `Column::labels` with `std::array<std::unique_ptr<EffectKnobCellComponent>, 3> cells;`, built with `knobNames[row]` as the name, set `cellHeight = EffectKnobCellComponent::cellHeight`, drop `labelHeight`, and lay each cell out on its whole `cellHeight` row.
+- [x] In `EqEditorComponent`, replace `globals` and `globalLabels` with `std::array<std::unique_ptr<EffectKnobCellComponent>, 2> globalCells;` and lay each out on a whole `EqBandStripComponent::cellHeight` row.
+- [x] Update every class or method comment that names a 64 px cell or "knob above, name below" to the 80 px cell and "knob, name, value".
+- [x] Commit: `feat(effects): every effect editor knob shows its value in a draggable field`.
 
 ## 3. Docs and verification
 
-- [ ] In `docs/structure.md`, add `EffectKnobCellComponent` under `src/Effects/Canvas/`: "One editor-window parameter: knob, name and draggable value field on one modulation target".
-- [ ] In `docs/glossary.md`, add "Knob cell" *(settled 2026-10-18)*: "An effect editor window's knob with its name and draggable value field below it."
-- [ ] Create `docs/human-documentation/src/Effects/Canvas/EffectKnobCellComponent.md` with a `Source:` link `src/Effects/Canvas/EffectKnobCellComponent.h` and two sentences: why it exists (the windows had no value readouts, TODO 2026-10-18) and that it is shared so the nine knob sites cannot drift apart.
-- [ ] Append one dated sentence each to the human docs of the nine changed editor and strip files, naming the readouts and "(TODO 2026-10-18)".
-- [ ] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`; both report TOTAL 0.
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Run `python scripts/run_screenshot_tests.py --details` once; approve each changed key after checking that only the editor windows grew value fields.
-- [ ] Commit: `docs(effects): knob-cell structure, glossary and design notes; fxr-5 finished`, with this plan ticked and Status set to finished.
+- [x] In `docs/structure.md`, add `EffectKnobCellComponent` under `src/Effects/Canvas/`: "One editor-window parameter: knob, name and draggable value field on one modulation target".
+- [x] In `docs/glossary.md`, add "Knob cell" *(settled 2026-10-18)*: "An effect editor window's knob with its name and draggable value field below it."
+- [x] Create `docs/human-documentation/src/Effects/Canvas/EffectKnobCellComponent.md` with a `Source:` link `src/Effects/Canvas/EffectKnobCellComponent.h` and two sentences: why it exists (the windows had no value readouts, TODO 2026-10-18) and that it is shared so the nine knob sites cannot drift apart.
+- [x] Append one dated sentence each to the human docs of the nine changed editor and strip files, naming the readouts and "(TODO 2026-10-18)".
+- [x] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`; both report TOTAL 0.
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Run `python scripts/run_screenshot_tests.py --details` once; approve each changed key after checking that only the editor windows grew value fields.
+- [x] Commit: `docs(effects): knob-cell structure, glossary and design notes; fxr-5 finished`, with this plan ticked and Status set to finished.

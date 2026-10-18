@@ -983,3 +983,7 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 ### Window menu
 
 *(settled 2026-10-17)* — The title-bar menu on every floating window, and the strip menu on a detached one, holding Detach or Attach.
+
+### Knob cell
+
+*(settled 2026-10-18)* — An effect editor window's knob with its name and draggable value field below it.

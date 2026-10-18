@@ -27,3 +27,5 @@ The chorus's window.
 **Documents this file:**
 - [`src/Effects/Chorus/ChorusEditorComponent.h`](src/Effects/Chorus/ChorusEditorComponent.h)
 - [`src/Effects/Chorus/ChorusEditorComponent.cpp`](src/Effects/Chorus/ChorusEditorComponent.cpp)
+
+Each knob is now a knob cell with a draggable value readout, and the window grew with the 80 px cells (TODO 2026-10-18).

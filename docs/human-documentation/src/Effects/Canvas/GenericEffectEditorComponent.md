@@ -27,3 +27,5 @@ Every parameter of one effect as a knob grid, plus its mode and option menus.
 **Documents this file:**
 - [`src/Effects/Canvas/GenericEffectEditorComponent.h`](src/Effects/Canvas/GenericEffectEditorComponent.h)
 - [`src/Effects/Canvas/GenericEffectEditorComponent.cpp`](src/Effects/Canvas/GenericEffectEditorComponent.cpp)
+
+Each knob is now a knob cell with a draggable value readout, and the rows grew from 64 to 80 px (TODO 2026-10-18).

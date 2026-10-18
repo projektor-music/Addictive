@@ -27,3 +27,5 @@ The delay's window.
 **Documents this file:**
 - [`src/Effects/Delay/DelayEditorComponent.h`](src/Effects/Delay/DelayEditorComponent.h)
 - [`src/Effects/Delay/DelayEditorComponent.cpp`](src/Effects/Delay/DelayEditorComponent.cpp)
+
+Each knob is now a knob cell with a draggable value readout, and the window grew with the 80 px cells (TODO 2026-10-18).

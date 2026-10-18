@@ -27,3 +27,5 @@ The EQ's window.
 **Documents this file:**
 - [`src/Effects/Eq/EqEditorComponent.h`](src/Effects/Eq/EqEditorComponent.h)
 - [`src/Effects/Eq/EqEditorComponent.cpp`](src/Effects/Eq/EqEditorComponent.cpp)
+
+Output and Gain Scale are now knob cells with draggable value readouts (TODO 2026-10-18).

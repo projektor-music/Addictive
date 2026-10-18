@@ -27,3 +27,5 @@ Eight columns of band controls under the EQ curve.
 **Documents this file:**
 - [`src/Effects/Eq/EqBandStripComponent.h`](src/Effects/Eq/EqBandStripComponent.h)
 - [`src/Effects/Eq/EqBandStripComponent.cpp`](src/Effects/Eq/EqBandStripComponent.cpp)
+
+Each band's Freq, Gain and Q are now knob cells with draggable value readouts, in 80 px rows (TODO 2026-10-18).

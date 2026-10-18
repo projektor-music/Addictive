@@ -162,6 +162,7 @@ Addictive/
 │   │   │   ├── GenericEffectEditorComponent # Every parameter of one effect as a knob grid with its mode and option menus, the window a type shows until it has its own
 │   │   │   ├── EffectFaceComponent          # One effect on the canvas: header with bypass, pop-out and remove, Visualizer, 2x2 face knobs, nodes on its edges
 │   │   │   ├── EffectFaceConfig.h           # The face's widget keys, colours and one fixed size shared by every type
+│   │   │   ├── EffectKnobCellComponent      # One editor-window parameter: knob, name and draggable value field on one modulation target
 │   │   │   ├── CableLayerComponent          # Paints every cable as a Bezier, the cable being dragged, the marquee and the toast; never takes the mouse
 │   │   │   ├── NodePopupComponent           # The hover panel listing one node's cables, each with this end's gain, mute, solo and delete
 │   │   │   ├── NodePopupConfig.h            # The node popup's widget keys, width, row height and hover delay

@@ -27,3 +27,5 @@ The compressor's window.
 **Documents this file:**
 - [`src/Effects/Compressor/CompressorEditorComponent.h`](src/Effects/Compressor/CompressorEditorComponent.h)
 - [`src/Effects/Compressor/CompressorEditorComponent.cpp`](src/Effects/Compressor/CompressorEditorComponent.cpp)
+
+Each knob is now a knob cell with a draggable value readout, and the window's height takes the taller of the graph and the knob grid (TODO 2026-10-18).
