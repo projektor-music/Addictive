@@ -264,6 +264,10 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 *(presets, built 2026-10-23)* — What one preset browser captures, applies and resets: the whole plugin, one `ParameterScope`, or one effect instance.
 
+### Preset library
+
+*(presets, built 2026-10-23)* — One target's folder of `.addictive` files under `Documents/Addictive/Presets/`, which its browser lists, steps through and writes to.
+
 ### Preset session
 
 *(presets, built 2026-10-23)* — The processor-owned record of which preset each browser shows and the values it was clean at, saved with the host session.
