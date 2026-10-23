@@ -205,3 +205,5 @@ A header exposes its title block width so a face can shrink to its title, and sk
 The pop-out button draws Phosphor's arrow-square-out glyph, the common "open in new window" symbol, and `getPopOutButton()` lets an owner re-anchor it.
 
 Every listed header is 20 px, the OvertoneGenerator's height, and every header button uses the close button's colours, 2 px outline and 4 px rounding under its own key.
+
+- 2026-10-23: `onInitPreset` is gone because the preset browser is now exposed and bound directly, and a leading accessory lets a window's content put a component in the title bar.

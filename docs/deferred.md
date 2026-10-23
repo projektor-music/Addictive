@@ -174,13 +174,3 @@ answer with a colour picked in isolation.
 non-focused assignment must not be mistakable for a focused one at a glance, or the overlay stops
 answering the question it exists for. It also has to survive a control carrying assignments from
 several modulators at once, which is the ordinary case rather than an edge one.
-
----
-
-## Per-effect presets
-
-**Status:** deferred 2026-10-16 during the Effects tab demo-slice grilling — *"we still have to implement the overall preset system, defer to when that is being implemented."*
-
-§4.3's per-effect preset tier is not in the demo's patcher; the whole-patch effects preset was cut from the demo in the same session.
-
-**What a fix has to survive:** loading a per-effect preset into an instance must keep that instance's parameter set, so automation stays bound to the device.

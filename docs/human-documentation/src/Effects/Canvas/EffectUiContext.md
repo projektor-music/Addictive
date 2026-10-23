@@ -25,3 +25,5 @@ What every effects surface reads, in one struct.
 
 **Documents this file:**
 - [`src/Effects/Canvas/EffectUiContext.h`](src/Effects/Canvas/EffectUiContext.h)
+
+- 2026-10-23: `presetSession` is null in a screenshot entry, where no effect window offers presets.

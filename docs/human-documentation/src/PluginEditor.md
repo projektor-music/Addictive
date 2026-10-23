@@ -397,3 +397,5 @@ The editor implements `NavigationHost`, so parameter popups are parented to it, 
 ## Right-click (2026-10-05)
 
 - A right-click only closes the tooltip because the developer wanted it to, so chrome's own entries are reached by Alt+Enter.
+
+- 2026-10-23: the editor owns the overtone and modulation preset targets and the three header browsers' bindings, which replace the three Init wirings.

@@ -33,7 +33,10 @@ public:
     EffectWindowContentComponent(std::unique_ptr<juce::Component> editor, int slot, EffectUiContext& context);
     ~EffectWindowContentComponent() override;
 
+    /** The preset browser, or nullptr when none was built. */
     [[nodiscard]] juce::Component* getTitleBarAccessory() override;
+
+    /** The preset browser config's fixed width. */
     [[nodiscard]] int getTitleBarAccessoryWidth() const override;
 
     void resized() override;

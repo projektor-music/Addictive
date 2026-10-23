@@ -188,3 +188,5 @@ Every member of `PanelComponent`, one line each, grouped by role.
 ## Kept child (2026-10-05)
 
 - A minimized panel can keep one child showing, because the modulation dock's assignment bar is the only way to arm a modulator.
+
+- 2026-10-23: `onInitPreset` is replaced by `getPresetBrowser()`, so the editor binds the header's browser itself.

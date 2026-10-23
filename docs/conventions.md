@@ -756,6 +756,7 @@ than an open question or a defect**.
 - Every preset file and every host session carries `presetFormat`, `pluginVersion`, `pluginVersionCode`, `presetKind` and `presetComponent` properties on its root, because the developer wants old presets parseable later.
 - A preset whose format or plugin version code is newer than the running build is refused and logged, never attempted.
 - A component preset is the same tree shape as a global one, holding only what its component owns.
+- Every preset browser is driven by a `PresetBrowserBinding` over a `PresetController`.
 
 ### A per-oscillator scalar may be applied to the summed output — only while it is unmodulated (settled 2026-08-27)
 

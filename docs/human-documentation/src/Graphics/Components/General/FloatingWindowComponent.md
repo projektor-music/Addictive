@@ -122,3 +122,5 @@ hidden as "inside the header" and never shown again. Nothing failed; the grip si
 `setContentSize()` lets the layer open a window at its content's own size, so an effect editor opens with every knob showing.
 
 Since 2026-10-18 its title bar carries the window menu with Detach, replacing setTitleBarAccessories(), because every floating window detaches the same way.
+
+- 2026-10-23: content that is a `TitleBarAccessoryProvider` gets its accessory placed in the header, which lets go of it before the content leaves.

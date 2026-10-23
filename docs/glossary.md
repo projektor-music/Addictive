@@ -731,6 +731,10 @@ callback in its constructor, and the rewiring is load-bearing.
 **The picker anchors on the whole slot.** `MenuListComponent` sizes its columns from its anchor, and a
 narrow anchor is what once collapsed every row of a menu to "...".
 
+### Title-bar accessory
+
+*(presets, built 2026-10-23)* — A component a window's content owns and puts in that window's title bar, docked or detached, such as an effect window's preset browser.
+
 ### Target toggle
 
 *(harmonic chain, Overtone; built 2026-09-05)* — One of the three latching switches on an insert slot'''s

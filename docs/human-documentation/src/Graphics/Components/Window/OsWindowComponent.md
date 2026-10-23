@@ -11,3 +11,5 @@ The owner decides what closing means and when destroying the window is safe, the
 The host application must be able to cover it, since the console is a tool the user returns to rather than a dialog demanding an answer.
 
 Since 2026-10-18 it hosts content under a strip carrying the window menu with Attach, and the floating layer builds it, because every floating window detaches through one shared menu.
+
+- 2026-10-23: the detached strip hosts the content's title-bar accessory too, so an effect window's browser follows it out and back.
