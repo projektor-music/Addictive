@@ -123,6 +123,13 @@ public:
     void setAccessories(const std::vector<juce::Component*>& components, int width);
 
     /**
+        Places `component` immediately left of the accessories set by setAccessories(), `width` wide.
+
+        The header positions it but does not own it; pass nullptr to remove it before it dies.
+    */
+    void setLeadingAccessory(juce::Component* component, int width);
+
+    /**
         Total width reserved along the right edge for the optional children and the accessories,
         which resized() fills sequentially right-to-left.
 
@@ -187,6 +194,10 @@ private:
     // toggles out from under it, which is the mistake addAndMakeVisible() below invites.
     std::vector<juce::Component*> accessories;
     int accessoryWidth = 0;
+
+    // Owned by the content a window hosts, like the accessories above.
+    juce::Component* leadingAccessory = nullptr;
+    int leadingAccessoryWidth = 0;
 
     /**
         Draws the floating variant of the decorative bars: horizontal accent lines every few pixels.

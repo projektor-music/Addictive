@@ -13,6 +13,7 @@
 #include "Core/Managers/ColorManager.h"
 #include "Graphics/Configs/Components/FloatingWindowConfig.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Components/Window/TitleBarAccessoryProvider.h"
 #include "Graphics/Units/WindowMenuComponent.h"
 
 //==============================================================================
@@ -33,6 +34,15 @@ public:
 
         if (content != nullptr)
             addAndMakeVisible(content.get());
+
+        if (auto* provider = dynamic_cast<TitleBarAccessoryProvider*>(content.get()))
+        {
+            accessory = provider->getTitleBarAccessory();
+            accessoryWidth = provider->getTitleBarAccessoryWidth();
+
+            if (accessory != nullptr)
+                addAndMakeVisible(accessory);
+        }
     }
 
     void paint(juce::Graphics& g) override
@@ -48,6 +58,9 @@ public:
         auto strip = bounds.removeFromTop(stripHeight);
         menu->setBounds(strip.removeFromRight(stripHeight));
 
+        if (accessory != nullptr)
+            accessory->setBounds(strip.removeFromRight(accessoryWidth));
+
         if (content != nullptr)
             content->setBounds(bounds);
     }
@@ -56,6 +69,10 @@ public:
     const int stripHeight;
     std::unique_ptr<juce::Component> content;
     std::unique_ptr<WindowMenuComponent> menu;
+
+    // Owned by the content, which puts it in this strip.
+    juce::Component* accessory = nullptr;
+    int accessoryWidth = 0;
 };
 
 //==============================================================================
@@ -108,6 +125,12 @@ std::unique_ptr<juce::Component> OsWindowComponent::releaseContent()
 {
     if (frame == nullptr || frame->content == nullptr)
         return {};
+
+    if (frame->accessory != nullptr)
+        frame->removeChildComponent(frame->accessory);
+
+    frame->accessory = nullptr;
+    frame->accessoryWidth = 0;
 
     frame->removeChildComponent(frame->content.get());
     return std::move(frame->content);

@@ -106,6 +106,21 @@ void HeaderComponent::setAccessories(const std::vector<juce::Component*>& compon
     repaint();
 }
 
+void HeaderComponent::setLeadingAccessory(juce::Component* component, const int width)
+{
+    if (leadingAccessory != nullptr)
+        removeChildComponent(leadingAccessory);
+
+    leadingAccessory = component;
+    leadingAccessoryWidth = component != nullptr ? width : 0;
+
+    if (leadingAccessory != nullptr)
+        addAndMakeVisible(leadingAccessory);
+
+    resized();
+    repaint();
+}
+
 void HeaderComponent::setPopOutButtonVisible(const bool shouldBeVisible)
 {
     if (! config.hasPopOutButton() || popOutVisible == shouldBeVisible)
@@ -238,6 +253,12 @@ void HeaderComponent::resized()
         x -= accessoryWidth;
         (*accessory)->setBounds(x, 0, accessoryWidth, sz);
     }
+
+    if (leadingAccessory != nullptr)
+    {
+        x -= leadingAccessoryWidth;
+        leadingAccessory->setBounds(x, 0, leadingAccessoryWidth, sz);
+    }
 }
 
 int HeaderComponent::rightReservedWidth() const
@@ -259,6 +280,9 @@ int HeaderComponent::rightReservedWidth() const
                + clearance;
 
     width += (int) accessories.size() * (accessoryWidth + clearance);
+
+    if (leadingAccessory != nullptr)
+        width += leadingAccessoryWidth + clearance;
 
     return width;
 }

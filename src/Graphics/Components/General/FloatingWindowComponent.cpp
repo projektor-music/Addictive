@@ -12,6 +12,7 @@
 #include "FloatingWindowComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Components/Window/TitleBarAccessoryProvider.h"
 #include "Manual/ManualAnchor.h"
 
 //==============================================================================
@@ -58,6 +59,9 @@ FloatingWindowComponent::FloatingWindowComponent(const ConfigKeys::FloatingWindo
                 handler();
         });
         strip->setAccessories({ windowMenu.get() }, strip->getHeaderHeight());
+
+        if (auto* provider = dynamic_cast<TitleBarAccessoryProvider*>(content.get()))
+            strip->setLeadingAccessory(provider->getTitleBarAccessory(), provider->getTitleBarAccessoryWidth());
     }
 
     if (content != nullptr)
@@ -82,9 +86,12 @@ FloatingWindowComponent::FloatingWindowComponent(const ConfigKeys::FloatingWindo
 
 FloatingWindowComponent::~FloatingWindowComponent()
 {
-    // The window menu is destroyed after this body runs, so the header lets go of it first.
+    // The window menu and the content are destroyed after this body runs, so the header lets go of both first.
     if (auto* strip = getHeader())
+    {
+        strip->setLeadingAccessory(nullptr, 0);
         strip->setAccessories({}, 0);
+    }
 
     // The grip holds a raw pointer to the constrainer declared above it, and a mouse listener on the
     // header outlives neither. Both are torn down here rather than left to declaration order alone,
@@ -107,6 +114,9 @@ juce::Rectangle<int> FloatingWindowComponent::contentArea() const
 
 std::unique_ptr<juce::Component> FloatingWindowComponent::releaseContent()
 {
+    if (auto* strip = getHeader())
+        strip->setLeadingAccessory(nullptr, 0);
+
     if (content != nullptr)
         removeChildComponent(content.get());
 
