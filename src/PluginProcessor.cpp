@@ -29,7 +29,8 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
       lfoOscillator(modulationRouter, domainState),
       modWheelSource(registry, domainState),
       overtoneEngine(registry, domainState, modulationRouter),
-      effectsEngine(effectsPatch, registry, domainState, modulationRouter, tempoSource, overtoneEngine.getLastTriggeredNote())
+      effectsEngine(effectsPatch, registry, domainState, modulationRouter, tempoSource, overtoneEngine.getLastTriggeredNote()),
+      globalPresetTarget(registry, domainState, presetSession, [this] { reconcileEffectsIfOnMessageThread(); })
 #endif
 {
     // Registered here rather than in the router's own constructor, because the router holds sources
@@ -247,12 +248,7 @@ juce::AudioProcessorEditor* AddictiveAudioProcessor::createEditor()
 
 void AddictiveAudioProcessor::resetToDefaultState()
 {
-    // Same ordering as setStateInformation(), and for the same reason -- see its comment. Both
-    // registries already know how to restore their own declared defaults; what only this class
-    // knows is that the plugin has two halves and which order they go back in.
-    domainState.resetAllToDefault();
-    registry.resetAllToDefault();
-    reconcileEffectsIfOnMessageThread();
+    globalPresetTarget.resetToDefault();
 
     logHistory.add(LogLevel::Info, "Init preset loaded");
 }
@@ -276,15 +272,7 @@ void AddictiveAudioProcessor::reconcileEffectsIfOnMessageThread()
 
 void AddictiveAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
 {
-    // copyState() first, then augment. A host may call this from a thread that is neither the audio
-    // nor the message thread, and JUCE's own documentation names that as the reason copyState()
-    // exists -- so mutating apvts.state in place to attach the domain-state node would be a data
-    // race against whatever the message thread is doing to the same tree.
-    auto state = registry.getAudioProcessorValueTreeState().copyState();
-    domainState.writeInto(state);
-    PresetFormat::stamp(state, PresetFormat::globalComponentId);
-
-    destData = PresetSerializer::savePacked(state);
+    destData = PresetSerializer::savePacked(globalPresetTarget.capture());
 }
 
 void AddictiveAudioProcessor::setStateInformation(const void* data, int sizeInBytes)
@@ -304,13 +292,7 @@ void AddictiveAudioProcessor::setStateInformation(const void* data, int sizeInBy
         return;
     }
 
-    // Domain state first, parameters second, and the order is not arbitrary: replaceState() sends
-    // the parameter changes onward immediately, so anything listening would otherwise see the new
-    // parameters against the old domain state for the length of that call.
-    domainState.readFrom(state);
-
-    registry.getAudioProcessorValueTreeState().replaceState(state);
-    reconcileEffectsIfOnMessageThread();
+    globalPresetTarget.apply(state);
 
     logHistory.add(LogLevel::Info, "Preset state loaded (" + juce::String(sizeInBytes) + " bytes)");
 }
@@ -328,6 +310,16 @@ const AudioTap& AddictiveAudioProcessor::getGeneratorOutputTap() const noexcept
 DomainStateRegistry& AddictiveAudioProcessor::getDomainStateRegistry()
 {
     return domainState;
+}
+
+PresetSession& AddictiveAudioProcessor::getPresetSession() noexcept
+{
+    return presetSession;
+}
+
+GlobalPresetTarget& AddictiveAudioProcessor::getGlobalPresetTarget() noexcept
+{
+    return globalPresetTarget;
 }
 
 EffectsPatch& AddictiveAudioProcessor::getEffectsPatch() noexcept

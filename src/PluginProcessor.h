@@ -22,6 +22,8 @@
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
 #include "Core/Logging/LogHistory.h"
+#include "Core/Presets/GlobalPresetTarget.h"
+#include "Core/Presets/PresetSession.h"
 #include "Keyboard/KeyboardInput.h"
 
 //==============================================================================
@@ -133,6 +135,12 @@ public:
     /** The effects patch, whose every edit goes through it; valid only for as long as this processor is. */
     [[nodiscard]] EffectsPatch& getEffectsPatch() noexcept;
 
+    /** Which preset each browser shows; valid only for as long as this processor is. */
+    [[nodiscard]] PresetSession& getPresetSession() noexcept;
+
+    /** The whole-plugin preset target, which host save and load go through; valid only for as long as this processor is. */
+    [[nodiscard]] GlobalPresetTarget& getGlobalPresetTarget() noexcept;
+
     /** The engine rendering the effects patch; valid only for as long as this processor is. */
     [[nodiscard]] EffectsEngine& getEffectsEngine() noexcept;
 
@@ -229,6 +237,11 @@ private:
 
     // Below the generator, because it reads the generator's last-triggered note.
     EffectsEngine effectsEngine;
+
+    PresetSession presetSession;
+
+    // Below both registries and the session, which it holds by reference.
+    GlobalPresetTarget globalPresetTarget;
 
     // One sub-block's slice of the host's MIDI, sized in prepareToPlay() so the audio thread never allocates.
     juce::MidiBuffer subBlockMidi;

@@ -9,6 +9,7 @@
 #include <JuceHeader.h>
 
 #include "Core/Presets/PresetFormat.h"
+#include "Core/Presets/PresetSession.h"
 #include "Core/Serialization/PresetSerializer.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "PluginProcessor.h"
@@ -94,6 +95,22 @@ public:
             destination.setStateInformation(packed.getData(), (int) packed.getSize());
 
             expectEquals(getOctave(destApvts), -2, "A refused state still changed a parameter");
+        }
+
+        beginTest("the preset session survives the host's save and load");
+        {
+            AddictiveAudioProcessor source;
+            source.getPresetSession().set(PresetSession::overtoneKey, { "Pads/Glass.adpreset", "Glass" });
+
+            juce::MemoryBlock block;
+            source.getStateInformation(block);
+
+            AddictiveAudioProcessor destination;
+            destination.setStateInformation(block.getData(), (int) block.getSize());
+
+            const auto entry = destination.getPresetSession().get(PresetSession::overtoneKey);
+            expectEquals(entry.relativePath, juce::String("Pads/Glass.adpreset"));
+            expectEquals(entry.displayName, juce::String("Glass"));
         }
 
         beginTest("an unstamped tree counts as global");
