@@ -108,6 +108,17 @@ bool MenuDropdownComponent::activate()
     return true;
 }
 
+void MenuDropdownComponent::setTriggerText(std::optional<juce::String> text)
+{
+    triggerText = std::move(text);
+    repaint();
+}
+
+juce::String MenuDropdownComponent::getTriggerText() const
+{
+    return triggerText.value_or(getSelectedText());
+}
+
 bool MenuDropdownComponent::isOpened() const
 {
     return list->isShowing();
@@ -116,6 +127,9 @@ bool MenuDropdownComponent::isOpened() const
 void MenuDropdownComponent::open()
 {
     if (isOpened()) return;
+
+    if (onBeforeOpen)
+        onBeforeOpen();
 
     // Pushed on every open rather than kept in sync from every writer: this is the one moment the
     // list needs it, and reading it here means no path can change the selection without the next
@@ -196,7 +210,7 @@ void MenuDropdownComponent::paint(juce::Graphics& g)
     // stay independently authorable.
     g.setColour(resolveColor(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
-    g.drawText(getSelectedText(), getContentBounds(), config.getJustification(), true);
+    g.drawText(getTriggerText(), getContentBounds(), config.getJustification(), true);
 }
 
 void MenuDropdownComponent::resized()

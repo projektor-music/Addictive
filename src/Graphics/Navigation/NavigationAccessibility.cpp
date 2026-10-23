@@ -27,8 +27,8 @@ namespace
 
         [[nodiscard]] bool isReadOnly() const override { return true; }
 
-        /** The selected entry's label, empty when nothing is selected. */
-        [[nodiscard]] juce::String getCurrentValueAsString() const override { return dropdown.getSelectedText(); }
+        /** What the trigger draws: an override when one is set, else the selected entry's label. */
+        [[nodiscard]] juce::String getCurrentValueAsString() const override { return dropdown.getTriggerText(); }
 
         /** Ignored: the value is chosen from the list, never typed. */
         void setValueAsString(const juce::String&) override {}

@@ -112,6 +112,15 @@ public:
     /** The selected leaf's label, or an empty string when the id matches nothing in the tree. */
     [[nodiscard]] juce::String getSelectedText() const;
 
+    /** Fired by open() before the list is shown, so an owner can repopulate it with setNodes(). */
+    std::function<void()> onBeforeOpen;
+
+    /** Overrides what the trigger draws and reports; std::nullopt goes back to the selected leaf's label. */
+    void setTriggerText(std::optional<juce::String> text);
+
+    /** The override when set, else getSelectedText(). */
+    [[nodiscard]] juce::String getTriggerText() const;
+
     /** Whether the list is currently open. Delegated, so there is no flag to keep in sync. */
     [[nodiscard]] bool isOpened() const;
 
@@ -154,6 +163,7 @@ private:
     const MenuDropdownConfig& config;
     std::vector<MenuNode> nodes;
     juce::String selectedId;
+    std::optional<juce::String> triggerText;
 
     std::unique_ptr<MenuListComponent> list;
 
