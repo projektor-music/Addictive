@@ -116,3 +116,5 @@ Only `MenuDropdownComponent`'s **own** members are listed. The trigger's interac
 
 - A dropdown is a leaf whose Enter opens its list under keyboard navigation, or closes it when open.
 - A screen reader sees a combo box whose value is the selected entry's text.
+
+- 2026-10-23: the trigger can show text that is not a list row (a preset browser shows "Init", "Untitled" or "Lead*"), and `onBeforeOpen` lets an owner rescan before the list shows.

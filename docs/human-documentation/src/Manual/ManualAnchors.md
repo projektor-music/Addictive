@@ -5,3 +5,5 @@ Source: [`ManualAnchors.h`](src/Manual/ManualAnchors.h), [`ManualAnchors.cpp`](s
 ## Why every hand-written anchor lives in one header
 
 One list lets the coverage test check every anchor against the manual, so a typo fails a test instead of silently leaving an element undocumented.
+
+- 2026-10-23: `presetBrowserName` anchors the browser's inline name field.
