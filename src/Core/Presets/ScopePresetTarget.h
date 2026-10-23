@@ -1,0 +1,53 @@
+/*
+  ==============================================================================
+
+    ScopePresetTarget.h
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/ParameterScope.h"
+#include "Core/Presets/PresetTarget.h"
+
+class ParameterRegistry;
+
+//==============================================================================
+/** One ParameterScope's parameters and domain-state entries, minus `excludedEntryIds`. */
+class ScopePresetTarget final : public PresetTarget
+{
+public:
+    /** Takes the scope's parameter IDs and handles once; both registries must outlive this. */
+    ScopePresetTarget(ParameterRegistry& parameters, DomainStateRegistry& domainState, ParameterScope scope,
+                      juce::String componentId, juce::String folderPath, juce::StringArray excludedEntryIds);
+
+    /** The id passed at construction. */
+    [[nodiscard]] juce::String getComponentId() const override;
+
+    /** The folder passed at construction. */
+    [[nodiscard]] juce::String getFolderPath() const override;
+
+    /** A stamped PARAMETERS root with one PARAM per parameter in plain units, plus the owned domain-state entries. */
+    [[nodiscard]] juce::ValueTree capture() const override;
+
+    /** Domain state first, then each parameter, notifying the host only for a value that changed. */
+    void apply(const juce::ValueTree& state) override;
+
+    /** The whole scope, excluded entries included, so the dock's Init still clears every assignment. */
+    void resetToDefault() override;
+
+    /** Every owned parameter's normalised value, then every owned entry's values. */
+    void readOwnedValues(std::vector<float>& out) const override;
+
+private:
+    ParameterRegistry& parameters;
+    DomainStateRegistry& domainState;
+    const ParameterScope scope;
+    const juce::String componentId, folderPath;
+    const juce::StringArray parameterIds;                    // getParameterIds(scope), taken once
+    const std::vector<DomainStateRegistry::Handle> handles;  // getHandles(scope) minus the excluded IDs
+};

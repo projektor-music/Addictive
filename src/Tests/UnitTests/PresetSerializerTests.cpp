@@ -10,6 +10,8 @@
 
 #include "Core/Presets/PresetFormat.h"
 #include "Core/Presets/PresetSession.h"
+#include "Core/Presets/ScopePresetTarget.h"
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Serialization/PresetSerializer.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "PluginProcessor.h"
@@ -113,6 +115,48 @@ public:
             expectEquals(entry.displayName, juce::String("Glass"));
         }
 
+        beginTest("an Overtone preset restores its parameters and its domain state");
+        {
+            AddictiveAudioProcessor processor;
+            auto& domainState = processor.getDomainStateRegistry();
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+            auto target = makeOvertoneTarget(processor);
+
+            auto* volume = apvts.getParameter(ParameterConfigs::oscVolumeID);
+            const auto harmonic = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
+            volume->setValueNotifyingHost(0.25f);
+            domainState.set(harmonic, 3, 0.5f);
+
+            const auto state = target.capture();
+
+            volume->setValueNotifyingHost(0.75f);
+            domainState.set(harmonic, 3, 0.1f);
+
+            target.apply(state);
+
+            expectWithinAbsoluteError(volume->getValue(), 0.25f, 0.0001f, "the generator parameter did not come back");
+            expectEquals(domainState.get(harmonic, 3), 0.5f, "the harmonic entry did not come back");
+        }
+
+        beginTest("a Modulation preset leaves the assignments alone");
+        {
+            AddictiveAudioProcessor processor;
+            auto& domainState = processor.getDomainStateRegistry();
+            ScopePresetTarget target(processor.getParameterRegistry(), domainState, ParameterScope::Modulation,
+                                     "modulation", "Modulation", { DomainStateConfigs::modAssignmentID });
+
+            const auto state = target.capture();
+
+            const auto assignments = domainState.resolve(DomainStateConfigs::modAssignmentID);
+            domainState.setActiveCount(assignments, 1);
+
+            target.apply(state);
+
+            expectEquals(domainState.getActiveCount(assignments), 1, "a dock preset touched the assignments");
+            expect(PresetFormat::check(state, "overtone") == PresetFormat::Verdict::WrongComponent,
+                   "a modulation preset passed the overtone gate");
+        }
+
         beginTest("an unstamped tree counts as global");
         {
             const juce::ValueTree unstamped { "PARAMETERS" };
@@ -125,6 +169,12 @@ public:
     }
 
 private:
+    static ScopePresetTarget makeOvertoneTarget(AddictiveAudioProcessor& processor)
+    {
+        return { processor.getParameterRegistry(), processor.getDomainStateRegistry(), ParameterScope::Oscillator1,
+                 "overtone", "Overtone", {} };
+    }
+
     static juce::ValueTree getStateTree(AddictiveAudioProcessor& processor)
     {
         juce::MemoryBlock block;
