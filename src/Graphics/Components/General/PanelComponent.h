@@ -145,14 +145,8 @@ public:
     */
     std::function<void()> onMinimizeChanged;
 
-    /**
-        Fired when this panel's header's preset browser selects Init Preset.
-
-        Forwarded rather than exposed through getHeader(), which is protected: a panel's owner has no
-        access to its header and should not need one to wire a callback its own menu raises. Never
-        fired by a panel whose config declares no header, or whose header declares no preset browser.
-    */
-    std::function<void()> onInitPreset;
+    /** This panel's header's preset browser, or nullptr when it has none. */
+    [[nodiscard]] PresetBrowserComponent* getPresetBrowser() const noexcept;
 
     /** Offers a "Manual" entry in this panel's header's preset menu that calls `handler`; an empty function removes it. Does nothing without a preset browser. */
     void setOpenManualHandler(std::function<void()> handler);

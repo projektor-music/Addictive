@@ -25,7 +25,6 @@ PanelComponent::PanelComponent(ConfigKeys::PanelType key)
         // callbacks unconditionally is harmless and keeps the panel from needing the header config.
         header->onClose = [this]{ close(); };
         header->onMinimize = [this]{ minimize(); };
-        header->onInitPreset = [this]{ if (onInitPreset) onInitPreset(); };
         // Panel owns these states; push the initial values onto the header.
         header->setFloating(floating);
         addAndMakeVisible(header.get());
@@ -34,6 +33,11 @@ PanelComponent::PanelComponent(ConfigKeys::PanelType key)
 
 PanelComponent::~PanelComponent()
 {
+}
+
+PresetBrowserComponent* PanelComponent::getPresetBrowser() const noexcept
+{
+    return header != nullptr ? header->getPresetBrowser() : nullptr;
 }
 
 void PanelComponent::setOpenManualHandler(std::function<void()> handler)

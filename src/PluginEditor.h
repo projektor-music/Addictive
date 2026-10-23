@@ -26,6 +26,8 @@
 #include "Graphics/Navigation/NavigationOverlayComponent.h"
 #include "Graphics/Navigation/NavigationRegionComponent.h"
 #include "Core/Parameters/DomainStateWatcher.h"
+#include "Core/Presets/ScopePresetTarget.h"
+#include "Graphics/Units/PresetBrowserBinding.h"
 #include "Core/Util/Constants.h"
 
 #include "Generate/Overtone/OvertoneComponent.h"
@@ -363,6 +365,15 @@ private:
 
     // Declared after the controller, so it is destroyed first and unhooks its onChanged.
     std::unique_ptr<NavigationOverlayComponent> navigationOverlay;
+
+    // The two component targets the generator's and the dock's browsers load and save through.
+    std::unique_ptr<ScopePresetTarget> overtonePresetTarget;
+    std::unique_ptr<ScopePresetTarget> modulationPresetTarget;
+
+    // Declared last, so each is destroyed before the browser and the watcher it holds references to.
+    std::unique_ptr<PresetBrowserBinding> globalPresetBinding;
+    std::unique_ptr<PresetBrowserBinding> overtonePresetBinding;
+    std::unique_ptr<PresetBrowserBinding> modulationPresetBinding;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessorEditor)
 };

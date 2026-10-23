@@ -46,10 +46,6 @@ HeaderComponent::HeaderComponent(const ConfigKeys::HeaderType key)
     {
         presetBrowser = std::make_unique<PresetBrowserComponent>(config.getPresetBrowserKey());
         addAndMakeVisible(presetBrowser.get());
-        presetBrowser->onInitPreset = [this]() { if (onInitPreset) onInitPreset(); };
-
-        // onResetInterfaceSize is deliberately NOT forwarded: the interface's own size is not a
-        // header-hosted browser's to offer, and the browser draws that entry only where it is wired.
     }
     if (config.hasPopOutButton())
     {

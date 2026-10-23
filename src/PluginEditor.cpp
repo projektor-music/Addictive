@@ -9,6 +9,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterScope.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
@@ -147,10 +148,6 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     ManualAnchor::set(manualModeButton, ManualAnchors::headerManualMode);
     manualModeButton.onToggle = [this](bool on) { manualMode->setArmed(on); };
 
-    // The browser reports the choice; the processor owns what resetting means. Safe to capture the
-    // processor by reference: it outlives its editor by construction.
-    presetBrowser->onInitPreset = [this]() { audioProcessor.resetToDefaultState(); };
-
     // The interface's own size, so it belongs to the interface's own menu and to no component's.
     presetBrowser->onResetInterfaceSize = [this]()
     {
@@ -201,21 +198,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         qwertyInput->setEnabled(on);
     };
 
-    // Each component header's own Init entry, reaching the half of the plugin that header owns. The
-    // browser reports the choice; the processor owns what resetting one scope means.
-    testGenerator->onInitPreset = [this]()
-    {
-        audioProcessor.resetScopeToDefaultState(ParameterScope::Oscillator1);
-    };
-
     // Each component header's manual opens the viewer scoped to that component.
     testGenerator->setOpenManualHandler([this] { manualViewer->open({}, ManualAnchors::overtone); });
     modulatorPanel->setOpenManualHandler([this] { manualViewer->open({}, ManualAnchors::modulation); });
-
-    modulatorPanel->onInitPreset = [this]()
-    {
-        audioProcessor.resetScopeToDefaultState(ParameterScope::Modulation);
-    };
 
     generateTabButton->onClick = [this] { selectTab(Tab::Generate); };
     mixTabButton->onClick      = [this] { selectTab(Tab::Mix); };
@@ -355,6 +340,29 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         else
             navigation->manualInterceptor = nullptr;
     };
+
+    overtonePresetTarget = std::make_unique<ScopePresetTarget>(p.getParameterRegistry(), p.getDomainStateRegistry(),
+                                                               ParameterScope::Oscillator1, "overtone", "Overtone",
+                                                               juce::StringArray {});
+    modulationPresetTarget = std::make_unique<ScopePresetTarget>(p.getParameterRegistry(), p.getDomainStateRegistry(),
+                                                                 ParameterScope::Modulation, "modulation", "Modulation",
+                                                                 juce::StringArray { DomainStateConfigs::modAssignmentID });
+
+    const auto makeController = [&p](PresetTarget& target, const juce::String& key)
+    {
+        return std::make_unique<PresetController>(target, PresetLibrary(PresetLibrary::userRoot(), target.getFolderPath()),
+                                                  p.getPresetSession(), key);
+    };
+
+    globalPresetBinding = std::make_unique<PresetBrowserBinding>(*presetBrowser,
+                                                                 makeController(p.getGlobalPresetTarget(), PresetSession::globalKey),
+                                                                 domainStateWatcher);
+    overtonePresetBinding = std::make_unique<PresetBrowserBinding>(*testGenerator->getPresetBrowser(),
+                                                                   makeController(*overtonePresetTarget, PresetSession::overtoneKey),
+                                                                   domainStateWatcher);
+    modulationPresetBinding = std::make_unique<PresetBrowserBinding>(*modulatorPanel->getPresetBrowser(),
+                                                                     makeController(*modulationPresetTarget, PresetSession::modulationKey),
+                                                                     domainStateWatcher);
 
     // setSize() above ran before the regions and the overlay existed, so they are laid out here.
     resized();

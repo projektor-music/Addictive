@@ -96,14 +96,8 @@ public:
     /** Fired when the minimize button is clicked. Never fired if the config declares none. */
     std::function<void()> onMinimize;
 
-    /**
-        Fired when this header's preset browser selects Init Preset.
-
-        Never fired if the config declares no preset browser -- the header only wires what it built,
-        the same way onClose and onMinimize are wired unconditionally and simply never fire without
-        their buttons.
-    */
-    std::function<void()> onInitPreset;
+    /** The preset browser this header's config declares, or nullptr. */
+    [[nodiscard]] PresetBrowserComponent* getPresetBrowser() const noexcept { return presetBrowser.get(); }
 
     /** Offers a "Manual" entry in this header's preset menu and wires the preset browser's manual button, both calling `handler`; an empty function removes the entry. Does nothing without a preset browser. */
     void setOpenManualHandler(std::function<void()> handler);
