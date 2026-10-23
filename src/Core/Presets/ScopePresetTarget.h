@@ -48,6 +48,10 @@ private:
     DomainStateRegistry& domainState;
     const ParameterScope scope;
     const juce::String componentId, folderPath;
-    const juce::StringArray parameterIds;                    // getParameterIds(scope), taken once
-    const std::vector<DomainStateRegistry::Handle> handles;  // getHandles(scope) minus the excluded IDs
+
+    // getParameterIds(scope), taken once.
+    const juce::StringArray parameterIds;
+
+    // getHandles(scope) minus the excluded IDs.
+    const std::vector<DomainStateRegistry::Handle> handles;
 };
