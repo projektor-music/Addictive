@@ -266,6 +266,39 @@ void DomainStateRegistry::resetScopeToDefault(const ParameterScope scope)
             resetToDefault(Handle(index));
 }
 
+std::vector<DomainStateRegistry::Handle> DomainStateRegistry::getHandles(const ParameterScope scope) const
+{
+    std::vector<Handle> handles;
+
+    for (int index = 0; index < (int) entries.size(); ++index)
+        if (entries[(size_t) index]->scope == scope)
+            handles.push_back(Handle(index));
+
+    return handles;
+}
+
+std::vector<DomainStateRegistry::Handle> DomainStateRegistry::getAllHandles() const
+{
+    std::vector<Handle> handles;
+    handles.reserve(entries.size());
+
+    for (int index = 0; index < (int) entries.size(); ++index)
+        handles.push_back(Handle(index));
+
+    return handles;
+}
+
+void DomainStateRegistry::appendValues(const Handle handle, std::vector<float>& out) const
+{
+    if (const auto* entry = entryFor(handle))
+    {
+        for (const auto& value : entry->values)
+            out.push_back(value.load(std::memory_order_relaxed));
+
+        out.push_back((float) entry->activeCount.load(std::memory_order_relaxed));
+    }
+}
+
 //==============================================================================
 
 namespace
@@ -319,6 +352,11 @@ namespace
 
 void DomainStateRegistry::writeInto(juce::ValueTree& parentState) const
 {
+    writeEntriesInto(parentState, getAllHandles());
+}
+
+void DomainStateRegistry::writeEntriesInto(juce::ValueTree& parentState, const std::vector<Handle>& handles) const
+{
     if (! parentState.isValid())
         return;
 
@@ -330,8 +368,13 @@ void DomainStateRegistry::writeInto(juce::ValueTree& parentState) const
     juce::ValueTree node(DomainStateConfigs::domainStateTreeID);
     node.setProperty(DomainStateConfigs::versionProperty, DomainStateConfigs::layoutVersion, nullptr);
 
-    for (const auto& entry : entries)
+    for (const auto handle : handles)
     {
+        const auto* entry = entryFor(handle);
+
+        if (entry == nullptr)
+            continue;
+
         juce::ValueTree entryNode(DomainStateConfigs::entryNodeID);
         entryNode.setProperty(DomainStateConfigs::entryIdProperty, entry->id, nullptr);
 
@@ -369,19 +412,27 @@ void DomainStateRegistry::writeInto(juce::ValueTree& parentState) const
 
 DomainStateRegistry::LoadResult DomainStateRegistry::readFrom(const juce::ValueTree& parentState)
 {
+    return readEntriesFrom(parentState, getAllHandles());
+}
+
+DomainStateRegistry::LoadResult DomainStateRegistry::readEntriesFrom(const juce::ValueTree& parentState,
+                                                                     const std::vector<Handle>& handles)
+{
     LoadResult result;
 
     const auto node = parentState.getChildWithName(DomainStateConfigs::domainStateTreeID);
 
     if (! node.isValid())
     {
-        resetAllToDefault();
-        result.entriesDefaulted = (int) entries.size();
+        for (const auto handle : handles)
+            resetToDefault(handle);
+
+        result.entriesDefaulted = (int) handles.size();
         return result;
     }
 
-    for (int index = 0; index < (int) entries.size(); ++index)
-        readEntry(Handle(index), node, result);
+    for (const auto handle : handles)
+        readEntry(handle, node, result);
 
     return result;
 }

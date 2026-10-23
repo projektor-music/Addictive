@@ -168,6 +168,17 @@ std::optional<ParameterScope> ParameterRegistry::getScope(const juce::String& pa
     return std::nullopt;
 }
 
+juce::StringArray ParameterRegistry::getParameterIds(const ParameterScope scope) const
+{
+    juce::StringArray ids;
+
+    for (const auto& [parameterName, parameterScope] : parameterScopes)
+        if (parameterScope == scope)
+            ids.add(parameterName);
+
+    return ids;
+}
+
 const TempoSource& ParameterRegistry::getTempoSource() const
 {
     return tempoSource;

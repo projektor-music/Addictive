@@ -383,6 +383,43 @@ public:
             expectEquals(result.entriesRestored + result.entriesDefaulted + result.entriesMalformed,
                          declaredEntryCount());
         }
+
+        beginTest("a scoped subset read leaves every entry outside it as it was");
+        {
+            auto source = makeTwoScopeRegistry();
+            source.set(source.resolve(arrayID), 2, 0.9f);
+
+            juce::ValueTree state("STATE");
+            source.writeEntriesInto(state, source.getHandles(ParameterScope::Oscillator1));
+
+            auto destination = makeTwoScopeRegistry();
+            const auto scalar = destination.resolve(scalarID);
+            destination.set(scalar, 0, 0.4f);
+
+            const auto handles = destination.getHandles(ParameterScope::Oscillator1);
+            const auto result = destination.readEntriesFrom(state, handles);
+
+            expectEquals(destination.get(destination.resolve(arrayID), 2), 0.9f, "the subset did not load");
+            expectEquals(destination.get(scalar, 0), 0.4f, "an entry outside the subset was touched");
+            expectEquals(result.entriesRestored + result.entriesDefaulted + result.entriesMalformed,
+                         (int) handles.size());
+        }
+
+        beginTest("a scoped subset read with no domain-state node resets only the subset");
+        {
+            auto registry = makeTwoScopeRegistry();
+            const auto array = registry.resolve(arrayID);
+            const auto scalar = registry.resolve(scalarID);
+            registry.set(array, 0, 0.1f);
+            registry.set(scalar, 0, 0.4f);
+
+            const juce::ValueTree empty("STATE");
+            const auto result = registry.readEntriesFrom(empty, registry.getHandles(ParameterScope::Oscillator1));
+
+            expectEquals(registry.get(array, 0), arrayDefault(0), "the subset was not reset");
+            expectEquals(registry.get(scalar, 0), 0.4f, "an entry outside the subset was reset");
+            expectEquals(result.entriesDefaulted, 1);
+        }
     }
 
 private:
@@ -392,6 +429,7 @@ private:
 
     static const inline juce::String arrayID = "test_array";
     static const inline juce::String curveID = "test_curve";
+    static const inline juce::String scalarID = "test_scalar";
 
     /**
         How many entries the shipping layout declares.
@@ -441,6 +479,19 @@ private:
             { ParameterScope::Oscillator1, arrayID, DomainStateRegistry::Kind::Float, elements, 1,
               0.0f, 1.0f,
               [](int element, int) { return arrayDefault(element); } }
+        }};
+    }
+
+    /** The formula array in Oscillator1 beside a zero-defaulted scalar in Global, for the scoped reads. */
+    static DomainStateRegistry makeTwoScopeRegistry()
+    {
+        return DomainStateRegistry {{
+            { ParameterScope::Oscillator1, arrayID, DomainStateRegistry::Kind::Float, arrayElements, 1,
+              0.0f, 1.0f,
+              [](int element, int) { return arrayDefault(element); } },
+            { ParameterScope::Global, scalarID, DomainStateRegistry::Kind::Float, 1, 1,
+              0.0f, 1.0f,
+              [](int, int) { return 0.0f; } }
         }};
     }
 

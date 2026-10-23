@@ -287,8 +287,8 @@ public:
         can, and so that a test can assert which tolerance rule fired rather than only that nothing
         crashed.
 
-        The three counts always sum to the number of declared entries, since every entry is restored,
-        defaulted or found malformed exactly once.
+        The three counts always sum to the number of entries the read covered, since every one of them is
+        restored, defaulted or found malformed exactly once.
     */
     struct LoadResult
     {
@@ -326,6 +326,25 @@ public:
         load as well. That is what would let a load participate in undo later.
     */
     LoadResult readFrom(const juce::ValueTree& parentState);
+
+    /** Every entry declared with `scope`, in declaration order. */
+    [[nodiscard]] std::vector<Handle> getHandles(ParameterScope scope) const;
+
+    /** Every entry, in declaration order. */
+    [[nodiscard]] std::vector<Handle> getAllHandles() const;
+
+    /** writeInto() restricted to `handles`; replaces any existing domain-state child exactly as writeInto() does. */
+    void writeEntriesInto(juce::ValueTree& parentState, const std::vector<Handle>& handles) const;
+
+    /**
+        readFrom() restricted to `handles`; every other entry is untouched.
+
+        With no domain-state child, only `handles` are reset. The three LoadResult counts sum to handles.size().
+    */
+    LoadResult readEntriesFrom(const juce::ValueTree& parentState, const std::vector<Handle>& handles);
+
+    /** Appends every float of `handle` in element-major order, then its active count as a float. Any thread. */
+    void appendValues(Handle handle, std::vector<float>& out) const;
 
 private:
     /**

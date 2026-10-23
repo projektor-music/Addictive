@@ -179,3 +179,5 @@ Why a scope exists at all is in [`docs/human-documentation/src/Core/Parameters/P
 - [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
 - [`src/PluginProcessor.h`](src/PluginProcessor.h)
 - [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
+
+- 2026-10-23: serialization can be restricted to a list of handles, so a component preset reads and writes only the entries its scope owns.

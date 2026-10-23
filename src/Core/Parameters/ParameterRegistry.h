@@ -136,6 +136,9 @@ public:
     */
     [[nodiscard]] std::optional<ParameterScope> getScope(const juce::String& parameterName) const;
 
+    /** Every parameter ID declared with `scope`, in declaration order. Message thread. */
+    [[nodiscard]] juce::StringArray getParameterIds(ParameterScope scope) const;
+
     /**
         The tempo source the envelope times were built against.
 
