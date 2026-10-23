@@ -16,6 +16,7 @@
 #include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/ParameterRegistry.h"
 
+#include <functional>
 #include <vector>
 
 //==============================================================================
@@ -31,6 +32,9 @@ class EffectsPatch
 public:
     /** Resolves every effects entry once; both registries must outlive this object. */
     EffectsPatch(DomainStateRegistry& domainState, ParameterRegistry& parameters);
+
+    /** Fired at the end of remove() for the removed slot; message thread. */
+    std::function<void(int slot)> onInstanceRemoved;
 
     /** One node: a slot and a 0-based node index among that slot's inputs or its outputs. */
     struct NodeRef

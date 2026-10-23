@@ -42,6 +42,9 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
 
     effectsEngine.onLatencyChanged = [this](const int latency) { setLatencySamples(latency); };
 
+    // A reused slot must never show the removed instance's preset name.
+    effectsPatch.onInstanceRemoved = [this](const int slot) { presetSession.forget(PresetSession::effectKey(slot)); };
+
     pitchBendParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::pitchBendID);
     modWheelParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::modWheelID);
 }

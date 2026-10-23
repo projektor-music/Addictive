@@ -149,6 +149,9 @@ void EffectsPatch::remove(const int slot)
         restoreDefault(distDcFilterHandle, EffectConfigs::setOfSlot(slot));
 
     domainState.set(occupiedHandle, slot, 0.0f);
+
+    if (onInstanceRemoved)
+        onInstanceRemoved(slot);
 }
 
 void EffectsPatch::removeAll(const std::vector<int>& slots)

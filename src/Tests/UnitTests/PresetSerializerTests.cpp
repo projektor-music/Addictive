@@ -12,6 +12,8 @@
 #include "Core/Presets/PresetSession.h"
 #include "Core/Presets/ScopePresetTarget.h"
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/EffectParameterSpecs.h"
+#include "Effects/Patch/EffectPresetTarget.h"
 #include "Core/Serialization/PresetSerializer.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "PluginProcessor.h"
@@ -155,6 +157,35 @@ public:
             expectEquals(domainState.getActiveCount(assignments), 1, "a dock preset touched the assignments");
             expect(PresetFormat::check(state, "overtone") == PresetFormat::Verdict::WrongComponent,
                    "a modulation preset passed the overtone gate");
+        }
+
+        beginTest("an effect preset moves between instances of one type and leaves bypass alone");
+        {
+            AddictiveAudioProcessor processor;
+            auto& patch = processor.getEffectsPatch();
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            const auto first = patch.add(EffectType::Reverb, {});
+            const auto second = patch.add(EffectType::Reverb, {});
+
+            auto* firstParameter = apvts.getParameter(EffectParameterSpecs::parameterId(first, 0));
+            auto* secondParameter = apvts.getParameter(EffectParameterSpecs::parameterId(second, 0));
+            firstParameter->setValueNotifyingHost(0.3f);
+            patch.setMode(first, (int) ReverbMode::Plate);
+            patch.setBypassed(second, true);
+
+            EffectPresetTarget source(patch, processor.getParameterRegistry(), processor.getDomainStateRegistry(), first);
+            EffectPresetTarget destination(patch, processor.getParameterRegistry(), processor.getDomainStateRegistry(), second);
+
+            const auto state = source.capture();
+            destination.apply(state);
+
+            expectWithinAbsoluteError(secondParameter->getValue(), firstParameter->getValue(), 0.0001f,
+                                      "the parameter did not move across");
+            expectEquals(patch.getMode(second), (int) ReverbMode::Plate, "the mode did not move across");
+            expect(patch.isBypassed(second), "an effect preset touched bypass");
+            expect(PresetFormat::check(state, "effect.delay") == PresetFormat::Verdict::WrongComponent,
+                   "a reverb preset passed the delay gate");
         }
 
         beginTest("an unstamped tree counts as global");
