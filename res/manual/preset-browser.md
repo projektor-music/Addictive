@@ -10,7 +10,7 @@ Steps through presets and opens the menu for the part of the plugin it sits on.
 
 ### Expert
 
-Presets do not load yet, so save a sound you like by noting its settings; Init Preset is the reliable way back to a clean start.
+A name ending in an asterisk has changed since it was loaded or saved, so Save before stepping away if you want to keep it.
 
 ## Previous Preset {#presetBrowser.previous}
 
@@ -24,7 +24,7 @@ Steps to the previous preset.
 
 ### Expert
 
-Nothing is wired to this yet; use Init Preset from the menu when you want to start a patch over.
+Stepping wraps from the first preset to the last, so the arrows audition a whole folder without opening the list.
 
 ## Next Preset {#presetBrowser.next}
 
@@ -38,7 +38,7 @@ Steps to the next preset.
 
 ### Expert
 
-Nothing is wired to this yet; use Init Preset from the menu when you want to start a patch over.
+Stepping wraps from the last preset to the first, so the arrows audition a whole folder without opening the list.
 
 ## Preset {#presetBrowser.preset}
 
@@ -52,13 +52,27 @@ Shows the current preset and opens the list of presets.
 
 ### Expert
 
-The list is a placeholder until presets exist, so choosing a row does not change the sound.
+The list is read from the folder each time it opens, so a file copied in from outside the plugin shows up straight away.
+
+## Preset Name {#presetBrowser.name}
+
+### Beginner
+
+Appears in place of the preset name when you choose Save As or Rename; type a name and press Enter, or Escape to cancel.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+A name already in use gets a number added rather than overwriting the other file.
 
 ## Menu {#presetBrowser.menu}
 
 ### Beginner
 
-Opens the menu: Init Preset resets this part of the plugin, and the main menu also holds the interface, console, navigation and manual settings.
+Opens the menu: Init Preset resets this part of the plugin, Save, Save As, Rename and Delete manage preset files, Show in Folder opens them on disk, and the main menu also holds the interface, console, navigation and manual settings.
 
 ### Advanced
 

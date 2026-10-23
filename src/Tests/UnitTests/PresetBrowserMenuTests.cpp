@@ -47,6 +47,16 @@ public:
             expectEquals(rowCount(wired.parent), 2, "the wired entry was not drawn");
         }
 
+        beginTest("file actions appear only when wired, Delete as one folder row");
+        {
+            Fixture fixture;
+            fixture.browser.onSave = [] {};
+            fixture.browser.onDelete = [] {};
+            fixture.openMenu();
+
+            expectEquals(rowCount(fixture.parent), 3, "expected Init, Save and the Delete folder");
+        }
+
         beginTest("the menu is rebuilt on each open");
         {
             // The behaviour the lazy build exists for: an owner wires its callbacks after building

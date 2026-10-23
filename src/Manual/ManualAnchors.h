@@ -39,6 +39,7 @@ namespace ManualAnchors
     inline const juce::String presetBrowserPrevious { "presetBrowser.previous" };
     inline const juce::String presetBrowserNext { "presetBrowser.next" };
     inline const juce::String presetBrowserPreset { "presetBrowser.preset" };
+    inline const juce::String presetBrowserName { "presetBrowser.name" };
     inline const juce::String presetBrowserMenu { "presetBrowser.menu" };
     inline const juce::String presetBrowserManual { "presetBrowser.manual" };
 

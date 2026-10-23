@@ -22,19 +22,6 @@ namespace
     constexpr juce::juce_wchar iconCaretRight = 0xE13A;
     constexpr juce::juce_wchar iconList       = 0xE2F0;
 
-    /** Builds `count` throwaway leaves, for seeing what a genuinely large folder does. */
-    std::vector<MenuNode> makeStubBulkFolder(const juce::String& prefix, int count)
-    {
-        std::vector<MenuNode> leaves;
-        leaves.reserve((size_t) count);
-
-        for (int i = 1; i <= count; ++i)
-            leaves.push_back({ prefix + " " + juce::String(i),
-                               prefix.toLowerCase() + "/" + juce::String(i), {} });
-
-        return leaves;
-    }
-
     // The hamburger menu's entry ids. Ids rather than bare label matches, for the same reason the
     // waveform display uses them: adding an entry above one of these must not silently reassign what
     // it does.
@@ -44,39 +31,11 @@ namespace
     const juce::String openManualId = "open-manual";
     const juce::String manualLevelIdPrefix = "manual-level-";
     const juce::String toggleKeyboardNavigationId = "toggle-keyboard-navigation";
-
-    /**
-        Placeholder menu content, replacing an earlier hardcoded flat list of three names.
-
-        THIS IS A STUB, and deliberately so. No preset browsing exists: nothing scans a directory,
-        nothing loads a preset file at runtime, and these ids name nothing. It exists to give the
-        nested menu real content to render, so folders and submenus can be seen and measured before
-        a preset system is designed.
-
-        When a real preset source arrives it should REPLACE this function outright rather than grow
-        from it -- a filesystem scan produces its own tree, and nothing here is worth keeping. The
-        ids are shaped like paths purely because that reads as plausible, not because anything
-        resolves them.
-
-        "Default" stays first so the trigger's initial text is unchanged from the flat list this
-        replaced, which is what keeps the browser's screenshot baselines still.
-    */
-    std::vector<MenuNode> makeStubPresetMenu()
-    {
-        return {
-            { "Default", "default", {} },
-            // Deliberately larger than any window can show, so the menu's behaviour at scale is
-            // visible in the plugin rather than only in a measurement.
-            { "Many",  {}, makeStubBulkFolder("Many",  100) },
-            { "Loads", {}, makeStubBulkFolder("Loads", 400) },
-            { "Bass", {}, { { "Deep Sub",  "bass/deep-sub",  {} },
-                            { "Reese",     "bass/reese",     {} } } },
-            { "Lead", {}, { { "Supersaw",  "lead/supersaw",  {} },
-                            { "Plucks", {}, { { "Short", "lead/plucks/short", {} },
-                                              { "Long",  "lead/plucks/long",  {} } } } } },
-            { "Init", "init", {} }
-        };
-    }
+    const juce::String saveId = "save";
+    const juce::String saveAsId = "save-as";
+    const juce::String renameId = "rename";
+    const juce::String deleteConfirmId = "delete-confirm";
+    const juce::String showInFolderId = "show-in-folder";
 }
 
 //==============================================================================
@@ -134,12 +93,30 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
     // owner assigns nothing here stays open until a row is chosen.
     menu->onDismiss = [this] { menu->hide(); };
 
-    presetDropdown = std::make_unique<MenuDropdownComponent>(config.getMenuDropdownKey(),
-        makeStubPresetMenu(), "default");
+    presetDropdown = std::make_unique<MenuDropdownComponent>(config.getMenuDropdownKey(), std::vector<MenuNode>{});
     presetDropdown->setTitle("Preset");
+    presetDropdown->setTriggerText("Init");
     ManualAnchor::set(*presetDropdown, ManualAnchors::presetBrowserPreset);
     addAndMakeVisible(presetDropdown.get());
     presetDropdown->onSelect = [this](const juce::String& id) { if (onPresetSelected) onPresetSelected(id); };
+    presetDropdown->onBeforeOpen = [this] { if (onListOpening) onListOpening(); };
+
+    nameEntry = std::make_unique<TextEntryComponent>(ConfigKeys::TextEntry);
+    nameEntry->setTitle("Preset Name");
+    ManualAnchor::set(*nameEntry, ManualAnchors::presetBrowserName);
+    addChildComponent(nameEntry.get());
+
+    nameEntry->onReturnKey = [this]
+    {
+        const auto text = nameEntry->getText().trim();
+        auto commit = std::move(nameCommit);
+        endNameEntry();
+
+        if (text.isNotEmpty() && commit)
+            commit(text);
+    };
+    nameEntry->onEscapeKey = [this] { endNameEntry(); };
+    nameEntry->onFocusLost = [this] { endNameEntry(); };
 
     applyFixedSizeFromConfig();
 }
@@ -147,6 +124,21 @@ PresetBrowserComponent::PresetBrowserComponent(ConfigKeys::PresetType type)
 void PresetBrowserComponent::rebuildMenu()
 {
     std::vector<MenuNode> nodes { { "Init Preset", initPresetId, {} } };
+
+    if (onSave)
+        nodes.push_back({ "Save", saveId, {} });
+
+    if (onSaveAs)
+        nodes.push_back({ "Save As", saveAsId, {} });
+
+    if (onRename)
+        nodes.push_back({ "Rename", renameId, {} });
+
+    if (onDelete)
+        nodes.push_back({ "Delete", {}, { { "Confirm Delete", deleteConfirmId, {} } } });
+
+    if (onShowInFolder)
+        nodes.push_back({ "Show in Folder", showInFolderId, {} });
 
     // Only the browser whose owner wired it, which today is the interface's own bar and neither
     // component header. Nothing branches on which browser this is -- the wiring IS the answer.
@@ -201,6 +193,16 @@ void PresetBrowserComponent::rebuildMenu()
 
         if (id == initPresetId && onInitPreset)
             onInitPreset();
+        else if (id == saveId && onSave)
+            onSave();
+        else if (id == saveAsId && onSaveAs)
+            onSaveAs();
+        else if (id == renameId && onRename)
+            onRename();
+        else if (id == deleteConfirmId && onDelete)
+            onDelete();
+        else if (id == showInFolderId && onShowInFolder)
+            onShowInFolder();
         else if (id == resetInterfaceSizeId && onResetInterfaceSize)
             onResetInterfaceSize();
         else if (id == openConsoleId && onOpenConsole)
@@ -221,6 +223,44 @@ void PresetBrowserComponent::setKeyboardNavigationChecked(const bool checked)
 {
     keyboardNavigationChecked = checked;
     menu->setLeafChecked(toggleKeyboardNavigationId, checked);
+}
+
+void PresetBrowserComponent::setPresetNodes(std::vector<MenuNode> nodes)
+{
+    presetDropdown->setNodes(std::move(nodes));
+}
+
+void PresetBrowserComponent::setCurrentPreset(const juce::String& id, const juce::String& displayName,
+                                              const bool modified)
+{
+    presetDropdown->setSelectedId(id);
+    presetDropdown->setTriggerText(modified ? displayName + "*" : displayName);
+}
+
+void PresetBrowserComponent::beginNameEntry(const juce::String& initialText,
+                                            std::function<void(const juce::String&)> onCommit)
+{
+    nameCommit = std::move(onCommit);
+    nameEntry->setText(initialText, false);
+    presetDropdown->setVisible(false);
+    nameEntry->setVisible(true);
+    nameEntry->selectAll();
+}
+
+bool PresetBrowserComponent::isEditingName() const noexcept
+{
+    return nameEntry->isVisible();
+}
+
+void PresetBrowserComponent::endNameEntry()
+{
+    // Hiding hands focus back, which fires onFocusLost and lands here a second time.
+    if (! nameEntry->isVisible())
+        return;
+
+    nameCommit = nullptr;
+    nameEntry->setVisible(false);
+    presetDropdown->setVisible(true);
 }
 
 void PresetBrowserComponent::setManualLevel(const ManualLevel level)
@@ -288,4 +328,5 @@ void PresetBrowserComponent::resized()
         manualButton->setBounds(bounds.removeFromRight(side + manualButton->getTotalMarginWidth()));
 
     presetDropdown->setBounds(bounds);
+    nameEntry->setBounds(bounds);
 }

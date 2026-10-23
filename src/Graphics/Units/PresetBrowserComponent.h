@@ -20,6 +20,7 @@
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
+#include "Graphics/Components/TextEditor/TextEntryComponent.h"
 #include "Manual/ManualLevel.h"
 
 //==============================================================================
@@ -28,15 +29,15 @@
     menu button.
 
     It is presentation only. Every control reports outward through the callbacks below and nothing
-    here loads, saves, or even knows what a preset is -- the dropdown's contents are placeholder
-    strings. Wiring it to a real preset system means assigning those callbacks and replacing the
-    dropdown's items.
+    here loads, saves, or even knows what a preset is: the owner pushes the list in with
+    setPresetNodes(), the shown name with setCurrentPreset(), and asks for a typed name with
+    beginNameEntry().
 
     The one thing it owns rather than reports is the menu button's own list, because a menu is
     presentation: what its rows MEAN still leaves through a callback. Its entries follow what the
     owner has WIRED -- a row whose callback is unassigned is not drawn at all -- so the same class
     serves the interface's own bar and a component's header without either offering the other's
-    actions. It is sized for the Save / Save as / Reveal entries that will join it.
+    actions.
 
     Fixed on both axes: it forwards its config's sizes, which is what lets a header reserve exactly
     its width before laying it out.
@@ -49,7 +50,7 @@ public:
 
         Holds the config by reference for this object's lifetime. Throws if `type` was never
         registered. Adopts its fixed size before returning, so the component already claims its
-        space before any layout pass. The dropdown is populated with placeholder names.
+        space before any layout pass. The preset list starts empty and the trigger reads "Init".
     */
     explicit PresetBrowserComponent(ConfigKeys::PresetType type);
 
@@ -113,13 +114,39 @@ public:
     /** Ticks the "Manual Level" entry for `level` without firing onManualLevelChosen. */
     void setManualLevel(ManualLevel level);
 
-    /**
-        Fired with the chosen row's index when a preset is picked from the dropdown.
-
-        The id is whatever the dropdown's current content carries, which is placeholder today -- so
-        it does not yet identify a preset. It will once a real preset source replaces the stub.
-    */
+    /** Fired with the chosen leaf's id when a preset is picked from the dropdown. */
     std::function<void(const juce::String& presetId)> onPresetSelected;
+
+    /** Fired when Save is chosen. */
+    std::function<void()> onSave;
+    /** Fired when Save As is chosen. */
+    std::function<void()> onSaveAs;
+    /** Fired when Rename is chosen. */
+    std::function<void()> onRename;
+    /** Fired when Delete's Confirm Delete is chosen. */
+    std::function<void()> onDelete;
+    /** Fired when Show in Folder is chosen. */
+    std::function<void()> onShowInFolder;
+
+    /** Fired as the preset list opens, so the owner can rescan before it shows. */
+    std::function<void()> onListOpening;
+
+    /** Replaces the preset list; a leaf's id is what onPresetSelected reports. */
+    void setPresetNodes(std::vector<MenuNode> nodes);
+
+    /** Selects `id` when listed and draws `displayName`, followed by "*" when `modified`. */
+    void setCurrentPreset(const juce::String& id, const juce::String& displayName, bool modified);
+
+    /**
+        Replaces the preset name with a text field holding `initialText`, all selected and focused.
+
+        Enter with non-blank text hides the field and calls `onCommit` with the trimmed text; Escape,
+        blank text or focus loss hides it without calling anything.
+    */
+    void beginNameEntry(const juce::String& initialText, std::function<void(const juce::String&)> onCommit);
+
+    /** Whether the name field is showing. */
+    [[nodiscard]] bool isEditingName() const noexcept;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -146,6 +173,9 @@ private:
     */
     void rebuildMenu();
 
+    /** Hides the name field and shows the dropdown again; a no-op when the field is already hidden. */
+    void endNameEntry();
+
     const PresetBrowserConfig& config;
 
     std::unique_ptr<ButtonIconComponent> backButton;
@@ -153,6 +183,10 @@ private:
     std::unique_ptr<ButtonIconComponent> menuButton;
     std::unique_ptr<ButtonIconComponent> manualButton;
     std::unique_ptr<MenuDropdownComponent> presetDropdown;
+
+    // Hidden rather than destroyed when an entry ends, because its own onReturnKey is on the stack when Enter commits.
+    std::unique_ptr<TextEntryComponent> nameEntry;
+    std::function<void(const juce::String&)> nameCommit;
 
     // Built in the constructor and kept for the component's lifetime, the way the waveform display
     // holds its options list: showFor() reparents it onto the top-level component when it opens, so
