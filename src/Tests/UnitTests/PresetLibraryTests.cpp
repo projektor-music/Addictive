@@ -8,13 +8,16 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Presets/PresetController.h"
 #include "Core/Presets/PresetLibrary.h"
+#include "PluginProcessor.h"
 
 //==============================================================================
 
 /**
-    Covers the preset library's file operations: listing order, naming, stepping and the write, read
-    and rename round trip.
+    Covers the preset library's file operations -- listing order, naming, stepping and the write, read
+    and rename round trip -- and the controller, the library's only caller, against a real processor.
 
     Each test runs against a fresh temporary root, deleted at the end, so the developer's real
     Documents folder is never touched.
@@ -94,9 +97,77 @@ public:
 
             root.deleteRecursively();
         }
+
+        beginTest("a saved preset is clean until a value moves, and clean again when it moves back");
+        {
+            const auto root = makeRoot();
+            AddictiveAudioProcessor processor;
+            auto controller = makeController(processor, root);
+
+            expect(controller.saveAs("Lead"));
+            expect(! controller.isModified(), "a fresh save reads as modified");
+
+            setOctave(processor, 2);
+            expect(controller.isModified(), "a moved value does not read as modified");
+
+            setOctave(processor, 0);
+            expect(! controller.isModified(), "a value moved back still reads as modified");
+
+            root.deleteRecursively();
+        }
+
+        beginTest("loading a saved preset restores a changed value");
+        {
+            const auto root = makeRoot();
+            AddictiveAudioProcessor processor;
+            auto controller = makeController(processor, root);
+
+            setOctave(processor, 1);
+            expect(controller.saveAs("Lead"));
+            setOctave(processor, -3);
+
+            expect(controller.load("Lead.addictive"));
+            expectEquals(getOctave(processor), 1);
+
+            root.deleteRecursively();
+        }
+
+        beginTest("deleting the current preset leaves it Untitled with no file");
+        {
+            const auto root = makeRoot();
+            AddictiveAudioProcessor processor;
+            auto controller = makeController(processor, root);
+
+            expect(controller.saveAs("Lead"));
+            expect(controller.remove());
+
+            expectEquals(controller.getCurrent().displayName, juce::String("Untitled"));
+            expect(controller.getCurrent().relativePath.isEmpty());
+            expect(! controller.getLibrary().list().contains("Lead.addictive"), "the deleted file is still listed");
+
+            root.deleteRecursively();
+        }
     }
 
 private:
+    static PresetController makeController(AddictiveAudioProcessor& processor, const juce::File& root)
+    {
+        return { processor.getGlobalPresetTarget(), PresetLibrary(root, "Global"), processor.getPresetSession(),
+                 PresetSession::globalKey };
+    }
+
+    static void setOctave(AddictiveAudioProcessor& processor, const int value)
+    {
+        auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+        *dynamic_cast<juce::AudioParameterInt*>(apvts.getParameter(ParameterConfigs::octaveID)) = value;
+    }
+
+    static int getOctave(AddictiveAudioProcessor& processor)
+    {
+        auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+        return *dynamic_cast<juce::AudioParameterInt*>(apvts.getParameter(ParameterConfigs::octaveID));
+    }
+
     static juce::File makeRoot()
     {
         return juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile(juce::Uuid().toString());
