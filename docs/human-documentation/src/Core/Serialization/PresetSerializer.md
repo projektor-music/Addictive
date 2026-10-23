@@ -87,3 +87,5 @@ All eight members are `static`; the class is never instantiated and holds no sta
 **Documents this file:**
 - [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
 - [`src/Core/Serialization/PresetSerializer.cpp`](src/Core/Serialization/PresetSerializer.cpp)
+
+- 2026-10-23: the processor now stamps the root with `PresetFormat` before packing, so this class stays version-agnostic.

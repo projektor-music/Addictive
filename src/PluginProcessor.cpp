@@ -8,6 +8,7 @@
 
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "Core/Presets/PresetFormat.h"
 #include "Core/Serialization/PresetSerializer.h"
 
 #include <cmath>
@@ -281,6 +282,7 @@ void AddictiveAudioProcessor::getStateInformation(juce::MemoryBlock& destData)
     // race against whatever the message thread is doing to the same tree.
     auto state = registry.getAudioProcessorValueTreeState().copyState();
     domainState.writeInto(state);
+    PresetFormat::stamp(state, PresetFormat::globalComponentId);
 
     destData = PresetSerializer::savePacked(state);
 }
@@ -292,6 +294,13 @@ void AddictiveAudioProcessor::setStateInformation(const void* data, int sizeInBy
     if (! state.isValid())
     {
         logHistory.add(LogLevel::Warning, "Preset state could not be parsed; nothing was loaded");
+        return;
+    }
+
+    if (const auto verdict = PresetFormat::check(state, PresetFormat::globalComponentId);
+        verdict != PresetFormat::Verdict::Loadable)
+    {
+        logHistory.add(LogLevel::Warning, PresetFormat::describe(verdict));
         return;
     }
 

@@ -8,6 +8,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Presets/PresetFormat.h"
 #include "Core/Serialization/PresetSerializer.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "PluginProcessor.h"
@@ -15,15 +16,11 @@
 //==============================================================================
 
 /**
-    Covers both serialization flavours as round trips: a parameter value survives being written and
-    read back, through packed binary and through plain-text XML alike.
+    Covers both serialization flavours as round trips, the stamp the processor writes, and the gate
+    that refuses a newer or foreign preset.
 
     Constructs real processors, which is what makes the round trip meaningful -- the state under test
     is a genuine parameter tree rather than a hand-built one.
-
-    Not covered, because none of it exists yet: version stamping, refusing a newer preset, section
-    partitioning, or any failure path. Both load functions no-op silently on bad input, so a test for
-    that would only assert that nothing happens.
 */
 class PresetSerializerTests : public juce::UnitTest
 {
@@ -64,9 +61,60 @@ public:
 
             file.deleteFile();
         }
+
+        beginTest("saved processor state is stamped global at the current format");
+        {
+            AddictiveAudioProcessor processor;
+            const auto state = getStateTree(processor);
+
+            expect(state.isValid(), "Saved state did not parse");
+            expectEquals((int) state.getProperty(PresetFormat::formatProperty), PresetFormat::currentFormat);
+            expectEquals(state.getProperty(PresetFormat::componentProperty).toString(), PresetFormat::globalComponentId);
+            expectEquals(state.getProperty(PresetFormat::kindProperty).toString(), juce::String("global"));
+            expectEquals((int) state.getProperty(PresetFormat::pluginVersionCodeProperty),
+                         PresetFormat::currentPluginVersionCode());
+        }
+
+        beginTest("a state from a newer plugin version is refused and changes nothing");
+        {
+            AddictiveAudioProcessor source;
+            setOctave(source.getParameterRegistry().getAudioProcessorValueTreeState(), 3);
+
+            auto state = getStateTree(source);
+            state.setProperty(PresetFormat::pluginVersionCodeProperty, PresetFormat::currentPluginVersionCode() + 1, nullptr);
+
+            expect(PresetFormat::check(state, PresetFormat::globalComponentId) == PresetFormat::Verdict::NewerVersion,
+                   "A newer version code did not check NewerVersion");
+
+            AddictiveAudioProcessor destination;
+            auto& destApvts = destination.getParameterRegistry().getAudioProcessorValueTreeState();
+            setOctave(destApvts, -2);
+
+            const auto packed = PresetSerializer::savePacked(state);
+            destination.setStateInformation(packed.getData(), (int) packed.getSize());
+
+            expectEquals(getOctave(destApvts), -2, "A refused state still changed a parameter");
+        }
+
+        beginTest("an unstamped tree counts as global");
+        {
+            const juce::ValueTree unstamped { "PARAMETERS" };
+
+            expect(PresetFormat::check(unstamped, PresetFormat::globalComponentId) == PresetFormat::Verdict::Loadable,
+                   "An unstamped tree did not load as global");
+            expect(PresetFormat::check(unstamped, "overtone") == PresetFormat::Verdict::WrongComponent,
+                   "An unstamped tree loaded into a component");
+        }
     }
 
 private:
+    static juce::ValueTree getStateTree(AddictiveAudioProcessor& processor)
+    {
+        juce::MemoryBlock block;
+        processor.getStateInformation(block);
+        return PresetSerializer::parsePacked(block.getData(), (int) block.getSize());
+    }
+
     static void setOctave(juce::AudioProcessorValueTreeState& apvts, int value)
     {
         *dynamic_cast<juce::AudioParameterInt*>(apvts.getParameter(ParameterConfigs::octaveID)) = value;

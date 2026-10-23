@@ -256,6 +256,10 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 *(cross-cutting serialization, planned)* — Presets are **not** retroactively compatible across plugin versions: each preset carries a version stamp, and loading a preset from a *newer* version than the running plugin is **blocked outright** rather than attempted. The accepted trade for being able to freely tweak structural maximum-constants (bus counts, slot counts) between versions. **Not the same as the "version tracker" idea recorded 2026-08-19**, which would *repair* an older preset after a parameter-range change; gating *blocks* a newer one. Neither is built. See `docs/plugin-vision.md` §12 and `docs/conventions.md` → "Preset storage today"; flagged in Mixer M6.
 
+### Preset stamp
+
+*(serialization, built 2026-10-23 as `PresetFormat`)* — The five root properties every saved state carries (format, plugin version string and code, kind, component id), which the load gate reads to refuse a newer or foreign-component preset.
+
 ### Mixer Matrix
 
 *(not yet built)* — The FL-Sytrus-style grid on the Mixer tab: **rows = source oscillators**; **columns split into two groups** — *oscillator-modulation* destinations (each cell = a bipolar depth + an FM/PM/AM/RM mode) and *output-bus* destinations (each cell = a bipolar level). 8 × (8 + 8) for v1. Handles both audio-rate osc→osc modulation and osc→bus routing in one surface; feedback/self-mod resolved via topological evaluation + a z⁻¹ on cycle edges. See `docs/plugin-vision.md` §2/§4.2/§6.2; Mixer M1.

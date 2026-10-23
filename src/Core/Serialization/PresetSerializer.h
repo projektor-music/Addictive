@@ -39,11 +39,9 @@
     a `base64:`-prefixed XML attribute and decodes it on the way back, so a packed blob is readable in
     a fixture as base64 text and returns as binary.
 
-    What is stored is the raw normalised parameter tree plus whatever child nodes the caller attached,
-    with no whole-preset version stamp and no section structure. So a preset carries no record of the
-    parameter layout it was written against, and a parameter range change silently invalidates
-    existing presets rather than being detected. The domain-state node stamps its own layout version,
-    which closes half of that gap and is read by nothing yet.
+    What is stored is the raw normalised parameter tree plus whatever child nodes and properties the
+    caller attached; the processor stamps the root with PresetFormat before handing it here, so this
+    class neither writes nor checks a version.
 
     Loading is failure-tolerant. The tree-taking parse functions report failure by returning an
     invalid tree; the APVTS-taking load functions swallow it and leave the state untouched, with no
