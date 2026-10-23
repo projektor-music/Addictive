@@ -348,7 +348,7 @@ A minimal, explicitly-bounded dependency from one section into another that is d
 
 ### Derived plugin vs. main plugin
 
-The **main plugin** (Addictive) compiles in every section; a **derived plugin** (e.g. Addictive FX) compiles in one carvable section plus the shared modulation/global pages. Because parameter IDs and serialization subtrees are section-scoped and identical across targets, a derived plugin's *global* preset is byte-identical to the main plugin's same-section preset (cross-portable). See `docs/plans/2026-07-17_codebase-cleanup.md` SEP2/SEP5/SEP6.
+The **main plugin** (Addictive) compiles in every section; a **derived plugin** (e.g. Addictive FX) compiles in one carvable section plus the shared modulation/global pages. Parameter IDs are identical across targets; the section-partitioned serialization that would have made a derived plugin's global preset byte-identical to the main plugin's was scrapped on 2026-10-23. See `docs/plans/2026-07-17_codebase-cleanup.md` SEP2/SEP5/SEP6.
 
 ### Parameter presentation
 

@@ -628,6 +628,19 @@ The preset system is deliberately **modular**: three nested scopes, each a valid
 
 **Modulation in a section preset — self-contained, because modulation doesn't cross sections.** There are no cross-section *signal* modulations (an effects-section signal never modulates a mix parameter); modulation is either a shared **modulator** assigned to the section's params or intra-section signal routing (the Mixer Matrix stays within Generate/Mix). So a section preset can **save exactly the modulation it needs** and stay self-contained. *Practical lean (user-testing-dependent):* in the **main plugin** a section preset likely should **not** open/include modulators (the shared Modulation Panel is already present globally), whereas in the **standalone section plugins** it should (there the section preset *is* the global preset). The final pattern is to be settled by user testing.
 
+### Implementation design — **grilled 2026-10-23**
+*Built by the five-plan set `docs/plans/2026-10-23_preset-1..5`; where this subsection disagrees with the text above, this subsection wins.*
+- This set builds global presets and component presets for the Overtone Generator, the Modulation dock and each effect instance; section presets come later.
+- A per-effect preset browser lives in the effect's pop-out window title bar, not on the canvas face.
+- A Modulation dock preset carries the modulators only, never the assignments, so loading one leaves every assignment standing.
+- An effect preset carries the instance's own parameters, mode, option, EQ bands and DC filter, never its bypass, position or cables.
+- Save As and Rename take the name inline: the preset-name field turns into a text field in place.
+- The browser shows an asterisk after the name once the owned state differs from what was loaded or saved.
+- Each browser's menu offers Save, Save As, Rename, Delete (confirmed through a one-entry submenu) and Show in Folder.
+- Preset files live under `Documents/Addictive/Presets/<Global|Overtone|Modulation|Effects/<Type>>/` as packed binary XML with the `.addictive` extension.
+- A Save As or Rename onto an existing name numbers the new file (`Name 2`, `Name 3`), the same duplicate rule as the extraction dream above.
+- The unit-test cap rose to 58 for `PresetLibraryTests` (developer, 2026-10-23).
+
 ### Randomization — **LOCKED (R1–R7, 2026-07-18)**
 *Design settled via grilling (records R1–R7 in `docs/plans/2026-07-17_codebase-cleanup.md`), replacing the earlier "there should be a button" placeholder. This is the **randomize feature** — distinct from the "random" modulation sources (random gater / signals / pitcher, §22.6), which are separate modulation sources. R8 (the actual mode list per component type) is deferred until those components exist; the candidate lists live in §22.6 and below.*
 
@@ -687,13 +700,7 @@ buses/slots than this version pre-allocates → undefined). Accepted deliberatel
 able to freely grow structural maximum-constants (bus/slot counts, §16) between versions. See glossary
 "Preset version-gating".
 
-**Section-partitioned tree (LOCKED 2026-07-18, SEP6).** The state tree is partitioned into per-section
-subtrees (`<Generator>` / `<Mixer>` / `<Effects>`) plus a shared `<Modulation>` subtree, each carrying
-section + version stamps. On load, a plugin reads the subtrees for the sections it compiles in and ignores
-the rest (modulation assignments targeting an absent section are dropped). This generalizes §4.3's
-`<EffectsPatch>` child-`ValueTree` to all sections, and makes a **derived plugin's global preset
-byte-identical to the main plugin's same-section preset** — cross-portable for free. Full rationale in §17
-(Section Separability).
+**Section-partitioned tree — SCRAPPED 2026-10-23 (was SEP6).** A preset stays the APVTS tree plus the domain-state node, because the developer said the format itself does not matter to them and that shape already does what is needed. **What survives is the stamp:** every preset carries a format and plugin-version stamp from day one, in the developer's words because *"it will help us parse old presets in the future if we need to."* The rejected option was the per-section `<Generator>`/`<Mixer>`/`<Effects>`/`<Modulation>` subtrees, and with it the free byte-identical cross-portability to a derived plugin.
 
 ---
 
@@ -844,7 +851,7 @@ Inactive slots register parameters with the DAW but hide them from automation vi
 
 **Parameter budget — per-target subset, section-namespaced IDs (SEP5, refines §16).** `ParameterRegistry` **assembles its param list from the target's section manifest** (each compiled-in section contributes its own slot block) rather than from one hardcoded global list. **IDs are section-prefixed and identical across every target that contains that section** (an `FX3_…` slot means the same thing in the FX plugin and the main plugin) — which is what makes a section preset portable between them. Derived plugins expose only their own params to the DAW (no phantom slots); the **main plugin remains the superset** that actually stresses §16's DAW param-count limit.
 
-**Serialization — section-partitioned, ingest-what-you-understand (SEP6, refines §11/§12).** The state tree is partitioned into per-section subtrees (`<Generator>` / `<Mixer>` / `<Effects>`) + a `<Modulation>` subtree, each with section + version stamps (§12 version-gating). On load, a plugin reads the subtrees for sections it compiles in and ignores the rest; modulation assignments targeting an absent section are dropped (parallels §4.3's portable-effect-preset rule). **Consequence:** a derived plugin's *global* preset is byte-identical to the main plugin's same-section preset — cross-portable for free.
+**Serialization — SCRAPPED 2026-10-23, see §12; the paragraph below is kept as history only.** ~~Section-partitioned, ingest-what-you-understand (SEP6, refines §11/§12).~~ The state tree is partitioned into per-section subtrees (`<Generator>` / `<Mixer>` / `<Effects>`) + a `<Modulation>` subtree, each with section + version stamps (§12 version-gating). On load, a plugin reads the subtrees for sections it compiles in and ignores the rest; modulation assignments targeting an absent section are dropped (parallels §4.3's portable-effect-preset rule). **Consequence:** a derived plugin's *global* preset is byte-identical to the main plugin's same-section preset — cross-portable for free.
 
 **Section shape — minimal severable cross-links; formal `Section` interface deferred (SEP7).** The three sections are almost-independent, connected only by minimal cross-links that compile out cleanly when a section is absent (FM/PM is the archetype). **Rules binding from now:** (a) section-namespaced param IDs (SEP5); (b) each section serializes to its own subtree (SEP6); (c) **no section reads another's internals via ad-hoc reach-ins** — cross-links are explicit, named, compile-gated. The **formal C++ `Section` interface** (a uniform engine/UI/params/serialization/mod-targets abstraction) is **not built now**: designed from the single existing section it would almost certainly be the wrong shape — **extract it from two real examples when section #2 (mixer or effects) is built.**
 
