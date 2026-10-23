@@ -51,3 +51,5 @@ The effects patch's message-thread API: which instances exist, where they sit, h
 - [`src/Core/Parameters/EffectParameterSpecs.h`](src/Core/Parameters/EffectParameterSpecs.h)
 
 `isDcFilterOn()` and `setDcFilterOn()` hold a distortion's DC Filter, reset to on by `add()` and `remove()` beside the EQ band resets (TODO 2026-10-18).
+
+- 2026-10-23: \`onInstanceRemoved\` lets the processor forget a removed slot's preset name, so a reused slot never shows it.

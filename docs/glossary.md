@@ -260,6 +260,14 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 *(serialization, built 2026-10-23 as `PresetFormat`)* — The five root properties every saved state carries (format, plugin version string and code, kind, component id), which the load gate reads to refuse a newer or foreign-component preset.
 
+### Preset target
+
+*(presets, built 2026-10-23)* — What one preset browser captures, applies and resets: the whole plugin, one `ParameterScope`, or one effect instance.
+
+### Preset session
+
+*(presets, built 2026-10-23)* — The processor-owned record of which preset each browser shows and the values it was clean at, saved with the host session.
+
 ### Mixer Matrix
 
 *(not yet built)* — The FL-Sytrus-style grid on the Mixer tab: **rows = source oscillators**; **columns split into two groups** — *oscillator-modulation* destinations (each cell = a bipolar depth + an FM/PM/AM/RM mode) and *output-bus* destinations (each cell = a bipolar level). 8 × (8 + 8) for v1. Handles both audio-rate osc→osc modulation and osc→bus routing in one surface; feedback/self-mod resolved via topological evaluation + a z⁻¹ on cycle edges. See `docs/plugin-vision.md` §2/§4.2/§6.2; Mixer M1.

@@ -142,7 +142,11 @@ Addictive/
 │   │   │   ├── ParameterFormats         # How a parameter turns into text and back, grouped by kind of quantity (Unit). Vends the juce attribute sets the registry attaches to each parameter, plus parse()/format()/label() for the UI to validate against directly. Also holds SelfRef -- the cell a parameter's address is published into, so its own parser can fall back to "leave the value alone", which juce::AudioParameterFloat's failure-channel-less valueFromString otherwise makes impossible
 │   │   │   └── ParameterRegistry        # Wraps juce::AudioProcessorValueTreeState; registers all parameters, each through makeParameter() so its SelfRef cell is filled in at construction. Owns every parameter's display name and unit assignment, and derives each one's printed decimals from its step (decimalsForStep) rather than restating a number
 │   │   ├── Presets/
-│   │   │   └── PresetFormat             # The format and plugin-version stamp every saved state carries, and the gate that refuses an unreadable, newer or foreign-component preset before anything is applied
+│   │   │   ├── GlobalPresetTarget       # The whole plugin as one preset target: every parameter, every domain-state entry and the preset session; host save and load go through it
+│   │   │   ├── PresetFormat             # The format and plugin-version stamp every saved state carries, and the gate that refuses an unreadable, newer or foreign-component preset before anything is applied
+│   │   │   ├── PresetSession            # Which preset each browser shows and the values it was clean at, saved with the host session
+│   │   │   ├── PresetTarget.h           # The interface every preset browser captures, applies and resets through
+│   │   │   └── ScopePresetTarget        # One ParameterScope's parameters and domain-state entries as a component preset, minus any excluded entries
 │   │   ├── Reflection/                  # Name-based addressing of config values: the enum name tables and the text codecs the console, skins and the validator share
 │   │   │   ├── EnumNames.h              # Name <-> value lookups over the generated per-enum tables; an enum without a table fails to compile
 │   │   │   ├── FieldCodec.h             # Text <-> value for every type a config field holds, built on to_chars/from_chars so a value prints and reads back exactly; an unsupported type fails to compile
@@ -220,6 +224,7 @@ Addictive/
 │   │   │   ├── ReverbVisualizerComponent # The reflections over the first 200 ms, then the tail's level in dB
 │   │   │   └── ReverbEditorComponent    # The reverb's window: Mode and Tonality menus, the view and four titled knob sections
 │   │   └── Patch/
+│   │       ├── EffectPresetTarget       # One effect instance's parameters, mode, option, EQ bands and DC filter as a preset portable to any instance of the same type
 │   │       └── EffectsPatch             # The patch's message-thread API: which slots are occupied, their positions, modes and bypass, the cables between their nodes, and the canvas view, all stored as domain state
 │   │
 │   ├── Generate/                        # The Generate tab's section folder (flat per-tab layout); one subfolder per oscillator type. Sibling Mix/ is deliberately NOT created until it is built; Effects/ exists since 2026-10-16; Modulation/ now exists because the anchor AHDSR is being built
