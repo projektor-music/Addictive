@@ -108,6 +108,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
                                                                           domainStateWatcher, p.getEffectsPatch(),
                                                                           p.getTempoSource(), modulationUiState.get(),
                                                                           floatingLayer.get() });
+    effectUiContext->presetSession = &p.getPresetSession();
     effectsCanvas = std::make_unique<EffectsCanvasComponent>(ConfigKeys::EffectsCanvas, *effectUiContext);
     effectPanel->addAndMakeVisible(effectsCanvas.get());
 

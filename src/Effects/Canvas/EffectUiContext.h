@@ -20,6 +20,8 @@
 #include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Modulation/ModulationUiState.h"
 
+class PresetSession;
+
 //==============================================================================
 /** Everything an effects surface needs; every reference outlives the surfaces built from it. */
 struct EffectUiContext
@@ -33,4 +35,6 @@ struct EffectUiContext
     ModulationUiState* modulation = nullptr;
     /** Null where nothing may open a window. */
     FloatingLayerComponent* floatingLayer = nullptr;
+    /** Null in a screenshot entry, where no effect window offers presets. */
+    PresetSession* presetSession = nullptr;
 };

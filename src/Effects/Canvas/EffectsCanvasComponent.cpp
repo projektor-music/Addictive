@@ -12,6 +12,7 @@
 
 #include "Core/Managers/ColorManager.h"
 #include "Effects/Canvas/EffectUi.h"
+#include "Effects/Canvas/EffectWindowContentComponent.h"
 #include "Graphics/Navigation/NavigationHost.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
@@ -263,7 +264,8 @@ void EffectsCanvasComponent::openWindow(const int slot, const bool takeFocus)
         return;
     }
 
-    const auto id = layer->open(EffectUi::createEditor(slot, context), EffectConfigs::instanceName(slot), face,
+    const auto id = layer->open(std::make_unique<EffectWindowContentComponent>(EffectUi::createEditor(slot, context), slot, context),
+                                EffectConfigs::instanceName(slot), face,
                                 [this, slot] { windows.erase(slot); });
 
     if (id != FloatingLayerComponent::invalidWindowId)
