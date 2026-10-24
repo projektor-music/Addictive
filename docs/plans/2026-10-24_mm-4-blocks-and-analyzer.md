@@ -4,8 +4,8 @@ Fourth of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → m
 
 ## Status
 
-- **Last completed:** nothing.
-- **Next:** chapter 1.
+- **Last completed:** chapter 1.
+- **Next:** chapter 2.
 - **Drift:** `new_file.py --type component` is an interactive config interview, so the pairs are made with `--type cpp` and rewritten.
 
 ## Settled decisions
@@ -32,7 +32,7 @@ Fourth of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → m
 
 The strip's body lists one block per assignment, in bar order.
 
-- [ ] `python scripts/new_file.py --name ModMatrixBlockComponent --type component --dest src/Modulation/Matrix`, then replace the template's class with:
+- [x] `python scripts/new_file.py --name ModMatrixBlockComponent --type component --dest src/Modulation/Matrix`, then replace the template's class with:
   ```cpp
   #include "Core/Parameters/DomainStateEditableParameter.h"
   #include "Graphics/Components/BaseComponent.h"
@@ -112,24 +112,24 @@ The strip's body lists one block per assignment, in bar order.
       JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModMatrixBlockComponent)
   };
   ```
-- [ ] The constructor follows `ModulationRowComponent`'s, with these differences:
+- [x] The constructor follows `ModulationRowComponent`'s, with these differences:
   - `rowConfig` = `ConfigFactory::getInstance().getModulationRowConfig(config.getBlockRowKey())`.
   - `setNavigationRole(Role::Level)`, `setTitle(sourceName text)`, `ManualAnchor::set(*this, ManualAnchors::modulationRow)`, and the three controls keep the row's anchors (`modulationRowDepth`, `modulationRowBipolar`, `modulationRowRemove`), since the controls and their manual entries are the same.
   - The depth adapter takes `assignmentIndex` rather than calling `findAssignment()`.
   - Removal calls `state.getRouter().removeAssignment(state.getRouter().findAssignment(source, target))` when that index is non-negative, so mm-1's pruning and mm-2's cascade apply.
   - The watch is on the assignment entry at divisor 4, as the row's is.
-- [ ] `resized()`: inside `getContentBounds()`, take `rowConfig.getAccentWidth()` off the left as the row does, split the rest into top and bottom halves; the top half holds `sourceName`; the bottom half gives `removeButton` its right `getRemoveWidth()`, `bipolarToggle` the next `getBipolarWidth()`, and `depthField` the rest, each through a one-element `layoutRow()`.
-- [ ] `paint()`, `mouseDown()`, `reloadFromState()`, `getAccentBounds()` and `depthText()` are the row's, unchanged.
-- [ ] `ModMatrixStripComponent`:
+- [x] `resized()`: inside `getContentBounds()`, take `rowConfig.getAccentWidth()` off the left as the row does, split the rest into top and bottom halves; the top half holds `sourceName`; the bottom half gives `removeButton` its right `getRemoveWidth()`, `bipolarToggle` the next `getBipolarWidth()`, and `depthField` the rest, each through a one-element `layoutRow()`.
+- [x] `paint()`, `mouseDown()`, `reloadFromState()`, `getAccentBounds()` and `depthText()` are the row's, unchanged.
+- [x] `ModMatrixStripComponent`:
   - Header gains `#include "Modulation/Matrix/ModMatrixBlockComponent.h"` and the member `std::vector<std::unique_ptr<ModMatrixBlockComponent>> blocks;` after `blockList`.
   - The constructor builds one block per `strip.assignmentIndices` entry, passing `router.getAssignment(index).source`, `target` and `index`, and adds each to `blockList`.
   - `resized()` ends with `body->layOutContent((int) blocks.size() * config.getBlockHeight());` and stacks block `i` at `(0, i * blockHeight, blockList->getWidth(), blockHeight)`.
-- [ ] Not testable: layout and drawing (testing rule 2); the row's logic it mirrors is covered by `ParameterPopupModulationTests`.
-- [ ] Docs:
+- [x] Not testable: layout and drawing (testing rule 2); the row's logic it mirrors is covered by `ParameterPopupModulationTests`.
+- [x] Docs:
   - `docs/structure.md`: a `ModMatrixBlockComponent` line under `Matrix/`.
   - Mirror `docs/human-documentation/src/Modulation/Matrix/ModMatrixBlockComponent.md` with `## Design reasoning` bullets "Mirrors the parameter popup's modulator row, the developer's choice over a minimal block or one with an enable toggle.", "Its own class rather than the row reused, because the tab, the arc and the popup are separate implementations over one model (§4.4 I8).", and a `## Source files` list.
-- [ ] Run `python scripts/run_unit_tests.py`, `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
-- [ ] Commit `feat(modulation): assignment blocks in the Mod Matrix strip`.
+- [x] Run `python scripts/run_unit_tests.py`, `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
+- [x] Commit `feat(modulation): assignment blocks in the Mod Matrix strip`.
 
 ## 2. The analyzer
 

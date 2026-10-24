@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include <memory>
+#include <vector>
 
 #include "Core/Parameters/DomainStateEditableParameter.h"
 #include "Graphics/Components/BaseComponent.h"
@@ -22,6 +23,7 @@
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
 #include "Graphics/Units/ConfirmPopupComponent.h"
+#include "Modulation/Matrix/ModMatrixBlockComponent.h"
 #include "Modulation/Matrix/ModMatrixConfig.h"
 #include "Modulation/ModulationRouter.h"
 #include "Modulation/ModulationUiState.h"
@@ -76,6 +78,7 @@ private:
 
     std::unique_ptr<ViewportVerticalComponent> body;
     std::unique_ptr<juce::Component> blockList;
+    std::vector<std::unique_ptr<ModMatrixBlockComponent>> blocks;
 
     std::unique_ptr<TextLabelStaticComponent> amountLabel;
 

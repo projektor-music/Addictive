@@ -73,6 +73,15 @@ ModMatrixStripComponent::ModMatrixStripComponent(const ModMatrixConfig& configTo
     body = std::make_unique<ViewportVerticalComponent>(config.getBodyViewportKey());
     body->setViewedComponent(blockList.get(), false);
 
+    for (const int index : strip.assignmentIndices)
+    {
+        auto block = std::make_unique<ModMatrixBlockComponent>(config, state, router.getAssignment(index).source,
+                                                               target, index);
+
+        blockList->addAndMakeVisible(block.get());
+        blocks.push_back(std::move(block));
+    }
+
     amountLabel = std::make_unique<TextLabelStaticComponent>(config.getAmountLabelKey(), "Amount");
     amountLabel->setInterceptsMouseClicks(false, false);
 
@@ -195,5 +204,8 @@ void ModMatrixStripComponent::resized()
     area.removeFromRight(config.getAnalyzerWidth() + config.getAnalyzerGap());
 
     body->setBounds(area);
-    body->layOutContent(0);
+    body->layOutContent((int) blocks.size() * config.getBlockHeight());
+
+    for (size_t index = 0; index < blocks.size(); ++index)
+        blocks[index]->setBounds(0, (int) index * config.getBlockHeight(), blockList->getWidth(), config.getBlockHeight());
 }
