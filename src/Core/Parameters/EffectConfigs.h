@@ -307,6 +307,8 @@ public:
         std::function<float(int element, int lane)> defaultGenerator;
         /** -1 for all. */
         int defaultActiveCount;
+        /** Whether changing it marks a preset modified; false for the canvas layout and view. */
+        bool countsAsEdit = true;
     };
 
     /** The eleven effects entries, in allocation order. */
@@ -353,7 +355,7 @@ public:
 
         return {
             { occupiedID,  boolKind,  slotCount, 1, 0.0f, 1.0f, occupiedDefault, -1 },
-            { positionID,  floatKind, slotCount, positionLaneCount, -positionLimit, positionLimit, positionDefault, -1 },
+            { positionID,  floatKind, slotCount, positionLaneCount, -positionLimit, positionLimit, positionDefault, -1, false },
             { bypassID,    boolKind,  slotCount, 1, 0.0f, 1.0f, alwaysZero, -1 },
             { modeID,      intKind,   slotCount, 1, 0.0f, 63.0f, modeDefault, -1 },
             { optionID,    intKind,   slotCount, 1, 0.0f, 63.0f, optionDefault, -1 },
@@ -361,7 +363,7 @@ public:
             { cableMuteID, boolKind,  cableSlotCount, 1, 0.0f, 1.0f, alwaysZero, -1 },
             { cableSoloID, boolKind,  cableSlotCount, 1, 0.0f, 1.0f, alwaysZero, -1 },
             { eqBandID,    intKind,   eqCap * eqBandCount, eqBandLaneCount, 0.0f, 63.0f, eqDefault, -1 },
-            { viewID,      floatKind, 1, viewLaneCount, -positionLimit, positionLimit, viewDefault, -1 },
+            { viewID,      floatKind, 1, viewLaneCount, -positionLimit, positionLimit, viewDefault, -1, false },
             { distDcFilterID, boolKind, distCap, 1, 0.0f, 1.0f, alwaysOne, -1 }
         };
     }

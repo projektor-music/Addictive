@@ -9,6 +9,7 @@
 #include "GlobalPresetTarget.h"
 
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Presets/PresetFormat.h"
 #include "Core/Presets/PresetSession.h"
@@ -71,8 +72,11 @@ void GlobalPresetTarget::readOwnedValues(std::vector<float>& out) const
     out.clear();
 
     for (const auto* parameter : parameters.getAudioProcessorValueTreeState().processor.getParameters())
-        out.push_back(parameter->getValue());
+        if (const auto* ranged = dynamic_cast<const juce::RangedAudioParameter*>(parameter);
+            ranged == nullptr || ParameterConfigs::countsAsEdit(ranged->getParameterID()))
+            out.push_back(parameter->getValue());
 
     for (const auto handle : domainState.getAllHandles())
-        domainState.appendValues(handle, out);
+        if (domainState.countsAsEdit(handle))
+            domainState.appendValues(handle, out);
 }

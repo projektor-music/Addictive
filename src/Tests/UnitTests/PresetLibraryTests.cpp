@@ -8,6 +8,7 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Presets/PresetController.h"
 #include "Core/Presets/PresetLibrary.h"
@@ -116,6 +117,45 @@ public:
             root.deleteRecursively();
         }
 
+        beginTest("view-only values never mark a saved preset modified");
+        {
+            const auto root = makeRoot();
+            AddictiveAudioProcessor processor;
+            auto controller = makeController(processor, root);
+            auto& domainState = processor.getDomainStateRegistry();
+
+            expect(controller.saveAs("Lead"));
+
+            setZoom(processor, 1.5f);
+            domainState.set(domainState.resolve(EffectConfigs::positionID), 0, 40.0f, 0);
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+            apvts.getParameter(ParameterConfigs::modWheelID)->setValueNotifyingHost(0.7f);
+            expect(! controller.isModified(), "a view-only value marked the preset modified");
+
+            setOctave(processor, 2);
+            expect(controller.isModified(), "a moved value does not read as modified");
+
+            root.deleteRecursively();
+        }
+
+        beginTest("a view-only value still saves and loads");
+        {
+            const auto root = makeRoot();
+            AddictiveAudioProcessor processor;
+            auto controller = makeController(processor, root);
+            auto& domainState = processor.getDomainStateRegistry();
+            const auto view = domainState.resolve(EffectConfigs::viewID);
+
+            setZoom(processor, 1.5f);
+            expect(controller.saveAs("Lead"));
+            setZoom(processor, 1.0f);
+
+            expect(controller.load("Lead.addictive"));
+            expectWithinAbsoluteError(domainState.get(view, 0, EffectConfigs::viewZoomLane), 1.5f, 1.0e-6f);
+
+            root.deleteRecursively();
+        }
+
         beginTest("loading a saved preset restores a changed value");
         {
             const auto root = makeRoot();
@@ -160,6 +200,12 @@ private:
     {
         auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
         *dynamic_cast<juce::AudioParameterInt*>(apvts.getParameter(ParameterConfigs::octaveID)) = value;
+    }
+
+    static void setZoom(AddictiveAudioProcessor& processor, const float zoom)
+    {
+        auto& domainState = processor.getDomainStateRegistry();
+        domainState.set(domainState.resolve(EffectConfigs::viewID), 0, zoom, EffectConfigs::viewZoomLane);
     }
 
     static int getOctave(AddictiveAudioProcessor& processor)

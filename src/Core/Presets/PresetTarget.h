@@ -34,6 +34,6 @@ public:
     /** Returns everything this target's Init entry covers to its default. */
     virtual void resetToDefault() = 0;
 
-    /** Clears `out` and fills it with every owned value in a fixed order, for the modified check. */
+    /** Clears `out` and fills it with every owned value that counts as an edit, in a fixed order, for the modified check. */
     virtual void readOwnedValues(std::vector<float>& out) const = 0;
 };

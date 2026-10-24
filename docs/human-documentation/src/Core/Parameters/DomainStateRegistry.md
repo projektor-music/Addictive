@@ -164,6 +164,10 @@ Why a scope exists at all is in [`docs/human-documentation/src/Core/Parameters/P
 - `Entry::scope` — private; copied from the declaration at construction and compared for equality by
   the reset walk, so no index is ever derived from an enumerator's value.
 
+## Counts as an edit (2026-10-24)
+
+- 2026-10-24: each entry carries `countsAsEdit` from its declaration, so the preset modified check can skip view state the developer wants saved but never counted as an edit.
+
 ## Source files
 
 **Documents this file:**

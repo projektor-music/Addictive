@@ -72,6 +72,7 @@ void DomainStateRegistry::build(const std::vector<EntryDeclaration>& declaration
                                         : juce::jlimit(0, entry->elementCount, declaration.defaultActiveCount);
 
         entry->activeCount.store(entry->defaultActiveCount, std::memory_order_relaxed);
+        entry->countsAsEdit = declaration.countsAsEdit;
 
         // First ID wins. A duplicate stays in the entry vector so the layout's own indices are never
         // silently renumbered; it is simply unreachable, which a layout test would catch as a handle
@@ -173,6 +174,12 @@ DomainStateRegistry::Kind DomainStateRegistry::getKind(Handle handle) const noex
 {
     auto* entry = entryFor(handle);
     return entry != nullptr ? entry->kind : Kind::Float;
+}
+
+bool DomainStateRegistry::countsAsEdit(Handle handle) const noexcept
+{
+    auto* entry = entryFor(handle);
+    return entry == nullptr || entry->countsAsEdit;
 }
 
 juce::Range<float> DomainStateRegistry::getRange(Handle handle) const noexcept

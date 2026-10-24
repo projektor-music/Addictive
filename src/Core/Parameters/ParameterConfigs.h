@@ -154,6 +154,12 @@ public:
     static inline float modWheelStep = 0.0001f;
     static inline float modWheelDefault = 0.0f;
 
+    /** Whether moving `parameterId` marks a preset modified; false for the two performance wheels, which a preset still saves. */
+    [[nodiscard]] static bool countsAsEdit(const juce::String& parameterId)
+    {
+        return parameterId != pitchBendID && parameterId != modWheelID;
+    }
+
     /** Glide time: 0 is off, per octave when Scaled is on. */
     static inline juce::String glideTimeID = "glideTime";
     static inline float glideTimeMinMs = 0.0f;

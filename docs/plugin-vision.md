@@ -636,6 +636,7 @@ The preset system is deliberately **modular**: three nested scopes, each a valid
 - An effect preset carries the instance's own parameters, mode, option, EQ bands and DC filter, never its bypass, position or cables.
 - Save As and Rename take the name inline: the preset-name field turns into a text field in place.
 - The browser shows an asterisk after the name once the owned state differs from what was loaded or saved.
+- Canvas pan/zoom, effect face positions, the LFO grid and snap, the keyboard highlight scale and the two wheels are saved but never mark a preset modified (developer, 2026-10-24).
 - Each browser's menu offers Save, Save As, Rename, Delete and Show in Folder; Delete asks in a centred popup over the dimmed window, replacing a one-entry confirm submenu the developer found a strange usage pattern (2026-10-24).
 - Preset files live under `Documents/Addictive/Presets/<Global|Overtone|Modulation|Effects/<Type>>/` as packed binary XML with the `.addictive` extension.
 - A Save As or Rename onto an existing name numbers the new file (`Name 2`, `Name 3`), the same duplicate rule as the extraction dream above.

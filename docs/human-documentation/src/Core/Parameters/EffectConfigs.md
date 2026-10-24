@@ -39,6 +39,10 @@ The effects set's fixed layout: its frozen type and mode numbers, the slot table
 - `EntrySpec`, `entrySpecs()`: the ten entries as plain data.
 - `eqBandDefault()`: one EQ band lane's default.
 
+## Counts as an edit (2026-10-24)
+
+- 2026-10-24: `fx_position` and `fx_view` do not count as an edit, because the developer found panning or zooming the canvas marking a preset modified wrong.
+
 ## Source files
 
 **Documents this file:**

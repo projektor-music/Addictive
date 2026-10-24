@@ -252,6 +252,10 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 *(keyboard navigation, settled 2026-10-04)* — The state in which arrows change the selected value or move the selected graph handle instead of moving the selection; entered with Page Down on an adjustable leaf, left with Page Up or Escape, and drawn with the thicker `Color_2` ring.
 
+### Counts as an edit
+
+*(presets, built 2026-10-24)* — Whether changing a saved value marks its preset modified; view state and the wheels do not.
+
 ### Confirm popup
 
 *(UI, built 2026-10-24 as `ConfirmPopupComponent`)* — The centred box over a dimmed window that asks before a destructive action.

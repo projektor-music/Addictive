@@ -206,6 +206,10 @@ wrong ID beside the wrong name. Building IDs by concatenation is safe here and w
 harmonic parameters this pattern replaced: forty strings built once at construction on the message
 thread is nothing, where 512 built inside note-on was the 2026-08-19 allocation bug.
 
+## Counts as an edit (2026-10-24)
+
+- 2026-10-24: `countsAsEdit()` excludes the pitch bend and mod wheel, because the developer treats them as performance gestures a preset saves but never as edits.
+
 ## Source files
 
 **Documents this file:**

@@ -290,6 +290,10 @@ at zero; the choice only decides which target stays inert once a depth is raised
 that an active count arriving from a build with a different maximum names points that are still
 sorted, still flat and still neutral -- rather than a shape nobody drew.
 
+## Counts as an edit (2026-10-24)
+
+- 2026-10-24: `EntryDeclaration::countsAsEdit` is false for the keyboard highlight scale and the LFO grid and snap, because the developer wants a preset to save view state without panning or tweaking it ever marking the preset modified.
+
 ## Source files
 
 **Documents this file:**

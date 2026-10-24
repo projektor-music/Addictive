@@ -126,6 +126,9 @@ public:
         float rangeMax = 1.0f;
         DefaultGenerator defaultGenerator;
         int defaultActiveCount = -1;
+
+        /** Whether changing this entry marks its preset modified; false for view state a preset saves but nobody edits as sound. */
+        bool countsAsEdit = true;
     };
 
     /**
@@ -907,10 +910,10 @@ public:
             { ParameterScope::Oscillator1, oscScaleFreqOffsetID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue },
 
             { ParameterScope::Global, keyboardScaleKeyID, Kind::Enum,
-              1, 1, 0.0f, (float) Constants::semitonesPerOctave - 1.0f, alwaysZero },
+              1, 1, 0.0f, (float) Constants::semitonesPerOctave - 1.0f, alwaysZero, -1, false },
             { ParameterScope::Global, keyboardScaleTypeID, Kind::Enum,
-              1, 1, 0.0f, (float) MusicalScale::WholeTone, alwaysZero },
-            { ParameterScope::Global, keyboardScaleModeID, Kind::Enum, 1, 1, 0.0f, widestRotation, alwaysZero },
+              1, 1, 0.0f, (float) MusicalScale::WholeTone, alwaysZero, -1, false },
+            { ParameterScope::Global, keyboardScaleModeID, Kind::Enum, 1, 1, 0.0f, widestRotation, alwaysZero, -1, false },
 
             { ParameterScope::Global, keyboardBendUpID,   Kind::Int, 1, 1, 0.0f, (float) keyboardBendRangeMax, defaultBendRange },
             { ParameterScope::Global, keyboardBendDownID, Kind::Int, 1, 1, 0.0f, (float) keyboardBendRangeMax, defaultBendRange },
@@ -948,11 +951,11 @@ public:
             { ParameterScope::Modulation, lfo1DivisionID, Kind::Enum, 1, 1, 0.0f, lfo1DivisionMax, defaultDivision },
 
             { ParameterScope::Modulation, lfo1GridXID, Kind::Int,
-              1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridX },
+              1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridX, -1, false },
             { ParameterScope::Modulation, lfo1GridYID, Kind::Int,
-              1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridY },
+              1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridY, -1, false },
 
-            { ParameterScope::Modulation, lfo1SnapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse },
+            { ParameterScope::Modulation, lfo1SnapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse, -1, false },
 
             { ParameterScope::Modulation, modWheelCurveID, Kind::Float,
               lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints }
@@ -970,7 +973,7 @@ public:
         for (const auto& spec : EffectConfigs::entrySpecs())
             declarations.push_back({ ParameterScope::Effects, spec.id, (Kind) spec.kind, spec.elementCount,
                                      spec.stride, spec.rangeMin, spec.rangeMax, spec.defaultGenerator,
-                                     spec.defaultActiveCount });
+                                     spec.defaultActiveCount, spec.countsAsEdit });
 
         return declarations;
     }

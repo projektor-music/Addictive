@@ -188,6 +188,9 @@ public:
     /** What this entry's values mean. Kind::Float for an invalid handle, which is the neutral reading. */
     [[nodiscard]] Kind getKind(Handle handle) const noexcept;
 
+    /** Whether changing this entry marks its preset modified. True for an invalid handle, which is the neutral reading. */
+    [[nodiscard]] bool countsAsEdit(Handle handle) const noexcept;
+
     /** The plain-unit range every write is clamped to. An empty range at 0 for an invalid handle. */
     [[nodiscard]] juce::Range<float> getRange(Handle handle) const noexcept;
 
@@ -367,6 +370,7 @@ private:
         int stride = 1;
         float rangeMin = 0.0f;
         float rangeMax = 1.0f;
+        bool countsAsEdit = true;
 
         std::vector<std::atomic<float>> values;
         std::vector<float> defaults;

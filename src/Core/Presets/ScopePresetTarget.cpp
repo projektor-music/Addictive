@@ -115,9 +115,10 @@ void ScopePresetTarget::readOwnedValues(std::vector<float>& out) const
     auto& apvts = parameters.getAudioProcessorValueTreeState();
 
     for (const auto& id : parameterIds)
-        if (auto* parameter = apvts.getParameter(id))
+        if (auto* parameter = apvts.getParameter(id); parameter != nullptr && ParameterConfigs::countsAsEdit(id))
             out.push_back(parameter->getValue());
 
     for (const auto handle : handles)
-        domainState.appendValues(handle, out);
+        if (domainState.countsAsEdit(handle))
+            domainState.appendValues(handle, out);
 }

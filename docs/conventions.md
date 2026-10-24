@@ -425,6 +425,10 @@ why the anchor card overhung the dock by exactly that padding.
 
 A destructive action confirms through `ConfirmPopupComponent`, never through a confirm submenu, which the developer found a strange usage pattern.
 
+### A view value is saved but never counts as an edit (settled 2026-10-24)
+
+A value that only changes the view or a performance gesture is declared `countsAsEdit = false`: a preset saves and loads it, and changing it never marks the preset modified.
+
 ### Every owner of a MenuListComponent wires onDismiss (settled 2026-09-22)
 
 **A `MenuListComponent` reports an outside click rather than acting on it, so an owner that assigns
