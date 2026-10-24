@@ -86,6 +86,10 @@ Exhaustive.
 - `config` — held by reference, so a later style edit is tracked rather than snapshotted.
 - `state`, `source`, `name`.
 
+## Centred 14px chips (2026-10-24)
+
+- 2026-10-24: chips are 14px tall with no margin, centred 2px clear of the bar's outline, because the developer found them pushed against the top.
+
 ## Source files
 
 **Documents this file:**

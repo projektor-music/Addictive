@@ -994,13 +994,13 @@ ConfigFactory::ConfigFactory()
         LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, 22, 4, 320, 204, LfoCard_Padding,
                   LfoTextLabelStatic, 11));
 
-    // 20px of chip inside a 26px strip, which is the 3px of vertical padding above and below it. The
-    // width is what "Transport" needs at 12px before it starts eliding, since the longest word a chip
+    // 14px of chip centred in the bar's 20px band, 2px clear of its 1px outline above and below; the
+    // bar's own corners are square because only the chips are cards. The width is what "Transport" needs at 12px before it starts eliding, since the longest word a chip
     // will carry is a modulator's name and those are authored short.
     modulationChipConfigs.emplace(ModulationChip,
         ModulationChipConfig(ModulationChip_Text, FontManager::Main, 12, 1.0f, 3.0f,
                              0.85f, 0.25f, 0.12f, ModulationChipMenuDropdown,
-                             std::nullopt, 20, ModulationChip_Margin));
+                             std::nullopt, 14, ModulationChip_Margin));
 
     // 22px rows: the popup's own value row is 44% of 120px, so a row half that reads as a list
     // BELOW the value rather than as a second value row competing with it. The controls are cut to
@@ -1011,7 +1011,7 @@ ConfigFactory::ConfigFactory()
                             3, 56, 24, 18, 22, ModulationRow_Padding));
 
     modulationBarConfigs.emplace(ModulationBar,
-        ModulationBarConfig(ModulationChip, ModulationBar_Background, ModulationBar_Outline, 84, 6, 1.0f, 3.0f,
+        ModulationBarConfig(ModulationChip, ModulationBar_Background, ModulationBar_Outline, 84, 6, 1.0f, 0.0f,
                             ModulationBar_Padding));
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
@@ -1106,8 +1106,8 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ModulationRowButtonText_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationRowButtonIcon_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationBar_Padding, EdgeConfig(12, 3));
-    // The bottom lifts 3 px inside the chip's slot, so the background bar shows below every chip.
-    edgeConfigs.emplace(ModulationChip_Margin, EdgeConfig(0, 0, 3, 0));
+    // No margin: the bar centres each chip in its slot, so a margin would only push it off centre.
+    edgeConfigs.emplace(ModulationChip_Margin, EdgeConfig(0));
     // The card's sides keep their inset and its vertical bands give theirs to the graph.
     edgeConfigs.emplace(LfoCard_Padding, EdgeConfig(4, 8, 4, 8));
     edgeConfigs.emplace(LfoTextLabelDraggable_Margin, EdgeConfig(2));

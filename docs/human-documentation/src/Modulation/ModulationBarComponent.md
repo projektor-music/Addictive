@@ -83,6 +83,10 @@ Exhaustive.
 - `config` — held by reference, so a later style edit is tracked rather than snapshotted.
 - `chips` — one per listed modulator, in the state's own order.
 
+## Square bar, centred chips (2026-10-24)
+
+- 2026-10-24: the bar's corners went square and each chip is centred in its slot, because the developer wanted only the chips to read as cards.
+
 ## Source files
 
 **Documents this file:**

@@ -75,7 +75,7 @@ void ModulationBarComponent::resized()
         // GlobalScaleManager. One child per call, since each has its own slot rather than a share of
         // a common one.
         std::vector<LayoutParticipant*> chipRow { chip.get() };
-        layoutRow(chipRow, slot);
+        layoutRow(chipRow, slot, juce::FlexBox::Direction::row, juce::FlexItem::AlignSelf::center);
 
         row.removeFromLeft(config.getChipGap());
     }
