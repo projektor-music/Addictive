@@ -4,8 +4,8 @@ Second of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → m
 
 ## Status
 
-- **Last completed:** nothing.
-- **Next:** chapter 1.
+- **Last completed:** chapter 1.
+- **Next:** chapter 2.
 - **Drift:** none; validated against `30a80d1` plus mm-1 as written.
 
 ## Settled decisions
@@ -34,14 +34,14 @@ Second of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → m
 
 Every real target gets a frozen amount number above the whole real range.
 
-- [ ] **Test first** in `ModulationTargetsTests.cpp` (registry lookups, testing rule 1): "an amount target sits above every real target and maps back to its base":
+- [x] **Test first** in `ModulationTargetsTests.cpp` (registry lookups, testing rule 1): "an amount target sits above every real target and maps back to its base":
   - expect `ModulationTargets::largestTargetNumber < ModulationTargets::amountTargetOffset`;
   - expect `(int) amountTargetFor(ModTarget::Osc1_Octave) == amountTargetOffset + 1`;
   - expect `isAmountTarget(amountTargetFor(ModTarget::AmpEnv_Sustain))` and `! isAmountTarget(ModTarget::AmpEnv_Sustain)`;
   - expect `baseTargetOf(amountTargetFor(ModTarget::AmpEnv_Sustain)) == ModTarget::AmpEnv_Sustain` and `baseTargetOf(ModTarget::AmpEnv_Sustain) == ModTarget::AmpEnv_Sustain`;
   - expect `(float) largestAmountTargetNumber <= DomainStateConfigs::modAssignmentLaneMax`.
-- [ ] `DomainStateConfigs.h`: `modAssignmentLaneMax` becomes `65536.0f`, and its doc's first sentence becomes "The widest number a lane must hold, which is the largest amount target number."
-- [ ] `ModulationTargets.h`, inside `ModulationTargets`, after `largestTargetNumber`:
+- [x] `DomainStateConfigs.h`: `modAssignmentLaneMax` becomes `65536.0f`, and its doc's first sentence becomes "The widest number a lane must hold, which is the largest amount target number."
+- [x] `ModulationTargets.h`, inside `ModulationTargets`, after `largestTargetNumber`:
   ```cpp
   /** Added to a target's number to name that target's Mod Matrix amount; above every real number, and frozen like them. */
   static constexpr int amountTargetOffset = 32768;
@@ -70,10 +70,10 @@ Every real target gets a frozen amount number above the whole real range.
   }
   ```
   - The existing lane-range `static_assert` moves below these and checks `largestAmountTargetNumber` with the message "an amount target number has outgrown the range the assignment entry declares".
-- [ ] Run `python scripts/run_unit_tests.py --filter ModulationTargets`.
-- [ ] Docs: history line in the `ModulationTargets.md` mirror: "2026-10-24: every target has an amount target at `X + amountTargetOffset`, because the developer wanted a Mod Matrix strip's amount to be modulatable and frozen numbers are what an assignment stores."
-- [ ] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
-- [ ] Commit `feat(modulation): frozen amount target numbers`.
+- [x] Run `python scripts/run_unit_tests.py --filter ModulationTargets`.
+- [x] Docs: history line in the `ModulationTargets.md` mirror: "2026-10-24: every target has an amount target at `X + amountTargetOffset`, because the developer wanted a Mod Matrix strip's amount to be modulatable and frozen numbers are what an assignment stores."
+- [x] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
+- [x] Commit `feat(modulation): frozen amount target numbers`.
 
 ## 2. The router resolves amounts
 

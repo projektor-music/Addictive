@@ -113,6 +113,21 @@ public:
             }
         }
 
+        beginTest("an amount target sits above every real target and maps back to its base");
+        {
+            expect(ModulationTargets::largestTargetNumber < ModulationTargets::amountTargetOffset);
+            expectEquals((int) ModulationTargets::amountTargetFor(ModTarget::Osc1_Octave),
+                         ModulationTargets::amountTargetOffset + 1);
+
+            const auto amount = ModulationTargets::amountTargetFor(ModTarget::AmpEnv_Sustain);
+
+            expect(ModulationTargets::isAmountTarget(amount));
+            expect(! ModulationTargets::isAmountTarget(ModTarget::AmpEnv_Sustain));
+            expect(ModulationTargets::baseTargetOf(amount) == ModTarget::AmpEnv_Sustain);
+            expect(ModulationTargets::baseTargetOf(ModTarget::AmpEnv_Sustain) == ModTarget::AmpEnv_Sustain);
+            expect((float) ModulationTargets::largestAmountTargetNumber <= DomainStateConfigs::modAssignmentLaneMax);
+        }
+
         beginTest("every source id is distinct, and None is zero");
         {
             expectEquals((int) ModulationSourceId::None, 0);

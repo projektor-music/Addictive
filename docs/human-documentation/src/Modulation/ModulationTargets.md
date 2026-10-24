@@ -93,3 +93,7 @@ module 32–34; the anchor envelope's eight parameters 48–55; LFO 1's two 64�
 ## The clip targets (2026-09-30)
 
 `Osc1_OutputHardClip` (35) and `Osc1_OutputSoftClip` (36) complete block 3: all four output switches are targets, for the reason mute already is.
+
+## Amount targets (2026-10-24)
+
+2026-10-24: every target has an amount target at `X + amountTargetOffset`, because the developer wanted a Mod Matrix strip's amount to be modulatable and frozen numbers are what an assignment stores.

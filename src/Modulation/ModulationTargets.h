@@ -256,12 +256,38 @@ public:
             + insertParamTargetOffset + ParameterConfigs::insertParamCount - 1,
         largestEffectTargetNumber);
 
+    /** Added to a target's number to name that target's Mod Matrix amount; above every real number, and frozen like them. */
+    static constexpr int amountTargetOffset = 32768;
+
+    static_assert(largestTargetNumber < amountTargetOffset, "the real targets have grown into the amount targets' numbers");
+
+    /** The largest amount number: the largest real target's amount. */
+    static constexpr int largestAmountTargetNumber = amountTargetOffset + largestTargetNumber;
+
+    /** `target`'s amount target. */
+    [[nodiscard]] static constexpr ModTarget amountTargetFor(const ModTarget target) noexcept
+    {
+        return (ModTarget) ((int) target + amountTargetOffset);
+    }
+
+    /** Whether `target` is an amount target rather than a real value. */
+    [[nodiscard]] static constexpr bool isAmountTarget(const ModTarget target) noexcept
+    {
+        return (int) target >= amountTargetOffset;
+    }
+
+    /** The real target `target` scales, or `target` itself when it is real. */
+    [[nodiscard]] static constexpr ModTarget baseTargetOf(const ModTarget target) noexcept
+    {
+        return isAmountTarget(target) ? (ModTarget) ((int) target - amountTargetOffset) : target;
+    }
+
     // The assignment entry's declared range has to hold a target number, and it is authored in the
     // parameter tier, which cannot include this file. This is what stops the two drifting: widening
     // the target list past what an assignment can store fails the build here rather than silently
     // clamping a target number on load.
-    static_assert((float) largestTargetNumber <= DomainStateConfigs::modAssignmentLaneMax,
-                  "a target number has outgrown the range the assignment entry declares");
+    static_assert((float) largestAmountTargetNumber <= DomainStateConfigs::modAssignmentLaneMax,
+                  "an amount target number has outgrown the range the assignment entry declares");
 
     // Eight numbers per block, so a block's own eight must fit inside its stride. A stride raised
     // without the block contents growing is fine; the reverse is a silent collision with the next
