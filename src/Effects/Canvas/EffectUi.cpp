@@ -209,6 +209,11 @@ bool EffectUi::hasOwnManual(const EffectType type)
            || type == EffectType::Chorus || type == EffectType::Delay || type == EffectType::Reverb;
 }
 
+juce::String EffectUi::chapterAnchor(const EffectType type)
+{
+    return hasOwnManual(type) ? juce::String(EffectConfigs::info(type).idPrefix) : ManualAnchors::effects;
+}
+
 std::vector<juce::String> EffectUi::eqBandTypeLabels()
 {
     return { "Bell", "Low Shelf", "High Shelf", "Low Cut", "High Cut", "Notch", "Band Pass", "Tilt" };

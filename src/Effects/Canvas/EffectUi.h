@@ -55,6 +55,9 @@ public:
     /** Whether the type has its own manual section yet; flipped as each type's manual is written. */
     [[nodiscard]] static bool hasOwnManual(EffectType type);
 
+    /** The type's manual scope anchor: its id prefix once its manual exists, else the Effects section. */
+    [[nodiscard]] static juce::String chapterAnchor(EffectType type);
+
     /** An EQ band's type names, in EqBandType order. */
     [[nodiscard]] static std::vector<juce::String> eqBandTypeLabels();
 

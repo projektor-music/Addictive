@@ -109,6 +109,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
                                                                           p.getTempoSource(), modulationUiState.get(),
                                                                           floatingLayer.get() });
     effectUiContext->presetSession = &p.getPresetSession();
+    effectUiContext->openManual = [this](const juce::String& scope) { manualViewer->open({}, scope); };
     effectsCanvas = std::make_unique<EffectsCanvasComponent>(ConfigKeys::EffectsCanvas, *effectUiContext);
     effectPanel->addAndMakeVisible(effectsCanvas.get());
 

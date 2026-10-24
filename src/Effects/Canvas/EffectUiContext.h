@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include <functional>
+
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterRegistry.h"
@@ -37,4 +39,6 @@ struct EffectUiContext
     FloatingLayerComponent* floatingLayer = nullptr;
     /** Null in a screenshot entry, where no effect window offers presets. */
     PresetSession* presetSession = nullptr;
+    /** Opens the manual scoped to an anchor; null in a screenshot entry. */
+    std::function<void(const juce::String& scope)> openManual;
 };

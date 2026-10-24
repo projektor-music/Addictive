@@ -13,6 +13,7 @@
 #include "Core/Presets/PresetController.h"
 #include "Core/Presets/PresetLibrary.h"
 #include "Core/Presets/PresetSession.h"
+#include "Effects/Canvas/EffectUi.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Patch/EffectPresetTarget.h"
 #include "Graphics/Configs/ConfigFactory.h"
@@ -38,6 +39,14 @@ EffectWindowContentComponent::EffectWindowContentComponent(std::unique_ptr<juce:
         auto controller = std::make_unique<PresetController>(*target, PresetLibrary(PresetLibrary::userRoot(), target->getFolderPath()),
                                                              *context.presetSession, PresetSession::effectKey(slot));
         binding = std::make_unique<PresetBrowserBinding>(*browser, std::move(controller), context.watcher);
+
+        if (context.openManual)
+        {
+            const auto open = [openManual = context.openManual,
+                               scope = EffectUi::chapterAnchor(EffectConfigs::typeOfSlot(slot))] { openManual(scope); };
+            browser->onManualButtonClicked = open;
+            browser->onOpenManual = open;
+        }
     }
 
     // The hosting window reads this size before it lays anything out.

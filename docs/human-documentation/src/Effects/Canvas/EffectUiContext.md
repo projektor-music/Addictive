@@ -21,6 +21,10 @@ What every effects surface reads, in one struct.
 
 - `parameters`, `domainState`, `watcher`, `patch`, `tempo`, `modulation`, `floatingLayer`.
 
+## The effect manual button (2026-10-24)
+
+- 2026-10-24: `openManual` carries the editor's scoped manual opener, because the developer wanted it to open the effect's own manual section the way the generator's and the dock's do.
+
 ## Source files
 
 **Documents this file:**
