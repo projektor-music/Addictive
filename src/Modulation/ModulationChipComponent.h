@@ -38,6 +38,8 @@
     **Right-clicking opens a removal menu** -- Remove All, then one entry per assignment this
     modulator drives -- and never arms.
 
+    **Dragging it onto a Mod Matrix strip** adds its modulator there; a drag never arms.
+
     It deliberately does NOT scroll or focus the wide rack. Nothing scrolls yet, and whether a chip
     click should move the rack is a user setting whose default is not being invented here.
 
@@ -92,6 +94,9 @@ protected:
     /** Arms this chip's modulator, which disarms it when it was already armed; a right-click does nothing. */
     void clicked() override;
 
+    /** Starts dragging this modulator once the pointer has moved past the threshold, unless the press was a right-click. */
+    void mouseDrag(const juce::MouseEvent& e) override;
+
     /**
         Select while pressed or armed, and rest otherwise -- the latched button's shape, for the same
         reason.
@@ -128,6 +133,9 @@ private:
 
     // Whether the press in progress is a right-click, so its release does not also arm.
     bool popupPress = false;
+
+    // Whether this press became a drag, so its release does not also arm.
+    bool dragStarted = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModulationChipComponent)
 };

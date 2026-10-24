@@ -124,3 +124,7 @@ Exhaustive.
 - [`src/Core/Parameters/DomainStateWatcher.h`](src/Core/Parameters/DomainStateWatcher.h)
 - [`src/Graphics/Configs/ConfigFactory.h`](src/Graphics/Configs/ConfigFactory.h)
 - [`src/Tests/UnitTests/ModulationGestureTests.cpp`](src/Tests/UnitTests/ModulationGestureTests.cpp)
+
+## Chip drag onto a strip (2026-10-24)
+
+2026-10-24: a chip drags onto a Mod Matrix strip to add its modulator at zero depth, as the developer settled for adding from the tab.

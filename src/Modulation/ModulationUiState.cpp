@@ -15,6 +15,14 @@
 
 //==============================================================================
 
+namespace
+{
+    /** What every chip drag's description starts with, so a drop target can tell a chip from any other drag. */
+    const juce::String dragPrefix = "modulator:";
+}
+
+//==============================================================================
+
 ModulationUiState::Listener::~Listener() = default;
 
 //==============================================================================
@@ -46,6 +54,23 @@ const ModulationUiState::SourceDescription* ModulationUiState::findSource(const 
             return &description;
 
     return nullptr;
+}
+
+juce::var ModulationUiState::dragDescriptionFor(const ModulationSourceId source)
+{
+    return dragPrefix + juce::String((int) source);
+}
+
+ModulationSourceId ModulationUiState::sourceFromDragDescription(const juce::var& description)
+{
+    const auto text = description.toString();
+
+    if (! text.startsWith(dragPrefix))
+        return ModulationSourceId::None;
+
+    const auto source = (ModulationSourceId) text.substring(dragPrefix.length()).getIntValue();
+
+    return findSource(source) != nullptr ? source : ModulationSourceId::None;
 }
 
 //==============================================================================

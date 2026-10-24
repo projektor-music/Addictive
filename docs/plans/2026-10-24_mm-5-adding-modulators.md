@@ -1,11 +1,11 @@
 # Mod Matrix 5 — adding a modulator from a strip
 
-Fifth of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5); this one is **active**.
+Fifth of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5); this one is **finished**.
 
 ## Status
 
-- **Last completed:** nothing.
-- **Next:** chapter 1.
+- **Last completed:** chapter 1; this plan is finished.
+- **Next:** nothing; the Mod Matrix set is finished.
 - **Drift:** none; validated against `30a80d1` plus mm-1 to mm-4 as written.
 
 ## Settled decisions
@@ -35,7 +35,7 @@ Fifth of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm
 
 A chip becomes draggable, and a strip takes the modulator dropped on it or armed while it is selected.
 
-- [ ] `ModulationUiState.h`, public statics after `findSource()`:
+- [x] `ModulationUiState.h`, public statics after `findSource()`:
   ```cpp
   /** The drag description a chip carries for `source`: "modulator:" followed by its id. */
   [[nodiscard]] static juce::var dragDescriptionFor(ModulationSourceId source);
@@ -44,8 +44,8 @@ A chip becomes draggable, and a strip takes the modulator dropped on it or armed
   [[nodiscard]] static ModulationSourceId sourceFromDragDescription(const juce::var& description);
   ```
   - `.cpp`: a `const juce::String dragPrefix = "modulator:";` in an anonymous namespace; encode is `dragPrefix + juce::String((int) source)`; decode returns None unless the string starts with the prefix and `findSource()` finds the parsed id.
-- [ ] `ModulationChipComponent.h`: `void mouseDrag(const juce::MouseEvent& e) override;` documented "Starts dragging this modulator once the pointer has moved past the threshold, unless the press was a right-click."; private member `bool dragStarted = false;` commented "Whether this press became a drag, so its release does not also arm.".
-- [ ] `ModulationChipComponent.cpp`:
+- [x] `ModulationChipComponent.h`: `void mouseDrag(const juce::MouseEvent& e) override;` documented "Starts dragging this modulator once the pointer has moved past the threshold, unless the press was a right-click."; private member `bool dragStarted = false;` commented "Whether this press became a drag, so its release does not also arm.".
+- [x] `ModulationChipComponent.cpp`:
   - `constexpr int dragThreshold = 5;` in an anonymous namespace, commented "Pixels a press must travel before it is a drag rather than a click; a feel value."
   - `pressBegan()` first sets `dragStarted = false;`.
   - `mouseDrag()`:
@@ -61,8 +61,8 @@ A chip becomes draggable, and a strip takes the modulator dropped on it or armed
     ```
   - `clicked()` begins with `if (dragStarted) { dragStarted = false; return; }`.
   - The class doc gains "**Dragging it onto a Mod Matrix strip** adds its modulator there; a drag never arms."
-- [ ] `PluginEditor.h`: the editor also derives `public juce::DragAndDropContainer`, documented in the class comment as "the container a chip drag runs in".
-- [ ] `ModMatrixStripComponent.h`: the class also derives `public juce::DragAndDropTarget`, and gains:
+- [x] `PluginEditor.h`: the editor also derives `public juce::DragAndDropContainer`, documented in the class comment as "the container a chip drag runs in".
+- [x] `ModMatrixStripComponent.h`: the class also derives `public juce::DragAndDropTarget`, and gains:
   ```cpp
   /** Whether `details` is a chip drag, the only drag a strip takes. */
   bool isInterestedInDragSource(const SourceDetails& details) override;
@@ -74,19 +74,19 @@ A chip becomes draggable, and a strip takes the modulator dropped on it or armed
   bool activate() override;
   ```
   - Private: `/** Adds `source` onto this strip's target at 0 depth, unipolar, unless it is already there. */ void addModulator(ModulationSourceId source);`.
-- [ ] `ModMatrixStripComponent.cpp`:
+- [x] `ModMatrixStripComponent.cpp`:
   - `isInterestedInDragSource()` returns `ModulationUiState::sourceFromDragDescription(details.description) != ModulationSourceId::None`.
   - `itemDropped()` calls `addModulator()` with the decoded source.
   - `activate()`: `const auto armed = state.getArmed(); if (armed == ModulationSourceId::None) return false; addModulator(armed); return true;`.
   - `addModulator()`: return when `source` is None or `router.findAssignment(source, target) >= 0`; else `router.assign(source, target, 0.0f, false)`.
   - The new block appears on the tab's next watch tick, since the assignment list changed.
-- [ ] Not testable: the drag needs a live drag container and the rest is two router calls already covered (testing rule 2).
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Docs:
+- [x] Not testable: the drag needs a live drag container and the rest is two router calls already covered (testing rule 2).
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Docs:
   - `res/manual/mod-matrix.md`, `## Strip`'s Expert band gains "Drag a modulator's chip from the bar onto a strip, or arm it and press Enter on the strip, to add it at zero depth."
   - `res/manual/modulation.md`, `## Modulator Chip`'s Expert band gains "Drag a chip onto a strip on the Assign tab to add that modulator there."
   - `docs/plugin-vision.md`, at the end of §4.4 "Implementation design": "- **Status 2026-10-24 — built** by the five-plan set mm-1..mm-5."
   - History lines in the `ModulationUiState.md`, `ModulationChipComponent.md`, `ModMatrixStripComponent.md` and `PluginEditor.md` mirrors: "2026-10-24: a chip drags onto a Mod Matrix strip to add its modulator at zero depth, as the developer settled for adding from the tab."
-- [ ] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
-- [ ] Run `python scripts/run_screenshot_tests.py` once; none of the four keys changes, so all are expected to pass.
-- [ ] Commit `feat(modulation): drop a chip on a Mod Matrix strip`; set this plan's Status to finished.
+- [x] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
+- [x] Run `python scripts/run_screenshot_tests.py` once; none of the four keys changes, so all are expected to pass.
+- [x] Commit `feat(modulation): drop a chip on a Mod Matrix strip`; set this plan's Status to finished.

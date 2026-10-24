@@ -24,4 +24,4 @@ Click a chip to arm its modulator, then drag a control to assign it. Click the c
 
 ### Expert
 
-Arm a chip, then drag across several controls in a row to assign one modulator to all of them in one pass. Hold Shift to adjust an assignment you already made, and Alt to make it bipolar.
+Arm a chip, then drag across several controls in a row to assign one modulator to all of them in one pass. Hold Shift to adjust an assignment you already made, and Alt to make it bipolar. Drag a chip onto a strip on the Assign tab to add that modulator there.

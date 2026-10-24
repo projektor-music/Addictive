@@ -24,7 +24,7 @@ One modulated control: its name, every modulator on it, and how much they move i
 
 ### Expert
 
-Each block below the name is one modulator on this control; edit its depth here exactly as in the control's own popup.
+Each block below the name is one modulator on this control; edit its depth here exactly as in the control's own popup. Drag a modulator's chip from the bar onto a strip, or arm it and press Enter on the strip, to add it at zero depth.
 
 ## Bypass {#modMatrixStrip.bypass}
 

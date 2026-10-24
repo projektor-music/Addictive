@@ -150,6 +150,39 @@ void ModMatrixStripComponent::beginCloseAll()
         closeAllConfirm.reset();
 }
 
+bool ModMatrixStripComponent::isInterestedInDragSource(const SourceDetails& details)
+{
+    return ModulationUiState::sourceFromDragDescription(details.description) != ModulationSourceId::None;
+}
+
+void ModMatrixStripComponent::itemDropped(const SourceDetails& details)
+{
+    addModulator(ModulationUiState::sourceFromDragDescription(details.description));
+}
+
+bool ModMatrixStripComponent::activate()
+{
+    const auto armed = state.getArmed();
+
+    if (armed == ModulationSourceId::None)
+        return false;
+
+    addModulator(armed);
+
+    return true;
+}
+
+void ModMatrixStripComponent::addModulator(const ModulationSourceId source)
+{
+    auto& router = state.getRouter();
+
+    // A modulator already on the strip keeps its depth; the new block appears on the tab's next watch tick.
+    if (source == ModulationSourceId::None || router.findAssignment(source, target) >= 0)
+        return;
+
+    router.assign(source, target, 0.0f, false);
+}
+
 //==============================================================================
 
 juce::Rectangle<int> ModMatrixStripComponent::getAnalyzerBounds() const

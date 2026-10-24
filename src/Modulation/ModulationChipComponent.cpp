@@ -16,6 +16,14 @@
 
 //==============================================================================
 
+namespace
+{
+    // Pixels a press must travel before it is a drag rather than a click; a feel value.
+    constexpr int dragThreshold = 5;
+}
+
+//==============================================================================
+
 ModulationChipComponent::ModulationChipComponent(const ConfigKeys::ModulationChipType key,
                                                  ModulationUiState& stateToUse,
                                                  const ModulationSourceId sourceToShow)
@@ -47,6 +55,7 @@ ModulationChipComponent::~ModulationChipComponent()
 
 void ModulationChipComponent::pressBegan(const juce::MouseEvent& e)
 {
+    dragStarted = false;
     popupPress = e.mods.isPopupMenu();
 
     if (popupPress)
@@ -55,6 +64,12 @@ void ModulationChipComponent::pressBegan(const juce::MouseEvent& e)
 
 void ModulationChipComponent::clicked()
 {
+    if (dragStarted)
+    {
+        dragStarted = false;
+        return;
+    }
+
     if (popupPress)
     {
         popupPress = false;
@@ -64,6 +79,18 @@ void ModulationChipComponent::clicked()
     // arm() toggles, so this one call is both the arm and the disarm -- there is deliberately no
     // branch here on whether this chip is already the armed one.
     state.arm(source);
+}
+
+void ModulationChipComponent::mouseDrag(const juce::MouseEvent& e)
+{
+    if (popupPress || dragStarted || e.getDistanceFromDragStart() < dragThreshold)
+        return;
+
+    if (auto* container = juce::DragAndDropContainer::findParentDragContainerFor(this))
+    {
+        dragStarted = true;
+        container->startDragging(ModulationUiState::dragDescriptionFor(source), this);
+    }
 }
 
 std::optional<StateColorConfig::State> ModulationChipComponent::currentState() const

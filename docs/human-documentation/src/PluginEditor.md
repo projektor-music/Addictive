@@ -403,3 +403,7 @@ The editor implements `NavigationHost`, so parameter popups are parented to it, 
 ## The Mod Matrix (2026-10-24)
 
 2026-10-24: the Assign tab hosts the Mod Matrix instead of an empty panel.
+
+## Chip drag onto a strip (2026-10-24)
+
+2026-10-24: a chip drags onto a Mod Matrix strip to add its modulator at zero depth, as the developer settled for adding from the tab.

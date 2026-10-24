@@ -40,7 +40,8 @@
     its strip element and assignment indices only for its own short life. Holds the config and the state by
     reference; both outlive it. Unwatches in its destructor.
 */
-class ModMatrixStripComponent final : public BaseComponent
+class ModMatrixStripComponent final : public BaseComponent,
+                                      public juce::DragAndDropTarget
 {
 public:
     /** Builds the strip for `strip`, a navigation level titled with its target's name. */
@@ -59,7 +60,19 @@ public:
     /** Lays the header, the body, the analyzer column and the footer out. */
     void resized() override;
 
+    /** Whether `details` is a chip drag, the only drag a strip takes. */
+    bool isInterestedInDragSource(const SourceDetails& details) override;
+
+    /** Adds the dropped modulator to this strip's target. */
+    void itemDropped(const SourceDetails& details) override;
+
+    /** Enter while a modulator is armed adds it to this strip's target; otherwise it does nothing and returns false. */
+    bool activate() override;
+
 private:
+    /** Adds `source` onto this strip's target at 0 depth, unipolar, unless it is already there. */
+    void addModulator(ModulationSourceId source);
+
     /** Re-reads the bypass into its toggle and the strip's opacity. What the watch fires. */
     void reloadFromState();
 

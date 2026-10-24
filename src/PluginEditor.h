@@ -64,8 +64,11 @@
 
     Created and destroyed freely by the host, possibly several times over one processor's life, so it
     must own nothing the processor needs and nothing that cannot be rebuilt.
+
+    It is also the container a chip drag runs in.
 */
-class AddictiveAudioProcessorEditor : public juce::AudioProcessorEditor, public Navigable, public NavigationHost
+class AddictiveAudioProcessorEditor : public juce::AudioProcessorEditor, public Navigable, public NavigationHost,
+                                      public juce::DragAndDropContainer
 {
 public:
     /**

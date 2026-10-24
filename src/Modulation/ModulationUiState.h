@@ -103,6 +103,12 @@ public:
     /** `source`'s row, or nullptr for one that is not listed. @param source the modulator to find. */
     [[nodiscard]] static const SourceDescription* findSource(ModulationSourceId source);
 
+    /** The drag description a chip carries for `source`: "modulator:" followed by its id. */
+    [[nodiscard]] static juce::var dragDescriptionFor(ModulationSourceId source);
+
+    /** The modulator a drag description names, or None for one that names no listed modulator. */
+    [[nodiscard]] static ModulationSourceId sourceFromDragDescription(const juce::var& description);
+
     /** The armed modulator, or None. While armed, a plain drag on a control assigns instead of adjusting. */
     [[nodiscard]] ModulationSourceId getArmed() const noexcept { return armed; }
 

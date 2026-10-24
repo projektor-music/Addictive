@@ -115,3 +115,7 @@ The developer asked for a chip's right-click to remove all of its modulator's as
 
 - A chip is a leaf: Enter arms it as a click does, and Alt+Enter opens its assignment menu as a right click does.
 - A screen reader sees a toggle button that is on while the chip's modulator is armed.
+
+## Chip drag onto a strip (2026-10-24)
+
+2026-10-24: a chip drags onto a Mod Matrix strip to add its modulator at zero depth, as the developer settled for adding from the tab.
