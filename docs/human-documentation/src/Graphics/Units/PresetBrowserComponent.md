@@ -137,3 +137,5 @@ The manual button sits left of the menu button in every browser, so the menu but
 A header-hosted browser's buttons are the close button's size, flush with no margin, and its dropdown fills the strip, while the main window's browser keeps its own look under its own keys.
 
 - 2026-10-23: the stub list is gone; Save As and Rename happen inline in the name field rather than in a dialog, and Delete sits behind a Confirm Delete submenu.
+
+- 2026-10-24: Delete became one menu entry that raises a [`ConfirmPopupComponent`](docs/human-documentation/src/Graphics/Units/ConfirmPopupComponent.md), because the developer found a one-entry confirm submenu a strange usage pattern.

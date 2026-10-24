@@ -12,6 +12,7 @@
 #include "PresetBrowserComponent.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Navigation/NavigationHost.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
 
@@ -34,7 +35,7 @@ namespace
     const juce::String saveId = "save";
     const juce::String saveAsId = "save-as";
     const juce::String renameId = "rename";
-    const juce::String deleteConfirmId = "delete-confirm";
+    const juce::String deleteId = "delete";
     const juce::String showInFolderId = "show-in-folder";
 }
 
@@ -135,7 +136,7 @@ void PresetBrowserComponent::rebuildMenu()
         nodes.push_back({ "Rename", renameId, {} });
 
     if (onDelete)
-        nodes.push_back({ "Delete", {}, { { "Confirm Delete", deleteConfirmId, {} } } });
+        nodes.push_back({ "Delete", deleteId, {} });
 
     if (onShowInFolder)
         nodes.push_back({ "Show in Folder", showInFolderId, {} });
@@ -199,8 +200,8 @@ void PresetBrowserComponent::rebuildMenu()
             onSaveAs();
         else if (id == renameId && onRename)
             onRename();
-        else if (id == deleteConfirmId && onDelete)
-            onDelete();
+        else if (id == deleteId && onDelete)
+            beginDeleteConfirm();
         else if (id == showInFolderId && onShowInFolder)
             onShowInFolder();
         else if (id == resetInterfaceSizeId && onResetInterfaceSize)
@@ -235,6 +236,36 @@ void PresetBrowserComponent::setCurrentPreset(const juce::String& id, const juce
 {
     presetDropdown->setSelectedId(id);
     presetDropdown->setTriggerText(modified ? displayName + "*" : displayName);
+    currentDisplayName = displayName;
+}
+
+ConfirmPopupComponent* PresetBrowserComponent::getDeleteConfirm() const noexcept
+{
+    return deleteConfirm != nullptr && deleteConfirm->isOpen() ? deleteConfirm.get() : nullptr;
+}
+
+void PresetBrowserComponent::beginDeleteConfirm()
+{
+    deleteConfirm = std::make_unique<ConfirmPopupComponent>(
+        ConfigKeys::ConfirmPopup, "Delete \"" + currentDisplayName + "\"?", "Delete");
+
+    deleteConfirm->onConfirm = [this]
+    {
+        endDeleteConfirm();
+
+        if (onDelete)
+            onDelete();
+    };
+    deleteConfirm->onCancel = [this] { endDeleteConfirm(); };
+
+    if (! deleteConfirm->showOver(*this))
+        deleteConfirm.reset();
+}
+
+void PresetBrowserComponent::endDeleteConfirm()
+{
+    if (auto* host = NavigationHost::findFor(*this); host != nullptr && host->isKeyboardNavigationEnabled())
+        menuButton->grabKeyboardFocus();
 }
 
 void PresetBrowserComponent::beginNameEntry(const juce::String& initialText,

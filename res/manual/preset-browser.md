@@ -72,7 +72,7 @@ A name already in use gets a number added rather than overwriting the other file
 
 ### Beginner
 
-Opens the menu: Init Preset resets this part of the plugin, Save, Save As, Rename and Delete manage preset files, Show in Folder opens them on disk, and the main menu also holds the interface, console, navigation and manual settings.
+Opens the menu: Init Preset resets this part of the plugin, Save, Save As, Rename and Delete manage preset files (Delete asks first), Show in Folder opens them on disk, and the main menu also holds the interface, console, navigation and manual settings.
 
 ### Advanced
 

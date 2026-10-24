@@ -21,6 +21,7 @@
 #include "Graphics/Components/Interactive/MenuDropdownComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
 #include "Graphics/Components/TextEditor/TextEntryComponent.h"
+#include "Graphics/Units/ConfirmPopupComponent.h"
 #include "Manual/ManualLevel.h"
 
 //==============================================================================
@@ -123,7 +124,7 @@ public:
     std::function<void()> onSaveAs;
     /** Fired when Rename is chosen. */
     std::function<void()> onRename;
-    /** Fired when Delete's Confirm Delete is chosen. */
+    /** Fired when Delete is confirmed in its popup. */
     std::function<void()> onDelete;
     /** Fired when Show in Folder is chosen. */
     std::function<void()> onShowInFolder;
@@ -147,6 +148,9 @@ public:
 
     /** Whether the name field is showing. */
     [[nodiscard]] bool isEditingName() const noexcept;
+
+    /** The open delete confirmation, or nullptr when none is showing. */
+    [[nodiscard]] ConfirmPopupComponent* getDeleteConfirm() const noexcept;
 
     void paint (juce::Graphics&) override;
     void resized() override;
@@ -176,6 +180,12 @@ private:
     /** Hides the name field and shows the dropdown again; a no-op when the field is already hidden. */
     void endNameEntry();
 
+    /** Raises the delete confirmation over this browser's window; does nothing when there is no window to cover. */
+    void beginDeleteConfirm();
+
+    /** Returns keyboard focus to the menu button when keyboard navigation is on; the popup has already removed itself. */
+    void endDeleteConfirm();
+
     const PresetBrowserConfig& config;
 
     std::unique_ptr<ButtonIconComponent> backButton;
@@ -192,6 +202,10 @@ private:
     // holds its options list: showFor() reparents it onto the top-level component when it opens, so
     // it is not a child of this one and cannot be laid out here.
     std::unique_ptr<MenuListComponent> menu;
+
+    // Kept until the next raise or this browser's destruction, because its own button's click is on the stack when it is answered.
+    std::unique_ptr<ConfirmPopupComponent> deleteConfirm;
+    juce::String currentDisplayName { "Init" };
 
     bool keyboardNavigationChecked = false;
     ManualLevel manualLevel = ManualLevel::Beginner;

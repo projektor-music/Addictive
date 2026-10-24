@@ -421,6 +421,10 @@ inside it is *hidden* by the panel's visibility pass rather than merely overlapp
 modulator dock's assignment bar disappeared the first time the dock was minimized and restored, and
 why the anchor card overhung the dock by exactly that padding.
 
+### A destructive action confirms through ConfirmPopupComponent (settled 2026-10-24)
+
+A destructive action confirms through `ConfirmPopupComponent`, never through a confirm submenu, which the developer found a strange usage pattern.
+
 ### Every owner of a MenuListComponent wires onDismiss (settled 2026-09-22)
 
 **A `MenuListComponent` reports an outside click rather than acting on it, so an owner that assigns

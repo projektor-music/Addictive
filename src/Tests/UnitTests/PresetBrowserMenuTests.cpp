@@ -8,8 +8,10 @@
 
 #include <JuceHeader.h>
 
+#include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/Interactive/MenuItemComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
+#include "Graphics/Units/ConfirmPopupComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
 
 //==============================================================================
@@ -23,7 +25,8 @@
     owner wires them after building the browser.
 
     Deliberately not covered: what the entries DO. The browser reports a choice and knows nothing
-    about resetting anything, so that half belongs to InitPresetTests and to the editor.
+    about resetting anything, so that half belongs to InitPresetTests and to the editor. The delete
+    confirmation's routing is covered; what Delete does to files is not.
 */
 class PresetBrowserMenuTests  : public juce::UnitTest
 {
@@ -47,14 +50,69 @@ public:
             expectEquals(rowCount(wired.parent), 2, "the wired entry was not drawn");
         }
 
-        beginTest("file actions appear only when wired, Delete as one folder row");
+        beginTest("file actions appear only when wired, Delete as one row");
         {
             Fixture fixture;
             fixture.browser.onSave = [] {};
             fixture.browser.onDelete = [] {};
             fixture.openMenu();
 
-            expectEquals(rowCount(fixture.parent), 3, "expected Init, Save and the Delete folder");
+            expectEquals(rowCount(fixture.parent), 3, "expected Init, Save and Delete");
+        }
+
+        beginTest("Delete opens a confirmation instead of deleting");
+        {
+            Fixture fixture;
+            int deleted = 0;
+            fixture.browser.onDelete = [&deleted] { ++deleted; };
+
+            fixture.openMenu();
+            chooseRow(fixture.parent, 1);
+
+            expect(findMenu(fixture.parent) == nullptr, "the menu stayed open over the confirmation");
+            expect(fixture.browser.getDeleteConfirm() != nullptr, "Delete raised no confirmation");
+            expectEquals(deleted, 0, "Delete deleted before it was confirmed");
+        }
+
+        beginTest("the confirmation deletes once on confirm and never on cancel");
+        {
+            Fixture fixture;
+            int deleted = 0;
+            fixture.browser.onDelete = [&deleted] { ++deleted; };
+
+            const auto raise = [&fixture]
+            {
+                fixture.openMenu();
+                chooseRow(fixture.parent, 1);
+                return fixture.browser.getDeleteConfirm();
+            };
+
+            if (auto* popup = raise())
+                popup->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+
+            expectEquals(deleted, 1, "Return did not confirm");
+            expect(fixture.browser.getDeleteConfirm() == nullptr, "confirming left the popup open");
+
+            if (auto* popup = raise())
+                popup->keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+
+            expectEquals(deleted, 1, "Escape deleted");
+            expect(fixture.browser.getDeleteConfirm() == nullptr, "Escape left the popup open");
+
+            if (auto* popup = raise())
+                pressAt(*popup, { 1.0f, 1.0f });
+
+            expectEquals(deleted, 1, "a backdrop press deleted");
+            expect(fixture.browser.getDeleteConfirm() == nullptr, "a backdrop press left the popup open");
+
+            if (auto* popup = raise())
+                for (auto* child : popup->getChildren())
+                    if (auto* button = dynamic_cast<ButtonTextComponent*>(child))
+                        if (button->getLabel() == "Delete" && button->onClick)
+                            button->onClick();
+
+            expectEquals(deleted, 2, "the Delete button did not confirm");
+            expect(fixture.browser.getDeleteConfirm() == nullptr, "the Delete button left the popup open");
         }
 
         beginTest("the menu is rebuilt on each open");
@@ -222,6 +280,17 @@ private:
             ++count;
 
         return count;
+    }
+
+    /** Sends a synthetic press to `target` at `position`, in its own coordinates. */
+    static void pressAt(juce::Component& target, juce::Point<float> position)
+    {
+        const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),
+                                     position, juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                     &target, &target, juce::Time::getCurrentTime(),
+                                     position, juce::Time::getCurrentTime(), 1, false);
+
+        target.mouseDown(event);
     }
 
     /** Presses and releases row `index` of whatever menu is open, with synthetic mouse events. */
