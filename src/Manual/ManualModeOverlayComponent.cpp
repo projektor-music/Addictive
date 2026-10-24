@@ -37,6 +37,60 @@ namespace
             collectDescendants(*child, excluded, out);
         }
     }
+
+    using WindowList = std::vector<std::pair<const juce::Component*, juce::Rectangle<int>>>;
+
+    /** The first FloatingLayerComponent under `root`, or nullptr. */
+    FloatingLayerComponent* findFloatingLayer(juce::Component& root)
+    {
+        for (auto* child : root.getChildren())
+        {
+            if (auto* layer = dynamic_cast<FloatingLayerComponent*>(child))
+                return layer;
+
+            if (auto* found = findFloatingLayer(*child))
+                return found;
+        }
+
+        return nullptr;
+    }
+
+    /** Every visible child of `layer` in back-to-front order, with its bounds in `editor`'s coordinates. */
+    WindowList windowsOf(const FloatingLayerComponent* layer, juce::Component& editor)
+    {
+        WindowList windows;
+
+        if (layer == nullptr)
+            return windows;
+
+        for (const auto* child : layer->getChildren())
+            if (child->isVisible())
+                windows.emplace_back(child, editor.getLocalArea(child, child->getLocalBounds()));
+
+        return windows;
+    }
+
+    /** The bounds of every window in front of `component`: all of them when it is in none, else those after its own. */
+    std::vector<juce::Rectangle<int>> occludersFor(const juce::Component& component, const WindowList& windows)
+    {
+        size_t first = 0;
+
+        for (size_t index = 0; index < windows.size(); ++index)
+        {
+            if (windows[index].first == &component || windows[index].first->isParentOf(&component))
+            {
+                first = index + 1;
+                break;
+            }
+        }
+
+        std::vector<juce::Rectangle<int>> occluders;
+
+        for (size_t index = first; index < windows.size(); ++index)
+            occluders.push_back(windows[index].second);
+
+        return occluders;
+    }
 }
 
 //==============================================================================
@@ -67,8 +121,11 @@ void ManualModeOverlayComponent::refreshOutlines()
     std::vector<juce::Component*> components;
     collectDescendants(editor, this, components);
 
+    const auto windows = windowsOf(findFloatingLayer(editor), editor);
+
     // Keyed by anchor and parent, so the elements of one array outline as one region.
-    std::map<std::pair<juce::String, const juce::Component*>, juce::Rectangle<int>> merged;
+    std::map<std::pair<juce::String, const juce::Component*>,
+             std::pair<juce::Rectangle<int>, std::vector<juce::Rectangle<int>>>> merged;
     std::vector<std::pair<juce::String, const juce::Component*>> order;
 
     for (auto* component : components)
@@ -96,11 +153,12 @@ void ManualModeOverlayComponent::refreshOutlines()
         const std::pair<juce::String, const juce::Component*> key { anchor, component->getParentComponent() };
         if (const auto it = merged.find(key); it != merged.end())
         {
-            it->second = it->second.getUnion(area);
+            it->second.first = it->second.first.getUnion(area);
         }
         else
         {
-            merged.emplace(key, area);
+            // Taken from the key's first component, since every member of a key shares a parent.
+            merged.emplace(key, std::make_pair(area, occludersFor(*component, windows)));
             order.push_back(key);
         }
     }
@@ -108,7 +166,19 @@ void ManualModeOverlayComponent::refreshOutlines()
     std::vector<Outline> fresh;
     fresh.reserve(order.size());
     for (const auto& key : order)
-        fresh.push_back({ key.first, merged[key] });
+    {
+        auto& [area, occluders] = merged[key];
+
+        // Dropped when covered completely, so it cannot be hovered invisibly.
+        juce::RectangleList<int> visible(area);
+        for (const auto& occluder : occluders)
+            visible.subtract(occluder);
+
+        if (visible.isEmpty())
+            continue;
+
+        fresh.push_back({ key.first, area, std::move(occluders) });
+    }
 
     if (fresh != outlines)
     {
@@ -135,6 +205,11 @@ void ManualModeOverlayComponent::paint(juce::Graphics& g)
 
     for (const auto& outline : outlines)
     {
+        juce::Graphics::ScopedSaveState state(g);
+
+        for (const auto& occluder : outline.occluders)
+            g.excludeClipRegion(occluder);
+
         const bool hovered = outline.anchor == hoveredAnchor;
         g.setColour(colours.getColor(hovered ? std::optional(StateColorConfig::State::Hover) : std::nullopt));
         g.drawRect(outline.area.toFloat(), hovered ? config.getOverlayHoverOutlineWidth() : config.getOverlayOutlineWidth());

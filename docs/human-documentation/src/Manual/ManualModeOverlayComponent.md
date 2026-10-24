@@ -13,3 +13,7 @@ One overlay above every panel intercepts what manual mode intercepts, so no cont
 ## Right-click (2026-10-05)
 
 - A right-click only closes the tooltip because the developer wanted it to, so chrome's own entries are reached by Alt+Enter.
+
+## Floating windows occlude outlines (2026-10-24)
+
+- 2026-10-24: an outline skips the area of every floating window in front of it and is dropped when fully covered, because the developer saw outlines drawn over windows that hid their components.

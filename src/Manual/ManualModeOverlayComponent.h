@@ -63,6 +63,8 @@ private:
     {
         juce::String anchor;
         juce::Rectangle<int> area;
+        /** Floating windows in front of this outline, in editor coordinates; painting excludes them. */
+        std::vector<juce::Rectangle<int>> occluders;
         bool operator==(const Outline&) const = default;
     };
 
