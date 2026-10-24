@@ -43,6 +43,7 @@
 #include "Modulation/ModulationUiState.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Canvas/EffectsCanvasComponent.h"
+#include "Modulation/Matrix/ModMatrixComponent.h"
 
 //==============================================================================
 /**
@@ -350,6 +351,7 @@ private:
 
     // Declared after floatingLayer, so it is destroyed first and closes its windows into a layer that still exists.
     std::unique_ptr<EffectsCanvasComponent> effectsCanvas;
+    std::unique_ptr<ModMatrixComponent> modMatrix;
 
     // Declared after floatingLayer, so it is destroyed first and closes its window into a layer that still exists.
     std::unique_ptr<ConsoleController> console;

@@ -1,11 +1,11 @@
 # Mod Matrix 3 — the Assign tab and its strips
 
-Third of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5); this one is **active**.
+Third of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5); this one is **finished**.
 
 ## Status
 
-- **Last completed:** chapter 2.
-- **Next:** chapter 3.
+- **Last completed:** chapter 3; this plan is finished.
+- **Next:** mm-4 is active.
 - **Drift:** none; validated against `30a80d1` plus mm-1 and mm-2 as written.
 
 ## Settled decisions
@@ -252,7 +252,7 @@ One strip shows one modulated target: its header, an empty body that mm-4 fills,
 
 The Assign tab hosts the strip row, rebuilt from the router's order.
 
-- [ ] `python scripts/new_file.py --name ModMatrixComponent --type component --dest src/Modulation/Matrix`, then replace the template's class with:
+- [x] `python scripts/new_file.py --name ModMatrixComponent --type component --dest src/Modulation/Matrix`, then replace the template's class with:
   ```cpp
   #include "Graphics/Components/BaseComponent.h"
   #include "Graphics/Components/General/TextLabelStaticComponent.h"
@@ -323,7 +323,7 @@ The Assign tab hosts the strip row, rebuilt from the router's order.
       JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModMatrixComponent)
   };
   ```
-- [ ] `ModMatrixComponent.cpp` defines the nested class first:
+- [x] `ModMatrixComponent.cpp` defines the nested class first:
   ```cpp
   /** The viewed row: owns nothing, and paints each group's accent band under its label. */
   class ModMatrixComponent::Content final : public BaseComponent
@@ -345,9 +345,9 @@ The Assign tab hosts the strip row, rebuilt from the router's order.
       ModMatrixComponent& owner;
   };
   ```
-- [ ] The constructor: `setNavigationRole(Role::Level)`, `setTitle("Mod Matrix")`, `ManualAnchor::set(*this, ManualAnchors::modMatrix)`; the viewport over `content` (not owned), `viewport->setScrollBarsShown(false, true)`; `emptyLabel` = `TextLabelStaticComponent(config.getEmptyLabelKey(), "Nothing is modulated yet: arm a modulator in the bar, then drag a control.")`, not taking clicks; two watches on `state.getRouter().getDomainStateRegistry()`'s `modAssignmentID` and `modStripID` handles, divisor 4, each calling `refreshFromState()`; then `refreshFromState()`.
+- [x] The constructor: `setNavigationRole(Role::Level)`, `setTitle("Mod Matrix")`, `ManualAnchor::set(*this, ManualAnchors::modMatrix)`; the viewport over `content` (not owned), `viewport->setScrollBarsShown(false, true)`; `emptyLabel` = `TextLabelStaticComponent(config.getEmptyLabelKey(), "Nothing is modulated yet: arm a modulator in the bar, then drag a control.")`, not taking clicks; two watches on `state.getRouter().getDomainStateRegistry()`'s `modAssignmentID` and `modStripID` handles, divisor 4, each calling `refreshFromState()`; then `refreshFromState()`.
   - The `.cpp` includes `"Core/Parameters/DomainStateConfigs.h"`, `"Graphics/Configs/ConfigFactory.h"`, `"Manual/ManualAnchor.h"` and `"Manual/ManualAnchors.h"`; the destructor calls `state.getWatcher().unwatchAll(this)`.
-- [ ] `refreshFromState()`:
+- [x] `refreshFromState()`:
   ```cpp
   std::vector<ModulationSourceId> barOrder;
 
@@ -363,26 +363,26 @@ The Assign tab hosts the strip row, rebuilt from the router's order.
   rebuildStrips();
   layoutContent();
   ```
-- [ ] `rebuildStrips()` clears `strips` and `groupLabels`, builds one `ModMatrixStripComponent(config, state, entry)` per model entry, one `TextLabelStaticComponent(config.getGroupLabelKey(), name)` per run of equal `group` (the name from `ModulationUiState::findSource()`), adds all to `content`, and shows `emptyLabel` only when `model` is empty.
-- [ ] `layoutContent()`:
+- [x] `rebuildStrips()` clears `strips` and `groupLabels`, builds one `ModMatrixStripComponent(config, state, entry)` per model entry, one `TextLabelStaticComponent(config.getGroupLabelKey(), name)` per run of equal `group` (the name from `ModulationUiState::findSource()`), adds all to `content`, and shows `emptyLabel` only when `model` is empty.
+- [x] `layoutContent()`:
   - `x` starts at `contentInset`; strip `i > 0` adds `groupGap` when its group differs from strip `i - 1`'s, else `stripGap`.
   - strips run from `top = inset + groupLabelHeight + groupAccentHeight + stripGap` to `height - inset`, where `height` is `viewport->getHeight()` minus `viewport->getScrollBarThickness()` when the row is wider than the viewport.
   - a group's span runs from its first strip's x to its last strip's right; its label takes `(span.x, inset, span.width, groupLabelHeight)`.
   - `content->setSize(juce::jmax(x + inset, viewport->getWidth()), height)`, then `content->repaint()`.
   - Strips have no fixed axis, so `setBounds()` places them; the widgets inside them are placed through `layoutRow()`, which is where the downscale applies.
-- [ ] `resized()`: `viewport->setBounds(getLocalBounds())`, `emptyLabel->setBounds(getLocalBounds())`, `layoutContent()`.
-- [ ] `PluginEditor.h`: include `"Modulation/Matrix/ModMatrixComponent.h"`; member `std::unique_ptr<ModMatrixComponent> modMatrix;` after `effectsCanvas`.
-- [ ] `PluginEditor.cpp`:
+- [x] `resized()`: `viewport->setBounds(getLocalBounds())`, `emptyLabel->setBounds(getLocalBounds())`, `layoutContent()`.
+- [x] `PluginEditor.h`: include `"Modulation/Matrix/ModMatrixComponent.h"`; member `std::unique_ptr<ModMatrixComponent> modMatrix;` after `effectsCanvas`.
+- [x] `PluginEditor.cpp`:
   - The matrix panel's anchor becomes `ManualAnchors::modMatrix`, and the "placeholder tab" comment above the four anchors loses the Assign tab from its scope ("The Mix tab has no manual section of its own yet, so it reads as its tab button's entry.").
   - After `effectPanel->addAndMakeVisible(effectsCanvas.get());`: `modMatrix = std::make_unique<ModMatrixComponent>(ConfigKeys::ModMatrix, *modulationUiState); matrixPanel->addAndMakeVisible(modMatrix.get());`.
   - `layoutTabArea()`, after `matrixPanel->setBounds(tabBounds);`: `modMatrix->setBounds(matrixPanel->getLocalBounds().withTop(matrixPanel->getContentTop()).reduced(matrixPanel->getOutlineWidth()));`.
-- [ ] Not testable beyond `ManualCoverageTests`, which builds the editor and checks the new anchors (testing rule 2 for the rest).
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Docs:
+- [x] Not testable beyond `ManualCoverageTests`, which builds the editor and checks the new anchors (testing rule 2 for the rest).
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Docs:
   - `docs/structure.md`, under `Modulation/`: a `Matrix/` folder with `ModMatrixConfig`, `ModMatrixComponent` and `ModMatrixStripComponent` lines, each one sentence.
   - `docs/glossary.md`, before "Mod wheel card": `### Mod Matrix strip` — "*(modulation UI, built 2026-10-24)* — One modulated parameter's column on the Assign tab: its modulators, its bypass and the amount scaling them together."
   - Mirror `docs/human-documentation/src/Modulation/Matrix/ModMatrixComponent.md` with `## Design reasoning` bullets "Strips are grouped by their earliest modulator in bar order, the developer's choice over signal-chain order.", "One sideways-scrolling row of full-height strips, chosen over wrapping and fit-to-width so each analyzer stays tall.", and a `## Source files` list.
   - History line in the `PluginEditor.md` mirror: "2026-10-24: the Assign tab hosts the Mod Matrix instead of an empty panel."
-- [ ] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
-- [ ] Run `python scripts/run_screenshot_tests.py` once; none of the four keys shows the Assign tab, so all are expected to pass.
-- [ ] Commit `feat(modulation): the Assign tab shows the Mod Matrix`; set this plan's Status to finished and mm-4's to active.
+- [x] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
+- [x] Run `python scripts/run_screenshot_tests.py` once; none of the four keys shows the Assign tab, so all are expected to pass.
+- [x] Commit `feat(modulation): the Assign tab shows the Mod Matrix`; set this plan's Status to finished and mm-4's to active.

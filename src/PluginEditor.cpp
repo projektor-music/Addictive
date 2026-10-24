@@ -61,11 +61,11 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     effectPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
     matrixPanel   = std::make_unique<PanelComponent>(ConfigKeys::TabPanel);
 
-    // A placeholder tab has no manual section of its own yet, so it reads as its tab button's entry.
+    // The Mix tab has no manual section of its own yet, so it reads as its tab button's entry.
     ManualAnchor::set(*generatePanel, ManualAnchors::generate);
     ManualAnchor::set(*mixPanel, ManualAnchors::headerTabMix);
     ManualAnchor::set(*effectPanel, ManualAnchors::effects);
-    ManualAnchor::set(*matrixPanel, ManualAnchors::headerTabAssign);
+    ManualAnchor::set(*matrixPanel, ManualAnchors::modMatrix);
 
     generateViewport = std::make_unique<ViewportVerticalComponent>(ConfigKeys::TabAreaViewportVertical);
 
@@ -112,6 +112,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     effectUiContext->openManual = [this](const juce::String& scope) { manualViewer->open({}, scope); };
     effectsCanvas = std::make_unique<EffectsCanvasComponent>(ConfigKeys::EffectsCanvas, *effectUiContext);
     effectPanel->addAndMakeVisible(effectsCanvas.get());
+
+    modMatrix = std::make_unique<ModMatrixComponent>(ConfigKeys::ModMatrix, *modulationUiState);
+    matrixPanel->addAndMakeVisible(modMatrix.get());
 
     testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent,
                                                        p.getParameterRegistry(), p.getDomainStateRegistry(),
@@ -445,6 +448,7 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
     effectPanel->setBounds(tabBounds);
     effectsCanvas->setBounds(effectPanel->getLocalBounds().withTop(effectPanel->getContentTop()).reduced(effectPanel->getOutlineWidth()));
     matrixPanel->setBounds(tabBounds);
+    modMatrix->setBounds(matrixPanel->getLocalBounds().withTop(matrixPanel->getContentTop()).reduced(matrixPanel->getOutlineWidth()));
 
     generateViewport->setBounds(tabBounds);
 
