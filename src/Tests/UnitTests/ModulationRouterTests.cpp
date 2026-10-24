@@ -576,12 +576,81 @@ public:
                                       "a new block did not return to the host's bar position");
         }
 
+        beginTest("a target's first assignment creates its strip, and its last removal drops it");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+
+            fixture.router.assign(ModulationSourceId::AmpEnv, target, 0.5f, false);
+
+            expect(fixture.router.findStrip(target) >= 0, "the first assignment created no strip");
+            expectEquals(fixture.router.getStrip(target).amount, 1.0f);
+            expect(! fixture.router.getStrip(target).bypassed, "a new strip started bypassed");
+
+            fixture.router.assign(ModulationSourceId::Lfo1, target, 0.2f, false);
+            fixture.router.removeAssignment(fixture.router.findAssignment(ModulationSourceId::AmpEnv, target));
+
+            expect(fixture.router.findStrip(target) >= 0, "the strip went while an assignment remained");
+
+            fixture.router.removeAssignment(fixture.router.findAssignment(ModulationSourceId::Lfo1, target));
+
+            expectEquals(fixture.router.findStrip(target), -1, "the last removal left the strip");
+        }
+
+        beginTest("a strip's amount scales every depth on it");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+            const auto range = fixture.rangeOf(target);
+            const float base = fixture.baseOf(target);
+
+            fixture.router.assign(ModulationSourceId::AmpEnv, target, 0.5f, false);
+            fixture.shared.setValue(1.0f);
+            fixture.router.setStripAmount(target, 0.5f);
+            fixture.block();
+
+            const float expected = range.convertFrom0to1(
+                                       juce::jlimit(0.0f, 1.0f, range.convertTo0to1(base) + 0.25f));
+
+            expectWithinAbsoluteError(fixture.read(target), expected, 1.0e-3f);
+        }
+
+        beginTest("a bypassed strip reads its base and keeps its assignments enabled");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+            const float base = fixture.baseOf(target);
+
+            fixture.router.assign(ModulationSourceId::AmpEnv, target, 0.5f, false);
+            fixture.shared.setValue(1.0f);
+            fixture.router.setStripBypassed(target, true);
+            fixture.block();
+
+            expectWithinAbsoluteError(fixture.read(target), base, 1.0e-4f);
+            expect(fixture.router.getAssignment(
+                       fixture.router.findAssignment(ModulationSourceId::AmpEnv, target)).enabled,
+                   "bypassing the strip disabled its assignment");
+        }
+
+        beginTest("a strip setter on an unassigned target does nothing");
+        {
+            Fixture fixture;
+
+            fixture.router.setStripAmount(ModTarget::Osc1_Cent, 0.3f);
+
+            expectEquals(fixture.router.findStrip(ModTarget::Osc1_Cent), -1);
+        }
+
         beginTest("the audio-thread calls perform no heap allocation");
         {
             Fixture fixture;
 
             fixture.router.assign(ModulationSourceId::AmpEnv, ModTarget::Osc1_OutputVolume, 0.5f, false);
             fixture.router.assign(ModulationSourceId::Lfo1, ModTarget::AmpEnv_Sustain, 0.5f, true);
+            fixture.router.setStripAmount(ModTarget::Osc1_OutputVolume, 0.5f);
 
             // The first block is measured separately from the steady state, because the assignment
             // rebuild only runs on a block whose version has moved -- measuring only the second would

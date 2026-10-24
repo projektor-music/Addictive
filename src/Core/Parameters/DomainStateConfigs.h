@@ -813,6 +813,25 @@ public:
     static constexpr float modAssignmentLaneMax = 32768.0f;
 
     /**
+        The Mod Matrix strips: one element per modulated target, holding that target's amount and bypass.
+
+        A contiguous prefix like the assignments, and an element exists exactly while its target has an assignment.
+    */
+    static inline juce::String modStripID = "modStrips";
+
+    /** How many floats one strip is: its target, its amount and its bypass. */
+    static constexpr int modStripLaneCount = 3;
+
+    /** The lane holding which value the strip belongs to, as a ModTarget number. */
+    static constexpr int modStripTargetLane = 0;
+
+    /** The lane holding the strip's amount, 0..1, which multiplies every depth on it. */
+    static constexpr int modStripAmountLane = 1;
+
+    /** The lane holding whether the strip is bypassed: 0 live, 1 bypassed. */
+    static constexpr int modStripBypassLane = 2;
+
+    /**
         The complete entry set, in the order the registry allocates it.
 
         This is the single place the layout exists. The registry calls it once from its constructor
@@ -888,6 +907,9 @@ public:
         const DefaultGenerator defaultBendRange = [](int, int) { return (float) keyboardBendRangeDefault; };
         const DefaultGenerator defaultVoiceCount = [](int, int) { return (float) voiceCountDefault; };
 
+        // The amount lane defaults to full, so a reset strip and a double-clicked amount field both read 100 %.
+        const DefaultGenerator stripDefault = [](int, const int lane) { return lane == modStripAmountLane ? 1.0f : 0.0f; };
+
         std::vector<EntryDeclaration> declarations {
             { ParameterScope::Oscillator1, oscMuteID,     Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
             { ParameterScope::Oscillator1, oscPolarityID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
@@ -942,6 +964,12 @@ public:
             { ParameterScope::Modulation, modAssignmentID, Kind::Float,
               Constants::maxModulationAssignments, modAssignmentLaneCount,
               -modAssignmentLaneMax, modAssignmentLaneMax, alwaysZero, 0 },
+
+            // As wide as the assignments' range because its target lane holds a target number, and it never holds more
+            // strips than there are assignments.
+            { ParameterScope::Modulation, modStripID, Kind::Float,
+              Constants::maxModulationAssignments, modStripLaneCount,
+              -modAssignmentLaneMax, modAssignmentLaneMax, stripDefault, 0 },
 
             { ParameterScope::Modulation, lfo1CurveID, Kind::Float,
               lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints },

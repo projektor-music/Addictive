@@ -190,3 +190,7 @@ engine's sample loop.
 ## noteOnContinuing() (2026-10-03)
 
 Forwards a legato note-on to every source and records the voice as the last triggered, like `noteOn()`.
+
+## Mod Matrix strips (2026-10-24)
+
+2026-10-24: the router keeps a strip per modulated target, scales every depth by its amount and mutes it when bypassed, as the developer settled for the Mod Matrix tab.

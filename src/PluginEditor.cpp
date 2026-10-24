@@ -348,7 +348,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
                                                                juce::StringArray {});
     modulationPresetTarget = std::make_unique<ScopePresetTarget>(p.getParameterRegistry(), p.getDomainStateRegistry(),
                                                                  ParameterScope::Modulation, "modulation", "Modulation",
-                                                                 juce::StringArray { DomainStateConfigs::modAssignmentID });
+                                                                 juce::StringArray { DomainStateConfigs::modAssignmentID, DomainStateConfigs::modStripID });
 
     const auto makeController = [&p](PresetTarget& target, const juce::String& key)
     {

@@ -43,7 +43,7 @@
     On a chord that is one voice's envelope standing in for all of them, which is wrong in the way a
     single shared spectrum is already wrong, and is the same compromise rather than a new one.
 
-    Threading: the constructor, prepare(), addSource() and the three assignment calls are message
+    Threading: the constructor, prepare(), addSource() and the assignment and strip calls are message
     thread. beginBlock(), advanceChunk(), noteOn(), noteOff() and readFor() are audio thread and
     allocate nothing. publishedValue() is safe from either.
 
@@ -231,6 +231,33 @@ public:
     */
     [[nodiscard]] const std::vector<ModTarget>& getBoundTargets() const noexcept { return boundTargets; }
 
+    /** One modulated target's Mod Matrix strip; the defaults are what a target with no strip element reads as. */
+    struct StripInfo
+    {
+        ModTarget target = ModTarget::None;
+        float amount = 1.0f;
+        bool bypassed = false;
+    };
+
+    /** `target`'s strip, or the defaults for a target with no strip element. */
+    [[nodiscard]] StripInfo getStrip(ModTarget target) const;
+
+    /** The strip element holding `target`, or -1. */
+    [[nodiscard]] int findStrip(ModTarget target) const;
+
+    /**
+        Sets `target`'s strip amount, clamped to 0..1, creating its element first when an older preset left none.
+
+        Does nothing for a target with no assignment.
+    */
+    void setStripAmount(ModTarget target, float amount);
+
+    /** Bypasses or restores `target`'s strip, with the same creation rule and no-op as setStripAmount(). */
+    void setStripBypassed(ModTarget target, bool bypassed);
+
+    /** Whether any assignment drives `target`. */
+    [[nodiscard]] bool hasAssignments(ModTarget target) const;
+
     /**
         The value the audio thread last resolved for `target`, for the on-control marker.
 
@@ -314,10 +341,38 @@ private:
     void writeAssignment(int index, ModulationSourceId source, ModTarget target, float depth,
                          bool bipolar, bool enabled);
 
+    /** Re-reads the strip entry into the per-binding amount and bypass arrays. Audio thread. */
+    void refreshStrips() noexcept;
+
+    /** Seeds `binding`'s row with its base in normalised space. Audio thread. */
+    void seedRow(int binding) noexcept;
+
+    /** Adds every live, un-bypassed assignment into its target's row, scaled by amountFor(). Audio thread. */
+    void accumulate() noexcept;
+
+    /** Clamps, maps back to plain units, quantises a discrete target and publishes, for every binding in `driven`. Audio thread. */
+    void finaliseRows(const std::vector<int>& driven) noexcept;
+
+    /** What `binding`'s depths are multiplied by for `voice`. Audio thread. */
+    [[nodiscard]] float amountFor(int binding, int voice) const noexcept;
+
+    /** Removes the assignment at `index` and closes the gap, leaving every strip alone. Message thread. */
+    void removeAssignmentRaw(int index);
+
+    /** Drops `target`'s strip once nothing is assigned to it. Message thread. */
+    void pruneStripIfUnassigned(ModTarget target);
+
+    /** Appends a strip for `target` at full amount and live; does nothing when the entry is full. Message thread. */
+    void appendStrip(ModTarget target);
+
+    /** Removes the strip element at `index`, closing the gap. Message thread. */
+    void removeStripAt(int index);
+
     ParameterRegistry& registry;
     DomainStateRegistry& domainState;
 
     DomainStateRegistry::Handle assignmentEntry;
+    DomainStateRegistry::Handle stripEntry;
 
     // The offset table: a target NUMBER indexes it, and it holds that target's binding index or -1.
     // Dense over the number space rather than a map, because the lookup is on the audio thread and
@@ -344,6 +399,10 @@ private:
     // what exists. Rebuilt only when the assignment list changes, never per chunk.
     std::vector<int> drivenBindings;
 
+    // Per binding, written and read only on the audio thread, sized once at construction.
+    std::vector<float> stripAmounts;
+    std::vector<std::uint8_t> stripBypassed;
+
     // Two assignment arrays and a flip, so a rebuild never leaves advanceChunk() walking a
     // half-written list. Both buffers are members rather than allocations, because the rebuild runs
     // on the audio thread -- which is also why a mutex is not available here.
@@ -353,6 +412,7 @@ private:
 
     // The version the live buffer was built from, so beginBlock() re-reads only when it has moved.
     std::uint32_t assignmentVersion = 0;
+    std::uint32_t stripVersion = 0;
     bool hasReadAssignments = false;
 
     // One slot per declared ModulationSourceId, None included, so an id indexes this directly and no

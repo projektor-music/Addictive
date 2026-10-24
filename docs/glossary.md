@@ -468,7 +468,7 @@ Per-file design-reasoning docs mirroring `src/`'s folder structure 1:1 (includin
 
 ### Strip entry
 
-*(modulation, designed 2026-10-24)* — The domain-state element holding one modulated target's Mod Matrix bypass and global amount.
+*(modulation, built 2026-10-24)* — The domain-state element holding one modulated target's Mod Matrix bypass and global amount.
 
 ### Module doc
 

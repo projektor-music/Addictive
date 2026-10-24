@@ -319,3 +319,7 @@ sorted, still flat and still neutral -- rather than a shape nobody drew.
 ## The trigger's ceiling (2026-10-03)
 
 `lfo1TriggerMax` is 3, for `LfoTrigger::Envelope`.
+
+## Mod Matrix strips (2026-10-24)
+
+2026-10-24: `modStrips` holds each modulated target's Mod Matrix amount and bypass, because the developer wanted per-parameter state beside the assignments rather than derived from them.

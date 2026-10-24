@@ -33,6 +33,11 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     if (! assignmentEntry.isValid())
         throw std::runtime_error("ModulationRouter: the modulation assignment entry does not exist");
 
+    stripEntry = domainState.resolve(DomainStateConfigs::modStripID);
+
+    if (! stripEntry.isValid())
+        throw std::runtime_error("ModulationRouter: the modulation strip entry does not exist");
+
     bindingIndexForTarget.assign((size_t) ModulationTargets::largestTargetNumber + 1, -1);
 
     bindParameter(ModTarget::Osc1_Octave,          ParameterConfigs::octaveID);
@@ -120,6 +125,8 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     resolved.assign(bindings.size() * (size_t) rowWidth, 0.0f);
     assignmentCounts = std::vector<std::atomic<int>>(bindings.size());
     published = std::vector<std::atomic<float>>(bindings.size());
+    stripAmounts.assign(bindings.size(), 1.0f);
+    stripBypassed.assign(bindings.size(), 0);
 
     for (size_t index = 0; index < bindings.size(); ++index)
     {
@@ -247,16 +254,44 @@ void ModulationRouter::beginBlock(const ModulationContext& blockContext)
     context = blockContext;
 
     const auto version = domainState.getVersion(assignmentEntry);
+    const auto strips = domainState.getVersion(stripEntry);
 
-    // Version-gated, so a block with no assignment change costs one relaxed load. Compared for
+    // Version-gated, so a block with no assignment change costs two relaxed loads. Compared for
     // inequality only -- the counter wraps, and a wrap is indistinguishable from any other change.
-    if (hasReadAssignments && version == assignmentVersion)
+    if (hasReadAssignments && version == assignmentVersion && strips == stripVersion)
         return;
 
     assignmentVersion = version;
+    stripVersion = strips;
     hasReadAssignments = true;
 
+    // The strips first, because the driven list built next skips a bypassed strip's target.
+    refreshStrips();
     refreshAssignments();
+}
+
+void ModulationRouter::refreshStrips() noexcept
+{
+    std::fill(stripAmounts.begin(), stripAmounts.end(), 1.0f);
+    std::fill(stripBypassed.begin(), stripBypassed.end(), (std::uint8_t) 0);
+
+    const int count = juce::jlimit(0, Constants::maxModulationAssignments, domainState.getActiveCount(stripEntry));
+
+    for (int index = 0; index < count; ++index)
+    {
+        const auto target = (ModTarget) (int) std::lround(
+                                domainState.get(stripEntry, index, DomainStateConfigs::modStripTargetLane));
+        const int binding = indexFor(target);
+
+        if (binding < 0)
+            continue;
+
+        stripAmounts[(size_t) binding] = juce::jlimit(0.0f, 1.0f,
+                                                      domainState.get(stripEntry, index,
+                                                                      DomainStateConfigs::modStripAmountLane));
+        stripBypassed[(size_t) binding] = domainState.get(stripEntry, index,
+                                                          DomainStateConfigs::modStripBypassLane) > 0.5f ? 1 : 0;
+    }
 }
 
 void ModulationRouter::refreshAssignments()
@@ -310,6 +345,10 @@ void ModulationRouter::refreshAssignments()
         if (binding < 0 || sourceFor(assignment.source) == nullptr)
             continue;
 
+        // A bypassed strip's target counts as undriven, so every consumer reads its base.
+        if (stripBypassed[(size_t) binding] != 0)
+            continue;
+
         if (assignmentCounts[(size_t) binding].fetch_add(1, std::memory_order_relaxed) == 0)
             drivenBindings.push_back(binding);
     }
@@ -332,20 +371,28 @@ void ModulationRouter::advanceChunk(const int samples)
     if (drivenBindings.empty())
         return;
 
+    for (const int binding : drivenBindings)
+        seedRow(binding);
+
+    accumulate();
+    finaliseRows(drivenBindings);
+}
+
+void ModulationRouter::seedRow(const int binding) noexcept
+{
     // Seeded with the base in NORMALISED space rather than zeroed, because an assignment's depth is
     // an offset from where the user left the control, not a replacement for it. Seeding also means
     // nothing has to clear a row that stopped being driven: a row is only read while its count is
     // above zero, and that count went to zero in the same rebuild that dropped it from this list.
-    for (const int binding : drivenBindings)
-    {
-        const float seed = bindings[(size_t) binding].range.convertTo0to1(
-                               baseValueOf(bindings[(size_t) binding]));
+    const float seed = bindings[(size_t) binding].range.convertTo0to1(baseValueOf(bindings[(size_t) binding]));
 
-        float* row = &resolved[(size_t) binding * (size_t) rowWidth];
+    float* row = &resolved[(size_t) binding * (size_t) rowWidth];
 
-        std::fill(row, row + rowWidth, seed);
-    }
+    std::fill(row, row + rowWidth, seed);
+}
 
+void ModulationRouter::accumulate() noexcept
+{
     const int live = liveBuffer.load(std::memory_order_acquire);
     const auto& buffer = assignmentBuffers[(size_t) live];
     const int count = assignmentCountsPerBuffer[(size_t) live];
@@ -360,6 +407,9 @@ void ModulationRouter::advanceChunk(const int samples)
         const int binding = indexFor(assignment.target);
 
         if (binding < 0)
+            continue;
+
+        if (stripBypassed[(size_t) binding] != 0)
             continue;
 
         auto* source = sourceFor(assignment.source);
@@ -380,7 +430,9 @@ void ModulationRouter::advanceChunk(const int samples)
                 const float shaped = assignment.bipolar ? source->valueFor(voice) - 0.5f
                                                         : source->valueFor(voice);
 
-                row[voice] += assignment.depth * shaped;
+                // Depth times amount first, so an amount of exactly one leaves every product bit-identical to the
+                // unscaled one.
+                row[voice] += (assignment.depth * amountFor(binding, voice)) * shaped;
             }
 
             continue;
@@ -388,13 +440,15 @@ void ModulationRouter::advanceChunk(const int samples)
 
         const float value = source->valueFor(0);
         const float shaped = assignment.bipolar ? value - 0.5f : value;
-        const float contribution = assignment.depth * shaped;
 
         for (int voice = 0; voice < Constants::maxVoices; ++voice)
-            row[voice] += contribution;
+            row[voice] += (assignment.depth * amountFor(binding, voice)) * shaped;
     }
+}
 
-    for (const int binding : drivenBindings)
+void ModulationRouter::finaliseRows(const std::vector<int>& driven) noexcept
+{
+    for (const int binding : driven)
     {
         const auto& target = bindings[(size_t) binding];
 
@@ -418,6 +472,11 @@ void ModulationRouter::advanceChunk(const int samples)
 
         published[(size_t) binding].store(row[voicelessIndex], std::memory_order_relaxed);
     }
+}
+
+float ModulationRouter::amountFor(const int binding, int) const noexcept
+{
+    return stripAmounts[(size_t) binding];
 }
 
 void ModulationRouter::noteOn(const int voice)
@@ -535,6 +594,10 @@ int ModulationRouter::assign(const ModulationSourceId source, const ModTarget ta
     if (count >= Constants::maxModulationAssignments)
         return -1;
 
+    // The strip first, so the audio thread never sees an assignment whose strip is still being written.
+    if (findStrip(target) < 0)
+        appendStrip(target);
+
     // The lanes first and the count LAST, deliberately: the audio thread reads only as far as the
     // count, so a new assignment becomes visible whole or not at all rather than half-written.
     writeAssignment(count, source, target, depth, bipolar, true);
@@ -544,6 +607,17 @@ int ModulationRouter::assign(const ModulationSourceId source, const ModTarget ta
 }
 
 void ModulationRouter::removeAssignment(const int index)
+{
+    if (! juce::isPositiveAndBelow(index, getAssignmentCount()))
+        return;
+
+    const auto target = getAssignment(index).target;
+
+    removeAssignmentRaw(index);
+    pruneStripIfUnassigned(target);
+}
+
+void ModulationRouter::removeAssignmentRaw(const int index)
 {
     const int count = getAssignmentCount();
 
@@ -563,6 +637,117 @@ void ModulationRouter::removeAssignment(const int index)
     // resurrect half of a removed one if a lane write is ever added without this loop being updated.
     for (int lane = 0; lane < DomainStateConfigs::modAssignmentLaneCount; ++lane)
         domainState.set(assignmentEntry, count - 1, 0.0f, lane);
+}
+
+bool ModulationRouter::hasAssignments(const ModTarget target) const
+{
+    const int count = getAssignmentCount();
+
+    for (int index = 0; index < count; ++index)
+        if ((int) std::lround(domainState.get(assignmentEntry, index, DomainStateConfigs::modAssignmentTargetLane))
+                == (int) target)
+            return true;
+
+    return false;
+}
+
+int ModulationRouter::findStrip(const ModTarget target) const
+{
+    const int count = juce::jlimit(0, Constants::maxModulationAssignments, domainState.getActiveCount(stripEntry));
+
+    for (int index = 0; index < count; ++index)
+        if ((int) std::lround(domainState.get(stripEntry, index, DomainStateConfigs::modStripTargetLane))
+                == (int) target)
+            return index;
+
+    return -1;
+}
+
+ModulationRouter::StripInfo ModulationRouter::getStrip(const ModTarget target) const
+{
+    StripInfo info;
+    info.target = target;
+
+    const int element = findStrip(target);
+
+    if (element < 0)
+        return info;
+
+    info.amount = juce::jlimit(0.0f, 1.0f, domainState.get(stripEntry, element, DomainStateConfigs::modStripAmountLane));
+    info.bypassed = domainState.get(stripEntry, element, DomainStateConfigs::modStripBypassLane) > 0.5f;
+
+    return info;
+}
+
+void ModulationRouter::setStripAmount(const ModTarget target, const float amount)
+{
+    if (! hasAssignments(target))
+        return;
+
+    if (findStrip(target) < 0)
+        appendStrip(target);
+
+    const int element = findStrip(target);
+
+    if (element >= 0)
+        domainState.set(stripEntry, element, juce::jlimit(0.0f, 1.0f, amount), DomainStateConfigs::modStripAmountLane);
+}
+
+void ModulationRouter::setStripBypassed(const ModTarget target, const bool bypassed)
+{
+    if (! hasAssignments(target))
+        return;
+
+    if (findStrip(target) < 0)
+        appendStrip(target);
+
+    const int element = findStrip(target);
+
+    if (element >= 0)
+        domainState.set(stripEntry, element, bypassed ? 1.0f : 0.0f, DomainStateConfigs::modStripBypassLane);
+}
+
+void ModulationRouter::appendStrip(const ModTarget target)
+{
+    const int count = juce::jlimit(0, Constants::maxModulationAssignments, domainState.getActiveCount(stripEntry));
+
+    if (count >= Constants::maxModulationAssignments)
+        return;
+
+    // The lanes first and the count last, for the reason assign() gives.
+    domainState.set(stripEntry, count, (float) (int) target, DomainStateConfigs::modStripTargetLane);
+    domainState.set(stripEntry, count, 1.0f, DomainStateConfigs::modStripAmountLane);
+    domainState.set(stripEntry, count, 0.0f, DomainStateConfigs::modStripBypassLane);
+    domainState.setActiveCount(stripEntry, count + 1);
+}
+
+void ModulationRouter::removeStripAt(const int index)
+{
+    const int count = juce::jlimit(0, Constants::maxModulationAssignments, domainState.getActiveCount(stripEntry));
+
+    if (! juce::isPositiveAndBelow(index, count))
+        return;
+
+    // The count first, for the reason removeAssignmentRaw() gives.
+    domainState.setActiveCount(stripEntry, count - 1);
+
+    for (int slot = index; slot + 1 < count; ++slot)
+        for (int lane = 0; lane < DomainStateConfigs::modStripLaneCount; ++lane)
+            domainState.set(stripEntry, slot, domainState.get(stripEntry, slot + 1, lane), lane);
+
+    for (int lane = 0; lane < DomainStateConfigs::modStripLaneCount; ++lane)
+        domainState.set(stripEntry, count - 1, 0.0f, lane);
+}
+
+void ModulationRouter::pruneStripIfUnassigned(const ModTarget target)
+{
+    if (hasAssignments(target))
+        return;
+
+    const int element = findStrip(target);
+
+    if (element >= 0)
+        removeStripAt(element);
 }
 
 void ModulationRouter::writeAssignment(const int index, const ModulationSourceId source,
