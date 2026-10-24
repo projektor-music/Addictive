@@ -1,11 +1,11 @@
 # Mod Matrix 2 — a strip's amount is a modulation target
 
-⛔ **Do not start this plan before mm-1 is finished.** Order: mm-1 → mm-2 → mm-3 → mm-4 → mm-5.
+Second of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5); this one is **active**.
 
 ## Status
 
 - **Last completed:** nothing.
-- **Next:** chapter 1, once mm-1 is finished.
+- **Next:** chapter 1.
 - **Drift:** none; validated against `30a80d1` plus mm-1 as written.
 
 ## Settled decisions
