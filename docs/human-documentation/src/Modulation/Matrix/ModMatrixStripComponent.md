@@ -1,0 +1,13 @@
+# ModMatrixStripComponent
+
+## Design reasoning
+
+- One strip per modulated parameter, because every assignment gesture starts from a parameter (§4.4 I7).
+- Close-all confirms, because it is destructive and the developer settled every destructive action on the confirm popup.
+- The name does not navigate to its control, by the developer's choice over jump-and-glow.
+
+## Source files
+
+**Documents this file:**
+- [`src/Modulation/Matrix/ModMatrixStripComponent.h`](src/Modulation/Matrix/ModMatrixStripComponent.h)
+- [`src/Modulation/Matrix/ModMatrixStripComponent.cpp`](src/Modulation/Matrix/ModMatrixStripComponent.cpp)

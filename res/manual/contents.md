@@ -27,6 +27,7 @@
     - amp-envelope.md
     - lfo.md
     - mod-wheel.md
+    - mod-matrix.md
     - parameter-popup.md
       - modulation-row.md
   - keyboard.md

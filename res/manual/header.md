@@ -58,7 +58,7 @@ Nothing lives here yet; the insert slots under the generator are where to shape 
 
 ### Beginner
 
-Shows the Assign tab, which is empty in this version.
+Shows the Assign tab, where every modulated control has a strip listing its modulators.
 
 ### Advanced
 
@@ -66,7 +66,7 @@ Shows the Assign tab, which is empty in this version.
 
 ### Expert
 
-Nothing lives here yet; assign modulation from the dock's assignment bar and each control's popup instead.
+Open it to review, scale and silence modulation per control rather than per modulator.
 
 ## Manual Mode {#header.manualMode}
 

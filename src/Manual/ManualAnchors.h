@@ -106,6 +106,11 @@ namespace ManualAnchors
     inline const juce::String modulationRowDepth { "modulationRow.depth" };
     inline const juce::String modulationRowBipolar { "modulationRow.bipolar" };
     inline const juce::String modulationRowRemove { "modulationRow.remove" };
+    inline const juce::String modMatrix { "modMatrix" };
+    inline const juce::String modMatrixStrip { "modMatrixStrip" };
+    inline const juce::String modMatrixStripBypass { "modMatrixStrip.bypass" };
+    inline const juce::String modMatrixStripCloseAll { "modMatrixStrip.closeAll" };
+    inline const juce::String modMatrixStripAmount { "modMatrixStrip.amount" };
 
     inline const juce::String keyboard { "keyboard" };
     inline const juce::String keyboardKeys { "keyboard.keys" };

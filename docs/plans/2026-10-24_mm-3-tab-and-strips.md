@@ -4,8 +4,8 @@ Third of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm
 
 ## Status
 
-- **Last completed:** chapter 1.
-- **Next:** chapter 2.
+- **Last completed:** chapter 2.
+- **Next:** chapter 3.
 - **Drift:** none; validated against `30a80d1` plus mm-1 and mm-2 as written.
 
 ## Settled decisions
@@ -127,7 +127,7 @@ One config carries every key and dimension the tab and its strips use.
 
 One strip shows one modulated target: its header, an empty body that mm-4 fills, and its footer amount.
 
-- [ ] `python scripts/new_file.py --name ModMatrixStripComponent --type component --dest src/Modulation/Matrix`, then replace the template's class with:
+- [x] `python scripts/new_file.py --name ModMatrixStripComponent --type component --dest src/Modulation/Matrix`, then replace the template's class with:
   ```cpp
   #include "Core/Parameters/DomainStateEditableParameter.h"
   #include "Graphics/Components/BaseComponent.h"
@@ -203,7 +203,7 @@ One strip shows one modulated target: its header, an empty body that mm-4 fills,
       JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModMatrixStripComponent)
   };
   ```
-- [ ] The constructor:
+- [x] The constructor:
   - `setNavigationRole(Role::Level)`, `setTitle(router.targetName(target))`, `ManualAnchor::set(*this, ManualAnchors::modMatrixStrip)`.
   - `nameLabel` = `TextLabelStaticComponent(config.getStripNameKey(), router.targetName(target))`, not taking clicks.
   - `bypassToggle` = `ButtonTextComponent(config.getBypassKey(), juce::String::charToString(iconPower).toStdString())`, with `iconPower = 0xE3DA` in the anonymous namespace, title "Bypass", anchor `modMatrixStripBypass`, `onToggle = [this](bool on) { state.getRouter().setStripBypassed(target, on); }`.
@@ -214,18 +214,18 @@ One strip shows one modulated target: its header, an empty body that mm-4 fills,
   - The domain-state registry comes from `state.getRouter().getDomainStateRegistry()`.
   - Every child is added visible; `state.getWatcher().watch(this, domainState.resolve(DomainStateConfigs::modStripID), 4, [this] { reloadFromState(); })`; then `reloadFromState()`.
   - The `.cpp` includes `"Core/Parameters/DomainStateConfigs.h"`, `"Core/Parameters/ParameterFormats.h"`, `"Graphics/Configs/ConfigFactory.h"`, `"Manual/ManualAnchor.h"` and `"Manual/ManualAnchors.h"`.
-- [ ] The destructor calls `state.getWatcher().unwatchAll(this)`.
-- [ ] `reloadFromState()`: `bypassToggle->setToggleState(router.getStrip(target).bypassed, juce::dontSendNotification)` and `setAlpha(bypassed ? config.getBypassedAlpha() : 1.0f)`.
-- [ ] `beginCloseAll()` in `PresetBrowserComponent::beginDeleteConfirm()`'s shape: `ConfirmPopupComponent(ConfigKeys::ConfirmPopup, "Remove every modulator from \"" + name + "\"?", "Remove All")`; `onConfirm = [this] { state.getRouter().removeAllAssignmentsOn(target); }`; `onCancel` empty; `if (! closeAllConfirm->showOver(*this)) closeAllConfirm.reset();`.
+- [x] The destructor calls `state.getWatcher().unwatchAll(this)`.
+- [x] `reloadFromState()`: `bypassToggle->setToggleState(router.getStrip(target).bypassed, juce::dontSendNotification)` and `setAlpha(bypassed ? config.getBypassedAlpha() : 1.0f)`.
+- [x] `beginCloseAll()` in `PresetBrowserComponent::beginDeleteConfirm()`'s shape: `ConfirmPopupComponent(ConfigKeys::ConfirmPopup, "Remove every modulator from \"" + name + "\"?", "Remove All")`; `onConfirm = [this] { state.getRouter().removeAllAssignmentsOn(target); }`; `onCancel` empty; `if (! closeAllConfirm->showOver(*this)) closeAllConfirm.reset();`.
   - The strip is destroyed on the next watch tick after a confirm, never inside the callback, because the tab rebuilds from its own watch.
-- [ ] `paint()`: fill `getLocalBounds()` with `stripBackgroundKey`'s base colour, fill the top `headerHeight` with `headerBackgroundKey`'s, then `drawRect` the bounds in `stripOutlineKey`'s at `outlineWidth`.
-- [ ] `resized()`, inside `getLocalBounds().reduced((int) config.getOutlineWidth())`:
+- [x] `paint()`: fill `getLocalBounds()` with `stripBackgroundKey`'s base colour, fill the top `headerHeight` with `headerBackgroundKey`'s, then `drawRect` the bounds in `stripOutlineKey`'s at `outlineWidth`.
+- [x] `resized()`, inside `getLocalBounds().reduced((int) config.getOutlineWidth())`:
   - header = top `headerHeight`: `closeAllButton` takes `header.removeFromRight(headerHeight)`, `bypassToggle` the next `removeFromRight(headerHeight)`, `nameLabel` the rest.
   - footer = bottom `footerHeight`: `amountField` (when built) takes `footer.removeFromRight(amountFieldWidth)`, `amountLabel` the rest.
   - Each of those five areas is handed to its one child through a one-element `std::vector<LayoutParticipant*>` and `layoutRow()`, as `ModulationRowComponent::resized()` does.
   - the analyzer column is `getAnalyzerBounds()`: the remaining area's right `analyzerWidth`, and `analyzerGap` more is taken off before the body.
   - `body->setBounds(remaining)` and `body->layOutContent(0)`.
-- [ ] `ManualAnchors.h`, after `modulationRowRemove`:
+- [x] `ManualAnchors.h`, after `modulationRowRemove`:
   ```cpp
   inline const juce::String modMatrix { "modMatrix" };
   inline const juce::String modMatrixStrip { "modMatrixStrip" };
@@ -234,19 +234,19 @@ One strip shows one modulated target: its header, an empty body that mm-4 fills,
   inline const juce::String modMatrixStripAmount { "modMatrixStrip.amount" };
   ```
   - The same five in `ManualAnchors::all()` after `modulationRowRemove`.
-- [ ] `res/manual/mod-matrix.md`, every entry with all three bands and Advanced as `*Advanced notes are still to be written.*`:
+- [x] `res/manual/mod-matrix.md`, every entry with all three bands and Advanced as `*Advanced notes are still to be written.*`:
   - `# Mod Matrix {#modMatrix}` — Beginner "The Assign tab lists every control a modulator moves, one strip per control, grouped under the first modulator that drives it." Expert "Use it to see at a glance everything that moves, and to scale or silence one control's whole modulation without touching each modulator."
   - `## Strip {#modMatrixStrip}` — Beginner "One modulated control: its name, every modulator on it, and how much they move it together." Expert "Each block below the name is one modulator on this control; edit its depth here exactly as in the control's own popup."
   - `## Bypass {#modMatrixStrip.bypass}` — Beginner "Silences every modulator on this control at once, without removing them." Expert "Bypass is the quickest A/B: the control returns to its own value and every assignment keeps its depth for when you switch back."
   - `## Remove All {#modMatrixStrip.closeAll}` — Beginner "Removes every modulator from this control, after asking first." Expert "Removing the last modulator also removes anything that was modulating this control's amount."
   - `## Amount {#modMatrixStrip.amount}` — Beginner "Scales every modulator on this control together, from none to their full depth." Expert "The amount is itself a modulation target: arm a modulator and drag the amount to make one modulator fade another's effect in and out."
-- [ ] `res/manual/contents.md`: `    - mod-matrix.md` after `    - mod-wheel.md`.
-- [ ] `res/manual/header.md`, `## Assign {#header.tabAssign}`: Beginner becomes "Shows the Assign tab, where every modulated control has a strip listing its modulators."; Expert becomes "Open it to review, scale and silence modulation per control rather than per modulator."
-- [ ] Not testable: everything here is layout and drawing (testing rule 2), and its logic is the router's, tested in mm-1 and mm-2.
-- [ ] Run `python scripts/run_unit_tests.py --filter ManualCoverage`.
-- [ ] Docs: mirror `docs/human-documentation/src/Modulation/Matrix/ModMatrixStripComponent.md` with a `# ModMatrixStripComponent` title, `## Design reasoning` bullets "One strip per modulated parameter, because every assignment gesture starts from a parameter (§4.4 I7).", "Close-all confirms, because it is destructive and the developer settled every destructive action on the confirm popup.", "The name does not navigate to its control, by the developer's choice over jump-and-glow.", and a `## Source files` list.
-- [ ] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
-- [ ] Commit `feat(modulation): the Mod Matrix strip`.
+- [x] `res/manual/contents.md`: `    - mod-matrix.md` after `    - mod-wheel.md`.
+- [x] `res/manual/header.md`, `## Assign {#header.tabAssign}`: Beginner becomes "Shows the Assign tab, where every modulated control has a strip listing its modulators."; Expert becomes "Open it to review, scale and silence modulation per control rather than per modulator."
+- [x] Not testable: everything here is layout and drawing (testing rule 2), and its logic is the router's, tested in mm-1 and mm-2.
+- [x] Run `python scripts/run_unit_tests.py --filter ManualCoverage`.
+- [x] Docs: mirror `docs/human-documentation/src/Modulation/Matrix/ModMatrixStripComponent.md` with a `# ModMatrixStripComponent` title, `## Design reasoning` bullets "One strip per modulated parameter, because every assignment gesture starts from a parameter (§4.4 I7).", "Close-all confirms, because it is destructive and the developer settled every destructive action on the confirm popup.", "The name does not navigate to its control, by the developer's choice over jump-and-glow.", and a `## Source files` list.
+- [x] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
+- [x] Commit `feat(modulation): the Mod Matrix strip`.
 
 ## 3. The tab
 
