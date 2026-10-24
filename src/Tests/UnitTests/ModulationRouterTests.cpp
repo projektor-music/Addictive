@@ -644,6 +644,60 @@ public:
             expectEquals(fixture.router.findStrip(ModTarget::Osc1_Cent), -1);
         }
 
+        beginTest("removeAllAssignmentsOn removes only that target's assignments and its strip");
+        {
+            Fixture fixture;
+
+            fixture.router.assign(ModulationSourceId::AmpEnv, ModTarget::Osc1_OutputVolume, 0.5f, false);
+            fixture.router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_OutputVolume, 0.2f, false);
+            fixture.router.assign(ModulationSourceId::AmpEnv, ModTarget::Osc1_Cent, 0.3f, false);
+
+            fixture.router.removeAllAssignmentsOn(ModTarget::Osc1_OutputVolume);
+
+            expectEquals(fixture.router.getAssignmentCount(), 1);
+            expectEquals(fixture.router.findStrip(ModTarget::Osc1_OutputVolume), -1);
+            expect(fixture.router.findStrip(ModTarget::Osc1_Cent) >= 0, "another target's strip went too");
+        }
+
+        beginTest("strips order by their earliest modulator in bar order, then by target number");
+        {
+            Fixture fixture;
+
+            const std::vector<ModulationSourceId> barOrder { ModulationSourceId::AmpEnv, ModulationSourceId::Lfo1,
+                                                             ModulationSourceId::ModWheel };
+
+            fixture.router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_Octave, 0.1f, false);
+            fixture.router.assign(ModulationSourceId::AmpEnv, ModTarget::AmpEnv_Sustain, 0.1f, false);
+            fixture.router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_Cent, 0.1f, false);
+            fixture.router.assign(ModulationSourceId::AmpEnv, ModTarget::Osc1_Cent, 0.1f, false);
+
+            const auto strips = fixture.router.orderedStrips(barOrder);
+
+            expectEquals((int) strips.size(), 3);
+
+            if (strips.size() == 3)
+            {
+                expect(strips[0].target == ModTarget::Osc1_Cent);
+                expect(strips[1].target == ModTarget::AmpEnv_Sustain);
+                expect(strips[2].target == ModTarget::Osc1_Octave);
+
+                expect(strips[0].group == ModulationSourceId::AmpEnv);
+                expect(strips[1].group == ModulationSourceId::AmpEnv);
+                expect(strips[2].group == ModulationSourceId::Lfo1);
+
+                expectEquals((int) strips[0].assignmentIndices.size(), 2);
+
+                if (strips[0].assignmentIndices.size() == 2)
+                {
+                    expect(fixture.router.getAssignment(strips[0].assignmentIndices[0]).source == ModulationSourceId::AmpEnv);
+                    expect(fixture.router.getAssignment(strips[0].assignmentIndices[1]).source == ModulationSourceId::Lfo1);
+                }
+
+                for (const auto& strip : strips)
+                    expectEquals(strip.stripElement, fixture.router.findStrip(strip.target));
+            }
+        }
+
         beginTest("the audio-thread calls perform no heap allocation");
         {
             Fixture fixture;

@@ -639,6 +639,64 @@ void ModulationRouter::removeAssignmentRaw(const int index)
         domainState.set(assignmentEntry, count - 1, 0.0f, lane);
 }
 
+void ModulationRouter::removeAllAssignmentsOn(const ModTarget target)
+{
+    for (int index = getAssignmentCount() - 1; index >= 0; --index)
+        if (getAssignment(index).target == target)
+            removeAssignmentRaw(index);
+
+    pruneStripIfUnassigned(target);
+}
+
+std::vector<ModulationRouter::OrderedStrip> ModulationRouter::orderedStrips(
+    const std::vector<ModulationSourceId>& barOrder) const
+{
+    const auto rankOf = [&barOrder](const ModulationSourceId source)
+    {
+        const auto found = std::find(barOrder.begin(), barOrder.end(), source);
+
+        return found != barOrder.end() ? (int) (found - barOrder.begin()) : (int) barOrder.size() + (int) source;
+    };
+
+    std::vector<OrderedStrip> strips;
+    const int count = getAssignmentCount();
+
+    // A linear search over the strips found so far, which is enough for 128 assignments.
+    for (int index = 0; index < count; ++index)
+    {
+        const auto target = getAssignment(index).target;
+
+        auto strip = std::find_if(strips.begin(), strips.end(),
+                                  [target](const OrderedStrip& candidate) { return candidate.target == target; });
+
+        if (strip == strips.end())
+        {
+            strips.push_back({ target });
+            strip = strips.end() - 1;
+        }
+
+        strip->assignmentIndices.push_back(index);
+    }
+
+    for (auto& strip : strips)
+    {
+        std::sort(strip.assignmentIndices.begin(), strip.assignmentIndices.end(), [&](const int a, const int b)
+        {
+            return std::make_pair(rankOf(getAssignment(a).source), a) < std::make_pair(rankOf(getAssignment(b).source), b);
+        });
+
+        strip.group = getAssignment(strip.assignmentIndices.front()).source;
+        strip.stripElement = findStrip(strip.target);
+    }
+
+    std::stable_sort(strips.begin(), strips.end(), [&rankOf](const OrderedStrip& a, const OrderedStrip& b)
+    {
+        return std::make_pair(rankOf(a.group), (int) a.target) < std::make_pair(rankOf(b.group), (int) b.target);
+    });
+
+    return strips;
+}
+
 bool ModulationRouter::hasAssignments(const ModTarget target) const
 {
     const int count = getAssignmentCount();

@@ -258,6 +258,30 @@ public:
     /** Whether any assignment drives `target`. */
     [[nodiscard]] bool hasAssignments(ModTarget target) const;
 
+    /** One strip in display order: its target, the modulator it is grouped under, its assignments in bar order and its strip element. */
+    struct OrderedStrip
+    {
+        ModTarget target = ModTarget::None;
+        ModulationSourceId group = ModulationSourceId::None;
+        std::vector<int> assignmentIndices;
+        int stripElement = -1;
+
+        bool operator==(const OrderedStrip&) const = default;
+    };
+
+    /** Removes every assignment onto `target`, then its strip. */
+    void removeAllAssignmentsOn(ModTarget target);
+
+    /**
+        Every modulated target as a strip, in the Mod Matrix tab's order.
+
+        A strip is grouped under the earliest of its modulators in `barOrder`, groups follow `barOrder`, strips in a group
+        follow target number, and a modulator missing from `barOrder` ranks after every listed one by its id.
+
+        @param barOrder the compact bar's modulators, left to right.
+    */
+    [[nodiscard]] std::vector<OrderedStrip> orderedStrips(const std::vector<ModulationSourceId>& barOrder) const;
+
     /**
         The value the audio thread last resolved for `target`, for the on-control marker.
 

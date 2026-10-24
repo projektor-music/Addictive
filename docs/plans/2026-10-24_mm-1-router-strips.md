@@ -1,11 +1,11 @@
 # Mod Matrix 1 — strip state in the router
 
-First of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5) cut from vision §4.4 "Implementation design"; this one is **active**.
+First of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5) cut from vision §4.4 "Implementation design"; this one is **finished**.
 
 ## Status
 
-- **Last completed:** chapter 1.
-- **Next:** chapter 2.
+- **Last completed:** chapter 2; this plan is finished.
+- **Next:** mm-2 is active.
 - **Drift:** none; validated against `30a80d1`.
 
 ## Settled decisions
@@ -185,10 +185,10 @@ The router gains a per-target amount and bypass, kept in step with the assignmen
 
 The tab needs one call that empties a strip and one that lists strips in display order.
 
-- [ ] **Tests first** in `ModulationRouterTests.cpp` (state-machine transitions, testing rule 1):
+- [x] **Tests first** in `ModulationRouterTests.cpp` (state-machine transitions, testing rule 1):
   - "removeAllAssignmentsOn removes only that target's assignments and its strip": assign AmpEnv and Lfo1 onto `Osc1_OutputVolume` and AmpEnv onto `Osc1_Cent`; `removeAllAssignmentsOn(Osc1_OutputVolume)`; expect `getAssignmentCount() == 1`, `findStrip(Osc1_OutputVolume) == -1`, `findStrip(Osc1_Cent) >= 0`.
   - "strips order by their earliest modulator in bar order, then by target number": with `barOrder { AmpEnv, Lfo1, ModWheel }`, assign Lfo1 → `Osc1_Octave`, AmpEnv → `AmpEnv_Sustain`, Lfo1 → `Osc1_Cent`, AmpEnv → `Osc1_Cent`; expect `orderedStrips(barOrder)` targets `{ Osc1_Cent, AmpEnv_Sustain, Osc1_Octave }`, groups `{ AmpEnv, AmpEnv, Lfo1 }`, `Osc1_Cent`'s two indices resolving to sources `{ AmpEnv, Lfo1 }`, and every `stripElement` equal to `findStrip()` of its target.
-- [ ] `ModulationRouter.h`, public, after `hasAssignments()`:
+- [x] `ModulationRouter.h`, public, after `hasAssignments()`:
   ```cpp
   /** One strip in display order: its target, the modulator it is grouped under, its assignments in bar order and its strip element. */
   struct OrderedStrip
@@ -214,14 +214,14 @@ The tab needs one call that empties a strip and one that lists strips in display
   */
   [[nodiscard]] std::vector<OrderedStrip> orderedStrips(const std::vector<ModulationSourceId>& barOrder) const;
   ```
-- [ ] `removeAllAssignmentsOn()`: walk indices from `getAssignmentCount() - 1` down to 0, calling `removeAssignmentRaw()` on each whose target matches, then `pruneStripIfUnassigned(target)`.
-- [ ] `orderedStrips()`:
+- [x] `removeAllAssignmentsOn()`: walk indices from `getAssignmentCount() - 1` down to 0, calling `removeAssignmentRaw()` on each whose target matches, then `pruneStripIfUnassigned(target)`.
+- [x] `orderedStrips()`:
   - A `rankOf(source)` lambda answers the source's index in `barOrder`, else `(int) barOrder.size() + (int) source`.
   - One pass over the assignments collects a strip per distinct target, appending each index; a linear search over the strips found so far is enough for 128 assignments.
   - Each strip's indices are sorted by `(rankOf(source), index)`; `group` is its first index's source; `stripElement` is `findStrip(target)`.
   - The strips are `std::stable_sort`ed by `(rankOf(group), (int) target)`.
   - `<algorithm>` is already included.
-- [ ] Run `python scripts/run_unit_tests.py --filter ModulationRouter`, then `python scripts/run_unit_tests.py`.
-- [ ] Docs: extend the `ModulationRouter.md` mirror's 2026-10-24 line with "and lists strips grouped by their earliest modulator in bar order, as the developer chose over signal-chain order."
-- [ ] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
-- [ ] Commit `feat(modulation): close-all and Mod Matrix strip order`; set this plan's Status to finished and mm-2's to active.
+- [x] Run `python scripts/run_unit_tests.py --filter ModulationRouter`, then `python scripts/run_unit_tests.py`.
+- [x] Docs: extend the `ModulationRouter.md` mirror's 2026-10-24 line with "and lists strips grouped by their earliest modulator in bar order, as the developer chose over signal-chain order."
+- [x] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
+- [x] Commit `feat(modulation): close-all and Mod Matrix strip order`; set this plan's Status to finished and mm-2's to active.

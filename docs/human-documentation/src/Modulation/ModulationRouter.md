@@ -193,4 +193,4 @@ Forwards a legato note-on to every source and records the voice as the last trig
 
 ## Mod Matrix strips (2026-10-24)
 
-2026-10-24: the router keeps a strip per modulated target, scales every depth by its amount and mutes it when bypassed, as the developer settled for the Mod Matrix tab.
+2026-10-24: the router keeps a strip per modulated target, scales every depth by its amount and mutes it when bypassed, as the developer settled for the Mod Matrix tab, and lists strips grouped by their earliest modulator in bar order, as the developer chose over signal-chain order.
