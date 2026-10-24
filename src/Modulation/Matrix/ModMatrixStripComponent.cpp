@@ -82,6 +82,9 @@ ModMatrixStripComponent::ModMatrixStripComponent(const ModMatrixConfig& configTo
         blocks.push_back(std::move(block));
     }
 
+    analyzer = std::make_unique<ModMatrixAnalyzerComponent>(config, state, target);
+    addAndMakeVisible(analyzer.get());
+
     amountLabel = std::make_unique<TextLabelStaticComponent>(config.getAmountLabelKey(), "Amount");
     amountLabel->setInterceptsMouseClicks(false, false);
 
@@ -200,6 +203,8 @@ void ModMatrixStripComponent::resized()
     layoutRow(bypassRow, bypassArea);
     layoutRow(nameRow, header);
     layoutRow(amountLabelRow, footer);
+
+    analyzer->setBounds(getAnalyzerBounds());
 
     area.removeFromRight(config.getAnalyzerWidth() + config.getAnalyzerGap());
 

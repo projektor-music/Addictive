@@ -67,3 +67,17 @@ Scales every modulator on this control together, from none to their full depth.
 ### Expert
 
 The amount is itself a modulation target: arm a modulator and drag the amount to make one modulator fade another's effect in and out.
+
+## Analyzer {#modMatrixStrip.analyzer}
+
+### Beginner
+
+Shows where this control is set and, in white, where its modulators have it right now.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+With several notes held it follows the most recent one, exactly like the white mark on the control itself.

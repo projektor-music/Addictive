@@ -1,11 +1,11 @@
 # Mod Matrix 4 — assignment blocks and the analyzer
 
-Fourth of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5); this one is **active**.
+Fourth of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5); this one is **finished**.
 
 ## Status
 
-- **Last completed:** chapter 1.
-- **Next:** chapter 2.
+- **Last completed:** chapter 2; this plan is finished.
+- **Next:** mm-5 is active.
 - **Drift:** `new_file.py --type component` is an interactive config interview, so the pairs are made with `--type cpp` and rewritten.
 
 ## Settled decisions
@@ -135,7 +135,7 @@ The strip's body lists one block per assignment, in bar order.
 
 A thin column beside the blocks shows where the parameter sits and where its modulation has it right now.
 
-- [ ] `python scripts/new_file.py --name ModMatrixAnalyzerComponent --type component --dest src/Modulation/Matrix`, then replace the template's class with:
+- [x] `python scripts/new_file.py --name ModMatrixAnalyzerComponent --type component --dest src/Modulation/Matrix`, then replace the template's class with:
   ```cpp
   #include "Graphics/Components/BaseComponent.h"
   #include "Modulation/Matrix/ModMatrixConfig.h"
@@ -184,19 +184,19 @@ A thin column beside the blocks shows where the parameter sits and where its mod
       JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModMatrixAnalyzerComponent)
   };
   ```
-- [ ] The constructor: `ManualAnchor::set(*this, ManualAnchors::modMatrixStripAnalyzer)`, `setInterceptsMouseClicks(false, false)`, and `state.getWatcher().watchTick(this, 1, [this] { refreshFromRouter(); })`; the role stays Transparent, since it holds nothing to select.
-- [ ] `refreshFromRouter()` reads `router.baseNormalised(target)` and `router.publishedNormalised(target)`, stores them, and repaints when either differs from the stored pair.
-- [ ] `yFor()` is `(float) getHeight() * (1.0f - juce::jlimit(0.0f, 1.0f, normalised))`.
-- [ ] `paint()`: fill the bounds in `analyzerBackgroundKey`'s base colour; draw a horizontal line at `yFor(lastBase)` in `analyzerBaseKey`'s and one at `yFor(lastLive)` in `analyzerLiveKey`'s, each `analyzerLineWidth` thick across the full width, the live line last so it sits on top.
-- [ ] `ModMatrixStripComponent`: include the header; member `std::unique_ptr<ModMatrixAnalyzerComponent> analyzer;` after `blocks`; built in the constructor with `target` and added visible; `resized()` sets its bounds to `getAnalyzerBounds()`.
-- [ ] `ManualAnchors.h` gains `inline const juce::String modMatrixStripAnalyzer { "modMatrixStrip.analyzer" };` after `modMatrixStripAmount`, and `all()` lists it after `modMatrixStripAmount`.
-- [ ] `res/manual/mod-matrix.md` gains, after the Amount entry, `## Analyzer {#modMatrixStrip.analyzer}` — Beginner "Shows where this control is set and, in white, where its modulators have it right now." Advanced placeholder. Expert "With several notes held it follows the most recent one, exactly like the white mark on the control itself."
-- [ ] Not testable: drawing (testing rule 2).
-- [ ] Run `python scripts/run_unit_tests.py`.
-- [ ] Docs:
+- [x] The constructor: `ManualAnchor::set(*this, ManualAnchors::modMatrixStripAnalyzer)`, `setInterceptsMouseClicks(false, false)`, and `state.getWatcher().watchTick(this, 1, [this] { refreshFromRouter(); })`; the role stays Transparent, since it holds nothing to select.
+- [x] `refreshFromRouter()` reads `router.baseNormalised(target)` and `router.publishedNormalised(target)`, stores them, and repaints when either differs from the stored pair.
+- [x] `yFor()` is `(float) getHeight() * (1.0f - juce::jlimit(0.0f, 1.0f, normalised))`.
+- [x] `paint()`: fill the bounds in `analyzerBackgroundKey`'s base colour; draw a horizontal line at `yFor(lastBase)` in `analyzerBaseKey`'s and one at `yFor(lastLive)` in `analyzerLiveKey`'s, each `analyzerLineWidth` thick across the full width, the live line last so it sits on top.
+- [x] `ModMatrixStripComponent`: include the header; member `std::unique_ptr<ModMatrixAnalyzerComponent> analyzer;` after `blocks`; built in the constructor with `target` and added visible; `resized()` sets its bounds to `getAnalyzerBounds()`.
+- [x] `ManualAnchors.h` gains `inline const juce::String modMatrixStripAnalyzer { "modMatrixStrip.analyzer" };` after `modMatrixStripAmount`, and `all()` lists it after `modMatrixStripAmount`.
+- [x] `res/manual/mod-matrix.md` gains, after the Amount entry, `## Analyzer {#modMatrixStrip.analyzer}` — Beginner "Shows where this control is set and, in white, where its modulators have it right now." Advanced placeholder. Expert "With several notes held it follows the most recent one, exactly like the white mark on the control itself."
+- [x] Not testable: drawing (testing rule 2).
+- [x] Run `python scripts/run_unit_tests.py`.
+- [x] Docs:
   - `docs/structure.md`: a `ModMatrixAnalyzerComponent` line under `Matrix/`.
   - Mirror `docs/human-documentation/src/Modulation/Matrix/ModMatrixAnalyzerComponent.md` with `## Design reasoning` bullets "Reads the same published value as the on-control arc, the developer's choice over per-voice ticks or a min–max band.", "Maximum at the top, so modulation reads as up and down (§4.4).", and a `## Source files` list.
   - History line in the `ModMatrixStripComponent.md` mirror: "2026-10-24: the strip holds its assignment blocks and the analyzer."
-- [ ] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
-- [ ] Run `python scripts/run_screenshot_tests.py` once; none of the four keys shows the Assign tab, so all are expected to pass.
-- [ ] Commit `feat(modulation): the Mod Matrix analyzer`; set this plan's Status to finished and mm-5's to active.
+- [x] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
+- [x] Run `python scripts/run_screenshot_tests.py` once; none of the four keys shows the Assign tab, so all are expected to pass.
+- [x] Commit `feat(modulation): the Mod Matrix analyzer`; set this plan's Status to finished and mm-5's to active.

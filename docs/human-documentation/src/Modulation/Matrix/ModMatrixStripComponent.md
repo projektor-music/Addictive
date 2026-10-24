@@ -11,3 +11,7 @@
 **Documents this file:**
 - [`src/Modulation/Matrix/ModMatrixStripComponent.h`](src/Modulation/Matrix/ModMatrixStripComponent.h)
 - [`src/Modulation/Matrix/ModMatrixStripComponent.cpp`](src/Modulation/Matrix/ModMatrixStripComponent.cpp)
+
+## Blocks and analyzer (2026-10-24)
+
+2026-10-24: the strip holds its assignment blocks and the analyzer.

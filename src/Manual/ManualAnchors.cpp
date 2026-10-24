@@ -80,6 +80,7 @@ juce::StringArray ManualAnchors::all()
              modMatrixStripBypass,
              modMatrixStripCloseAll,
              modMatrixStripAmount,
+             modMatrixStripAnalyzer,
              keyboard,
              keyboardKeys,
              voices,
