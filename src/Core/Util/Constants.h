@@ -65,8 +65,8 @@ public:
         number rather than replacing it.
 
         The dock's contents are what fixes 270 rather than the other way round: 20 of header strip,
-        3 of panel padding, 28 of assign bar, a 209-tall AHDSR card and 10 of bottom gap sum to
-        exactly it. It is not free space -- taking any of it without shrinking the card clips the
+        3 of panel padding, 26 of assign bar, a 2 gap, 5 of rack inset, a 204-tall card and 10 of
+        bottom gap sum to exactly it. It is not free space -- taking any of it without shrinking the card clips the
         card, because JUCE clips children to their parent and reports nothing.
 
         modulatorAssignBarHeight is the strip across the top of the dock, reserved for the secondary
@@ -77,7 +77,10 @@ public:
         out of the tab area, which is the remainder.
     */
     static constexpr int modulatorPanelHeight = 270;
-    static constexpr int modulatorAssignBarHeight = 28;
+    static constexpr int modulatorAssignBarHeight = 26;
+
+    /** The gap between the assign bar's bottom and the modulator rack's top, in pixels. */
+    static constexpr int modulatorAssignBarGap = 2;
     static constexpr int keyboardStripHeight = 80;
 
     /** The one-pixel separator between the tab area and the dock. Named so minHeight can include it. */

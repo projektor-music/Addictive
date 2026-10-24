@@ -117,7 +117,8 @@ All members are `static constexpr` data members of `class Constants`, whose cons
 - `int headerHeight = 28` — tab row height, and the Y at which every tab panel starts.
 - `int tabButtonWidth = 80` / `int tabButtonGap = 2` — one tab button, and the space between two.
 - `int modulatorPanelHeight = 300` — the modulator dock's height at **every** editor size; it does not flex.
-- `int modulatorAssignBarHeight = 28` — the strip reserved across the dock's top for the future secondary modulation add-bar. Laid out, deliberately empty.
+- `int modulatorAssignBarHeight = 26` — the strip across the dock's top holding the modulation assign bar; 26 since 2026-10-24, when the developer traded 2px of it and 5px of the cards for a gap.
+- `int modulatorAssignBarGap = 2` — the gap the developer asked for between the assign bar and the modulator rack, so the bar no longer touches the card area.
 - `int minTabAreaHeight = 200` — the shortest the tab area may become, which is what sets `minHeight`.
 - `int minHeight = headerHeight + modulatorPanelHeight + minTabAreaHeight` — lower resize bound on the vertical axis. Derived from its parts rather than from the reference size, and declared after them for that reason.
 - `int harmonicAmount = 512` — partials per voice; also the multiplier on the registered parameter count.

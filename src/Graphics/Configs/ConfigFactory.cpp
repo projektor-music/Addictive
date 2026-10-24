@@ -899,7 +899,7 @@ ConfigFactory::ConfigFactory()
                     AhdsrTextLabelDraggable, AhdsrTextLabelDraggable_Sustain, AhdsrTextLabelStatic,
                     AhdsrScrollBarHorizontal,
                     0.62f, 14, 18, 10,
-                    357, 209, AhdsrCard_Padding));
+                    357, 204, AhdsrCard_Padding));
 
     // Most numbers here are still first drafts for the interface-approval gate rather than settled
     // values. The two describing the horizontal axis are the ones worth understanding, and they are
@@ -966,19 +966,19 @@ ConfigFactory::ConfigFactory()
                           std::nullopt, ModWheelCurveEditor_Padding,
                           CurveEditorTextLabelStatic, 11));
 
-    // 209 square: the anchor card's height, so the dock's arithmetic is unchanged.
+    // 204 square: the anchor card's height, so the dock's arithmetic is unchanged.
     modWheelConfigs.emplace(ModWheel,
-        ModWheelConfig(ModWheelPanel, ModWheelCurveEditor, ModWheelCurveEditor_Marker, 6.0f, 209, 209));
+        ModWheelConfig(ModWheelPanel, ModWheelCurveEditor, ModWheelCurveEditor_Marker, 6.0f, 204, 204));
 
     // A 22px control row and the editor takes the rest -- one row of widgets and nothing more,
     // because the card's object is the curve. 4px of gap, used both between the row and the graph
     // and between the row's own three controls, so the row reads as three controls rather than one
     // bar. The three controls line up under the grid strip's columns.
     lfoConfigs.emplace(Lfo,
-        LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, 22, 4, 320, 209, LfoCard_Padding,
+        LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, 22, 4, 320, 204, LfoCard_Padding,
                   LfoTextLabelStatic, 11));
 
-    // 20px of chip inside a 28px strip, which is the 4px of vertical padding above and below it. The
+    // 20px of chip inside a 26px strip, which is the 3px of vertical padding above and below it. The
     // width is what "Transport" needs at 12px before it starts eliding, since the longest word a chip
     // will carry is a modulator's name and those are authored short.
     modulationChipConfigs.emplace(ModulationChip,
@@ -1089,7 +1089,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ModulationRowTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationRowButtonText_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationRowButtonIcon_Margin, EdgeConfig(2));
-    edgeConfigs.emplace(ModulationBar_Padding, EdgeConfig(12, 4));
+    edgeConfigs.emplace(ModulationBar_Padding, EdgeConfig(12, 3));
     // The bottom lifts 3 px inside the chip's slot, so the background bar shows below every chip.
     edgeConfigs.emplace(ModulationChip_Margin, EdgeConfig(0, 0, 3, 0));
     // The card's sides keep their inset and its vertical bands give theirs to the graph.
@@ -1648,14 +1648,12 @@ ConfigFactory::ConfigFactory()
     // modulator, is always in the same place, and cannot be closed, removed or reordered. The 20px
     // its header used to cost goes back to the graph and the knob row.
     //
-    // 209 rather than the 214 it carried until 2026-09-22: the dock's stack of content top, assign
-    // bar, card and bottom gap is then exactly Constants::modulatorPanelHeight, where 214 left out
-    // the panel's own 3px of top padding and overhung the dock by the difference.
+    // 204 since 2026-10-24, when 5px went to the gap under the assign bar.
     panelConfigs.emplace(AhdsrPanel,
         PanelConfig(std::nullopt,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
                     ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f,
-                    357, 209, Panel_Padding));
+                    357, 204, Panel_Padding));
 
     // No fixed height here even though the dock has one. Constants::modulatorPanelHeight owns that
     // number, because Constants::minHeight is derived from it at compile time and a config read at
@@ -1672,20 +1670,20 @@ ConfigFactory::ConfigFactory()
 
     // Headerless and flexible on both axes: it is a container the modulator cards will size
     // themselves inside, so it takes whatever width the docked anchor card leaves.
-    // 320x209: the height is the anchor card's, so the dock's arithmetic is unchanged, and the width
+    // 320x204: the height is the anchor card's, so the dock's arithmetic is unchanged, and the width
     // is what a sixteen-step grid needs before its lines start touching.
     panelConfigs.emplace(LfoPanel,
         PanelConfig(LfoHeader,
                     LfoPanel_Background, LfoPanel_OutlineMain, LfoPanel_OutlineAccent,
                     LfoPanel_Selected, LfoPanel_BackgroundHover, 1.0f,
-                    320, 209, LfoCard_Padding));
+                    320, 204, LfoCard_Padding));
 
     // The LFO card's interior, since the rack's cards share one.
     panelConfigs.emplace(ModWheelPanel,
         PanelConfig(ModWheelHeader,
                     LfoPanel_Background, LfoPanel_OutlineMain, LfoPanel_OutlineAccent,
                     LfoPanel_Selected, LfoPanel_BackgroundHover, 1.0f,
-                    209, 209, LfoCard_Padding));
+                    204, 204, LfoCard_Padding));
 
     panelConfigs.emplace(ModulatorRackPanel,
         PanelConfig(std::nullopt,

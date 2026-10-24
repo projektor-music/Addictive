@@ -132,14 +132,16 @@ public:
             const int stack = headerStrip
                             + padding.getTop()
                             + Constants::modulatorAssignBarHeight
+                            + Constants::modulatorAssignBarGap
+                            + Constants::modulatorRackInset
                             + factory.getAhdsrConfig(ConfigKeys::Ahdsr).getFixedHeight().value_or(0)
                             + Constants::modulatorCardBottomGap;
 
-            // Not a margin-of-safety check: at exactly this height the card's last row of pixels is
-            // the dock's last row, and one pixel less clips it with nothing to report the clipping.
-            expect(stack <= Constants::modulatorPanelHeight,
-                   "dock stack " + juce::String(stack) + "px exceeds modulatorPanelHeight "
-                       + juce::String(Constants::modulatorPanelHeight) + "px");
+            // Equality rather than a fit: the cards hang from the dock's bottom, so a shorter stack
+            // widens the gap under the assign bar and a taller one clips the card silently.
+            expectEquals(stack, Constants::modulatorPanelHeight,
+                         "dock stack " + juce::String(stack) + "px differs from modulatorPanelHeight "
+                             + juce::String(Constants::modulatorPanelHeight) + "px");
 
             // Aligned tops only imply aligned bottoms while the two heights match, and the dock's
             // arithmetic above is stated for the anchor card alone.
