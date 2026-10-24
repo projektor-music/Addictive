@@ -260,7 +260,7 @@ public:
     static constexpr int amountTargetOffset = 32768;
 
     // An amount number colliding with a real one would make a saved assignment drive the wrong value.
-    static_assert(largestTargetNumber < amountTargetOffset,"the real targets have grown into the amount targets' numbers");
+    static_assert(largestTargetNumber < amountTargetOffset, "the real targets have grown into the amount targets' numbers");
 
     /** The largest amount number: the largest real target's amount. */
     static constexpr int largestAmountTargetNumber = amountTargetOffset + largestTargetNumber;

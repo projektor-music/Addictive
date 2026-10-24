@@ -1,11 +1,11 @@
 # Mod Matrix 2 — a strip's amount is a modulation target
 
-Second of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5); this one is **active**.
+Second of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm-5); this one is **finished**.
 
 ## Status
 
-- **Last completed:** chapter 1.
-- **Next:** chapter 2.
+- **Last completed:** chapter 2; this plan is finished.
+- **Next:** mm-3 is active.
 - **Drift:** none; validated against `30a80d1` plus mm-1 as written.
 
 ## Settled decisions
@@ -79,13 +79,13 @@ Every real target gets a frozen amount number above the whole real range.
 
 Amount targets become ordinary bindings, resolved in a first pass that the real targets then read per voice.
 
-- [ ] **Tests first** in `ModulationRouterTests.cpp` (state-machine transitions, testing rule 1), using `Fixture`:
+- [x] **Tests first** in `ModulationRouterTests.cpp` (state-machine transitions, testing rule 1), using `Fixture`:
   - "every real target has an amount target named after it": for each `t` in `getBoundTargets()` with `! isAmountTarget(t)`, expect `targetName(amountTargetFor(t)) == targetName(t) + " Amount"`.
   - "a modulated amount scales the target's depths per voice": `assign(AmpEnv, Osc1_OutputVolume, 0.5f, false)`, `shared.setValue(1.0f)`; `assign(Lfo1, amountTargetFor(Osc1_OutputVolume), -1.0f, false)`, `perVoice.setValueFor(0, 0.0f)`, `perVoice.setValueFor(1, 0.5f)`; `block()`; expect voice 0 within `1.0e-3f` of `base + 0.5` of the range and voice 1 within `1.0e-3f` of `base + 0.25` of the range, both clamped and mapped as the unipolar case does.
   - "removing a target's last assignment removes the assignments onto its amount": the two assigns above, then `removeAssignment(findAssignment(AmpEnv, Osc1_OutputVolume))`; expect `getAssignmentCount() == 0`, `findStrip(Osc1_OutputVolume) == -1` and `findStrip(amountTargetFor(Osc1_OutputVolume)) == -1`.
   - "an amount's own amount is not a target": expect `targetName((ModTarget) (2 * amountTargetOffset + 1)).isEmpty()`.
   - In "the audio-thread calls perform no heap allocation", add `fixture.router.assign(ModulationSourceId::Lfo1, ModulationTargets::amountTargetFor(ModTarget::Osc1_OutputVolume), -0.5f, false);`.
-- [ ] `ModulationRouter.h` private members, after `bindings`:
+- [x] `ModulationRouter.h` private members, after `bindings`:
   ```cpp
   // How many bindings are real targets; every binding at or above this index is an amount target.
   size_t realBindingCount = 0;
@@ -109,8 +109,8 @@ Amount targets become ordinary bindings, resolved in a first pass that the real 
     void bindAmountTargets();
     ```
   - `accumulate()` gains a parameter: `void accumulate(bool ontoAmounts) noexcept;`, documented "Adds every live, un-bypassed assignment whose target is an amount target when `ontoAmounts`, else every other, into its row."
-- [ ] `ModulationRouter.cpp` constructor: call `bindAmountTargets()` after the effect loop and before the "Sized from the binding table" block, and size `stripAmounts`, `stripBypassed` and the rows after it, so every per-binding array covers both kinds; `drivenAmountBindings.reserve(bindings.size());`.
-- [ ] `bindAmountTargets()`:
+- [x] `ModulationRouter.cpp` constructor: call `bindAmountTargets()` after the effect loop and before the "Sized from the binding table" block, and size `stripAmounts`, `stripBypassed` and the rows after it, so every per-binding array covers both kinds; `drivenAmountBindings.reserve(bindings.size());`.
+- [x] `bindAmountTargets()`:
   ```cpp
   realBindingCount = bindings.size();
   amountBindingFor.assign(realBindingCount, -1);
@@ -130,7 +130,7 @@ Amount targets become ordinary bindings, resolved in a first pass that the real 
       bindings.push_back(binding);
   }
   ```
-- [ ] `indexFor()`: an amount target resolves through its base, and an amount of an amount resolves to nothing:
+- [x] `indexFor()`: an amount target resolves through its base, and an amount of an amount resolves to nothing:
   ```cpp
   if (ModulationTargets::isAmountTarget(target))
   {
@@ -143,9 +143,9 @@ Amount targets become ordinary bindings, resolved in a first pass that the real 
       return real >= 0 && (size_t) real < realBindingCount ? amountBindingFor[(size_t) real] : -1;
   }
   ```
-- [ ] `refreshStrips()`: after filling the arrays, store `stripAmounts[index]` into `amountBases[index]` for every `index < realBindingCount`.
-- [ ] `refreshAssignments()`: clear `drivenAmountBindings` beside `drivenBindings`, and push a newly driven binding onto `drivenAmountBindings` when `isAmountBinding(binding)`, else onto `drivenBindings`.
-- [ ] `advanceChunk()` after the transport code:
+- [x] `refreshStrips()`: after filling the arrays, store `stripAmounts[index]` into `amountBases[index]` for every `index < realBindingCount`.
+- [x] `refreshAssignments()`: clear `drivenAmountBindings` beside `drivenBindings`, and push a newly driven binding onto `drivenAmountBindings` when `isAmountBinding(binding)`, else onto `drivenBindings`.
+- [x] `advanceChunk()` after the transport code:
   ```cpp
   if (drivenBindings.empty() && drivenAmountBindings.empty())
       return;
@@ -164,7 +164,7 @@ Amount targets become ordinary bindings, resolved in a first pass that the real 
   finaliseRows(drivenBindings);
   ```
   - `accumulate(ontoAmounts)` adds `if (isAmountBinding(binding) != ontoAmounts) continue;` after the `binding < 0` skip.
-- [ ] `amountFor()`:
+- [x] `amountFor()`:
   ```cpp
   // An amount strip's own amount is a plain value, since an amount of an amount is not a target.
   if (isAmountBinding(binding))
@@ -177,19 +177,19 @@ Amount targets become ordinary bindings, resolved in a first pass that the real 
 
   return stripAmounts[(size_t) binding];
   ```
-- [ ] `removeAssignment()` and `removeAllAssignmentsOn()` end with the cascade, after `pruneStripIfUnassigned(target)`:
+- [x] `removeAssignment()` and `removeAllAssignmentsOn()` end with the cascade, after `pruneStripIfUnassigned(target)`:
   ```cpp
   // An amount with nothing left to scale is routing that does nothing, so it goes with the strip it scaled.
   if (! ModulationTargets::isAmountTarget(target) && ! hasAssignments(target))
       removeAllAssignmentsOn(ModulationTargets::amountTargetFor(target));
   ```
   - The recursion ends after one level, because the amount target's own cascade check fails `! isAmountTarget()`.
-- [ ] `orderedStrips()` sorts by `(rankOf(group), (int) ModulationTargets::baseTargetOf(target), ModulationTargets::isAmountTarget(target))`, so an amount strip sits right after the strip it scales; its doc's ordering sentence gains ", with an amount strip right after the strip it scales".
-- [ ] The `bindingIndexForTarget` comment's "about 18,400 ints" stays true; no table grows, since amount targets resolve through their base.
-- [ ] Run `python scripts/run_unit_tests.py --filter ModulationRouter`, then `python scripts/run_unit_tests.py`.
-- [ ] Run `python scripts/run_null_tests.py` (every case must pass unchanged) and `python scripts/run_benchmark.py --compare` (report only).
-- [ ] Docs:
+- [x] `orderedStrips()` sorts by `(rankOf(group), (int) ModulationTargets::baseTargetOf(target), ModulationTargets::isAmountTarget(target))`, so an amount strip sits right after the strip it scales; its doc's ordering sentence gains ", with an amount strip right after the strip it scales".
+- [x] The `bindingIndexForTarget` comment's "about 18,400 ints" stays true; no table grows, since amount targets resolve through their base.
+- [x] Run `python scripts/run_unit_tests.py --filter ModulationRouter`, then `python scripts/run_unit_tests.py`.
+- [x] Run `python scripts/run_null_tests.py` (every case must pass unchanged) and `python scripts/run_benchmark.py --compare` (report only).
+- [x] Docs:
   - `docs/glossary.md`, "Amount target": `*(modulation, designed 2026-10-24)*` becomes `*(modulation, built 2026-10-24)*`.
   - History line in the `ModulationRouter.md` mirror: "2026-10-24: amount targets resolve in a first pass and scale their strip's depths per voice, because the developer made the strip amount modulatable against the recommended plain value."
-- [ ] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
-- [ ] Commit `feat(modulation): a strip's amount is a modulation target`; set this plan's Status to finished and mm-3's to active.
+- [x] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
+- [x] Commit `feat(modulation): a strip's amount is a modulation target`; set this plan's Status to finished and mm-3's to active.

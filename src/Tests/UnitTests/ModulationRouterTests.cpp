@@ -698,6 +698,65 @@ public:
             }
         }
 
+        beginTest("every real target has an amount target named after it");
+        {
+            Fixture fixture;
+
+            for (const auto target : fixture.router.getBoundTargets())
+                if (! ModulationTargets::isAmountTarget(target))
+                    expectEquals(fixture.router.targetName(ModulationTargets::amountTargetFor(target)),
+                                 fixture.router.targetName(target) + " Amount");
+        }
+
+        beginTest("a modulated amount scales the target's depths per voice");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+            const auto range = fixture.rangeOf(target);
+            const float base = fixture.baseOf(target);
+
+            fixture.router.assign(ModulationSourceId::AmpEnv, target, 0.5f, false);
+            fixture.shared.setValue(1.0f);
+
+            fixture.router.assign(ModulationSourceId::Lfo1, ModulationTargets::amountTargetFor(target), -1.0f, false);
+            fixture.perVoice.setValueFor(0, 0.0f);
+            fixture.perVoice.setValueFor(1, 0.5f);
+
+            fixture.block();
+
+            const auto expectedAt = [&](const float offset)
+            {
+                return range.convertFrom0to1(juce::jlimit(0.0f, 1.0f, range.convertTo0to1(base) + offset));
+            };
+
+            expectWithinAbsoluteError(fixture.read(target, 0), expectedAt(0.5f), 1.0e-3f);
+            expectWithinAbsoluteError(fixture.read(target, 1), expectedAt(0.25f), 1.0e-3f);
+        }
+
+        beginTest("removing a target's last assignment removes the assignments onto its amount");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+
+            fixture.router.assign(ModulationSourceId::AmpEnv, target, 0.5f, false);
+            fixture.router.assign(ModulationSourceId::Lfo1, ModulationTargets::amountTargetFor(target), -1.0f, false);
+
+            fixture.router.removeAssignment(fixture.router.findAssignment(ModulationSourceId::AmpEnv, target));
+
+            expectEquals(fixture.router.getAssignmentCount(), 0);
+            expectEquals(fixture.router.findStrip(target), -1);
+            expectEquals(fixture.router.findStrip(ModulationTargets::amountTargetFor(target)), -1);
+        }
+
+        beginTest("an amount's own amount is not a target");
+        {
+            Fixture fixture;
+
+            expect(fixture.router.targetName((ModTarget) (2 * ModulationTargets::amountTargetOffset + 1)).isEmpty());
+        }
+
         beginTest("the audio-thread calls perform no heap allocation");
         {
             Fixture fixture;
@@ -705,6 +764,8 @@ public:
             fixture.router.assign(ModulationSourceId::AmpEnv, ModTarget::Osc1_OutputVolume, 0.5f, false);
             fixture.router.assign(ModulationSourceId::Lfo1, ModTarget::AmpEnv_Sustain, 0.5f, true);
             fixture.router.setStripAmount(ModTarget::Osc1_OutputVolume, 0.5f);
+            fixture.router.assign(ModulationSourceId::Lfo1, ModulationTargets::amountTargetFor(ModTarget::Osc1_OutputVolume),
+                                  -0.5f, false);
 
             // The first block is measured separately from the steady state, because the assignment
             // rebuild only runs on a block whose version has moved -- measuring only the second would

@@ -15,6 +15,7 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
+#include <tuple>
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/EffectConfigs.h"
@@ -120,6 +121,8 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
         }
     }
 
+    bindAmountTargets();
+
     // Sized from the binding table, which is complete and immutable from here on. Every pointer a
     // ModulatedRead carries is taken from these, so they must never be resized again.
     resolved.assign(bindings.size() * (size_t) rowWidth, 0.0f);
@@ -135,6 +138,28 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     }
 
     drivenBindings.reserve(bindings.size());
+    drivenAmountBindings.reserve(bindings.size());
+}
+
+void ModulationRouter::bindAmountTargets()
+{
+    realBindingCount = bindings.size();
+    amountBindingFor.assign(realBindingCount, -1);
+    amountBases = std::vector<std::atomic<float>>(realBindingCount);
+
+    for (size_t index = 0; index < realBindingCount; ++index)
+    {
+        amountBases[index].store(1.0f, std::memory_order_relaxed);
+
+        TargetBinding binding;
+        binding.base = &amountBases[index];
+        binding.displayName = bindings[index].displayName + " Amount";
+        binding.range = juce::NormalisableRange<float>(0.0f, 1.0f);
+
+        amountBindingFor[index] = (int) bindings.size();
+        boundTargets.push_back(ModulationTargets::amountTargetFor(boundTargets[index]));
+        bindings.push_back(binding);
+    }
 }
 
 //==============================================================================
@@ -196,6 +221,18 @@ void ModulationRouter::bindEntryElement(const ModTarget target, const juce::Stri
 
 int ModulationRouter::indexFor(const ModTarget target) const noexcept
 {
+    // An amount target resolves through its base, and an amount of an amount resolves to nothing.
+    if (ModulationTargets::isAmountTarget(target))
+    {
+        const auto base = ModulationTargets::baseTargetOf(target);
+
+        if (ModulationTargets::isAmountTarget(base))
+            return -1;
+
+        const int real = indexFor(base);
+        return real >= 0 && (size_t) real < realBindingCount ? amountBindingFor[(size_t) real] : -1;
+    }
+
     const auto number = (size_t) target;
 
     if (number >= bindingIndexForTarget.size())
@@ -292,6 +329,9 @@ void ModulationRouter::refreshStrips() noexcept
         stripBypassed[(size_t) binding] = domainState.get(stripEntry, index,
                                                           DomainStateConfigs::modStripBypassLane) > 0.5f ? 1 : 0;
     }
+
+    for (size_t index = 0; index < realBindingCount; ++index)
+        amountBases[index].store(stripAmounts[index], std::memory_order_relaxed);
 }
 
 void ModulationRouter::refreshAssignments()
@@ -332,6 +372,7 @@ void ModulationRouter::refreshAssignments()
         targetCount.store(0, std::memory_order_relaxed);
 
     drivenBindings.clear();
+    drivenAmountBindings.clear();
 
     for (int index = 0; index < count; ++index)
     {
@@ -350,7 +391,12 @@ void ModulationRouter::refreshAssignments()
             continue;
 
         if (assignmentCounts[(size_t) binding].fetch_add(1, std::memory_order_relaxed) == 0)
-            drivenBindings.push_back(binding);
+        {
+            if (isAmountBinding(binding))
+                drivenAmountBindings.push_back(binding);
+            else
+                drivenBindings.push_back(binding);
+        }
     }
 
     liveBuffer.store(spare, std::memory_order_release);
@@ -368,13 +414,20 @@ void ModulationRouter::advanceChunk(const int samples)
     context.ppqPosition += (context.bpm / 60.0) * (double) samples / sampleRate;
     context.samplesElapsed += samples;
 
-    if (drivenBindings.empty())
+    if (drivenBindings.empty() && drivenAmountBindings.empty())
         return;
+
+    for (const int binding : drivenAmountBindings)
+        seedRow(binding);
 
     for (const int binding : drivenBindings)
         seedRow(binding);
 
-    accumulate();
+    // Amounts first, because every real target's depth is scaled by its amount's resolved value.
+    accumulate(true);
+    finaliseRows(drivenAmountBindings);
+
+    accumulate(false);
     finaliseRows(drivenBindings);
 }
 
@@ -391,7 +444,7 @@ void ModulationRouter::seedRow(const int binding) noexcept
     std::fill(row, row + rowWidth, seed);
 }
 
-void ModulationRouter::accumulate() noexcept
+void ModulationRouter::accumulate(const bool ontoAmounts) noexcept
 {
     const int live = liveBuffer.load(std::memory_order_acquire);
     const auto& buffer = assignmentBuffers[(size_t) live];
@@ -407,6 +460,9 @@ void ModulationRouter::accumulate() noexcept
         const int binding = indexFor(assignment.target);
 
         if (binding < 0)
+            continue;
+
+        if (isAmountBinding(binding) != ontoAmounts)
             continue;
 
         if (stripBypassed[(size_t) binding] != 0)
@@ -474,8 +530,17 @@ void ModulationRouter::finaliseRows(const std::vector<int>& driven) noexcept
     }
 }
 
-float ModulationRouter::amountFor(const int binding, int) const noexcept
+float ModulationRouter::amountFor(const int binding, const int voice) const noexcept
 {
+    // An amount strip's own amount is a plain value, since an amount of an amount is not a target.
+    if (isAmountBinding(binding))
+        return stripAmounts[(size_t) binding];
+
+    const int amount = amountBindingFor[(size_t) binding];
+
+    if (amount >= 0 && assignmentCounts[(size_t) amount].load(std::memory_order_relaxed) > 0)
+        return resolved[(size_t) amount * (size_t) rowWidth + (size_t) voice];
+
     return stripAmounts[(size_t) binding];
 }
 
@@ -615,6 +680,10 @@ void ModulationRouter::removeAssignment(const int index)
 
     removeAssignmentRaw(index);
     pruneStripIfUnassigned(target);
+
+    // An amount with nothing left to scale is routing that does nothing, so it goes with the strip it scaled.
+    if (! ModulationTargets::isAmountTarget(target) && ! hasAssignments(target))
+        removeAllAssignmentsOn(ModulationTargets::amountTargetFor(target));
 }
 
 void ModulationRouter::removeAssignmentRaw(const int index)
@@ -646,6 +715,10 @@ void ModulationRouter::removeAllAssignmentsOn(const ModTarget target)
             removeAssignmentRaw(index);
 
     pruneStripIfUnassigned(target);
+
+    // The same cascade removeAssignment() runs; it ends after one level, because an amount target fails the first test.
+    if (! ModulationTargets::isAmountTarget(target) && ! hasAssignments(target))
+        removeAllAssignmentsOn(ModulationTargets::amountTargetFor(target));
 }
 
 std::vector<ModulationRouter::OrderedStrip> ModulationRouter::orderedStrips(
@@ -691,7 +764,10 @@ std::vector<ModulationRouter::OrderedStrip> ModulationRouter::orderedStrips(
 
     std::stable_sort(strips.begin(), strips.end(), [&rankOf](const OrderedStrip& a, const OrderedStrip& b)
     {
-        return std::make_pair(rankOf(a.group), (int) a.target) < std::make_pair(rankOf(b.group), (int) b.target);
+        return std::make_tuple(rankOf(a.group), (int) ModulationTargets::baseTargetOf(a.target),
+                               ModulationTargets::isAmountTarget(a.target))
+             < std::make_tuple(rankOf(b.group), (int) ModulationTargets::baseTargetOf(b.target),
+                               ModulationTargets::isAmountTarget(b.target));
     });
 
     return strips;

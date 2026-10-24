@@ -464,7 +464,7 @@ Per-file design-reasoning docs mirroring `src/`'s folder structure 1:1 (includin
 
 ### Amount target
 
-*(modulation, designed 2026-10-24)* — The modulation target for a Mod Matrix strip's global amount, numbered `X + amountTargetOffset` for target X.
+*(modulation, built 2026-10-24)* — The modulation target for a Mod Matrix strip's global amount, numbered `X + amountTargetOffset` for target X.
 
 ### Strip entry
 

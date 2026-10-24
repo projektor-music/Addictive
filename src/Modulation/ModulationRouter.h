@@ -276,7 +276,8 @@ public:
         Every modulated target as a strip, in the Mod Matrix tab's order.
 
         A strip is grouped under the earliest of its modulators in `barOrder`, groups follow `barOrder`, strips in a group
-        follow target number, and a modulator missing from `barOrder` ranks after every listed one by its id.
+        follow target number, with an amount strip right after the strip it scales, and a modulator missing from
+        `barOrder` ranks after every listed one by its id.
 
         @param barOrder the compact bar's modulators, left to right.
     */
@@ -371,14 +372,23 @@ private:
     /** Seeds `binding`'s row with its base in normalised space. Audio thread. */
     void seedRow(int binding) noexcept;
 
-    /** Adds every live, un-bypassed assignment into its target's row, scaled by amountFor(). Audio thread. */
-    void accumulate() noexcept;
+    /**
+        Adds every live, un-bypassed assignment whose target is an amount target when `ontoAmounts`, else every other,
+        into its row, scaled by amountFor(). Audio thread.
+    */
+    void accumulate(bool ontoAmounts) noexcept;
 
     /** Clamps, maps back to plain units, quantises a discrete target and publishes, for every binding in `driven`. Audio thread. */
     void finaliseRows(const std::vector<int>& driven) noexcept;
 
     /** What `binding`'s depths are multiplied by for `voice`. Audio thread. */
     [[nodiscard]] float amountFor(int binding, int voice) const noexcept;
+
+    /** Whether `binding` is an amount target's. */
+    [[nodiscard]] bool isAmountBinding(int binding) const noexcept { return (size_t) binding >= realBindingCount; }
+
+    /** Binds every real binding's amount target, named "<name> Amount" with a 0..1 range. Constructor only. */
+    void bindAmountTargets();
 
     /** Removes the assignment at `index` and closes the gap, leaving every strip alone. Message thread. */
     void removeAssignmentRaw(int index);
@@ -405,6 +415,19 @@ private:
 
     std::vector<ModTarget> boundTargets;
     std::vector<TargetBinding> bindings;
+
+    // How many bindings are real targets; every binding at or above this index is an amount target.
+    size_t realBindingCount = 0;
+
+    // A real binding's amount binding index, sized realBindingCount.
+    std::vector<int> amountBindingFor;
+
+    // Each real binding's strip amount, mirrored here by refreshStrips() so an amount binding has a fixed base to point at.
+    // Allocated once before the amount bindings take pointers into it, and never resized.
+    std::vector<std::atomic<float>> amountBases;
+
+    // The amount bindings with at least one live assignment, resolved before drivenBindings.
+    std::vector<int> drivenAmountBindings;
 
     // Allocated in the CONSTRUCTOR rather than in prepare(), because a ModulatedRead points straight
     // into these: a consumer that resolved before the first prepare() would be left holding freed
