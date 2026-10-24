@@ -4,8 +4,8 @@ Third of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm
 
 ## Status
 
-- **Last completed:** nothing.
-- **Next:** chapter 1.
+- **Last completed:** chapter 1.
+- **Next:** chapter 2.
 - **Drift:** none; validated against `30a80d1` plus mm-1 and mm-2 as written.
 
 ## Settled decisions
@@ -44,7 +44,7 @@ Third of five sequenced Mod Matrix plans (mm-1 → mm-2 → mm-3 → mm-4 → mm
 
 One config carries every key and dimension the tab and its strips use.
 
-- [ ] Create `src/Modulation/Matrix/ModMatrixConfig.h` (header only, written by hand, `#pragma once`, includes `<optional>`, `"Graphics/Configs/ConfigKeys.h"`, `"Core/Reflection/FieldTable.h"`):
+- [x] Create `src/Modulation/Matrix/ModMatrixConfig.h` (header only, written by hand, `#pragma once`, includes `<optional>`, `"Graphics/Configs/ConfigKeys.h"`, `"Core/Reflection/FieldTable.h"`):
   ```cpp
   /**
       Style and layout data for the Mod Matrix tab: its scrolling row, its group labels, its strips and their blocks.
@@ -95,14 +95,14 @@ One config carries every key and dimension the tab and its strips use.
   - The constructor is defined inline and initialises every member from its parameter of the same name.
   - `describeFields()` lists every member as `Fields::member("<name>", &ModMatrixConfig::<name>)`; every `int` takes `FieldBounds::nonNegative()`, `analyzerLineWidth` and `outlineWidth` take `FieldBounds { 0.0, 10.0 }`, and `bypassedAlpha` takes `FieldBounds { 0.0, 1.0 }`.
   - Each constructor parameter carries an `@param` line saying what it is, in the shape `ModulationRowConfig`'s use.
-- [ ] `ConfigKeys.h`:
+- [x] `ConfigKeys.h`:
   - After `enum ModulationBarType { ... };`: `enum ModMatrixType { ModMatrix // The Assign tab's Mod Matrix: its strip row, strips, blocks and analyzers };`.
   - `ViewportHorizontalType` gains `ModMatrixViewportHorizontal, // The Mod Matrix tab's sideways-scrolling strip row`.
   - `ViewportVerticalType` gains `ModMatrixBodyViewport, // A Mod Matrix strip's scrolling list of assignment blocks`.
   - `TextLabelStaticType` gains `ModMatrixTextLabelStatic_Group`, `ModMatrixTextLabelStatic_Empty`, `ModMatrixTextLabelStatic_Name`, `ModMatrixTextLabelStatic_Amount`, each with a trailing comment naming what it labels.
   - `StateColorType` gains `ModMatrixStrip_Background`, `ModMatrixStrip_Outline`, `ModMatrixStrip_HeaderBackground`, `ModMatrixTextLabelStatic_Group_Text`, `ModMatrixTextLabelStatic_Empty_Text`, `ModMatrixTextLabelStatic_Name_Text`, `ModMatrixTextLabelStatic_Amount_Text`, `ModMatrixAnalyzer_Background`, `ModMatrixAnalyzer_Base`, `ModMatrixAnalyzer_Live`, each with a trailing comment.
-- [ ] `ConfigFactory.h`: include `"Modulation/Matrix/ModMatrixConfig.h"` after `ModulationChipConfig.h`; `getModMatrixConfig(ConfigKeys::ModMatrixType)` and `setModMatrixConfig(ConfigKeys::ModMatrixType, const ModMatrixConfig&)` beside the ModulationBar pair, with the same doc lines; `std::map<ConfigKeys::ModMatrixType, ModMatrixConfig> modMatrixConfigs;` after `modulationBarConfigs`.
-- [ ] `ConfigFactory.cpp`: the getter and setter in the ModulationBar pair's shape; the values:
+- [x] `ConfigFactory.h`: include `"Modulation/Matrix/ModMatrixConfig.h"` after `ModulationChipConfig.h`; `getModMatrixConfig(ConfigKeys::ModMatrixType)` and `setModMatrixConfig(ConfigKeys::ModMatrixType, const ModMatrixConfig&)` beside the ModulationBar pair, with the same doc lines; `std::map<ConfigKeys::ModMatrixType, ModMatrixConfig> modMatrixConfigs;` after `modulationBarConfigs`.
+- [x] `ConfigFactory.cpp`: the getter and setter in the ModulationBar pair's shape; the values:
   - colours: `ModMatrixStrip_Background` → `Background_2`, `ModMatrixStrip_Outline` → `Foreground_2`, `ModMatrixStrip_HeaderBackground` → `Background_3`, `ModMatrixTextLabelStatic_Group_Text` → `Text_main`, `ModMatrixTextLabelStatic_Empty_Text` → `Text_alt`, `ModMatrixTextLabelStatic_Name_Text` → `Text_header`, `ModMatrixTextLabelStatic_Amount_Text` → `Text_main`, `ModMatrixAnalyzer_Background` → `Background_1`, `ModMatrixAnalyzer_Base` → `Foreground_3`, `ModMatrixAnalyzer_Live` → `White`.
   - labels, `FontManager::Main`, not italic: Group 11 `centredLeft`, Empty 13 `centred`, Name 12 `centredLeft`, Amount 11 `centredLeft`.
   - viewports: `ModMatrixViewportHorizontal` → `ViewportHorizontalConfig(150.0f)`, `ModMatrixBodyViewport` → `ViewportVerticalConfig(150.0f)`.
@@ -117,11 +117,11 @@ One config carries every key and dimension the tab and its strips use.
                         ModMatrixAnalyzer_Background, ModMatrixAnalyzer_Base, ModMatrixAnalyzer_Live,
                         8, 150, 6, 16, 16, 2, 20, 24, 56, 10, 4, 2.0f, 46, 1.0f, 0.45f));
     ```
-- [ ] `ConfigRegistry.cpp`: `addFamily("ModMatrix", &ConfigFactory::getModMatrixConfig, &ConfigFactory::setModMatrixConfig);` after the ModulationRow line.
-- [ ] Run `python scripts/run_unit_tests.py --filter ConfigRegistry` and `--filter ConfigFactory`.
-- [ ] Docs: mirror `docs/human-documentation/src/Modulation/Matrix/ModMatrixConfig.md` with a `# ModMatrixConfig` title, a `## Design reasoning` bullet "One config for the whole tab; a block's widgets use the parameter popup row's keys.", and a `## Source files` list linking `src/Modulation/Matrix/ModMatrixConfig.h` in the shape other mirrors use; plus `docs/human-documentation/src/Modulation/Matrix/_module.md` with `# Modulation/Matrix` and "The Assign tab's Mod Matrix: one strip per modulated parameter."
-- [ ] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
-- [ ] Commit `feat(modulation): Mod Matrix config family`.
+- [x] `ConfigRegistry.cpp`: `addFamily("ModMatrix", &ConfigFactory::getModMatrixConfig, &ConfigFactory::setModMatrixConfig);` after the ModulationRow line.
+- [x] Run `python scripts/run_unit_tests.py --filter ConfigRegistry` and `--filter ConfigFactory`.
+- [x] Docs: mirror `docs/human-documentation/src/Modulation/Matrix/ModMatrixConfig.md` with a `# ModMatrixConfig` title, a `## Design reasoning` bullet "One config for the whole tab; a block's widgets use the parameter popup row's keys.", and a `## Source files` list linking `src/Modulation/Matrix/ModMatrixConfig.h` in the shape other mirrors use; plus `docs/human-documentation/src/Modulation/Matrix/_module.md` with `# Modulation/Matrix` and "The Assign tab's Mod Matrix: one strip per modulated parameter."
+- [x] Run `python scripts/check_comments.py` and `python scripts/check_doc_links.py`.
+- [x] Commit `feat(modulation): Mod Matrix config family`.
 
 ## 2. The strip
 

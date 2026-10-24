@@ -448,6 +448,16 @@ namespace ConfigKeys
         ModulatorAccent_AmpEnv,                        // The anchor amplitude envelope's type accent -- what identifies it wherever it is referenced
         ModulatorAccent_Lfo,                           // The drawable LFO's type accent, read the same way
         ModulatorAccent_ModWheel,                      // The mod wheel's type accent, read the same way
+        ModMatrixStrip_Background,                     // Fill of a Mod Matrix strip
+        ModMatrixStrip_Outline,                        // Outline of a Mod Matrix strip
+        ModMatrixStrip_HeaderBackground,               // Fill of a Mod Matrix strip's header band
+        ModMatrixTextLabelStatic_Group_Text,           // Text colour of a Mod Matrix modulator group's label
+        ModMatrixTextLabelStatic_Empty_Text,           // Text colour of the empty Mod Matrix tab's line
+        ModMatrixTextLabelStatic_Name_Text,            // Text colour of a Mod Matrix strip's name
+        ModMatrixTextLabelStatic_Amount_Text,          // Text colour of the label beside a Mod Matrix strip's amount
+        ModMatrixAnalyzer_Background,                  // Fill of a Mod Matrix strip's analyzer
+        ModMatrixAnalyzer_Base,                        // The analyzer's line where the user left the value
+        ModMatrixAnalyzer_Live,                        // The analyzer's line where the modulation has the value now
         ModWheelCurveEditor_Marker,                    // The mod wheel graph's live marker
         LfoPanel_Background,                           // The LFO card's fill color -- the modulator cards' shared interior, not the panel's
         LfoPanel_OutlineMain,                          // The LFO card's border color
@@ -705,6 +715,10 @@ namespace ConfigKeys
         WaveformDisplayTextLabelStatic,         // The Scale and Time captions in the waveform display's bar
         EffectFaceTextLabelStatic,              // The name under each effect face knob
         NodePopupTextLabelStatic,               // The node popup's cable labels
+        ModMatrixTextLabelStatic_Group,         // The label naming a modulator group above its Mod Matrix strips
+        ModMatrixTextLabelStatic_Empty,         // The one line the Mod Matrix tab shows when nothing is modulated
+        ModMatrixTextLabelStatic_Name,          // The name in a Mod Matrix strip's header
+        ModMatrixTextLabelStatic_Amount,        // The label beside a Mod Matrix strip's amount field
     };
 
     enum TextTerminalType
@@ -715,12 +729,14 @@ namespace ConfigKeys
     enum ViewportHorizontalType
     {
         HarmonicViewportHorizontal,     // The horizontal viewport inside the harmonic editor
+        ModMatrixViewportHorizontal,    // The Mod Matrix tab's sideways-scrolling strip row
     };
 
     enum ViewportVerticalType
     {
         TabAreaViewportVertical,        // The vertical viewport wrapping the generate tab's panel
         ManualViewport,                 // The manual viewer's document and sidebar, and the manual tooltip's document
+        ModMatrixBodyViewport,          // A Mod Matrix strip's scrolling list of assignment blocks
     };
 
     //==============================================================================
@@ -833,6 +849,11 @@ namespace ConfigKeys
     enum ModulationBarType
     {
         ModulationBar                   // The always-present assignment bar across the top of the modulator dock
+    };
+
+    enum ModMatrixType
+    {
+        ModMatrix                       // The Assign tab's Mod Matrix: its strip row, strips, blocks and analyzers
     };
 
     enum ModulationChipType

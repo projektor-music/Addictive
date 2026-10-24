@@ -272,6 +272,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("ModulationBar",        &ConfigFactory::getModulationBarConfig,        &ConfigFactory::setModulationBarConfig);
     addFamily("ModulationChip",       &ConfigFactory::getModulationChipConfig,       &ConfigFactory::setModulationChipConfig);
     addFamily("ModulationRow",        &ConfigFactory::getModulationRowConfig,        &ConfigFactory::setModulationRowConfig);
+    addFamily("ModMatrix",            &ConfigFactory::getModMatrixConfig,            &ConfigFactory::setModMatrixConfig);
     addFamily("MusicalScale",         &ConfigFactory::getMusicalScaleConfig,         &ConfigFactory::setMusicalScaleConfig);
     addFamily("OutputSection",        &ConfigFactory::getOutputSectionConfig,        &ConfigFactory::setOutputSectionConfig);
     addFamily("Overtone",             &ConfigFactory::getOvertoneConfig,             &ConfigFactory::setOvertoneConfig);

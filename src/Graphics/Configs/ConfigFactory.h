@@ -63,6 +63,7 @@
 #include "Modulation/ModWheel/ModWheelConfig.h"
 #include "Modulation/ModulationBarConfig.h"
 #include "Modulation/ModulationChipConfig.h"
+#include "Modulation/Matrix/ModMatrixConfig.h"
 #include "Generate/Overtone/Units/HarmonicEditorConfig.h"
 #include "Generate/Overtone/Units/Views/SpectrumMeasuredViewConfig.h"
 #include "Generate/Overtone/Units/Views/WaveformComputedViewConfig.h"
@@ -128,6 +129,8 @@ public:
     [[nodiscard]] const ModulationRowConfig&       getModulationRowConfig(ConfigKeys::ModulationRowType key);
     /** The ModulationBarConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ModulationBarConfig&       getModulationBarConfig(ConfigKeys::ModulationBarType key);
+    /** The ModMatrixConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ModMatrixConfig&           getModMatrixConfig(ConfigKeys::ModMatrixType key);
     /** The ModulationChipConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ModulationChipConfig&      getModulationChipConfig(ConfigKeys::ModulationChipType key);
     /** The BoxSliderHorizontalConfig registered for `key`. Throws if that key was never populated. */
@@ -240,6 +243,8 @@ public:
     void setModulationRowConfig(ConfigKeys::ModulationRowType key, const ModulationRowConfig& config);
     /** Registers or replaces `key`'s ModulationBarConfig. Existing references to it see the new value. */
     void setModulationBarConfig(ConfigKeys::ModulationBarType key, const ModulationBarConfig& config);
+    /** Registers or replaces `key`'s ModMatrixConfig. Existing references to it see the new value. */
+    void setModMatrixConfig(ConfigKeys::ModMatrixType key, const ModMatrixConfig& config);
     /** Registers or replaces `key`'s ModulationChipConfig. Existing references to it see the new value. */
     void setModulationChipConfig(ConfigKeys::ModulationChipType key, const ModulationChipConfig& config);
     /** Registers or replaces `key`'s BoxSliderHorizontalConfig. Existing references to it see the new value. */
@@ -349,6 +354,7 @@ private:
     std::map<ConfigKeys::ModWheelType,            ModWheelConfig>            modWheelConfigs;
     std::map<ConfigKeys::ModulationRowType,       ModulationRowConfig>       modulationRowConfigs;
     std::map<ConfigKeys::ModulationBarType,       ModulationBarConfig>       modulationBarConfigs;
+    std::map<ConfigKeys::ModMatrixType,           ModMatrixConfig>           modMatrixConfigs;
     std::map<ConfigKeys::ModulationChipType,      ModulationChipConfig>      modulationChipConfigs;
     std::map<ConfigKeys::BoxSliderHorizontalType, BoxSliderHorizontalConfig> boxSliderHorizontalConfigs;
     std::map<ConfigKeys::BoxSliderVerticalType,   BoxSliderVerticalConfig>   boxSliderVerticalConfigs;

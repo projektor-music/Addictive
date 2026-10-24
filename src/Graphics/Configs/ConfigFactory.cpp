@@ -210,6 +210,26 @@ ConfigFactory::ConfigFactory()
     // colour the row itself has is the accent strip -- which comes from the modulator, not a key.
     stateColorConfigs.emplace(ModulationRow_Text,
         StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(ModMatrixStrip_Background,
+        StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(ModMatrixStrip_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(ModMatrixStrip_HeaderBackground,
+        StateColorConfig(ColorManager::Background_3));
+    stateColorConfigs.emplace(ModMatrixTextLabelStatic_Group_Text,
+        StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(ModMatrixTextLabelStatic_Empty_Text,
+        StateColorConfig(ColorManager::Text_alt));
+    stateColorConfigs.emplace(ModMatrixTextLabelStatic_Name_Text,
+        StateColorConfig(ColorManager::Text_header));
+    stateColorConfigs.emplace(ModMatrixTextLabelStatic_Amount_Text,
+        StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(ModMatrixAnalyzer_Background,
+        StateColorConfig(ColorManager::Background_1));
+    stateColorConfigs.emplace(ModMatrixAnalyzer_Base,
+        StateColorConfig(ColorManager::Foreground_3));
+    stateColorConfigs.emplace(ModMatrixAnalyzer_Live,
+        StateColorConfig(ColorManager::White));
     stateColorConfigs.emplace(ModulationRowTextLabelDraggable_Background,
         StateColorConfig(ColorManager::Textfield, { {Hover, ColorManager::Background_3} }));
     stateColorConfigs.emplace(ModulationRowTextLabelDraggable_Outline,
@@ -1013,6 +1033,16 @@ ConfigFactory::ConfigFactory()
     modulationBarConfigs.emplace(ModulationBar,
         ModulationBarConfig(ModulationChip, ModulationBar_Background, ModulationBar_Outline, 84, 6, 1.0f, 0.0f,
                             ModulationBar_Padding));
+
+    // Feel values: a strip is wide enough for a block's depth field and the analyzer, and the gaps read groups apart.
+    modMatrixConfigs.emplace(ModMatrix,
+        ModMatrixConfig(ModMatrixViewportHorizontal, ModMatrixBodyViewport,
+                        ModMatrixTextLabelStatic_Group, ModMatrixTextLabelStatic_Empty,
+                        ModMatrixStrip_Background, ModMatrixStrip_Outline, ModMatrixStrip_HeaderBackground,
+                        ModMatrixTextLabelStatic_Name, EffectFaceBypassButton, ModulationRowButtonIcon,
+                        ModMatrixTextLabelStatic_Amount, ModulationRowTextLabelDraggable, ModulationRow,
+                        ModMatrixAnalyzer_Background, ModMatrixAnalyzer_Base, ModMatrixAnalyzer_Live,
+                        8, 150, 6, 16, 16, 2, 20, 24, 56, 10, 4, 2.0f, 46, 1.0f, 0.45f));
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,
@@ -2000,6 +2030,19 @@ ConfigFactory::ConfigFactory()
         TextLabelStaticConfig(ConfirmPopupTextLabelStatic_Message_Text, FontManager::Main, 14, false,
                               juce::Justification::centred));
 
+    textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_Group,
+        TextLabelStaticConfig(ModMatrixTextLabelStatic_Group_Text, FontManager::Main, 11, false,
+                              juce::Justification::centredLeft));
+    textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_Empty,
+        TextLabelStaticConfig(ModMatrixTextLabelStatic_Empty_Text, FontManager::Main, 13, false,
+                              juce::Justification::centred));
+    textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_Name,
+        TextLabelStaticConfig(ModMatrixTextLabelStatic_Name_Text, FontManager::Main, 12, false,
+                              juce::Justification::centredLeft));
+    textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_Amount,
+        TextLabelStaticConfig(ModMatrixTextLabelStatic_Amount_Text, FontManager::Main, 11, false,
+                              juce::Justification::centredLeft));
+
     textLabelStaticConfigs.emplace(MusicalScaleTextLabelStatic,
         TextLabelStaticConfig(MusicalScaleTextLabelStatic_Text, FontManager::Small, 14, false,
                               juce::Justification::centredLeft,
@@ -2026,12 +2069,16 @@ ConfigFactory::ConfigFactory()
 
     viewportHorizontalConfigs.emplace(HarmonicViewportHorizontal,
         ViewportHorizontalConfig(150.0f));
+    viewportHorizontalConfigs.emplace(ModMatrixViewportHorizontal,
+        ViewportHorizontalConfig(150.0f));
 
     // The same 150 the harmonic editor's horizontal viewport uses. One number for both axes is what
     // makes a wheel gesture feel the same wherever it lands.
     viewportVerticalConfigs.emplace(TabAreaViewportVertical,
         ViewportVerticalConfig(150.0f));
     viewportVerticalConfigs.emplace(ManualViewport,
+        ViewportVerticalConfig(150.0f));
+    viewportVerticalConfigs.emplace(ModMatrixBodyViewport,
         ViewportVerticalConfig(150.0f));
 
     // Scrim opacity 0.72: the truncated bars have to stay legible enough to drag -- shaping a
@@ -2266,6 +2313,11 @@ const ModulationRowConfig& ConfigFactory::getModulationRowConfig(ConfigKeys::Mod
 const ModulationBarConfig& ConfigFactory::getModulationBarConfig(ConfigKeys::ModulationBarType key)
 {
     return modulationBarConfigs.at(key);
+}
+
+const ModMatrixConfig& ConfigFactory::getModMatrixConfig(ConfigKeys::ModMatrixType key)
+{
+    return modMatrixConfigs.at(key);
 }
 
 const ModulationChipConfig& ConfigFactory::getModulationChipConfig(ConfigKeys::ModulationChipType key)
@@ -2521,6 +2573,11 @@ void ConfigFactory::setModulationRowConfig(ConfigKeys::ModulationRowType key, co
 void ConfigFactory::setModulationBarConfig(ConfigKeys::ModulationBarType key, const ModulationBarConfig& config)
 {
     modulationBarConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setModMatrixConfig(ConfigKeys::ModMatrixType key, const ModMatrixConfig& config)
+{
+    modMatrixConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setModulationChipConfig(ConfigKeys::ModulationChipType key, const ModulationChipConfig& config)
