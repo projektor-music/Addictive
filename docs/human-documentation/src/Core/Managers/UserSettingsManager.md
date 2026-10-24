@@ -75,3 +75,5 @@ Owns **user-scoped preferences** — settings that belong to the person, not to 
 ## Keyboard navigation flag (2026-10-04)
 
 Keyboard navigation mode is stored per host type, off by default in both, like the QWERTY toggle.
+
+- 2026-10-24: `getDefaults()` added, so the default-value tests stop reading whatever settings file an earlier suite's editor loaded into the live instance.

@@ -6,7 +6,7 @@ deletion as one menu entry confirmed in a popup.
 ## Status
 
 - **FINISHED 2026-10-24:** chapters 1–3 committed (`97a68b9`, `3c0b544`, `db07b89`).
-- **Verification:** screenshots all pass; unit suite passes except `UserSettingsManager`'s standalone default, which passes run alone and fails only in the full run.
+- **Verification:** screenshots and the full unit suite pass.
 - **Drift:** none; `new_file.py` is interactive, so the component pair was written by hand.
 
 ## Settled decisions

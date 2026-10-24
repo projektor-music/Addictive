@@ -43,6 +43,9 @@ class UserSettingsManager
 public:
     static UserSettingsManager& getInstance();
 
+    /** A separate instance that is never loaded or written, holding every field's built-in default. */
+    static const UserSettingsManager& getDefaults();
+
     UserSettingsManager(const UserSettingsManager&) = delete;
     UserSettingsManager& operator=(const UserSettingsManager&) = delete;
 

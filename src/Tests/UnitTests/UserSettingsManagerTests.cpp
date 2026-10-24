@@ -30,14 +30,18 @@ public:
     {
         beginTest("computer-keyboard notes default on standalone and off in a plugin");
         {
-            const auto& manager = UserSettingsManager::getInstance();
+            // The defaults rather than the live instance, which an editor built by an earlier suite has
+            // already loaded the developer's own settings file into.
+            const auto& manager = UserSettingsManager::getDefaults();
             expect(manager.isQwertyNotesEnabled(true), "standalone should default to on");
             expect(! manager.isQwertyNotesEnabled(false), "a plugin should default to off");
         }
 
         beginTest("keyboard navigation defaults off in both wrappers");
         {
-            const auto& manager = UserSettingsManager::getInstance();
+            // The defaults rather than the live instance, which an editor built by an earlier suite has
+            // already loaded the developer's own settings file into.
+            const auto& manager = UserSettingsManager::getDefaults();
             expect(! manager.isKeyboardNavigationEnabled(true));
             expect(! manager.isKeyboardNavigationEnabled(false));
         }

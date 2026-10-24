@@ -18,6 +18,12 @@ UserSettingsManager& UserSettingsManager::getInstance()
     return instance;
 }
 
+const UserSettingsManager& UserSettingsManager::getDefaults()
+{
+    static const UserSettingsManager defaults;
+    return defaults;
+}
+
 int UserSettingsManager::getOversamplingFactor() const
 {
     return oversamplingFactor;
