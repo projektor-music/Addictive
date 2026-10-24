@@ -324,6 +324,25 @@ One vertical strip **per modulated parameter** (not per modulator, and not a ful
 
 **Three presentations, one shared model (I8).** The §4.4 tab, the §4.6 on-control arc, and the I5 per-parameter popup are **separate implementations over one shared assignment data model** — deliberately context-tuned surfaces rather than one reused widget, so each can grow the features that fit it (a scaling overview here, a precise single-param editor in the popup, a glanceable arc on the control) without compromising the others.
 
+#### Implementation design — **grilled 2026-10-24**
+- A strip's bypass and global amount live in a new variable-length domain-state entry, one element per modulated target, saved like the assignments; *rejected:* deriving them from the assignments (scaling to 0 loses the depths) and automatable parameters (hundreds more in the §16 budget).
+- The amount multiplies every depth on the strip (0–100 %, never a sign flip), the header bypass mutes the strip without touching each assignment's own enabled flag, and the entry is dropped with the target's last assignment.
+- Strips are grouped by their earliest modulator in compact-bar order, the anchor envelope first, then in signal-chain order within a group, and each strip's blocks follow bar order too (developer); *rejected:* signal-chain, assignment and alphabetical order for the whole tab.
+- Strips sit in one fixed-width, full-height row that scrolls sideways, with a type-coloured label above each modulator group; *rejected:* wrapping into rows and fitting to width.
+- A block mirrors the popup's modulator row as its own vertical layout: type-accent name that focuses the modulator, depth with the %/native switch, polarity and delete; *rejected:* adding a per-assignment enable and a name-and-depth-only block.
+- The analyzer's modulation line reads `publishedValue()`, the same value as the on-control arc, so the two never disagree; *rejected:* per-voice ticks and a min–max band.
+- Bypass lives in the header only, and the footer holds the amount alone.
+- A strip's amount is itself a modulation target (developer); *rejected:* a plain unmodulatable value, the recommended option.
+- The amount of target X is target number `X + amountTargetOffset`, so every bound target has one by construction and it is as frozen as X; the assignment lane's ceiling rises to fit.
+- An amount's own amount is not a target, so the router resolves amounts before the strips they scale.
+- Removing X's last assignment, or close-all on X, also removes every assignment onto X's amount; *rejected:* keeping X's empty strip alive and leaving the amount routing orphaned.
+- Dropping a compact-bar chip on a strip, or Enter while armed with the strip focused, adds that modulator at 0 depth; strips still appear only by modulating a parameter; *rejected:* review-only and a '+' strip that picks any parameter.
+- A strip's name is a label only, with no jump to its control (developer); *rejected:* jump-and-glow and jump-only.
+- The tab shows real assignments only, so the VCA seam appears by itself once it becomes an assignment; *rejected:* a locked pseudo-strip.
+- The tab, each strip and each block are keyboard levels, and the tab gets its own manual section.
+- A modulation-dock preset neither saves nor loads strip entries, and changing one counts as an edit.
+- Close-all confirms through `ConfirmPopupComponent`, a bypassed strip draws dimmed, and an empty tab shows a one-line empty state.
+
 ### 4.5 Modulator Panel (persistent, lower third) — **two tiers (I9)**
 The modulators are shown at **two levels of detail at once**, because the wide editor cards and the assignment gesture pull in opposite directions:
 - **Wide device cards (I9):** a horizontally-scrolling strip of **full device cards, Ableton-bottom-bar style** — main functionality on the card face, only specific detail sub-editors (e.g. detailed LFO-curve editing) opening as **popups**. The **anchor AHDSR card** (the protected global amp envelope, §7/RD2) is retained here; **32 modulators max**; horizontal scroll when full.

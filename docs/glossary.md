@@ -462,6 +462,14 @@ Dated codebase snapshots and code-review reports (`YYYY-MM-DD_description.md`), 
 
 Per-file design-reasoning docs mirroring `src/`'s folder structure 1:1 (including the `src/` segment itself), e.g. `src/Graphics/Components/HeaderComponent.h/.cpp` → `docs/human-documentation/src/Graphics/Components/HeaderComponent.md`. Captures *why* a file is built the way it is (alternatives considered, constraints, open friction with `plugin-vision.md`) — not what the code does, which well-named identifiers already show. See `docs/human-documentation/_process.md` for the full template and process; also see **Module doc** below.
 
+### Amount target
+
+*(modulation, designed 2026-10-24)* — The modulation target for a Mod Matrix strip's global amount, numbered `X + amountTargetOffset` for target X.
+
+### Strip entry
+
+*(modulation, designed 2026-10-24)* — The domain-state element holding one modulated target's Mod Matrix bypass and global amount.
+
 ### Module doc
 
 (`_module.md`) — A doc placed at a subsystem's folder root (e.g. `docs/human-documentation/src/Graphics/Configs/_module.md`) capturing design reasoning shared across every file in that subsystem, so it isn't restated (and left to go stale) in every per-file doc. A per-file doc links up to the relevant module doc instead of repeating shared architecture.
