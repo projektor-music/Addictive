@@ -78,8 +78,17 @@ DelayEditorComponent::DelayEditorComponent(const int slotToUse, EffectUiContext&
         addAndMakeVisible(cells.back().get());
     }
 
-    for (const auto& id : { EffectConfigs::modeID, EffectConfigs::optionID })
-        context.watcher.watch(this, context.domainState.resolve(id), watchDivisor, [this] { refreshMenusFromState(); });
+    context.watcher.watch(this, context.domainState.resolve(EffectConfigs::modeID), watchDivisor,
+                          [this] { refreshMenusFromState(); });
+
+    context.watcher.watch(this, context.domainState.resolve(EffectConfigs::optionID), watchDivisor, [this]
+    {
+        refreshMenusFromState();
+
+        // The Time fields print through the time mode, so a mode change alone has to redraw them.
+        for (auto& cell : cells)
+            cell->repaint();
+    });
 }
 
 DelayEditorComponent::~DelayEditorComponent()

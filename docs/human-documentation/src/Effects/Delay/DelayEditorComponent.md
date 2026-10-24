@@ -22,6 +22,10 @@ The delay's window.
 - `resized()`, `getPreferredBounds()`.
 - Private: `refreshMenusFromState()`, the menus, timeline, knobs and labels.
 
+## Time labels follow the time mode (2026-10-24)
+
+- 2026-10-24: a time-mode change repaints the knob cells, because the developer saw the Time fields keep the old mode's text until touched.
+
 ## Source files
 
 **Documents this file:**
