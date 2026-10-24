@@ -56,6 +56,15 @@ int EffectWindowContentComponent::getTitleBarAccessoryWidth() const
     return *ConfigFactory::getInstance().getPresetBrowserConfig(ConfigKeys::PresetBrowserComponent).getFixedWidth();
 }
 
+bool EffectWindowContentComponent::adoptWindowAction(const juce::String& label, std::function<void()> action)
+{
+    if (browser == nullptr)
+        return false;
+
+    browser->setWindowAction(label, std::move(action));
+    return true;
+}
+
 void EffectWindowContentComponent::resized()
 {
     if (editor != nullptr)

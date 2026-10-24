@@ -940,7 +940,7 @@ window, and nothing keeps a pointer to one.
 
 ### Detach lives in a floating window's title-bar menu (settled 2026-10-17)
 
-- **Every floating window's title bar carries one menu holding Detach, and every detached OS window a strip menu holding Attach**, because it matches the menus the component headers already use. *Rejected:* the 2026-10-05 title-bar Detach button.
+- **Every floating window's title bar carries one menu holding Detach, and every detached OS window a strip menu holding Attach**, because it matches the menus the component headers already use. *Rejected:* the 2026-10-05 title-bar Detach button. When the content's title-bar accessory is a preset browser, Detach and Attach move into its menu instead, so an effect window shows one menu (developer, 2026-10-24).
 - **A detached window stays open across tab switches** and closes only when its owner is destroyed or the editor closes, since seeing it while working elsewhere is the point of detaching. *Rejected:* closing it on a tab switch like a floating window.
 
 ### A parameter belongs to an identity, never to a position (settled 2026-09-05, built the same day)

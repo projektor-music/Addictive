@@ -56,7 +56,8 @@ public:
     {
         auto bounds = getLocalBounds();
         auto strip = bounds.removeFromTop(stripHeight);
-        menu->setBounds(strip.removeFromRight(stripHeight));
+        if (menu != nullptr)
+            menu->setBounds(strip.removeFromRight(stripHeight));
 
         if (accessory != nullptr)
             accessory->setBounds(strip.removeFromRight(accessoryWidth));
@@ -85,14 +86,22 @@ OsWindowComponent::OsWindowComponent(const ConfigKeys::FloatingWindowType key, c
     const auto contentSize = content != nullptr ? content->getBounds() : juce::Rectangle<int>();
 
     frame = std::make_unique<Frame>(ConfigFactory::getInstance().getFloatingWindowConfig(key), std::move(content));
-    frame->setSize(contentSize.getWidth(), contentSize.getHeight() + frame->stripHeight);
 
-    frame->menu->setEntries({ { "Attach", "attach", {} } }, [this](const juce::String&)
+    // A copy, so a handler that destroys this window does not destroy the function it is running.
+    const auto attach = [this] { if (const auto handler = onAttachRequested) handler(); };
+    auto* provider = dynamic_cast<TitleBarAccessoryProvider*>(frame->content.get());
+
+    if (provider != nullptr && provider->adoptWindowAction("Attach", attach))
     {
-        // A copy, so a handler that destroys this window does not destroy the function it is running.
-        if (const auto handler = onAttachRequested)
-            handler();
-    });
+        frame->removeChildComponent(frame->menu.get());
+        frame->menu.reset();
+    }
+    else
+    {
+        frame->menu->setEntries({ { "Attach", "attach", {} } }, [attach](const juce::String&) { attach(); });
+    }
+
+    frame->setSize(contentSize.getWidth(), contentSize.getHeight() + frame->stripHeight);
 
     setUsingNativeTitleBar(true);
     setContentNonOwned(frame.get(), true);
@@ -125,6 +134,9 @@ std::unique_ptr<juce::Component> OsWindowComponent::releaseContent()
 {
     if (frame == nullptr || frame->content == nullptr)
         return {};
+
+    if (auto* provider = dynamic_cast<TitleBarAccessoryProvider*>(frame->content.get()))
+        provider->adoptWindowAction({}, nullptr);
 
     if (frame->accessory != nullptr)
         frame->removeChildComponent(frame->accessory);

@@ -20,7 +20,7 @@
 //==============================================================================
 
 /**
-    Hosts one component in its own OS window under a strip carrying the window menu with Attach; native title bar, not always on top.
+    Hosts one component in its own OS window under a strip carrying the window menu with Attach, unless the content's accessory adopts it; native title bar, not always on top.
 
     Its close button only REQUESTS a close, like FloatingWindowComponent's, because the owner decides what closing means and when it is safe.
 */

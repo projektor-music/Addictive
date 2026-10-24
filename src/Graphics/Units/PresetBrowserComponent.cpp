@@ -37,6 +37,7 @@ namespace
     const juce::String renameId = "rename";
     const juce::String deleteId = "delete";
     const juce::String showInFolderId = "show-in-folder";
+    const juce::String windowActionId = "window-action";
 }
 
 //==============================================================================
@@ -175,6 +176,9 @@ void PresetBrowserComponent::rebuildMenu()
         nodes.push_back(folder);
     }
 
+    if (windowAction)
+        nodes.push_back({ windowActionLabel, windowActionId, {} });
+
     menu->setNodes(nodes, [this](const juce::String& id, bool)
     {
         if (id == toggleKeyboardNavigationId)
@@ -216,6 +220,12 @@ void PresetBrowserComponent::rebuildMenu()
 
             if (onManualLevelChosen)
                 onManualLevelChosen(manualLevel);
+        }
+        else if (id == windowActionId && windowAction)
+        {
+            // A copy, since the action may destroy the window hosting this browser.
+            const auto action = windowAction;
+            action();
         }
     });
 }
@@ -297,6 +307,12 @@ void PresetBrowserComponent::endNameEntry()
 void PresetBrowserComponent::setManualLevel(const ManualLevel level)
 {
     manualLevel = level;
+}
+
+void PresetBrowserComponent::setWindowAction(const juce::String& label, std::function<void()> action)
+{
+    windowActionLabel = label;
+    windowAction = std::move(action);
 }
 
 void PresetBrowserComponent::toggleMenu()

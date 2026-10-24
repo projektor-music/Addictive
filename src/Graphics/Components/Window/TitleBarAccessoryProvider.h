@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include <functional>
+
 //==============================================================================
 /** Content that puts one component it owns into whatever title bar hosts it. */
 class TitleBarAccessoryProvider
@@ -24,4 +26,15 @@ public:
 
     /** Its width in pixels; it is given the title bar's full height. */
     [[nodiscard]] virtual int getTitleBarAccessoryWidth() const = 0;
+
+    /**
+        Offered the hosting window's own menu action, named `label`, so the accessory can carry it instead of a second menu.
+
+        @returns true when adopted, and the window then shows no menu of its own. An empty `action` withdraws an earlier one.
+    */
+    virtual bool adoptWindowAction(const juce::String& label, std::function<void()> action)
+    {
+        juce::ignoreUnused(label, action);
+        return false;
+    }
 };

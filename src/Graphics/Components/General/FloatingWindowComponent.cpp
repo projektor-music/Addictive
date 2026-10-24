@@ -51,16 +51,18 @@ FloatingWindowComponent::FloatingWindowComponent(const ConfigKeys::FloatingWindo
         // Moving a window changes the view, so manual mode leaves its title bar working.
         ManualAnchor::markChrome(*strip);
 
-        windowMenu = std::make_unique<WindowMenuComponent>(config.getMenuButtonKey(), config.getMenuKey());
-        windowMenu->setEntries({ { "Detach", "detach", {} } }, [this](const juce::String&)
-        {
-            // A copy, since detaching moves this window's content out and destroys the window.
-            if (const auto handler = onDetachRequested)
-                handler();
-        });
-        strip->setAccessories({ windowMenu.get() }, strip->getHeaderHeight());
+        // A copy, since detaching moves this window's content out and destroys the window.
+        const auto detach = [this] { if (const auto handler = onDetachRequested) handler(); };
+        auto* provider = dynamic_cast<TitleBarAccessoryProvider*>(content.get());
 
-        if (auto* provider = dynamic_cast<TitleBarAccessoryProvider*>(content.get()))
+        if (provider == nullptr || ! provider->adoptWindowAction("Detach", detach))
+        {
+            windowMenu = std::make_unique<WindowMenuComponent>(config.getMenuButtonKey(), config.getMenuKey());
+            windowMenu->setEntries({ { "Detach", "detach", {} } }, [detach](const juce::String&) { detach(); });
+            strip->setAccessories({ windowMenu.get() }, strip->getHeaderHeight());
+        }
+
+        if (provider != nullptr)
             strip->setLeadingAccessory(provider->getTitleBarAccessory(), provider->getTitleBarAccessoryWidth());
     }
 
@@ -114,6 +116,9 @@ juce::Rectangle<int> FloatingWindowComponent::contentArea() const
 
 std::unique_ptr<juce::Component> FloatingWindowComponent::releaseContent()
 {
+    if (auto* provider = dynamic_cast<TitleBarAccessoryProvider*>(content.get()))
+        provider->adoptWindowAction({}, nullptr);
+
     if (auto* strip = getHeader())
         strip->setLeadingAccessory(nullptr, 0);
 

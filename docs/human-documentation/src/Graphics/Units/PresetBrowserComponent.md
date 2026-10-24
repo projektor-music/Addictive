@@ -89,6 +89,10 @@ Every member of `PresetBrowserComponent`, one line each:
 - `rebuildMenu()` — private; fills the menu with the entries this instance's wired callbacks earn it.
   Called from `toggleMenu()` on every open rather than once at construction.
 
+## One menu per effect window (2026-10-24)
+
+- 2026-10-24: `setWindowAction()` adds the hosting window's Detach or Attach as the menu's last entry, because the developer wanted an effect window to show one menu rather than two.
+
 ## Source files
 
 **Documents this file:**

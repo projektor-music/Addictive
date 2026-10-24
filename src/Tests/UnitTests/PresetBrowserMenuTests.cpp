@@ -157,6 +157,26 @@ public:
             expectEquals(sizeFired, 1);
         }
 
+        beginTest("a window action is the last entry and fires after the menu hides");
+        {
+            Fixture fixture;
+            int fired = 0;
+
+            fixture.browser.onResetInterfaceSize = [] {};
+            fixture.browser.setWindowAction("Detach", [&fired] { ++fired; });
+
+            fixture.openMenu();
+            expectEquals(rowCount(fixture.parent), 3);
+            chooseRow(fixture.parent, 2);
+
+            expectEquals(fired, 1, "the window action did not fire");
+            expect(findMenu(fixture.parent) == nullptr, "the menu stayed open over the window action");
+
+            fixture.browser.setWindowAction({}, nullptr);
+            fixture.openMenu();
+            expectEquals(rowCount(fixture.parent), 2, "a withdrawn window action is still listed");
+        }
+
         beginTest("keys choose the highlighted entry");
         {
             Fixture fixture;

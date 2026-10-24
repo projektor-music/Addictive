@@ -115,6 +115,9 @@ public:
     /** Ticks the "Manual Level" entry for `level` without firing onManualLevelChosen. */
     void setManualLevel(ManualLevel level);
 
+    /** Adds `label` as the menu's last entry, firing `action` after the menu has hidden; an empty `action` removes it. */
+    void setWindowAction(const juce::String& label, std::function<void()> action);
+
     /** Fired with the chosen leaf's id when a preset is picked from the dropdown. */
     std::function<void(const juce::String& presetId)> onPresetSelected;
 
@@ -209,6 +212,8 @@ private:
 
     bool keyboardNavigationChecked = false;
     ManualLevel manualLevel = ManualLevel::Beginner;
+    juce::String windowActionLabel;
+    std::function<void()> windowAction;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetBrowserComponent)
 };

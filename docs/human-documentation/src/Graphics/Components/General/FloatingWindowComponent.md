@@ -98,6 +98,10 @@ hidden as "inside the header" and never shown again. Nothing failed; the grip si
 - `isTitleBarEvent()` *(private)* — whether an event began on the strip rather than one of its buttons.
 - `config`, `content`, `constrainer`, `dragger`, `resizeGrip`, `draggingFromTitleBar` *(private)*.
 
+## One menu per effect window (2026-10-24)
+
+- 2026-10-24: Detach is offered to the content's accessory first and the window builds its own menu only when it is refused, because the developer wanted an effect window to show one menu rather than two.
+
 ## Source files
 
 **Documents this file:**

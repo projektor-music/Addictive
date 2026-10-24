@@ -39,6 +39,9 @@ public:
     /** The preset browser config's fixed width. */
     [[nodiscard]] int getTitleBarAccessoryWidth() const override;
 
+    /** Moves the action into the preset browser's menu; false when no browser was built. */
+    bool adoptWindowAction(const juce::String& label, std::function<void()> action) override;
+
     void resized() override;
 
 private:
