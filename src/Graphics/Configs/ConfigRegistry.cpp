@@ -248,6 +248,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("BoxSliderVertical",    &ConfigFactory::getBoxSliderVerticalConfig,    &ConfigFactory::setBoxSliderVerticalConfig);
     addFamily("ButtonIcon",           &ConfigFactory::getButtonIconConfig,           &ConfigFactory::setButtonIconConfig);
     addFamily("ButtonText",           &ConfigFactory::getButtonTextConfig,           &ConfigFactory::setButtonTextConfig);
+    addFamily("ConfirmPopup",         &ConfigFactory::getConfirmPopupConfig,         &ConfigFactory::setConfirmPopupConfig);
     addFamily("Console",              &ConfigFactory::getConsoleConfig,              &ConfigFactory::setConsoleConfig);
     addFamily("CurveEditor",          &ConfigFactory::getCurveEditorConfig,          &ConfigFactory::setCurveEditorConfig);
     addFamily("Edge",                 &ConfigFactory::getEdgeConfig,                 &ConfigFactory::setEdgeConfig);

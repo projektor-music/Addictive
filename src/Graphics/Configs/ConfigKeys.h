@@ -134,6 +134,7 @@ namespace ConfigKeys
         ManualTooltipLinkButton,        // The manual tooltip's "Open in Manual" button
         EffectFaceBypassButton,         // An effect face's latching bypass toggle
         NodePopupToggleButton,          // Shared style for the node popup's mute and solo toggles
+        ConfirmPopupButton,             // Shared style for the confirm popup's confirm and Cancel buttons
     };
 
     //==============================================================================
@@ -157,6 +158,7 @@ namespace ConfigKeys
         LfoCurveEditor_Padding,             // The same inset again for the LFO's curve, which is drawn small enough that a clipped handle is the whole handle
         ModWheelCurveEditor_Padding,        // The same inset for the mod wheel's remap graph
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
+        ConfirmPopup_Padding,               // Inset between the confirm popup's box border and its message and buttons
         ModulationRow_Padding,              // Inset between a modulator row's bounds and the controls it lays across
         ModulationRowTextLabelDraggable_Margin, // Spacing around a modulator row's depth field
         ModulationRowButtonText_Margin,     // Spacing around a modulator row's bipolar toggle
@@ -550,6 +552,13 @@ namespace ConfigKeys
         OutputToggleButton_Background,                  // Shared fill color for the output module's mute and invert toggles -- its Select state is what a latched toggle paints
         OutputToggleButton_Outline,                     // Shared border color for the output module's two toggles
         OutputToggleButton_Text,                        // Shared label color for the output module's two toggles
+        ConfirmPopup_Backdrop,                        // The colour dimming the window behind a confirm popup, drawn at the config's opacity
+        ConfirmPopup_Background,                      // The confirm popup box's fill color
+        ConfirmPopup_Outline,                         // The confirm popup box's border color
+        ConfirmPopupTextLabelStatic_Message_Text,     // The confirm popup's question
+        ConfirmPopupButton_Background,                // Shared fill color for the confirm popup's two buttons
+        ConfirmPopupButton_Outline,                   // Shared border color for the confirm popup's two buttons
+        ConfirmPopupButton_Text,                      // Shared label color for the confirm popup's two buttons
         ParameterPopup_Background,                    // The parameter popup's fill color
         ParameterPopup_Outline,                       // The parameter popup's border color
         // Three variants and three roles rather than one shared role (rule 9): the three labels say
@@ -688,6 +697,7 @@ namespace ConfigKeys
         MusicalScaleTextLabelStatic,            // The descriptor labels naming the scale unit's two menus
         VoiceTextLabelStatic,                   // The Voices and Glide captions
         OutputTextLabelStatic,                  // The label naming the oscillator output module's level knob
+        ConfirmPopupTextLabelStatic_Message,    // The confirm popup's question
         ParameterPopupTextLabelStatic_Name,     // The parameter popup's title
         ParameterPopupTextLabelStatic_Range,    // The parameter popup's range hint
         ParameterPopupTextLabelStatic_Unit,     // The unit shown beside the parameter popup's value field
@@ -757,6 +767,12 @@ namespace ConfigKeys
     enum EffectsCanvasType
     {
         EffectsCanvas,                  // The Effects tab's canvas
+    };
+
+    /** Which confirm popup style to draw. */
+    enum ConfirmPopupType
+    {
+        ConfirmPopup,                   // The one confirmation box, raised before a destructive action
     };
 
     /** Which console style to draw. */

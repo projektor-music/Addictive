@@ -789,6 +789,22 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(ParameterPopupTextLabelStatic_Unit_Text,
         StateColorConfig(ColorManager::Text_main));
 
+    // Black at the config's opacity rather than a palette fill, so the backdrop dims whatever skin is under it.
+    stateColorConfigs.emplace(ConfirmPopup_Backdrop,
+        StateColorConfig(ColorManager::Black));
+    stateColorConfigs.emplace(ConfirmPopup_Background,
+        StateColorConfig(ColorManager::Background_popup));
+    stateColorConfigs.emplace(ConfirmPopup_Outline,
+        StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(ConfirmPopupTextLabelStatic_Message_Text,
+        StateColorConfig(ColorManager::Text_header));
+    stateColorConfigs.emplace(ConfirmPopupButton_Background,
+        StateColorConfig(ColorManager::Background_2, { {Hover, ColorManager::Background_3}, {Select, ColorManager::Selected} }));
+    stateColorConfigs.emplace(ConfirmPopupButton_Outline,
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3}, {Select, ColorManager::Foreground_2} }));
+    stateColorConfigs.emplace(ConfirmPopupButton_Text,
+        StateColorConfig(ColorManager::Text_alt, { {Hover, ColorManager::Text_header}, {Select, ColorManager::White} }));
+
     stateColorConfigs.emplace(TextEntry_Background,
         StateColorConfig(ColorManager::Textfield));
     stateColorConfigs.emplace(TextEntry_Caret,
@@ -1195,6 +1211,7 @@ ConfigFactory::ConfigFactory()
     // leading edge, and a caret drawn hard against the outline reads as a rendering fault rather
     // than as a cursor. Four-value order is clockwise from the top, so this is left 3, right 2.
     edgeConfigs.emplace(ParameterPopup_Padding, EdgeConfig(6));
+    edgeConfigs.emplace(ConfirmPopup_Padding, EdgeConfig(10));
 
     edgeConfigs.emplace(TextEntry_Margin, EdgeConfig(1, 2));
     edgeConfigs.emplace(TextEntry_Padding, EdgeConfig(1, 2, 1, 3));
@@ -1368,6 +1385,10 @@ ConfigFactory::ConfigFactory()
                          FontManager::Icon, 14, 2.0f, 4.0f, true));
 
     // The popup's mute and solo latch in the insert slot's former toggle style.
+    buttonTextConfigs.emplace(ConfirmPopupButton,
+        ButtonTextConfig(ConfirmPopupButton_Background, ConfirmPopupButton_Outline, ConfirmPopupButton_Text,
+                         FontManager::Main, 13, 1.0f, 3.0f));
+
     buttonTextConfigs.emplace(NodePopupToggleButton,
         ButtonTextConfig(InsertSlotButtonText_Background, InsertSlotButtonText_Outline,
                          InsertSlotButtonText_Text,
@@ -1975,6 +1996,10 @@ ConfigFactory::ConfigFactory()
         TextLabelStaticConfig(ParameterPopupTextLabelStatic_Unit_Text, FontManager::Small, 13, false,
                               juce::Justification::centredLeft));
 
+    textLabelStaticConfigs.emplace(ConfirmPopupTextLabelStatic_Message,
+        TextLabelStaticConfig(ConfirmPopupTextLabelStatic_Message_Text, FontManager::Main, 14, false,
+                              juce::Justification::centred));
+
     textLabelStaticConfigs.emplace(MusicalScaleTextLabelStatic,
         TextLabelStaticConfig(MusicalScaleTextLabelStatic_Text, FontManager::Small, 14, false,
                               juce::Justification::centredLeft,
@@ -2174,6 +2199,12 @@ ConfigFactory::ConfigFactory()
                              ParameterPopupTextLabelStatic_Range, TextEntry,
                              1.0f, 190, 74, ParameterPopup_Padding));
 
+    // 280x100 holds a two-line question over one row of 80x24 buttons inside 10px of padding.
+    confirmPopupConfigs.emplace(ConfirmPopup,
+        ConfirmPopupConfig(ConfirmPopup_Backdrop, 0.5f, ConfirmPopup_Background, ConfirmPopup_Outline,
+                           ConfirmPopupTextLabelStatic_Message, ConfirmPopupButton,
+                           1.0f, 280, 100, 80, 24, 8, ConfirmPopup_Padding));
+
     presetBrowserConfigs.emplace(PresetBrowserComponent,
         PresetBrowserConfig(PresetBrowserComponent_Background,
                             PresetBrowserButtonIcon, PresetBrowserMenuDropdown, 328, 28,
@@ -2245,6 +2276,11 @@ const ModulationChipConfig& ConfigFactory::getModulationChipConfig(ConfigKeys::M
 const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key)
 {
     return ahdsrGraphConfigs.at(key);
+}
+
+const ConfirmPopupConfig& ConfigFactory::getConfirmPopupConfig(ConfigKeys::ConfirmPopupType key)
+{
+    return confirmPopupConfigs.at(key);
 }
 
 const ConsoleConfig& ConfigFactory::getConsoleConfig(ConfigKeys::ConsoleType key)
@@ -2495,6 +2531,11 @@ void ConfigFactory::setModulationChipConfig(ConfigKeys::ModulationChipType key, 
 void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config)
 {
     ahdsrGraphConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setConfirmPopupConfig(ConfigKeys::ConfirmPopupType key, const ConfirmPopupConfig& config)
+{
+    confirmPopupConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setConsoleConfig(ConfigKeys::ConsoleType key, const ConsoleConfig& config)

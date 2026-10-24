@@ -252,6 +252,10 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 *(keyboard navigation, settled 2026-10-04)* — The state in which arrows change the selected value or move the selected graph handle instead of moving the selection; entered with Page Down on an adjustable leaf, left with Page Up or Escape, and drawn with the thicker `Color_2` ring.
 
+### Confirm popup
+
+*(UI, built 2026-10-24 as `ConfirmPopupComponent`)* — The centred box over a dimmed window that asks before a destructive action.
+
 ### Preset version-gating
 
 *(cross-cutting serialization, planned)* — Presets are **not** retroactively compatible across plugin versions: each preset carries a version stamp, and loading a preset from a *newer* version than the running plugin is **blocked outright** rather than attempted. The accepted trade for being able to freely tweak structural maximum-constants (bus counts, slot counts) between versions. **Not the same as the "version tracker" idea recorded 2026-08-19**, which would *repair* an older preset after a parameter-range change; gating *blocks* a newer one. Neither is built. See `docs/plugin-vision.md` §12 and `docs/conventions.md` → "Preset storage today"; flagged in Mixer M6.

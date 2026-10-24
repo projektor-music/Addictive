@@ -43,6 +43,7 @@
 #include "Effects/Canvas/NodePopupConfig.h"
 #include "Graphics/Configs/Components/FloatingWindowConfig.h"
 #include "Graphics/Configs/Units/OutputSectionConfig.h"
+#include "Graphics/Configs/Units/ConfirmPopupConfig.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
 #include "Graphics/Configs/Units/PresetBrowserConfig.h"
 #include "Graphics/Configs/Units/MenuStepperConfig.h"
@@ -105,6 +106,8 @@ public:
     [[nodiscard]] const AhdsrConfig&               getAhdsrConfig(ConfigKeys::AhdsrType key);
     /** The AhdsrGraphConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const AhdsrGraphConfig&          getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key);
+    /** The ConfirmPopupConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ConfirmPopupConfig&        getConfirmPopupConfig(ConfigKeys::ConfirmPopupType key);
     /** The ConsoleConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ConsoleConfig&             getConsoleConfig(ConfigKeys::ConsoleType key);
     /** The KeyboardStripConfig registered for `key`. Throws if that key was never populated. */
@@ -215,6 +218,8 @@ public:
     void setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig& config);
     /** Registers or replaces `key`'s AhdsrGraphConfig. Existing references to it see the new value. */
     void setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config);
+    /** Registers or replaces `key`'s ConfirmPopupConfig. Existing references to it see the new value. */
+    void setConfirmPopupConfig(ConfigKeys::ConfirmPopupType key, const ConfirmPopupConfig& config);
     /** Registers or replaces `key`'s ConsoleConfig. Existing references to it see the new value. */
     void setConsoleConfig(ConfigKeys::ConsoleType key, const ConsoleConfig& config);
     /** Registers or replaces `key`'s KeyboardStripConfig. Existing references to it see the new value. */
@@ -333,6 +338,7 @@ private:
 
     std::map<ConfigKeys::AhdsrType,               AhdsrConfig>               ahdsrConfigs;
     std::map<ConfigKeys::AhdsrGraphType,          AhdsrGraphConfig>          ahdsrGraphConfigs;
+    std::map<ConfigKeys::ConfirmPopupType,        ConfirmPopupConfig>        confirmPopupConfigs;
     std::map<ConfigKeys::ConsoleType,             ConsoleConfig>             consoleConfigs;
     std::map<ConfigKeys::KeyboardStripType,       KeyboardStripConfig>       keyboardStripConfigs;
     std::map<ConfigKeys::ManualType,              ManualConfig>              manualConfigs;
