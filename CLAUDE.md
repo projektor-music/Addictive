@@ -83,7 +83,7 @@ verification here is manual and I do it myself.
 - **For a large design decision, use `/grill-me`** (or `grill-with-docs`) rather than one round of
   questions — walk the decision tree one branch at a time.
 - **I clear context often (target ~120k tokens).** The docs are this project's memory, not our chat
-  history: `CLAUDE.md`, `docs/conventions.md`, `docs/glossary.md`, `docs/lessons.md`,
+  history: `CLAUDE.md`, `docs/conventions.md`, `docs/design-standard.md`, `docs/glossary.md`, `docs/lessons.md`,
   `docs/structure.md`, `docs/plugin-vision.md`.
 - **`docs_old/` is superseded.** Never read from or act on it without asking me first — it holds
   decisions that were later reversed.
@@ -120,6 +120,14 @@ because the session sat on a blocking prompt until morning.
 - **If an implementation session hits a genuine blocker anyway, it must not block.** Do every part
   that does not depend on the answer, record the question in the plan's Status, and report it when
   the run ends. Never sit on a prompt; never quietly pick the recommended option.
+
+**A UI plan must meet the design standard before I see it.**
+
+- Read `docs/design-standard.md` before designing any interface element.
+- A UI plan carries a Layout spec: every element's box, margin, padding, font and size, plus the budget at minimum size.
+- Every element in the Layout spec is checked against every rule in the standard before the plan is called ready.
+- Make the design decisions a request implies yourself, by the standard, instead of leaving them for my review.
+- Every design correction I make becomes a rule in `docs/design-standard.md` in the same session.
 
 **A plan must also match the codebase it will run against.**
 
@@ -254,6 +262,7 @@ the code only proves the code does what it does.
   binding by moving from here into `conventions.md`.
 - [`docs/glossary.md`](docs/glossary.md) — project vocabulary.
 - [`docs/structure.md`](docs/structure.md) — annotated tree of the project; keep it matching reality.
+- [`docs/design-standard.md`](docs/design-standard.md) — the visual rules every UI design meets before I see it; read it before any UI work, and add a rule the same session I correct a design.
 
 Docs layout: plans → `docs/plans/YYYY-MM-DD_short-name.md`; overviews and reviews →
 `docs/overviews/YYYY-MM-DD_description.md`.

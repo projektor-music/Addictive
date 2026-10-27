@@ -20,6 +20,7 @@ Addictive/
 ├── docs/
 │   ├── structure.md                     # This file — single source of truth for project structure
 │   ├── conventions.md                   # Single source of truth for cross-cutting coding conventions across the whole plugin
+│   ├── design-standard.md               # Visual and interaction rules every UI design is checked against before hand-off
 │   ├── glossary.md                      # Project-specific vocabulary (what "key", "co-located", etc. mean here)
 │   ├── lessons.md                       # Running log of discoveries and decisions; managed by manage_lessons.py
 │   ├── deferred.md                      # Things known, understood, and DELIBERATELY not being worked on. An item lands here only once the developer has looked at it and decided "not now" -- which is what separates it from something merely unfinished. Each entry records why it was deferred and what a future fix has to survive
