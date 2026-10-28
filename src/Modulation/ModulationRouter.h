@@ -372,11 +372,14 @@ private:
     /** Seeds `binding`'s row with its base in normalised space. Audio thread. */
     void seedRow(int binding) noexcept;
 
+    /** Which kind of binding one accumulate pass writes. */
+    enum class Pass { Depths, Amounts, Reals };
+
     /**
-        Adds every live, un-bypassed assignment whose target is an amount target when `ontoAmounts`, else every other,
-        into its row, scaled by amountFor(). Audio thread.
+        Adds every live, un-bypassed assignment onto `pass`'s kind of binding into its row, scaled by amountFor(),
+        with a real assignment's depth read through depthFor(). Audio thread.
     */
-    void accumulate(bool ontoAmounts) noexcept;
+    void accumulate(Pass pass) noexcept;
 
     /** Clamps, maps back to plain units, quantises a discrete target and publishes, for every binding in `driven`. Audio thread. */
     void finaliseRows(const std::vector<int>& driven) noexcept;
@@ -385,10 +388,31 @@ private:
     [[nodiscard]] float amountFor(int binding, int voice) const noexcept;
 
     /** Whether `binding` is an amount target's. */
-    [[nodiscard]] bool isAmountBinding(int binding) const noexcept { return (size_t) binding >= realBindingCount; }
+    [[nodiscard]] bool isAmountBinding(int binding) const noexcept
+    {
+        return (size_t) binding >= realBindingCount && (size_t) binding < depthBindingStart;
+    }
+
+    /** Whether `binding` is a depth target's. */
+    [[nodiscard]] bool isDepthBinding(int binding) const noexcept { return (size_t) binding >= depthBindingStart; }
 
     /** Binds every real binding's amount target, named "<name> Amount" with a 0..1 range. Constructor only. */
     void bindAmountTargets();
+
+    /** Binds a depth target for every real binding and every source, ranged -1..1. Constructor only, after bindAmountTargets(). */
+    void bindDepthTargets();
+
+    /** The depth an assignment from `source` onto real `binding` applies for `voice`: its depth binding's resolved value when driven, else `plain`. */
+    [[nodiscard]] float depthFor(int binding, ModulationSourceId source, int voice, float plain) const noexcept;
+
+    /** Whether `target` is a real value rather than an amount or a depth. */
+    [[nodiscard]] static constexpr bool isRealTarget(ModTarget target) noexcept
+    {
+        return ! ModulationTargets::isAmountTarget(target) && ! ModulationTargets::isDepthTarget(target);
+    }
+
+    /** Removes every assignment onto the depth target of each of `sources` on the real `target`. Message thread. */
+    void removeDepthAssignments(ModTarget target, const std::vector<ModulationSourceId>& sources);
 
     /** Removes the assignment at `index` and closes the gap, leaving every strip alone. Message thread. */
     void removeAssignmentRaw(int index);
@@ -416,7 +440,7 @@ private:
     std::vector<ModTarget> boundTargets;
     std::vector<TargetBinding> bindings;
 
-    // How many bindings are real targets; every binding at or above this index is an amount target.
+    // How many bindings are real targets; every binding at or above this index is an amount or depth target.
     size_t realBindingCount = 0;
 
     // A real binding's amount binding index, sized realBindingCount.
@@ -428,6 +452,19 @@ private:
 
     // The amount bindings with at least one live assignment, resolved before drivenBindings.
     std::vector<int> drivenAmountBindings;
+
+    // Index of the first depth binding; amount bindings sit between realBindingCount and this.
+    size_t depthBindingStart = 0;
+
+    // Per real binding and source, the depth binding scaling that assignment, or -1. Indexed real * depthSourceStride + source.
+    std::vector<int> depthBindingFor;
+
+    // Each (real binding, source) assignment's plain depth, mirrored by refreshAssignments() so a depth binding has a fixed base.
+    // Allocated once before the depth bindings take pointers into it, and never resized.
+    std::vector<std::atomic<float>> depthBases;
+
+    // The depth bindings with at least one live assignment, resolved before every other kind.
+    std::vector<int> drivenDepthBindings;
 
     // Allocated in the CONSTRUCTOR rather than in prepare(), because a ModulatedRead points straight
     // into these: a consumer that resolved before the first prepare() would be left holding freed

@@ -122,6 +122,7 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     }
 
     bindAmountTargets();
+    bindDepthTargets();
 
     // Sized from the binding table, which is complete and immutable from here on. Every pointer a
     // ModulatedRead carries is taken from these, so they must never be resized again.
@@ -139,6 +140,7 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
 
     drivenBindings.reserve(bindings.size());
     drivenAmountBindings.reserve(bindings.size());
+    drivenDepthBindings.reserve(bindings.size());
 }
 
 void ModulationRouter::bindAmountTargets()
@@ -159,6 +161,35 @@ void ModulationRouter::bindAmountTargets()
         amountBindingFor[index] = (int) bindings.size();
         boundTargets.push_back(ModulationTargets::amountTargetFor(boundTargets[index]));
         bindings.push_back(binding);
+    }
+}
+
+void ModulationRouter::bindDepthTargets()
+{
+    depthBindingStart = bindings.size();
+
+    const auto slots = realBindingCount * (size_t) ModulationTargets::depthSourceStride;
+    depthBindingFor.assign(slots, -1);
+    depthBases = std::vector<std::atomic<float>>(slots);
+
+    for (auto& depthBase : depthBases)
+        depthBase.store(0.0f, std::memory_order_relaxed);
+
+    for (size_t real = 0; real < realBindingCount; ++real)
+    {
+        for (int source = (int) ModulationSourceId::None + 1; source < ModulationTargets::depthSourceStride; ++source)
+        {
+            const auto slot = real * (size_t) ModulationTargets::depthSourceStride + (size_t) source;
+
+            TargetBinding binding;
+            binding.base = &depthBases[slot];
+            binding.displayName = bindings[real].displayName + " Depth";
+            binding.range = juce::NormalisableRange<float>(-1.0f, 1.0f);
+
+            depthBindingFor[slot] = (int) bindings.size();
+            boundTargets.push_back(ModulationTargets::depthTargetFor((ModulationSourceId) source, boundTargets[real]));
+            bindings.push_back(binding);
+        }
     }
 }
 
@@ -221,6 +252,18 @@ void ModulationRouter::bindEntryElement(const ModTarget target, const juce::Stri
 
 int ModulationRouter::indexFor(const ModTarget target) const noexcept
 {
+    // A depth target resolves through its real target, and the depth of an amount or a depth resolves to nothing.
+    if (ModulationTargets::isDepthTarget(target))
+    {
+        const int real = indexFor(ModulationTargets::depthBaseTargetOf(target));
+        const int source = (int) ModulationTargets::depthSourceOf(target);
+
+        if (real < 0 || (size_t) real >= realBindingCount)
+            return -1;
+
+        return depthBindingFor[(size_t) real * (size_t) ModulationTargets::depthSourceStride + (size_t) source];
+    }
+
     // An amount target resolves through its base, and an amount of an amount resolves to nothing.
     if (ModulationTargets::isAmountTarget(target))
     {
@@ -365,6 +408,21 @@ void ModulationRouter::refreshAssignments()
 
     assignmentCountsPerBuffer[(size_t) spare] = count;
 
+    // Every slot is cleared first, so a removed assignment's depth binding falls back to zero.
+    for (auto& depthBase : depthBases)
+        depthBase.store(0.0f, std::memory_order_relaxed);
+
+    for (int index = 0; index < count; ++index)
+    {
+        const auto& assignment = buffer[(size_t) index];
+        const int binding = indexFor(assignment.target);
+
+        if (binding >= 0 && (size_t) binding < realBindingCount
+            && juce::isPositiveAndBelow((int) assignment.source, ModulationTargets::depthSourceStride))
+            depthBases[(size_t) binding * (size_t) ModulationTargets::depthSourceStride + (size_t) assignment.source]
+                .store(assignment.depth, std::memory_order_relaxed);
+    }
+
     // The per-target counts and the driven list are rebuilt here rather than per chunk, because both
     // change only when the assignment list does -- and the count is what every consumer's read
     // branches on, so recomputing it per chunk would be work nothing could observe.
@@ -373,6 +431,7 @@ void ModulationRouter::refreshAssignments()
 
     drivenBindings.clear();
     drivenAmountBindings.clear();
+    drivenDepthBindings.clear();
 
     for (int index = 0; index < count; ++index)
     {
@@ -392,7 +451,9 @@ void ModulationRouter::refreshAssignments()
 
         if (assignmentCounts[(size_t) binding].fetch_add(1, std::memory_order_relaxed) == 0)
         {
-            if (isAmountBinding(binding))
+            if (isDepthBinding(binding))
+                drivenDepthBindings.push_back(binding);
+            else if (isAmountBinding(binding))
                 drivenAmountBindings.push_back(binding);
             else
                 drivenBindings.push_back(binding);
@@ -414,8 +475,11 @@ void ModulationRouter::advanceChunk(const int samples)
     context.ppqPosition += (context.bpm / 60.0) * (double) samples / sampleRate;
     context.samplesElapsed += samples;
 
-    if (drivenBindings.empty() && drivenAmountBindings.empty())
+    if (drivenBindings.empty() && drivenAmountBindings.empty() && drivenDepthBindings.empty())
         return;
+
+    for (const int binding : drivenDepthBindings)
+        seedRow(binding);
 
     for (const int binding : drivenAmountBindings)
         seedRow(binding);
@@ -423,11 +487,14 @@ void ModulationRouter::advanceChunk(const int samples)
     for (const int binding : drivenBindings)
         seedRow(binding);
 
-    // Amounts first, because every real target's depth is scaled by its amount's resolved value.
-    accumulate(true);
+    // Depths and amounts first, because every real assignment is scaled by both resolved values.
+    accumulate(Pass::Depths);
+    finaliseRows(drivenDepthBindings);
+
+    accumulate(Pass::Amounts);
     finaliseRows(drivenAmountBindings);
 
-    accumulate(false);
+    accumulate(Pass::Reals);
     finaliseRows(drivenBindings);
 }
 
@@ -444,7 +511,7 @@ void ModulationRouter::seedRow(const int binding) noexcept
     std::fill(row, row + rowWidth, seed);
 }
 
-void ModulationRouter::accumulate(const bool ontoAmounts) noexcept
+void ModulationRouter::accumulate(const Pass pass) noexcept
 {
     const int live = liveBuffer.load(std::memory_order_acquire);
     const auto& buffer = assignmentBuffers[(size_t) live];
@@ -462,7 +529,11 @@ void ModulationRouter::accumulate(const bool ontoAmounts) noexcept
         if (binding < 0)
             continue;
 
-        if (isAmountBinding(binding) != ontoAmounts)
+        const auto kind = isDepthBinding(binding) ? Pass::Depths
+                        : isAmountBinding(binding) ? Pass::Amounts
+                                                   : Pass::Reals;
+
+        if (kind != pass)
             continue;
 
         if (stripBypassed[(size_t) binding] != 0)
@@ -474,6 +545,12 @@ void ModulationRouter::accumulate(const bool ontoAmounts) noexcept
             continue;
 
         float* row = &resolved[(size_t) binding * (size_t) rowWidth];
+
+        const auto depthOf = [&](const int voice)
+        {
+            return pass == Pass::Reals ? depthFor(binding, assignment.source, voice, assignment.depth)
+                                       : assignment.depth;
+        };
 
         if (source->isPerVoice())
         {
@@ -488,7 +565,7 @@ void ModulationRouter::accumulate(const bool ontoAmounts) noexcept
 
                 // Depth times amount first, so an amount of exactly one leaves every product bit-identical to the
                 // unscaled one.
-                row[voice] += (assignment.depth * amountFor(binding, voice)) * shaped;
+                row[voice] += (depthOf(voice) * amountFor(binding, voice)) * shaped;
             }
 
             continue;
@@ -498,7 +575,7 @@ void ModulationRouter::accumulate(const bool ontoAmounts) noexcept
         const float shaped = assignment.bipolar ? value - 0.5f : value;
 
         for (int voice = 0; voice < Constants::maxVoices; ++voice)
-            row[voice] += (assignment.depth * amountFor(binding, voice)) * shaped;
+            row[voice] += (depthOf(voice) * amountFor(binding, voice)) * shaped;
     }
 }
 
@@ -532,8 +609,8 @@ void ModulationRouter::finaliseRows(const std::vector<int>& driven) noexcept
 
 float ModulationRouter::amountFor(const int binding, const int voice) const noexcept
 {
-    // An amount strip's own amount is a plain value, since an amount of an amount is not a target.
-    if (isAmountBinding(binding))
+    // An amount or depth strip's own amount is a plain value, since neither has an amount target.
+    if (isAmountBinding(binding) || isDepthBinding(binding))
         return stripAmounts[(size_t) binding];
 
     const int amount = amountBindingFor[(size_t) binding];
@@ -542,6 +619,20 @@ float ModulationRouter::amountFor(const int binding, const int voice) const noex
         return resolved[(size_t) amount * (size_t) rowWidth + (size_t) voice];
 
     return stripAmounts[(size_t) binding];
+}
+
+float ModulationRouter::depthFor(const int binding, const ModulationSourceId source, const int voice,
+                                 const float plain) const noexcept
+{
+    if (! juce::isPositiveAndBelow((int) source, ModulationTargets::depthSourceStride))
+        return plain;
+
+    const int depth = depthBindingFor[(size_t) binding * (size_t) ModulationTargets::depthSourceStride + (size_t) source];
+
+    if (depth >= 0 && assignmentCounts[(size_t) depth].load(std::memory_order_relaxed) > 0)
+        return resolved[(size_t) depth * (size_t) rowWidth + (size_t) voice];
+
+    return plain;
 }
 
 void ModulationRouter::noteOn(const int voice)
@@ -676,14 +767,21 @@ void ModulationRouter::removeAssignment(const int index)
     if (! juce::isPositiveAndBelow(index, getAssignmentCount()))
         return;
 
-    const auto target = getAssignment(index).target;
+    const auto removed = getAssignment(index);
+    const auto target = removed.target;
 
     removeAssignmentRaw(index);
     pruneStripIfUnassigned(target);
 
+    if (! isRealTarget(target))
+        return;
+
     // An amount with nothing left to scale is routing that does nothing, so it goes with the strip it scaled.
-    if (! ModulationTargets::isAmountTarget(target) && ! hasAssignments(target))
+    if (! hasAssignments(target))
         removeAllAssignmentsOn(ModulationTargets::amountTargetFor(target));
+
+    // Likewise a depth with no assignment left to scale.
+    removeDepthAssignments(target, { removed.source });
 }
 
 void ModulationRouter::removeAssignmentRaw(const int index)
@@ -710,15 +808,33 @@ void ModulationRouter::removeAssignmentRaw(const int index)
 
 void ModulationRouter::removeAllAssignmentsOn(const ModTarget target)
 {
+    std::vector<ModulationSourceId> sources;
+
     for (int index = getAssignmentCount() - 1; index >= 0; --index)
+    {
         if (getAssignment(index).target == target)
+        {
+            sources.push_back(getAssignment(index).source);
             removeAssignmentRaw(index);
+        }
+    }
 
     pruneStripIfUnassigned(target);
 
-    // The same cascade removeAssignment() runs; it ends after one level, because an amount target fails the first test.
-    if (! ModulationTargets::isAmountTarget(target) && ! hasAssignments(target))
+    // The same cascade removeAssignment() runs; it ends after one level, because an amount or depth target is not real.
+    if (! isRealTarget(target))
+        return;
+
+    if (! hasAssignments(target))
         removeAllAssignmentsOn(ModulationTargets::amountTargetFor(target));
+
+    removeDepthAssignments(target, sources);
+}
+
+void ModulationRouter::removeDepthAssignments(const ModTarget target, const std::vector<ModulationSourceId>& sources)
+{
+    for (const auto source : sources)
+        removeAllAssignmentsOn(ModulationTargets::depthTargetFor(source, target));
 }
 
 std::vector<ModulationRouter::OrderedStrip> ModulationRouter::orderedStrips(

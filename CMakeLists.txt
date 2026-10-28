@@ -193,6 +193,11 @@ target_include_directories(Addictive_Tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/s
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/src/Tests FILES ${TEST_SOURCES} ${TEST_HEADERS})
 target_link_libraries(Addictive_Tests PRIVATE Addictive)
 
+# A suite's runTest() keeps every case's processor-sized fixture in one Debug stack frame, which outgrows the 1 MB default.
+if (MSVC)
+    target_link_options(Addictive_Tests PRIVATE /STACK:16777216)
+endif()
+
 # Its own precompiled header rather than Addictive's: the two targets generate different JuceHeader.h files.
 target_precompile_headers(Addictive_Tests PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:<JuceHeader.h>>")
 

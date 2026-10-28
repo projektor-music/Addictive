@@ -647,3 +647,6 @@ JUCE's bare /MP compiles on every core; MSBuild's /p:CL_MPCount=N caps it, and /
 
 ### 2026-10-28 · #cmake,build,msvc · CMakeLists.txt
 A precompiled header under /Zi overflows the shared compiler PDB (C1090, error code 12) late in a full build; /Z7 via CMP0141 fixes it, and CMAKE_POLICY_DEFAULT_CMP0141 is needed so JUCE's own subdirectory stops adding /Zi.
+
+### 2026-10-28 · #testing,msvc,debug · CMakeLists.txt,src/Tests/UnitTests/ModulationRouterTests.cpp
+MSVC Debug gives every block-scoped local in one runTest() its own stack slot, so a suite of processor-sized fixtures overflows the 1 MB default stack (0xC00000FD, no output because the runner prints its log at the end); Addictive_Tests links with /STACK:16 MB.

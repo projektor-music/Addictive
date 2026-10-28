@@ -703,7 +703,7 @@ public:
             Fixture fixture;
 
             for (const auto target : fixture.router.getBoundTargets())
-                if (! ModulationTargets::isAmountTarget(target))
+                if (! ModulationTargets::isAmountTarget(target) && ! ModulationTargets::isDepthTarget(target))
                     expectEquals(fixture.router.targetName(ModulationTargets::amountTargetFor(target)),
                                  fixture.router.targetName(target) + " Amount");
         }
@@ -755,6 +755,59 @@ public:
             Fixture fixture;
 
             expect(fixture.router.targetName((ModTarget) (2 * ModulationTargets::amountTargetOffset + 1)).isEmpty());
+        }
+
+        beginTest("a modulated depth scales its assignment's excursion");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+            const auto range = fixture.rangeOf(target);
+            const float base = fixture.baseOf(target);
+
+            fixture.router.assign(ModulationSourceId::Lfo1, target, 1.0f, false);
+            fixture.perVoice.setValueFor(0, 0.2f);
+
+            // A quarter of the depth target's -1..1 range is half a unit, which takes a depth of one to a half.
+            fixture.router.assign(ModulationSourceId::AmpEnv,
+                                  ModulationTargets::depthTargetFor(ModulationSourceId::Lfo1, target), -0.25f, false);
+            fixture.shared.setValue(1.0f);
+
+            fixture.block();
+
+            const float expected = range.convertFrom0to1(juce::jlimit(0.0f, 1.0f, range.convertTo0to1(base) + 0.1f));
+
+            expectWithinAbsoluteError(fixture.read(target, 0), expected, 1.0e-3f);
+        }
+
+        beginTest("removing an assignment removes the assignments onto its depth");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+            const auto depth = ModulationTargets::depthTargetFor(ModulationSourceId::Lfo1, target);
+
+            fixture.router.assign(ModulationSourceId::Lfo1, target, 0.5f, false);
+            fixture.router.assign(ModulationSourceId::AmpEnv, depth, 0.3f, false);
+            fixture.router.assign(ModulationSourceId::AmpEnv, target, 0.2f, false);
+
+            fixture.router.removeAssignment(fixture.router.findAssignment(ModulationSourceId::Lfo1, target));
+
+            expectEquals(fixture.router.getAssignmentCount(), 1);
+            expectEquals(fixture.router.findAssignment(ModulationSourceId::AmpEnv, depth), -1);
+            expectEquals(fixture.router.findStrip(depth), -1);
+        }
+
+        beginTest("an assignment onto an amount target has no depth target");
+        {
+            Fixture fixture;
+
+            const auto amount = ModulationTargets::amountTargetFor(ModTarget::Osc1_OutputVolume);
+
+            expect(fixture.router.targetName(ModulationTargets::depthTargetFor(ModulationSourceId::Lfo1, amount)).isEmpty());
+            expect(fixture.router.targetName(
+                       ModulationTargets::depthTargetFor(ModulationSourceId::Lfo1, ModTarget::Osc1_OutputVolume))
+                       .isNotEmpty());
         }
 
         beginTest("the audio-thread calls perform no heap allocation");
