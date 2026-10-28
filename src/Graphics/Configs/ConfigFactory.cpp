@@ -1014,9 +1014,8 @@ ConfigFactory::ConfigFactory()
         LfoConfig(LfoPanel, LfoCurveEditor, LfoMenuDropdown, LfoTextLabelDraggable, 22, 4, 320, 204, LfoCard_Padding,
                   LfoTextLabelStatic, 11));
 
-    // 14px of chip centred in the bar's 20px band, 2px clear of its 1px outline above and below; the
-    // bar's own corners are square because only the chips are cards. The width is what "Transport" needs at 12px before it starts eliding, since the longest word a chip
-    // will carry is a modulator's name and those are authored short.
+    // The chip is inset 3px on every side of the bar's 20px box. The width is what "Transport" needs at
+    // 12px before it starts eliding, since the longest word a chip will carry is a modulator's name.
     modulationChipConfigs.emplace(ModulationChip,
         ModulationChipConfig(ModulationChip_Text, FontManager::Main, 12, 1.0f, 3.0f,
                              0.85f, 0.25f, 0.12f, ModulationChipMenuDropdown,
@@ -1031,7 +1030,7 @@ ConfigFactory::ConfigFactory()
                             3, 56, 24, 18, 22, ModulationRow_Padding));
 
     modulationBarConfigs.emplace(ModulationBar,
-        ModulationBarConfig(ModulationChip, ModulationBar_Background, ModulationBar_Outline, 84, 6, 1.0f, 0.0f,
+        ModulationBarConfig(ModulationChip, ModulationBar_Background, ModulationBar_Outline, 84, 3, 1.0f, 0.0f,
                             ModulationBar_Padding));
 
     // Feel values: a strip is wide enough for a block's depth field and the analyzer, and the gaps read groups apart.
@@ -1129,8 +1128,8 @@ ConfigFactory::ConfigFactory()
     // circle, as the developer chose.
     edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8, 8, 0, 8));
     edgeConfigs.emplace(CurveEditor_Padding, EdgeConfig(10));
-    edgeConfigs.emplace(LfoCurveEditor_Padding, EdgeConfig(2, 10, 2, 10));
-    edgeConfigs.emplace(ModWheelCurveEditor_Padding, EdgeConfig(2, 10, 2, 10));
+    edgeConfigs.emplace(LfoCurveEditor_Padding, EdgeConfig(5, 10, 5, 10));
+    edgeConfigs.emplace(ModWheelCurveEditor_Padding, EdgeConfig(5, 10, 5, 10));
     edgeConfigs.emplace(ModulationRow_Padding, EdgeConfig(6, 2));
     edgeConfigs.emplace(ModulationRowTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(ModulationRowButtonText_Margin, EdgeConfig(2));

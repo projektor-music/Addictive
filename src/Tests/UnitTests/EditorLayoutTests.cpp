@@ -261,7 +261,7 @@ public:
             // The strip spans the whole dock, so what the chips have to fit inside is the reference
             // width less the padding they are inset by.
             const int chips = (int) ModulationUiState::getSources().size();
-            const int required = chips * barConfig.getChipWidth() + (chips - 1) * barConfig.getChipGap();
+            const int required = chips * barConfig.getChipWidth() + (chips + 1) * barConfig.getChipGap();
 
             expect(required <= Constants::width - padding.getLeft() - padding.getRight(),
                    "the chips need " + juce::String(required) + "px, more than the strip's width");

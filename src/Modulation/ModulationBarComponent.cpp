@@ -44,9 +44,8 @@ int ModulationBarComponent::getRequiredWidth() const
 
     const int count = (int) chips.size();
 
-    // One fewer gap than there are chips: the gaps sit BETWEEN them, and counting one per chip is
-    // the off-by-one that leaves a trailing gap nothing occupies.
-    return count * config.getChipWidth() + (count - 1) * config.getChipGap();
+    // One more gap than there are chips: a gap sits before the first chip and after the last as well as between them.
+    return count * config.getChipWidth() + (count + 1) * config.getChipGap();
 }
 
 void ModulationBarComponent::paint(juce::Graphics& g)
@@ -63,6 +62,9 @@ void ModulationBarComponent::paint(juce::Graphics& g)
 void ModulationBarComponent::resized()
 {
     auto row = getContentBounds();
+
+    // The gap before the first chip too, so the chips sit the same distance from the box's left edge as from each other.
+    row.removeFromLeft(config.getChipGap());
 
     for (auto& chip : chips)
     {

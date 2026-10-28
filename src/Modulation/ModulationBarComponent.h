@@ -70,7 +70,7 @@ public:
     [[nodiscard]] int getChipCount() const noexcept { return (int) chips.size(); }
 
     /**
-        The total width the chips occupy, gaps included.
+        The total width the chips occupy, including a gap before the first and after the last.
 
         Derived from the config rather than measured off the laid-out children, so it answers before
         the first layout pass -- which is when an owner sizing the strip needs it.
