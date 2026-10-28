@@ -31,7 +31,7 @@ public:
     /** The preset this browser currently shows. */
     [[nodiscard]] PresetSession::Entry getCurrent() const;
 
-    /** Whether the owned values differ from the session's snapshot; takes a snapshot and answers false when there is none. */
+    /** Whether the owned values differ from the session's snapshot; without one, an Init entry compares against the defaults and a file entry reads as modified. */
     [[nodiscard]] bool isModified();
 
     /** Reads, checks and applies `relativePath`, then records it clean; false and a warning on refusal. */

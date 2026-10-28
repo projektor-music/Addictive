@@ -167,3 +167,30 @@ void EffectPresetTarget::readOwnedValues(std::vector<float>& out) const
             for (int lane = 0; lane < EffectConfigs::eqBandLaneCount; ++lane)
                 out.push_back((float) patch.getEqBand(slot, band, lane));
 }
+
+void EffectPresetTarget::readDefaultValues(std::vector<float>& out) const
+{
+    out.clear();
+
+    auto& apvts = parameters.getAudioProcessorValueTreeState();
+    const auto& specs = EffectParameterSpecs::specsFor(type);
+
+    for (int index = 0; index < (int) specs.size(); ++index)
+        if (auto* parameter = apvts.getParameter(EffectParameterSpecs::parameterId(slot, index)))
+            out.push_back(parameter->getDefaultValue());
+
+    // Rounded as apply() rounds them, since the patch only ever holds whole numbers.
+    const auto set = EffectConfigs::setOfSlot(slot);
+    const auto rounded = [](const float value) { return (float) juce::roundToInt(value); };
+
+    out.push_back(rounded(domainState.getDefault(modeHandle, slot)));
+    out.push_back(rounded(domainState.getDefault(optionHandle, slot)));
+
+    if (type == EffectType::Distortion)
+        out.push_back(juce::roundToInt(domainState.getDefault(dcFilterHandle, set)) != 0 ? 1.0f : 0.0f);
+
+    if (type == EffectType::Eq)
+        for (int band = 0; band < EffectConfigs::eqBandCount; ++band)
+            for (int lane = 0; lane < EffectConfigs::eqBandLaneCount; ++lane)
+                out.push_back(rounded(domainState.getDefault(eqBandHandle, set * EffectConfigs::eqBandCount + band, lane)));
+}

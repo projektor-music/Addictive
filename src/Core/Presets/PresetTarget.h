@@ -36,4 +36,7 @@ public:
 
     /** Clears `out` and fills it with every owned value that counts as an edit, in a fixed order, for the modified check. */
     virtual void readOwnedValues(std::vector<float>& out) const = 0;
+
+    /** Clears `out` and fills it with the default of every value readOwnedValues() reads, in the same order. */
+    virtual void readDefaultValues(std::vector<float>& out) const = 0;
 };

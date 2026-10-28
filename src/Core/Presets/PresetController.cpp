@@ -33,14 +33,18 @@ PresetSession::Entry PresetController::getCurrent() const
 
 bool PresetController::isModified()
 {
-    target.readOwnedValues(scratch);
-
+    // A file entry's clean values are unknown without rereading the file, so its snapshot stays empty.
     if (! session.hasSnapshot(sessionKey))
     {
-        session.setSnapshot(sessionKey, scratch);
-        return false;
+        std::vector<float> clean;
+
+        if (getCurrent().relativePath.isEmpty())
+            target.readDefaultValues(clean);
+
+        session.setSnapshot(sessionKey, std::move(clean));
     }
 
+    target.readOwnedValues(scratch);
     return ! session.matchesSnapshot(sessionKey, scratch);
 }
 

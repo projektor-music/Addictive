@@ -45,6 +45,9 @@ public:
     /** Every processor parameter's normalised value, then every domain-state entry's values. */
     void readOwnedValues(std::vector<float>& out) const override;
 
+    /** Every processor parameter's default, then every domain-state entry's defaults, in readOwnedValues() order. */
+    void readDefaultValues(std::vector<float>& out) const override;
+
 private:
     ParameterRegistry& parameters;
     DomainStateRegistry& domainState;

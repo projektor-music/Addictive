@@ -349,6 +349,9 @@ public:
     /** Appends every float of `handle` in element-major order, then its active count as a float. Any thread. */
     void appendValues(Handle handle, std::vector<float>& out) const;
 
+    /** Appends `handle`'s default values and its default active count, in the order appendValues() uses. */
+    void appendDefaultValues(Handle handle, std::vector<float>& out) const;
+
 private:
     /**
         One entry's complete state.

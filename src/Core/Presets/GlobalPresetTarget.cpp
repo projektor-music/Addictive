@@ -80,3 +80,17 @@ void GlobalPresetTarget::readOwnedValues(std::vector<float>& out) const
         if (domainState.countsAsEdit(handle))
             domainState.appendValues(handle, out);
 }
+
+void GlobalPresetTarget::readDefaultValues(std::vector<float>& out) const
+{
+    out.clear();
+
+    for (const auto* parameter : parameters.getAudioProcessorValueTreeState().processor.getParameters())
+        if (const auto* ranged = dynamic_cast<const juce::RangedAudioParameter*>(parameter);
+            ranged == nullptr || ParameterConfigs::countsAsEdit(ranged->getParameterID()))
+            out.push_back(parameter->getDefaultValue());
+
+    for (const auto handle : domainState.getAllHandles())
+        if (domainState.countsAsEdit(handle))
+            domainState.appendDefaultValues(handle, out);
+}

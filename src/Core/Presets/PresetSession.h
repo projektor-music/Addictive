@@ -55,10 +55,10 @@ public:
     /** False when `key` has no snapshot. */
     [[nodiscard]] bool matchesSnapshot(const juce::String& key, const std::vector<float>& values) const;
 
-    /** Replaces any existing session child of `parentState` with one ENTRY child per stored entry. */
+    /** Replaces any existing session child of `parentState` with one ENTRY child per key holding an entry or a snapshot. */
     void writeInto(juce::ValueTree& parentState) const;
 
-    /** Replaces every entry from `parentState`'s session child, or clears when it has none; drops every snapshot. */
+    /** Restores every entry and snapshot from `parentState`'s session child, or clears both when it has none. */
     void readFrom(const juce::ValueTree& parentState);
 
 private:
@@ -68,6 +68,8 @@ private:
     static inline const juce::Identifier keyProperty   { "key" };
     static inline const juce::Identifier pathProperty  { "path" };
     static inline const juce::Identifier nameProperty  { "name" };
+    // The snapshot's floats as base64, so a reopened browser still knows what it was clean at.
+    static inline const juce::Identifier snapshotProperty { "snapshot" };
 
     juce::CriticalSection lock;
     std::map<juce::String, Entry> entries;

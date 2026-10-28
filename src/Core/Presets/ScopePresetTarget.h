@@ -43,6 +43,9 @@ public:
     /** Every owned parameter's normalised value, then every owned entry's values. */
     void readOwnedValues(std::vector<float>& out) const override;
 
+    /** Every owned parameter's default, then every owned entry's defaults, in readOwnedValues() order. */
+    void readDefaultValues(std::vector<float>& out) const override;
+
 private:
     ParameterRegistry& parameters;
     DomainStateRegistry& domainState;

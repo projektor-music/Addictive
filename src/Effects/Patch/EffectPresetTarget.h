@@ -47,6 +47,9 @@ public:
     /** Every spec parameter's normalised value, then mode, option, EQ lanes and DC filter. */
     void readOwnedValues(std::vector<float>& out) const override;
 
+    /** The defaults apply() falls back to for each value readOwnedValues() reads, in the same order. */
+    void readDefaultValues(std::vector<float>& out) const override;
+
 private:
     static inline const juce::Identifier effectNodeID     { "EFFECT" };
     static inline const juce::Identifier eqBandNodeID     { "EQBAND" };

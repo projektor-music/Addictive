@@ -122,3 +122,18 @@ void ScopePresetTarget::readOwnedValues(std::vector<float>& out) const
         if (domainState.countsAsEdit(handle))
             domainState.appendValues(handle, out);
 }
+
+void ScopePresetTarget::readDefaultValues(std::vector<float>& out) const
+{
+    out.clear();
+
+    auto& apvts = parameters.getAudioProcessorValueTreeState();
+
+    for (const auto& id : parameterIds)
+        if (auto* parameter = apvts.getParameter(id); parameter != nullptr && ParameterConfigs::countsAsEdit(id))
+            out.push_back(parameter->getDefaultValue());
+
+    for (const auto handle : handles)
+        if (domainState.countsAsEdit(handle))
+            domainState.appendDefaultValues(handle, out);
+}

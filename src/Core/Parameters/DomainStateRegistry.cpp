@@ -306,6 +306,15 @@ void DomainStateRegistry::appendValues(const Handle handle, std::vector<float>& 
     }
 }
 
+void DomainStateRegistry::appendDefaultValues(const Handle handle, std::vector<float>& out) const
+{
+    if (const auto* entry = entryFor(handle))
+    {
+        out.insert(out.end(), entry->defaults.begin(), entry->defaults.end());
+        out.push_back((float) entry->defaultActiveCount);
+    }
+}
+
 //==============================================================================
 
 namespace

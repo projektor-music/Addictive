@@ -36,7 +36,7 @@ namespace
         void apply(const juce::ValueTree&) override {}
         void resetToDefault() override { values = defaults; }
         void readOwnedValues(std::vector<float>& out) const override { out = values; }
-        void readDefaultValues(std::vector<float>& out) const { out = defaults; }
+        void readDefaultValues(std::vector<float>& out) const override { out = defaults; }
     };
 }
 
