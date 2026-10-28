@@ -804,13 +804,13 @@ public:
     static constexpr int modAssignmentEnabledLane = 4;
 
     /**
-        The widest number a lane must hold, which is the largest amount target number.
+        The widest number a lane must hold, which is the largest depth target number.
 
         Authored rather than taken from ModulationTargets.h, because this file is the parameter tier
         and reaching up into Modulation/ from here would be the first upward include in Core/. The
         two must agree, and ModulationTargets static_asserts that they do.
     */
-    static constexpr float modAssignmentLaneMax = 65536.0f;
+    static constexpr float modAssignmentLaneMax = 262144.0f;
 
     /**
         The Mod Matrix strips: one element per modulated target, holding that target's amount and bypass.

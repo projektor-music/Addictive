@@ -271,15 +271,58 @@ public:
         return (ModTarget) ((int) target + amountTargetOffset);
     }
 
-    /** Whether `target` is an amount target rather than a real value. */
+    /** Where depth target numbers start; above every amount number, and frozen like them. */
+    static constexpr int depthTargetOffset = 65536;
+
+    /** Numbers per real target in the depth family: one per ModulationSourceId value. */
+    static constexpr int depthSourceStride = 4;
+
+    // A modulator past the stride would make two pairs share a depth number.
+    static_assert((int) ModulationSourceId::ModWheel < depthSourceStride, "a modulator has outgrown the depth stride");
+
+    // Amounts past the offset would make an amount number read as a depth.
+    static_assert(largestAmountTargetNumber < depthTargetOffset, "the amount targets have grown into the depth targets' numbers");
+
+    /** The largest depth number: the largest real target's last source. */
+    static constexpr int largestDepthTargetNumber =
+        depthTargetOffset + largestTargetNumber * depthSourceStride + depthSourceStride - 1;
+
+    /** The target that modulates `source`'s depth on the real target `target`. */
+    [[nodiscard]] static constexpr ModTarget depthTargetFor(const ModulationSourceId source, const ModTarget target) noexcept
+    {
+        return (ModTarget) (depthTargetOffset + (int) target * depthSourceStride + (int) source);
+    }
+
+    /** Whether `target` is a depth target. */
+    [[nodiscard]] static constexpr bool isDepthTarget(const ModTarget target) noexcept
+    {
+        return (int) target >= depthTargetOffset;
+    }
+
+    /** The real target whose assignment a depth target scales. */
+    [[nodiscard]] static constexpr ModTarget depthBaseTargetOf(const ModTarget target) noexcept
+    {
+        return (ModTarget) (((int) target - depthTargetOffset) / depthSourceStride);
+    }
+
+    /** The modulator whose assignment a depth target scales. */
+    [[nodiscard]] static constexpr ModulationSourceId depthSourceOf(const ModTarget target) noexcept
+    {
+        return (ModulationSourceId) (((int) target - depthTargetOffset) % depthSourceStride);
+    }
+
+    /** Whether `target` is an amount target rather than a real value or a depth. */
     [[nodiscard]] static constexpr bool isAmountTarget(const ModTarget target) noexcept
     {
-        return (int) target >= amountTargetOffset;
+        return (int) target >= amountTargetOffset && (int) target < depthTargetOffset;
     }
 
     /** The real target `target` scales, or `target` itself when it is real. */
     [[nodiscard]] static constexpr ModTarget baseTargetOf(const ModTarget target) noexcept
     {
+        if (isDepthTarget(target))
+            return depthBaseTargetOf(target);
+
         return isAmountTarget(target) ? (ModTarget) ((int) target - amountTargetOffset) : target;
     }
 
@@ -287,8 +330,8 @@ public:
     // parameter tier, which cannot include this file. This is what stops the two drifting: widening
     // the target list past what an assignment can store fails the build here rather than silently
     // clamping a target number on load.
-    static_assert((float) largestAmountTargetNumber <= DomainStateConfigs::modAssignmentLaneMax,
-                  "an amount target number has outgrown the range the assignment entry declares");
+    static_assert((float) largestDepthTargetNumber <= DomainStateConfigs::modAssignmentLaneMax,
+                  "a depth target number has outgrown the range the assignment entry declares");
 
     // Eight numbers per block, so a block's own eight must fit inside its stride. A stride raised
     // without the block contents growing is fine; the reverse is a silent collision with the next

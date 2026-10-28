@@ -128,6 +128,37 @@ public:
             expect((float) ModulationTargets::largestAmountTargetNumber <= DomainStateConfigs::modAssignmentLaneMax);
         }
 
+        beginTest("a depth target maps back to its pair and sits above every amount target");
+        {
+            const auto first = ModTarget::Osc1_Octave;
+            const auto last = (ModTarget) ModulationTargets::largestTargetNumber;
+
+            for (const auto source : realSources)
+            {
+                for (const auto target : { first, last })
+                {
+                    const auto depth = ModulationTargets::depthTargetFor(source, target);
+
+                    expect(ModulationTargets::isDepthTarget(depth));
+                    expect(ModulationTargets::depthBaseTargetOf(depth) == target);
+                    expect(ModulationTargets::depthSourceOf(depth) == source);
+                    expect(ModulationTargets::baseTargetOf(depth) == target);
+                }
+
+                for (const int number : declaredNumbers())
+                {
+                    const auto depth = ModulationTargets::depthTargetFor(source, (ModTarget) number);
+
+                    expect((int) depth > ModulationTargets::largestAmountTargetNumber,
+                           "a depth number collides with the amount numbers");
+                    expect(! ModulationTargets::isAmountTarget(depth), "a depth number reads as an amount");
+                }
+            }
+
+            expect(! ModulationTargets::isDepthTarget(ModulationTargets::amountTargetFor(last)));
+            expect((float) ModulationTargets::largestDepthTargetNumber <= DomainStateConfigs::modAssignmentLaneMax);
+        }
+
         beginTest("every source id is distinct, and None is zero");
         {
             expectEquals((int) ModulationSourceId::None, 0);
@@ -141,6 +172,9 @@ public:
     }
 
 private:
+    static constexpr ModulationSourceId realSources[] { ModulationSourceId::AmpEnv, ModulationSourceId::Lfo1,
+                                                        ModulationSourceId::ModWheel };
+
     /** The eight numbers block `block` owns, in declaration order. */
     [[nodiscard]] static std::vector<int> blockNumbers(const int block)
     {
