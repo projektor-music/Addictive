@@ -2274,7 +2274,7 @@ ConfigFactory::ConfigFactory()
                               FontManager::Small, 14,
                               { 20.0, 50.0, 100.0, 500.0, 1000.0 },
                               SpectrumMeasuredViewComponent,
-                              WaveformDisplayTextLabelStatic, 36, 84, 32, 64, 4, 8));
+                              WaveformDisplayTextLabelStatic, 36, 64, 32, 64, 4, 8));
 
     // The arrow's three numbers match the chain strip's flow exactly -- 1.5px of stroke, a 5px
     // arrowhead with 4px of spread -- so the exit reads as the same line leaving rather than as a
