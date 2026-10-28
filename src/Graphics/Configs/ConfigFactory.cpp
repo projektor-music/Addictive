@@ -1494,14 +1494,14 @@ ConfigFactory::ConfigFactory()
     keyboardStripConfigs.emplace(KeyboardStrip,
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
                             PianoKey_ScaleMarker,
-                            PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 4, 12, 90, 166, 120,
+                            PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 4, 12, 90, 170, 120,
                             KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, VoiceSection,
                             KeyboardHighlightTextLabelStatic, 4, KeyboardStrip_Padding));
 
     voiceSectionConfigs.emplace(VoiceSection,
         VoiceSectionConfig(VoiceTextLabelStatic, VoiceTextLabelDraggable, VoiceToggleButton, GlideOverlapButton,
                            VoiceKeyboardButtonIcon, VoiceKeyboardBox_Background, VoiceKeyboardBox_Outline,
-                           58, 48, 56, 22, 3, 2, 1.0f, 3.0f));
+                           58, 48, 56, 22, 3, 2, 3, 1.0f, 3.0f));
 
     wheelConfigs.emplace(KeyboardWheel,
         WheelConfig(KeyboardWheel_Track, KeyboardWheel_Thumb, KeyboardWheel_Outline, 10, 1.0f, 3.0f));

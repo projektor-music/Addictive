@@ -347,6 +347,7 @@ public:
                                                     original.getToggleWidth(),
                                                     original.getRowHeight(), rowGap,
                                                     original.getKeyboardBoxInset(),
+                                                    original.getCaptionIndent(),
                                                     original.getKeyboardBoxOutlineWidth(),
                                                     original.getKeyboardBoxRounding());
                       },

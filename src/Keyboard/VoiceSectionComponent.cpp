@@ -113,18 +113,20 @@ void VoiceSectionComponent::resized()
     content.removeFromTop(config.getRowGap());
     auto thirdRow = content.removeFromTop(config.getRowHeight());
 
-    voicesCaption->setBounds(firstRow.removeFromLeft(config.getCaptionWidth()));
+    // Every caption is indented by the same amount from its row's left, so all three texts share one left edge.
+    voicesCaption->setBounds(firstRow.removeFromLeft(config.getCaptionWidth()).withTrimmedLeft(config.getCaptionIndent()));
     voicesField->setBounds(firstRow.removeFromLeft(config.getValueWidth()));
     legatoButton->setBounds(firstRow.removeFromLeft(config.getToggleWidth()));
 
-    glideCaption->setBounds(secondRow.removeFromLeft(config.getCaptionWidth()));
+    glideCaption->setBounds(secondRow.removeFromLeft(config.getCaptionWidth()).withTrimmedLeft(config.getCaptionIndent()));
     glideField->setBounds(secondRow.removeFromLeft(config.getValueWidth()));
     scaledButton->setBounds(secondRow.removeFromLeft(config.getToggleWidth()));
 
     keyboardBox = thirdRow.removeFromLeft(config.getCaptionWidth() + config.getValueWidth());
     auto boxContent = keyboardBox.reduced(config.getKeyboardBoxInset());
-    keyboardCaption->setBounds(boxContent.removeFromLeft(config.getCaptionWidth() - config.getKeyboardBoxInset()));
-    keyboardButton->setBounds(boxContent);
+    keyboardCaption->setBounds(keyboardBox.withWidth(config.getCaptionWidth()).reduced(0, config.getKeyboardBoxInset())
+                                   .withTrimmedLeft(config.getCaptionIndent()));
+    keyboardButton->setBounds(boxContent.withTrimmedLeft(config.getCaptionWidth() - config.getKeyboardBoxInset()));
     overlapButton->setBounds(thirdRow.removeFromLeft(config.getToggleWidth()));
 }
 

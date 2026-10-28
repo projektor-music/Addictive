@@ -33,6 +33,7 @@ public:
         @param rowHeight    Height of each of the three rows.
         @param rowGap       Gap between the rows.
         @param keyboardBoxInset         Space between that box's edge and the caption and toggle inside it.
+        @param captionIndent            Pixel indent of every caption's box from its row's left edge, so the three caption texts align inside the keyboard box.
         @param keyboardBoxOutlineWidth  Width of that box's outline.
         @param keyboardBoxRounding      Corner radius of that box.
     */
@@ -42,11 +43,12 @@ public:
                        ConfigKeys::StateColorType keyboardBoxBackgroundKey, ConfigKeys::StateColorType keyboardBoxOutlineKey,
                        int captionWidth, int valueWidth, int toggleWidth,
                        int rowHeight, int rowGap,
-                       int keyboardBoxInset, float keyboardBoxOutlineWidth, float keyboardBoxRounding)
+                       int keyboardBoxInset, int captionIndent, float keyboardBoxOutlineWidth, float keyboardBoxRounding)
         : captionKey(captionKey), valueKey(valueKey), toggleKey(toggleKey), modeKey(modeKey),
           keyboardKey(keyboardKey), keyboardBoxBackgroundKey(keyboardBoxBackgroundKey),
           keyboardBoxOutlineKey(keyboardBoxOutlineKey), captionWidth(captionWidth), valueWidth(valueWidth),
           toggleWidth(toggleWidth), rowHeight(rowHeight), rowGap(rowGap), keyboardBoxInset(keyboardBoxInset),
+          captionIndent(captionIndent),
           keyboardBoxOutlineWidth(keyboardBoxOutlineWidth), keyboardBoxRounding(keyboardBoxRounding)
     {
     }
@@ -64,6 +66,7 @@ public:
     [[nodiscard]] int getRowHeight()    const { return rowHeight; }
     [[nodiscard]] int getRowGap()       const { return rowGap; }
     [[nodiscard]] int   getKeyboardBoxInset()        const { return keyboardBoxInset; }
+    [[nodiscard]] int   getCaptionIndent()           const { return captionIndent; }
     [[nodiscard]] float getKeyboardBoxOutlineWidth() const { return keyboardBoxOutlineWidth; }
     [[nodiscard]] float getKeyboardBoxRounding()     const { return keyboardBoxRounding; }
 
@@ -87,6 +90,7 @@ public:
             Fields::member("rowHeight", &VoiceSectionConfig::rowHeight, FieldBounds::nonNegative()),
             Fields::member("rowGap", &VoiceSectionConfig::rowGap, FieldBounds::nonNegative()),
             Fields::member("keyboardBoxInset", &VoiceSectionConfig::keyboardBoxInset, FieldBounds::nonNegative()),
+            Fields::member("captionIndent", &VoiceSectionConfig::captionIndent, FieldBounds::nonNegative()),
             Fields::member("keyboardBoxOutlineWidth", &VoiceSectionConfig::keyboardBoxOutlineWidth, FieldBounds::nonNegative()),
             Fields::member("keyboardBoxRounding", &VoiceSectionConfig::keyboardBoxRounding, FieldBounds::nonNegative()),
         };
@@ -108,6 +112,7 @@ private:
     int rowHeight;
     int rowGap;
     int keyboardBoxInset;
+    int captionIndent;
     float keyboardBoxOutlineWidth;
     float keyboardBoxRounding;
 };
