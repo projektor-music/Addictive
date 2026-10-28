@@ -466,6 +466,10 @@ Per-file design-reasoning docs mirroring `src/`'s folder structure 1:1 (includin
 
 *(modulation, built 2026-10-24)* — The modulation target for a Mod Matrix strip's global amount, numbered `X + amountTargetOffset` for target X.
 
+### Depth target
+
+*(modulation, built 2026-10-28)* — The modulation target that scales one modulator's depth on one real target.
+
 ### Strip entry
 
 *(modulation, built 2026-10-24)* — The domain-state element holding one modulated target's Mod Matrix bypass and global amount.

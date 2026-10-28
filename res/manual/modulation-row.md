@@ -16,7 +16,7 @@ Click the row's background to read the depth in the control's own units, which t
 
 ### Beginner
 
-How far the modulator moves the control.
+How far the modulator moves the control. A depth can itself be modulated: arm a modulator and drag on the depth.
 
 ### Advanced
 

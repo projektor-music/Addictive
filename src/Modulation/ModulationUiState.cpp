@@ -144,6 +144,17 @@ ModulationUiState::focusedAssignmentFor(const ModTarget target) const
     return router.getAssignment(index);
 }
 
+juce::String ModulationUiState::targetLabel(const ModTarget target) const
+{
+    if (! ModulationTargets::isDepthTarget(target))
+        return router.targetName(target);
+
+    const auto* description = findSource(ModulationTargets::depthSourceOf(target));
+    const auto base = router.targetName(ModulationTargets::depthBaseTargetOf(target));
+
+    return base + " Depth (" + (description != nullptr ? description->name : juce::String()) + ")";
+}
+
 //==============================================================================
 
 void ModulationUiState::addListener(Listener* listener)

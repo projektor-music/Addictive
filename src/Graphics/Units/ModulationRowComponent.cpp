@@ -87,6 +87,10 @@ ModulationRowComponent::ModulationRowComponent(const ConfigKeys::ModulationRowTy
     depthField = std::make_unique<TextLabelDraggableComponent>(config.getDepthFieldKey(), *depthEditable);
     ManualAnchor::set(*depthField, ManualAnchors::modulationRowDepth);
 
+    // Only an assignment onto a real value has a modulatable depth, as an amount's own amount is plain.
+    if (! ModulationTargets::isAmountTarget(target) && ! ModulationTargets::isDepthTarget(target))
+        depthField->wireModulation(state, ModulationTargets::depthTargetFor(source, target));
+
     bipolarToggle = std::make_unique<ButtonTextComponent>(config.getBipolarKey(), "\xc2\xb1");
     ManualAnchor::set(*bipolarToggle, ManualAnchors::modulationRowBipolar);
     bipolarToggle->onToggle = [this](const bool on)

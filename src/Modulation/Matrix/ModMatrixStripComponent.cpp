@@ -48,7 +48,7 @@ ModMatrixStripComponent::ModMatrixStripComponent(const ModMatrixConfig& configTo
     auto& router = state.getRouter();
     auto& domainState = router.getDomainStateRegistry();
 
-    const auto name = router.targetName(target);
+    const auto name = state.targetLabel(target);
     const auto stripEntry = domainState.resolve(DomainStateConfigs::modStripID);
 
     setNavigationRole(Role::Level);
@@ -102,8 +102,8 @@ ModMatrixStripComponent::ModMatrixStripComponent(const ModMatrixConfig& configTo
         amountField = std::make_unique<TextLabelDraggableComponent>(config.getAmountFieldKey(), *amountEditable);
         ManualAnchor::set(*amountField, ManualAnchors::modMatrixStripAmount);
 
-        // An amount strip's own amount is a plain value, since an amount of an amount is not a target.
-        if (! ModulationTargets::isAmountTarget(target))
+        // An amount or depth strip's own amount is a plain value, since neither has an amount target.
+        if (! ModulationTargets::isAmountTarget(target) && ! ModulationTargets::isDepthTarget(target))
             amountField->wireModulation(state, ModulationTargets::amountTargetFor(target));
 
         addAndMakeVisible(amountField.get());
@@ -139,7 +139,7 @@ void ModMatrixStripComponent::reloadFromState()
 void ModMatrixStripComponent::beginCloseAll()
 {
     closeAllConfirm = std::make_unique<ConfirmPopupComponent>(
-        ConfigKeys::ConfirmPopup, "Remove every modulator from \"" + state.getRouter().targetName(target) + "\"?",
+        ConfigKeys::ConfirmPopup, "Remove every modulator from \"" + state.targetLabel(target) + "\"?",
         "Remove All");
 
     // The tab rebuilds from its own watch on the next tick, so this strip is never destroyed inside the callback.

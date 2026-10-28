@@ -343,6 +343,7 @@ One vertical strip **per modulated parameter** (not per modulator, and not a ful
 - A modulation-dock preset neither saves nor loads strip entries, and changing one counts as an edit.
 - Close-all confirms through `ConfirmPopupComponent`, a bypassed strip draws dimmed, and an empty tab shows a one-line empty state.
 - **Status 2026-10-24 — built** by the five-plan set mm-1..mm-5.
+- Each assignment's depth is a modulation target numbered by its (modulator, target) pair, resolved before amounts (developer, 2026-10-27).
 
 ### 4.5 Modulator Panel (persistent, lower third) — **two tiers (I9)**
 The modulators are shown at **two levels of detail at once**, because the wide editor cards and the assignment gesture pull in opposite directions:

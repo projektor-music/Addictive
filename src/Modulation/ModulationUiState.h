@@ -154,6 +154,9 @@ public:
     */
     [[nodiscard]] std::optional<ModulationRouter::AssignmentInfo> focusedAssignmentFor(ModTarget target) const;
 
+    /** What the interface calls `target`: the router's name, or "<target> Depth (<modulator>)" for a depth target. */
+    [[nodiscard]] juce::String targetLabel(ModTarget target) const;
+
     /** Registers `listener`. @param listener must be removed before it is destroyed; null is ignored. */
     void addListener(Listener* listener);
 

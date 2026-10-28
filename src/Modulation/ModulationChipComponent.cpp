@@ -121,7 +121,7 @@ void ModulationChipComponent::showAssignmentMenu()
         const auto info = router.getAssignment(index);
 
         if (info.source == source)
-            nodes.push_back({ "Remove " + router.targetName(info.target), juce::String((int) info.target), {} });
+            nodes.push_back({ "Remove " + state.targetLabel(info.target), juce::String((int) info.target), {} });
     }
 
     if (nodes.empty())
