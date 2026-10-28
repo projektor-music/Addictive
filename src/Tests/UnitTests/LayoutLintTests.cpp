@@ -14,6 +14,7 @@
 #include <typeinfo>
 #include <vector>
 
+#include "Core/Managers/FontManager.h"
 #include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Managers/UserSettingsManager.h"
 #include "Core/Util/Constants.h"
@@ -31,6 +32,12 @@ namespace
 {
     /** The clearance the design standard asks between an outline's inner edge and its text. */
     constexpr float textClearance = 4.0f;
+
+    /** The clearance the design standard asks between an outline's inner edge and an icon's glyph. */
+    constexpr float iconClearance = 2.0f;
+
+    /** How far short of a clearance a text may fall and still round to it on screen. */
+    constexpr float clearanceTolerance = 0.5f;
 
     /** How far apart two sibling outlines may sit and still count as one row of controls. */
     constexpr int siblingGap = 6;
@@ -189,7 +196,9 @@ private:
         const auto font = text.getDrawnFont();
         const auto box = text.getTextBox();
         const int lines = juce::jmax(1, text.getTextMaxLines());
-        const bool isIcon = dynamic_cast<const ButtonIconComponent*>(&component) != nullptr;
+        // By font as well as by class, since a text button can draw an icon glyph.
+        const bool isIcon = dynamic_cast<const ButtonIconComponent*>(&component) != nullptr
+                            || font.getTypefaceName() == FontManager::getInstance().get(FontManager::Icon).getTypefaceName();
         const float width = measuredWidth(font, drawn, isIcon);
 
         if (width > (float) (box.getWidth() * lines))
@@ -206,7 +215,7 @@ private:
 
         // Scaled with the editor's downscale for an untransformed widget, as its padding is; a transformed one is measured unscaled.
         const float step = component.isTransformed() ? 1.0f : GlobalScaleManager::getInstance().getScale();
-        const float inner = thickness + textClearance * step;
+        const float inner = thickness + (isIcon ? iconClearance : textClearance) * step - clearanceTolerance;
         const float lineWidth = juce::jmin(width, (float) box.getWidth());
         const auto justification = text.getTextJustification();
 

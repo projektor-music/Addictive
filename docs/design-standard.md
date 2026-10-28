@@ -6,7 +6,8 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 
 ## Spacing and insets
 
-- Text never sits closer than 4 px to an outline it is drawn inside.
+- Text never sits closer than 4 px, to the nearest pixel, to an outline it is drawn inside.
+- An icon's glyph sits at least 2 px inside its button's outline.
 - A child inside a framed box keeps the same inset on every side.
 - Repeated siblings in a container (cards, chips, rows) use one gap, equal to their inset from the container's edge.
 - Two outlined elements never touch unless they are meant to read as one element.
