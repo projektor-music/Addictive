@@ -1182,6 +1182,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(OutputTextLabelStatic_Margin, EdgeConfig(2));
     edgeConfigs.emplace(OutputToggleButton_Margin, EdgeConfig(3));
     edgeConfigs.emplace(ControlBoxSliderHorizontal_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(MenuDropdown_Padding, EdgeConfig(5, 0));
     edgeConfigs.emplace(MenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     edgeConfigs.emplace(PresetBrowserMenuDropdown_Padding, EdgeConfig(0, 0, 0, 6));
 
@@ -1402,7 +1403,7 @@ ConfigFactory::ConfigFactory()
     // The LFO dropdowns' font, outline and rounding, so the card's four controls read as one family.
     buttonTextConfigs.emplace(LfoSnapButton,
         ButtonTextConfig(LfoSnapButton_Background, LfoMenu_Outline, LfoSnapButton_Text,
-                         FontManager::Main, 12, 1.0f, 3.0f, true,
+                         FontManager::Main, 12, 1.0f, 0.0f, true,
                          std::nullopt, std::nullopt, LfoMenuDropdown_Margin));
 
     // The insert slot's target toggles and the face's bypass take the header button style.
@@ -1515,14 +1516,16 @@ ConfigFactory::ConfigFactory()
         MenuDropdownConfig(ConsoleMenuItem, ConsoleMenu_Background, ConsoleMenu_Outline, ConsoleMenu_Text,
                            FontManager::Main, 13, 1.0f, 3.0f,
                            ConsoleMenuDropdown_ListBackground, ConsoleMenuDropdown_ListOutline,
-                           1, 90, 200));
+                           1, 90, 200,
+                           std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
 
     // The console menu's list style, which is the other icon-triggered menu.
     menuDropdownConfigs.emplace(FloatingWindowMenuDropdown,
         MenuDropdownConfig(ConsoleMenuItem, ConsoleMenu_Background, ConsoleMenu_Outline, ConsoleMenu_Text,
                            FontManager::Main, 13, 1.0f, 3.0f,
                            ConsoleMenuDropdown_ListBackground, ConsoleMenuDropdown_ListOutline,
-                           1, 90, 200));
+                           1, 90, 200,
+                           std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
 
     menuItemConfigs.emplace(ConsoleCompletionMenuItem,
         MenuItemConfig(ConsoleMenu_Background, ConsoleMenu_BackgroundDeepest, ConsoleMenu_Outline, ConsoleMenu_Text,
@@ -1533,7 +1536,8 @@ ConfigFactory::ConfigFactory()
         MenuDropdownConfig(ConsoleCompletionMenuItem, ConsoleMenu_Background, ConsoleMenu_Outline, ConsoleMenu_Text,
                            FontManager::Mono, 13, 1.0f, 3.0f,
                            ConsoleMenuDropdown_ListBackground, ConsoleMenuDropdown_ListOutline,
-                           1, 160, 480));
+                           1, 160, 480,
+                           std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
 
     menuItemConfigs.emplace(PresetBrowserMenuItem,
         MenuItemConfig(PresetBrowserMenu_Background, PresetBrowserMenu_BackgroundDeepest,
@@ -1627,14 +1631,16 @@ ConfigFactory::ConfigFactory()
                            WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
                            FontManager::Main, 13, 1.0f, 3.0f,
                            WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
-                           1, 90, 240));
+                           1, 90, 240,
+                           std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
 
     menuDropdownConfigs.emplace(EffectsCanvasMenuDropdown,
         MenuDropdownConfig(InsertSlotMenuItem,
                            WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
                            FontManager::Main, 13, 1.0f, 3.0f,
                            WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
-                           1, 90, 240));
+                           1, 90, 240,
+                           std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
 
     // One column, since both lists are three or four short words -- there is nothing here a second
     // column would relieve, and a wrapped list over a 320px card would open wider than the card.
@@ -1643,11 +1649,11 @@ ConfigFactory::ConfigFactory()
     menuDropdownConfigs.emplace(LfoMenuDropdown,
         MenuDropdownConfig(LfoMenuItem,
                            LfoMenu_Background, LfoMenu_Outline, LfoMenu_Text,
-                           FontManager::Main, 12, 1.0f, 3.0f,
+                           FontManager::Main, 12, 1.0f, 0.0f,
                            LfoMenuDropdown_ListBackground, LfoMenuDropdown_ListOutline,
                            1, 70, 140,
                            std::nullopt, std::nullopt, LfoMenuDropdown_Margin,
-                           std::nullopt, juce::Justification::centred));
+                           MenuDropdown_Padding, juce::Justification::centred));
 
     menuDropdownConfigs.emplace(WaveformDisplayMenuDropdown,
         MenuDropdownConfig(WaveformDisplayMenuItem,
@@ -1657,7 +1663,8 @@ ConfigFactory::ConfigFactory()
                            1,
                            // Styles the display's two option dropdowns, Scale and Time; the floor clears
                            // the longest entry ("Normalised") and the ceiling keeps a list off the trace.
-                           90, 200));
+                           90, 200,
+                           std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
 
     menuItemConfigs.emplace(ModulationChipMenuItem,
         MenuItemConfig(ModulationChipMenu_Background, ModulationChipMenu_BackgroundDeepest,
@@ -1670,7 +1677,8 @@ ConfigFactory::ConfigFactory()
                            ModulationChipMenu_Background, ModulationChipMenu_Outline, ModulationChipMenu_Text,
                            FontManager::Main, 13, 1.0f, 3.0f,
                            ModulationChipMenuDropdown_ListBackground, ModulationChipMenuDropdown_ListOutline,
-                           1, 140, 320));
+                           1, 140, 320,
+                           std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
 
     panelConfigs.emplace(HarmonicBorderPanel,
         PanelConfig(std::nullopt,

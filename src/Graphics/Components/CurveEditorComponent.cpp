@@ -288,13 +288,15 @@ void CurveEditorComponent::resized()
     // The label band first, so a column is a label above a control -- the same arrangement the LFO
     // card's bottom row uses, and the reason the strip's authored height carries the band on top of
     // a full control row rather than sharing one.
-    divisionsXLabel->setBounds(columns[0].removeFromTop(config.getLabelHeight()));
-    divisionsYLabel->setBounds(columns[1].removeFromTop(config.getLabelHeight()));
-    snapLabel->setBounds(columns[2].removeFromTop(config.getLabelHeight()));
+    // Through layoutRow() rather than setBounds(), so each control's margin and the editor-wide
+    // downscale apply exactly as they do to the card's bottom row.
+    layoutRow({ divisionsXLabel.get() }, columns[0].removeFromTop(config.getLabelHeight()));
+    layoutRow({ divisionsYLabel.get() }, columns[1].removeFromTop(config.getLabelHeight()));
+    layoutRow({ snapLabel.get() }, columns[2].removeFromTop(config.getLabelHeight()));
 
-    divisionsXField->setBounds(columns[0]);
-    divisionsYField->setBounds(columns[1]);
-    snapToggle->setBounds(columns[2]);
+    layoutRow({ divisionsXField.get() }, columns[0]);
+    layoutRow({ divisionsYField.get() }, columns[1]);
+    layoutRow({ snapToggle.get() }, columns[2]);
 }
 
 void CurveEditorComponent::appendReferencePositions(std::vector<float>&) const

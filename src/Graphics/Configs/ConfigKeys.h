@@ -194,6 +194,7 @@ namespace ConfigKeys
         HarmonicGlobalsTextLabelDraggable_Margin, // Spacing around each of the locked slot's three value fields
         HarmonicGlobalsTextLabelStatic_Margin,    // Spacing around each of the locked slot's three descriptor labels
         CurveEditorTextLabelStatic_Margin,        // Spacing around each of a curve editor's three strip labels
+        MenuDropdown_Padding,               // Left and right inset of an unpadded dropdown trigger's text from its border box
         MenuItem_Padding,                   // Left inset of a menu row's label text from its own edge
         MusicalScaleComponent_Padding,      // Inset between the scale unit's own border and its three rows -- its vertical edges must match TuningComponent_Padding's, or the two stacked units stop sharing a row pitch
         MusicalScaleMenuDropdown_Margin,    // Spacing around each of the scale unit's two dropdown triggers
