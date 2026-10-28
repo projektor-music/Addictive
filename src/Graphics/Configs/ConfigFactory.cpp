@@ -1292,7 +1292,7 @@ ConfigFactory::ConfigFactory()
     // The header button style, so the window menu reads as one of the title bar's buttons.
     buttonIconConfigs.emplace(FloatingWindowMenuButtonIcon,
         ButtonIconConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Icon, 14, 2.0f, 4.0f));
+                         FontManager::Icon, 14, 1.0f, 0.0f));
 
     buttonIconConfigs.emplace(MenuStepperButtonIcon,
         ButtonIconConfig(MenuStepperButtonIcon_Background, MenuStepperButtonIcon_Outline, MenuStepperButtonIcon_Icon,
@@ -1315,7 +1315,7 @@ ConfigFactory::ConfigFactory()
     // A header-hosted browser's buttons are the close button's size: flush, no margin.
     buttonIconConfigs.emplace(PresetBrowserButtonIcon,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
-                         FontManager::Icon, 14, 2.0f, 4.0f));
+                         FontManager::Icon, 14, 1.0f, 0.0f));
 
     buttonIconConfigs.emplace(PresetBrowserButtonIconMain,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
@@ -1333,16 +1333,16 @@ ConfigFactory::ConfigFactory()
 
     buttonTextConfigs.emplace(CloseButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 14, 2.0f, 4.0f));
+                         FontManager::Small, 14, 1.0f, 0.0f));
 
 
     buttonTextConfigs.emplace(MinimizeButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 14, 2.0f, 4.0f));
+                         FontManager::Small, 14, 1.0f, 0.0f));
 
     buttonTextConfigs.emplace(PopOutButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Icon, 14, 2.0f, 4.0f));
+                         FontManager::Icon, 14, 1.0f, 0.0f));
 
     // Rounded a little more than a tab and smaller in the text, so the two toggles read as controls
     // inside a module rather than as navigation. No fixed size: the module's layout gives them the
@@ -1376,7 +1376,7 @@ ConfigFactory::ConfigFactory()
     // and their outline thinner to not fill the strip.
     buttonTextConfigs.emplace(FloatingWindowCloseButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 14, 2.0f, 4.0f));
+                         FontManager::Small, 14, 1.0f, 0.0f));
 
     // Latching, which is the whole point of it: a target that is switched off keeps its depth, so
     // the button has to carry the state rather than the depth carrying it.
@@ -1408,11 +1408,11 @@ ConfigFactory::ConfigFactory()
     // The insert slot's target toggles and the face's bypass take the header button style.
     buttonTextConfigs.emplace(InsertSlotToggleButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Small, 14, 2.0f, 4.0f, true));
+                         FontManager::Small, 14, 1.0f, 0.0f, true));
 
     buttonTextConfigs.emplace(EffectFaceBypassButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
-                         FontManager::Icon, 14, 2.0f, 4.0f, true));
+                         FontManager::Icon, 14, 1.0f, 0.0f, true));
 
     // The popup's mute and solo latch in the insert slot's former toggle style.
     buttonTextConfigs.emplace(ConfirmPopupButton,
@@ -1427,7 +1427,7 @@ ConfigFactory::ConfigFactory()
 
     buttonTextConfigs.emplace(TabButton,
         ButtonTextConfig(TabButton_Background, TabButton_Outline, TabButton_Text,
-                         FontManager::Main, 14, 2.0f, 4.0f));
+                         FontManager::Main, 14, 1.0f, 4.0f));
 
     buttonTextConfigs.emplace(ManualViewerSidebarButton,
         ButtonTextConfig(ManualViewerButton_Background, ManualViewerButton_Outline, ManualViewerButton_Text,
@@ -1544,7 +1544,7 @@ ConfigFactory::ConfigFactory()
     menuDropdownConfigs.emplace(PresetBrowserMenuDropdown,
         MenuDropdownConfig(PresetBrowserMenuItem,
                             PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
-                            FontManager::Main, 14, 2.0f, 4.0f,
+                            FontManager::Main, 14, 1.0f, 0.0f,
                             PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline,
                             // Six columns before scrolling: a preset library is browsed by scanning, and
                             // the editor is far wider than it is tall, so spending width to keep options

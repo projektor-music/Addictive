@@ -683,9 +683,10 @@ The §10 grammar's open sub-decisions, settled in one grilling session; the plan
 ### One header look (settled 2026-10-17)
 
 - Every component header is 20 px.
-- Its buttons are squares at the header's height, flush, in the close button's colours, outline and rounding, each under its own key.
+- Its buttons are squares at the header's height, flush, square, with a 1 px outline that continues the header's own 1 px lines, each under its own key.
 - A header-hosted preset browser fills the strip with no margin.
 - The main window's preset browser keeps its own look.
+- The main window's preset browser and manual-mode toggle keep their rounding.
 
 ### Modulation display colours (settled 2026-10-17)
 

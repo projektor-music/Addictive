@@ -166,7 +166,7 @@ juce::String HeaderComponent::titleText() const
 
 int HeaderComponent::getTitleBlockWidth() const
 {
-    // paint()'s divider sits at textTotal + 5 and is stroked 2 px wide, so its right half ends one pixel past it.
+    // paint()'s divider fills the one column at textTotal + 5, so it ends one pixel past it.
     const int textWidth = (int) juce::TextLayout::getStringWidth(titleFont(), titleText());
     return textWidth + config.getTextOffset() + 5 + 1;
 }
@@ -188,9 +188,12 @@ void HeaderComponent::paint (juce::Graphics& g)
     // whatever the name happens to be.
     const auto& outlineMain = ConfigFactory::getInstance().getStateColorConfig(config.getOutlineMainKey());
     g.setColour(ColorManager::getInstance().get(outlineMain.getBase()));
-    g.drawLine(0, 0, getWidth(), 0, 2);
-    g.drawLine(0, lowerY, getWidth(), lowerY, 2);
-    g.drawLine(barrierX, 0, barrierX, getHeight(), 2);
+    // Filled rows rather than stroked lines, so each is exactly one pixel and continues the header
+    // buttons' 1 px outlines.
+    const int line = 1;
+    g.fillRect(0, 0, getWidth(), line);
+    g.fillRect(0, getHeight() - line, getWidth(), line);
+    g.fillRect(barrierX, 0, line, getHeight());
 
     // Note that the floating branch below sets no colour of its own, so it draws in the outline
     // colour just set here.
@@ -203,10 +206,10 @@ void HeaderComponent::paint (juce::Graphics& g)
 
     if (roomForBars && floating)
     {
-        drawHeaderBarsFloating(g, barrierX + 1, getWidth(), lowerY - 2);
+        drawHeaderBarsFloating(g, barrierX + 1, getWidth(), lowerY - 1);
     }
     else if (roomForBars) {
-        drawHeaderBars(g, barrierX + 1, 1, barsRight, lowerY - 2);
+        drawHeaderBars(g, barrierX + 1, 1, barsRight, lowerY - 1);
     }
 
     const auto& text = ConfigFactory::getInstance().getStateColorConfig(config.getTextKey());
