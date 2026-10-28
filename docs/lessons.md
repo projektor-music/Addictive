@@ -638,3 +638,9 @@ LNK1318 'Unexpected PDB error; LIMIT (12)' on Addictive_Tests means its incremen
 
 ### 2026-10-17 · #ui,panel,layout · src/Graphics/Components/General/PanelComponent.cpp,src/Effects/Canvas/EffectFaceComponent.cpp
 A PanelComponent subclass must call PanelComponent::resized() after placing its children, because its visibility pass hides every child still above the content top and only a later resize re-checks them; a face sized once stayed empty.
+
+### 2026-10-28 · #cmake,build · CMakeLists.txt
+A precompiled <JuceHeader.h> must skip JUCE's own module .cpp files (each #errors if a JUCE header precedes it) and any file with its own /arch flag, which MSVC refuses to pair with a PCH built without it.
+
+### 2026-10-28 · #build,msbuild · scripts/build_common.py
+JUCE's bare /MP compiles on every core; MSBuild's /p:CL_MPCount=N caps it, and /nr:false keeps a leftover normal-priority MSBuild worker from doing a below-normal build's compiling.

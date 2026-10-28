@@ -63,6 +63,21 @@ target_include_directories(Addictive PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/src FILES ${PROJECT_SOURCES} ${PROJECT_HEADERS})
 
 # ---------------------------------------------------------------------------
+# Precompiled header — every src/ file includes <JuceHeader.h>, so it is parsed once per target
+# instead of once per file. JUCE's own module sources must start from an empty translation unit
+# (each one #errors if a JUCE header came first), so they are excluded.
+# ---------------------------------------------------------------------------
+target_precompile_headers(Addictive PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:<JuceHeader.h>>")
+
+file(GLOB JUCE_MODULE_SOURCES
+     "${LIB_DIR}/JUCE/modules/*/juce_*.cpp"
+     "${LIB_DIR}/JUCE/modules/*/juce_*.c")
+set_source_files_properties(${JUCE_MODULE_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+
+# MSVC refuses a precompiled header built with different /arch flags than the file using it.
+set_source_files_properties(${AVX2_KERNEL} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
+
+# ---------------------------------------------------------------------------
 # Generated enum name tables -- rewritten whenever a header they are read from changes.
 # ---------------------------------------------------------------------------
 find_package(Python3 REQUIRED COMPONENTS Interpreter)
@@ -163,6 +178,9 @@ target_sources(Addictive_Tests PRIVATE ${TEST_SOURCES} ${TEST_HEADERS})
 target_include_directories(Addictive_Tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/src)
 source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR}/src/Tests FILES ${TEST_SOURCES} ${TEST_HEADERS})
 target_link_libraries(Addictive_Tests PRIVATE Addictive)
+
+# Its own precompiled header rather than Addictive's: the two targets generate different JuceHeader.h files.
+target_precompile_headers(Addictive_Tests PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:<JuceHeader.h>>")
 
 # Fixed, build-dir-independent output path so the agent-integration wrapper scripts
 # (§9) always know where to find the exe, regardless of which of the project's build

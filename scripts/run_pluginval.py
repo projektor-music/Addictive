@@ -43,7 +43,7 @@ def main():
     pluginval = find_pluginval()
 
     build_release_vst3.main()
-    vst_path = (build_release_vst3.BUILD_DIR / 'Addictive_artefacts' / 'Release'
+    vst_path = (build_release_vst3.RELEASE_BUILD_DIR / 'Addictive_artefacts' / 'Release'
                 / 'VST3' / 'Addictive.vst3')
 
     print(f'\nRunning pluginval (strictness level {STRICTNESS_LEVEL})...')

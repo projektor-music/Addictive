@@ -90,6 +90,7 @@ Addictive/
 │   ├── manage_lessons.py                # Add, list, and search entries in docs/lessons.md
 │   ├── launch_host_debug.py             # Builds Addictive_VST3 (Debug) and opens AudioPluginHost with the plugin loaded
 │   ├── launch_standalone_debug.py       # Builds Addictive_Standalone (Debug) and launches the exe directly
+│   ├── build_common.py                  # Shared helper: the Debug and Release build folders every script shares, and configure/build at below-normal priority on all but two threads
 │   ├── build_release_vst3.py            # Builds Addictive_VST3 (Release) and reports the output path
 │   ├── run_pluginval.py                 # Builds Addictive_VST3 (Release) and runs pluginval (strictness 5) against it
 │   ├── check_warnings.py                # Runs clang-tidy on C++ files changed since main, then has claude --print judge each warning into a dated fix plan under docs/clang-tidy-check/

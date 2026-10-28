@@ -68,21 +68,24 @@ verification here is manual and I do it myself.
 - The narrow exception: proceeding would require an answer that is genuinely recorded nowhere, and a
   wrong guess would throw away real work. Ask once, plainly, having actually looked first.
 
-### 6. You never compile. I do.
+### 6. Announce every compile with the banner.
 
-- Compiling pins my CPU and makes my PC unusable for several minutes, so no build of any kind runs
-  from your session: no `cmake`, no build script, and none of the five testing wrappers
+- A compile stalls my PC and this window for minutes, and I have closed sessions believing they had
+  crashed, so every command that compiles is preceded, in the same response, by this exact line:
+
+  > 🔨🔨🔨 **COMPILING NOW — this window may look frozen for several minutes; it has not crashed.** 🔨🔨🔨
+
+- That covers every build script, every `cmake --build`, and all five testing wrappers
   (`run_pluginval.py`, `run_unit_tests.py`, `run_screenshot_tests.py`, `run_null_tests.py`,
   `run_benchmark.py`), because each one builds first.
-- When a step needs a build or a test run, ask me to run it and wait for my result.
-- During an unattended run, commit the code, record the owed build or test run in the plan's Status,
-  and name it in the one closing line.
+- Every build goes through `scripts/build_common.py`, which runs it at below-normal priority on all
+  but two threads; never call `cmake --build` around it.
 
 ---
 
 ## How we work together
 
-- **Do not compile the project or run build scripts** — rule 6.
+- **Compiling is allowed, always behind the rule 6 banner.**
 - **Ask instead of assuming.** Prefer the structured clarifying-question tool over guessing, for
   small mid-task uncertainties as well as big ones — subject to rule 5.
 - **Wait for my actual answer.** A timeout is never permission to proceed with the recommended
@@ -286,8 +289,10 @@ driven by [`.editorconfig`](.editorconfig). Indentation is 4 spaces, no tabs.
 
 ### Build system — CMake
 
-CMake 3.22+, Visual Studio 17 2022 / MSVC. Two build dirs exist: `cmake-build-debug/` (CLion) and
-`cmake-build-debug-visual-studio/` (debug launch script), both on the VS generator.
+CMake 3.22+, Visual Studio 17 2022 / MSVC. Every script builds Debug in `cmake-build-debug-visual-studio/`
+and Release in `cmake-build-release-visual-studio/`; `cmake-build-debug/` is CLion's own. All are on the VS generator.
+
+- **`<JuceHeader.h>` is precompiled** for `Addictive` and `Addictive_Tests`; JUCE's module sources and the AVX2 kernel skip it.
 
 - **Source discovery is automatic** — any `.cpp`/`.h` under `src/` is picked up by `file(GLOB_RECURSE)`
   on the next configure.
@@ -323,6 +328,7 @@ Python 3, run as `python scripts/<name>.py` from the project root.
 |---|---|
 | [`new_file.py`](scripts/new_file.py) | Creates a `.h`/`.cpp` pair from project templates and stages them. `--name`, `--type`, `--dest`. |
 | [`manage_lessons.py`](scripts/manage_lessons.py) | Add/list/search `docs/lessons.md`. `--action`, `--tags`, `--files`, `--desc`, `--query`. |
+| [`build_common.py`](scripts/build_common.py) | Shared helper — the two build folders, and configure/build at below-normal priority on all but two threads. |
 | [`launch_host_debug.py`](scripts/launch_host_debug.py) | Builds `Addictive_VST3` (Debug) and opens AudioPluginHost with it loaded. |
 | [`launch_standalone_debug.py`](scripts/launch_standalone_debug.py) | Builds and launches `Addictive_Standalone` (Debug). |
 | [`build_release_vst3.py`](scripts/build_release_vst3.py) | Release build of `Addictive_VST3`. |
