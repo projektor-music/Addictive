@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include <optional>
+
 #include "Graphics/Components/BaseComponent.h"
 #include "Modulation/Matrix/ModMatrixConfig.h"
 #include "Modulation/ModulationTargets.h"
@@ -39,7 +41,10 @@ public:
     /** Drops this analyzer's tick. */
     ~ModMatrixAnalyzerComponent() override;
 
-    /** Fills the background, then draws the base line and the live line across the full width. */
+    /** Draws `range`, normalised, as a bar in `colour`; an empty optional clears it. */
+    void setHighlight(std::optional<juce::Range<float>> range, juce::Colour colour);
+
+    /** Fills the background, then the highlight bar, then draws the base line and the live line across the full width. */
     void paint(juce::Graphics& g) override;
 
 private:
@@ -56,6 +61,10 @@ private:
     // The values the last paint showed; negative until the first tick, so it always paints once.
     float lastBase = -1.0f;
     float lastLive = -1.0f;
+
+    // The hovered block's range and colour, drawn under the two lines.
+    std::optional<juce::Range<float>> highlight;
+    juce::Colour highlightColour;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModMatrixAnalyzerComponent)
 };

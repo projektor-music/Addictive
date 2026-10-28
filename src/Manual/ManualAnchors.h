@@ -112,6 +112,8 @@ namespace ManualAnchors
     inline const juce::String modMatrixStripCloseAll { "modMatrixStrip.closeAll" };
     inline const juce::String modMatrixStripAmount { "modMatrixStrip.amount" };
     inline const juce::String modMatrixStripAnalyzer { "modMatrixStrip.analyzer" };
+    inline const juce::String modMatrixAddModulator { "modMatrixStrip.addModulator" };
+    inline const juce::String modMatrixAddParameter { "modMatrix.addParameter" };
 
     inline const juce::String keyboard { "keyboard" };
     inline const juce::String keyboardKeys { "keyboard.keys" };

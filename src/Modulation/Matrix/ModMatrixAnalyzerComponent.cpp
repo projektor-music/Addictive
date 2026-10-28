@@ -60,6 +60,14 @@ void ModMatrixAnalyzerComponent::refreshFromRouter()
     repaint();
 }
 
+void ModMatrixAnalyzerComponent::setHighlight(const std::optional<juce::Range<float>> range, const juce::Colour colour)
+{
+    highlight = range;
+    highlightColour = colour;
+
+    repaint();
+}
+
 float ModMatrixAnalyzerComponent::yFor(const float normalised) const noexcept
 {
     return (float) getHeight() * (1.0f - juce::jlimit(0.0f, 1.0f, normalised));
@@ -75,6 +83,14 @@ void ModMatrixAnalyzerComponent::paint(juce::Graphics& g)
 
     g.setColour(colours.get(factory.getStateColorConfig(config.getAnalyzerBackgroundKey()).getBase()));
     g.fillRect(getLocalBounds());
+
+    if (highlight.has_value())
+    {
+        const float top = yFor(highlight->getEnd());
+
+        g.setColour(highlightColour);
+        g.fillRect(0.0f, top, width, yFor(highlight->getStart()) - top);
+    }
 
     g.setColour(colours.get(factory.getStateColorConfig(config.getAnalyzerBaseKey()).getBase()));
     g.drawLine(0.0f, yFor(lastBase), width, yFor(lastBase), thickness);

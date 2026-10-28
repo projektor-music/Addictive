@@ -81,6 +81,8 @@ juce::StringArray ManualAnchors::all()
              modMatrixStripCloseAll,
              modMatrixStripAmount,
              modMatrixStripAnalyzer,
+             modMatrixAddModulator,
+             modMatrixAddParameter,
              keyboard,
              keyboardKeys,
              voices,

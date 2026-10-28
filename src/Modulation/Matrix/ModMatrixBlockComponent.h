@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include <functional>
 #include <memory>
 #include <optional>
 
@@ -21,14 +22,14 @@
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
-#include "Graphics/Configs/Components/ModulationRowConfig.h"
 #include "Modulation/Matrix/ModMatrixConfig.h"
 #include "Modulation/ModulationTargets.h"
 #include "Modulation/ModulationUiState.h"
 
 //==============================================================================
 /**
-    One assignment inside a Mod Matrix strip: its modulator's name on top, and its depth, polarity and delete beneath.
+    One assignment inside a Mod Matrix card: its modulator's name and remove on top, its depth and polarity beneath,
+    inside an outline in the modulator's accent.
 
     Addresses its assignment by (source, target) for every write, and by the index it was built with only for the
     depth adapter, which the tab replaces whenever that index moves.
@@ -51,30 +52,38 @@ public:
     /** Which modulator this block edits. */
     [[nodiscard]] ModulationSourceId getSource() const noexcept { return source; }
 
-    /** Draws the type-accent strip down the left edge. */
+    /** Called with true when the pointer enters this block or any child, false when it leaves all of them. */
+    std::function<void(bool)> onHoverChanged;
+
+    /** Fills the block with a tint of its modulator's accent and outlines it in the accent. */
     void paint(juce::Graphics& g) override;
 
-    /** Lays the name across the top half and the depth, polarity and delete across the bottom half. */
+    /** Lays the name and remove on the first row and the depth and polarity on the second. */
     void resized() override;
 
-    /** Focuses this block's modulator on the accent strip, and switches the depth's reading anywhere else on the block's own background. */
+    /** Focuses this block's modulator on its name, and switches the depth's reading anywhere else on the block's own background. */
     void mouseDown(const juce::MouseEvent& event) override;
 
-    /** The popup row's padding key, which insets the controls from the block's edges. */
-    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return rowConfig.getPaddingKey(); }
+    /** Reports a hover change through onHoverChanged; the block listens to its children as well. */
+    void mouseEnter(const juce::MouseEvent& event) override;
+
+    /** Reports a hover change through onHoverChanged. */
+    void mouseExit(const juce::MouseEvent& event) override;
+
+    /** The config's block padding, which insets the controls from the outline. */
+    [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getBlockPaddingKey(); }
 
 private:
     /** Re-reads the polarity into its toggle and repaints. What the watch fires. */
     void reloadFromState();
 
-    /** The strip down the left edge, in this block's coordinates. */
-    [[nodiscard]] juce::Rectangle<int> getAccentBounds() const;
+    /** Fires onHoverChanged when the pointer's being over this block or a child has changed. */
+    void updateHover();
 
     /** What the depth field prints, as a percentage or in the target's own units. */
     [[nodiscard]] juce::String depthText(float depth) const;
 
     const ModMatrixConfig& config;
-    const ModulationRowConfig& rowConfig;
     ModulationUiState& state;
 
     ModulationSourceId source;
@@ -90,6 +99,9 @@ private:
 
     // Per block, so two modulators on one parameter can be read one in percent and one in semitones.
     bool showNativeDepth = false;
+
+    // What onHoverChanged last reported, so an enter or exit between two children reports nothing.
+    bool hovered = false;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModMatrixBlockComponent)
 };

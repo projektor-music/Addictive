@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Graphics/Components/BoxPainter.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
@@ -42,7 +43,6 @@ ModMatrixBlockComponent::ModMatrixBlockComponent(const ModMatrixConfig& configTo
                                                  const ModulationSourceId sourceToEdit, const ModTarget targetToEdit,
                                                  const int assignmentIndex)
     : config(configToUse),
-      rowConfig(ConfigFactory::getInstance().getModulationRowConfig(configToUse.getBlockRowKey())),
       state(stateToUse),
       source(sourceToEdit),
       target(targetToEdit)
@@ -67,19 +67,19 @@ ModMatrixBlockComponent::ModMatrixBlockComponent(const ModMatrixConfig& configTo
     depthEditable->setDisplayRange({ -depthExtent, depthExtent });
     depthEditable->setTextFormatter([this](const float plain) { return depthText(plain); });
 
-    sourceName = std::make_unique<TextLabelStaticComponent>(rowConfig.getSourceNameKey(), name);
+    sourceName = std::make_unique<TextLabelStaticComponent>(config.getBlockNameKey(), name);
 
-    // The label does not take clicks, so a press on the name reaches this block's reading switch.
+    // The label does not take clicks, so a press on the name reaches this block, which focuses the modulator.
     sourceName->setInterceptsMouseClicks(false, false);
 
-    depthField = std::make_unique<TextLabelDraggableComponent>(rowConfig.getDepthFieldKey(), *depthEditable);
+    depthField = std::make_unique<TextLabelDraggableComponent>(config.getBlockDepthKey(), *depthEditable);
     ManualAnchor::set(*depthField, ManualAnchors::modulationRowDepth);
 
     // Only an assignment onto a real value has a modulatable depth, as an amount's own amount is plain.
     if (! ModulationTargets::isAmountTarget(target) && ! ModulationTargets::isDepthTarget(target))
         depthField->wireModulation(state, ModulationTargets::depthTargetFor(source, target));
 
-    bipolarToggle = std::make_unique<ButtonTextComponent>(rowConfig.getBipolarKey(), "\xc2\xb1");
+    bipolarToggle = std::make_unique<ButtonTextComponent>(config.getBlockPolarityKey(), "\xc2\xb1");
     ManualAnchor::set(*bipolarToggle, ManualAnchors::modulationRowBipolar);
     bipolarToggle->onToggle = [this](const bool on)
     {
@@ -90,7 +90,7 @@ ModMatrixBlockComponent::ModMatrixBlockComponent(const ModMatrixConfig& configTo
             state.getRouter().assign(source, target, state.getRouter().getAssignment(current).depth, on);
     };
 
-    removeButton = std::make_unique<ButtonIconComponent>(rowConfig.getRemoveKey(), juce::String::charToString(iconCross));
+    removeButton = std::make_unique<ButtonIconComponent>(config.getBlockRemoveKey(), juce::String::charToString(iconCross));
     ManualAnchor::set(*removeButton, ManualAnchors::modulationRowRemove);
     removeButton->setTitle("Remove Assignment");
     removeButton->onClick = [this]
@@ -106,6 +106,9 @@ ModMatrixBlockComponent::ModMatrixBlockComponent(const ModMatrixConfig& configTo
     addAndMakeVisible(depthField.get());
     addAndMakeVisible(bipolarToggle.get());
     addAndMakeVisible(removeButton.get());
+
+    // The children's enters and exits too, so hovering the depth field still counts as hovering the block.
+    addMouseListener(this, true);
 
     state.getWatcher().watch(this, assignmentEntry, watchRateDivisor, [this] { reloadFromState(); });
 
@@ -140,14 +143,13 @@ juce::String ModMatrixBlockComponent::depthText(const float depth) const
 
 //==============================================================================
 
-juce::Rectangle<int> ModMatrixBlockComponent::getAccentBounds() const
-{
-    return getLocalBounds().withWidth(rowConfig.getAccentWidth());
-}
-
 void ModMatrixBlockComponent::mouseDown(const juce::MouseEvent& event)
 {
-    if (getAccentBounds().contains(event.getPosition()))
+    // Listening to the children as well, so only a press on the block itself is handled here.
+    if (event.eventComponent != this)
+        return;
+
+    if (sourceName->getBounds().contains(event.getPosition()))
     {
         state.setFocused(source);
 
@@ -162,24 +164,52 @@ void ModMatrixBlockComponent::mouseDown(const juce::MouseEvent& event)
 
 //==============================================================================
 
+void ModMatrixBlockComponent::mouseEnter(const juce::MouseEvent&)
+{
+    updateHover();
+}
+
+void ModMatrixBlockComponent::mouseExit(const juce::MouseEvent&)
+{
+    updateHover();
+}
+
+void ModMatrixBlockComponent::updateHover()
+{
+    const bool over = isMouseOver(true);
+
+    if (over == hovered)
+        return;
+
+    hovered = over;
+
+    if (onHoverChanged)
+        onHoverChanged(hovered);
+}
+
+//==============================================================================
+
 void ModMatrixBlockComponent::paint(juce::Graphics& g)
 {
-    g.setColour(state.getAccent(source));
-    g.fillRect(getAccentBounds());
+    const auto accent = state.getAccent(source);
+
+    BoxPainter::paint(g, getLocalBounds().toFloat(), accent.withAlpha(config.getBlockFillOpacity()), accent,
+                      config.getOutlineWidth(), 0.0f);
 }
 
 void ModMatrixBlockComponent::resized()
 {
     auto content = getContentBounds();
 
-    // The strip is measured from the block's own edge rather than the padded content box, as the popup row's is.
-    content.removeFromLeft(juce::jmax(0, rowConfig.getAccentWidth() - content.getX()));
+    auto top = content.removeFromTop(config.getControlHeight());
+    content.removeFromTop(config.getSectionGap());
+    auto bottom = content.removeFromTop(config.getControlHeight());
 
-    const auto top = content.removeFromTop(content.getHeight() / 2);
-    auto bottom = content;
+    const auto removeArea = top.removeFromRight(config.getControlHeight());
+    top.removeFromRight(config.getSectionGap());
 
-    const auto removeArea = bottom.removeFromRight(rowConfig.getRemoveWidth());
-    const auto bipolarArea = bottom.removeFromRight(rowConfig.getBipolarWidth());
+    const auto bipolarArea = bottom.removeFromRight(config.getControlHeight());
+    bottom.removeFromRight(config.getSectionGap());
 
     std::vector<LayoutParticipant*> nameRow { sourceName.get() };
     std::vector<LayoutParticipant*> removeRow { removeButton.get() };
