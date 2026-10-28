@@ -466,6 +466,18 @@ Per-file design-reasoning docs mirroring `src/`'s folder structure 1:1 (includin
 
 *(modulation, built 2026-10-24)* — The modulation target for a Mod Matrix strip's global amount, numbered `X + amountTargetOffset` for target X.
 
+### Mod Matrix card
+
+*(modulation, built 2026-10-28)* — One modulated target's on-screen card in the Mod Matrix, the strip entry element it is drawn from.
+
+### Add-modulator card
+
+*(modulation, built 2026-10-28)* — The "+" under a Mod Matrix card's last block that adds a modulator to that card.
+
+### Add-parameter card
+
+*(modulation, built 2026-10-28)* — The "+" right of the Mod Matrix's last card that adds an empty card for a chosen parameter.
+
 ### Depth target
 
 *(modulation, built 2026-10-28)* — The modulation target that scales one modulator's depth on one real target.

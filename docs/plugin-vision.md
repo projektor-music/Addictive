@@ -327,21 +327,24 @@ One vertical strip **per modulated parameter** (not per modulator, and not a ful
 #### Implementation design — **grilled 2026-10-24**
 - A strip's bypass and global amount live in a new variable-length domain-state entry, one element per modulated target, saved like the assignments; *rejected:* deriving them from the assignments (scaling to 0 loses the depths) and automatable parameters (hundreds more in the §16 budget).
 - The amount multiplies every depth on the strip (0–100 %, never a sign flip), the header bypass mutes the strip without touching each assignment's own enabled flag, and the entry is dropped with the target's last assignment.
-- Strips are grouped by their earliest modulator in compact-bar order, the anchor envelope first, then in signal-chain order within a group, and each strip's blocks follow bar order too (developer); *rejected:* signal-chain, assignment and alphabetical order for the whole tab.
-- Strips sit in one fixed-width, full-height row that scrolls sideways, with a type-coloured label above each modulator group; *rejected:* wrapping into rows and fitting to width.
-- A block mirrors the popup's modulator row as its own vertical layout: type-accent name that focuses the modulator, depth with the %/native switch, polarity and delete; *rejected:* adding a per-assignment enable and a name-and-depth-only block.
+- Cards sit in creation order, a new card appearing at the right end, with no group labels or accent bands and one gap between cards (developer, 2026-10-27); *replaced:* grouping by earliest modulator in compact-bar order.
+- A card is half the old strip's width and has two stages: its modulator list on top, and its amount, bypass, delete and a vertical meter at the bottom (developer, 2026-10-27); *replaced:* a header band holding bypass and close-all.
+- Cards sit in one full-height row that scrolls sideways from anywhere over the tab; *rejected:* wrapping into rows and fitting to width.
+- A block mirrors the popup's modulator row as its own vertical layout: name that focuses the modulator, depth with the %/native switch, polarity and remove; *rejected:* adding a per-assignment enable and a name-and-depth-only block.
+- A block has a 1 px outline in its modulator's accent over a 12 % tint of it, and hovering it draws its range on the meter as a 50 % accent bar (developer, 2026-10-27); *replaced:* an accent strip down the block's left edge.
 - The analyzer's modulation line reads `publishedValue()`, the same value as the on-control arc, so the two never disagree; *rejected:* per-voice ticks and a min–max band.
 - Bypass lives in the header only, and the footer holds the amount alone.
 - A strip's amount is itself a modulation target (developer); *rejected:* a plain unmodulatable value, the recommended option.
 - The amount of target X is target number `X + amountTargetOffset`, so every bound target has one by construction and it is as frozen as X; the assignment lane's ceiling rises to fit.
 - An amount's own amount is not a target, so the router resolves amounts before the strips they scale.
 - Removing X's last assignment, or close-all on X, also removes every assignment onto X's amount; *rejected:* keeping X's empty strip alive and leaving the amount routing orphaned.
-- Dropping a compact-bar chip on a strip, or Enter while armed with the strip focused, adds that modulator at 0 depth; strips still appear only by modulating a parameter; *rejected:* review-only and a '+' strip that picks any parameter.
+- Dropping a compact-bar chip on a card, Enter while armed with the card focused, or the "+" card under its last block adds that modulator at 0 depth (developer, 2026-10-27).
+- A "+" card right of the last card adds any parameter with a live control or in an occupied effect slot as an empty card, which stays until a modulator is added and removed or it is deleted (developer, 2026-10-27); *replaced:* cards appearing only by modulating a parameter.
 - A strip's name is a label only, with no jump to its control (developer); *rejected:* jump-and-glow and jump-only.
 - The tab shows real assignments only, so the VCA seam appears by itself once it becomes an assignment; *rejected:* a locked pseudo-strip.
 - The tab, each strip and each block are keyboard levels, and the tab gets its own manual section.
 - A modulation-dock preset neither saves nor loads strip entries, and changing one counts as an edit.
-- Close-all confirms through `ConfirmPopupComponent`, a bypassed strip draws dimmed, and an empty tab shows a one-line empty state.
+- Delete removes the card and its modulators, confirming through `ConfirmPopupComponent` only when it still has modulators (developer, 2026-10-27); *replaced:* a close-all that always confirmed. A bypassed card draws dimmed, and an empty tab shows a one-line empty state.
 - **Status 2026-10-24 — built** by the five-plan set mm-1..mm-5.
 - Each assignment's depth is a modulation target numbered by its (modulator, target) pair, resolved before amounts (developer, 2026-10-27).
 

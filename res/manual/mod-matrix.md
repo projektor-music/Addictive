@@ -2,7 +2,7 @@
 
 ### Beginner
 
-The Assign tab lists every control a modulator moves, one strip per control, grouped under the first modulator that drives it.
+The Assign tab lists every control a modulator moves, one card per control, in the order the cards were made.
 
 ### Advanced
 
@@ -12,7 +12,7 @@ The Assign tab lists every control a modulator moves, one strip per control, gro
 
 Use it to see at a glance everything that moves, and to scale or silence one control's whole modulation without touching each modulator.
 
-## Strip {#modMatrixStrip}
+## Card {#modMatrixStrip}
 
 ### Beginner
 
@@ -24,7 +24,7 @@ One modulated control: its name, every modulator on it, and how much they move i
 
 ### Expert
 
-Each block below the name is one modulator on this control; edit its depth here exactly as in the control's own popup. Drag a modulator's chip from the bar onto a strip, or arm it and press Enter on the strip, to add it at zero depth.
+Each block below the name is one modulator on this control; edit its depth here exactly as in the control's own popup. Drag a modulator's chip from the bar onto a card, or arm it and press Enter on the card, to add it at zero depth. Hover a block to see the range it moves the control over on the meter.
 
 ## Bypass {#modMatrixStrip.bypass}
 
@@ -40,11 +40,11 @@ Silences every modulator on this control at once, without removing them.
 
 Bypass is the quickest A/B: the control returns to its own value and every assignment keeps its depth for when you switch back.
 
-## Remove All {#modMatrixStrip.closeAll}
+## Delete {#modMatrixStrip.closeAll}
 
 ### Beginner
 
-Removes every modulator from this control, after asking first.
+Deletes this card and every modulator on it, asking first when it still has modulators.
 
 ### Advanced
 
@@ -67,6 +67,34 @@ Scales every modulator on this control together, from none to their full depth.
 ### Expert
 
 The amount is itself a modulation target: arm a modulator and drag the amount to make one modulator fade another's effect in and out.
+
+## Add Modulator {#modMatrixStrip.addModulator}
+
+### Beginner
+
+Adds another modulator to this control. Pick one from the list and it joins the card at zero depth.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+Only modulators not already on this card are listed, and the button hides once every modulator is on it.
+
+## Add Parameter {#modMatrix.addParameter}
+
+### Beginner
+
+Adds an empty card for a control you want to modulate. Pick the control from the list, then add modulators to it.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+The list shows every control you can see in the interface, and every parameter of an effect in the strip, that has no card yet.
 
 ## Analyzer {#modMatrixStrip.analyzer}
 
