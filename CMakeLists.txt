@@ -1,6 +1,20 @@
 cmake_minimum_required(VERSION 3.22 FATAL_ERROR)
 
+# Debug info embedded in each object file (/Z7) rather than one shared compiler PDB, which the
+# precompiled header below overflows (C1090, error code 12). The policy default reaches JUCE's own
+# cmake_minimum_required too, so its recommended flags stop adding /Zi.
+if(POLICY CMP0141)
+    set(CMAKE_POLICY_DEFAULT_CMP0141 NEW)
+    cmake_policy(SET CMP0141 NEW)
+endif()
+set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
+
 project(Addictive VERSION 1.0.0 LANGUAGES C CXX)
+
+# A build folder configured before the policy above still caches /Zi in its default flags.
+foreach(flags_var CMAKE_C_FLAGS_DEBUG CMAKE_CXX_FLAGS_DEBUG CMAKE_C_FLAGS_RELWITHDEBINFO CMAKE_CXX_FLAGS_RELWITHDEBINFO)
+    string(REPLACE "/Zi" "" ${flags_var} "${${flags_var}}")
+endforeach()
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)

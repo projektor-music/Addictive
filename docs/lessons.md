@@ -644,3 +644,6 @@ A precompiled <JuceHeader.h> must skip JUCE's own module .cpp files (each #error
 
 ### 2026-10-28 · #build,msbuild · scripts/build_common.py
 JUCE's bare /MP compiles on every core; MSBuild's /p:CL_MPCount=N caps it, and /nr:false keeps a leftover normal-priority MSBuild worker from doing a below-normal build's compiling.
+
+### 2026-10-28 · #cmake,build,msvc · CMakeLists.txt
+A precompiled header under /Zi overflows the shared compiler PDB (C1090, error code 12) late in a full build; /Z7 via CMP0141 fixes it, and CMAKE_POLICY_DEFAULT_CMP0141 is needed so JUCE's own subdirectory stops adding /Zi.
