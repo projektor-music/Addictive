@@ -272,7 +272,7 @@ std::array<juce::Point<float>, 7> AhdsrGraphComponent::handlePositions(juce::Rec
     const float releaseMid = times.sustainLevel
                            * (1.0f - EnvelopeCurve::apply(0.5f, parameterValue(ReleaseTensionParam)));
 
-    return { {
+    std::array<juce::Point<float>, 7> positions { {
         { boundaryX(origin, widths, 1), top },
         { boundaryX(origin, widths, 2), top },
         { boundaryX(origin, widths, 3), levelToY(plot, times.sustainLevel) },
@@ -281,6 +281,15 @@ std::array<juce::Point<float>, 7> AhdsrGraphComponent::handlePositions(juce::Rec
         { boundaryX(origin, widths, 2) + widths.decay * 0.5f, levelToY(plot, decayMid) },
         { boundaryX(origin, widths, 4) + widths.release * 0.5f, levelToY(plot, releaseMid) }
     } };
+
+    // The plot has no left padding, so a handle at time zero is pulled in by its radius to draw whole;
+    // clamped here rather than in paint, so the hit test grabs the handle where it is drawn.
+    const float leftmost = plot.getX() + config.getHandleRadius();
+
+    for (auto& position : positions)
+        position.x = juce::jmax(position.x, leftmost);
+
+    return positions;
 }
 
 AhdsrGraphComponent::Handle AhdsrGraphComponent::handleAt(juce::Point<float> point) const

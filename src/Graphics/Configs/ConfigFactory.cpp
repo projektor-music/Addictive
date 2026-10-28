@@ -1067,7 +1067,7 @@ ConfigFactory::ConfigFactory()
                    1.0f, 3.0f,
                    juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f,
                    false, false, 150,
-                   44, 44, AhdsrKnob_Margin));
+                   34, 34, AhdsrKnob_Margin));
 
     // The output module's level knob. It began as a copy of the envelope's, on the reasoning that it
     // is the same control doing the same job; the two sizes diverged on 2026-09-04, which is exactly
@@ -1125,10 +1125,10 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(AhdsrTextLabelDraggable_Margin, EdgeConfig(1, 3, 1, 3));
     edgeConfigs.emplace(AhdsrTextLabelStatic_Margin, EdgeConfig(1, 2, 1, 2));
     edgeConfigs.emplace(AhdsrGraphButtonIcon_Margin, EdgeConfig(3));
-    // Padding rather than margin, so a handle at time zero or full level is drawn whole; none at the
-    // bottom, so the graph's floor meets the scrollbar and a zero-level handle shows as a half
-    // circle, as the developer chose.
-    edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8, 8, 0, 8));
+    // Padding rather than margin, so a handle at full level or the right end is drawn whole; none at
+    // the bottom, so the floor meets the scrollbar, and none at the left, so the curve starts at the corner.
+    edgeConfigs.emplace(AhdsrGraph_Padding, EdgeConfig(8, 8, 0, 0));
+    edgeConfigs.emplace(AhdsrPanel_Padding, EdgeConfig(0, 0, 3, 0));
     edgeConfigs.emplace(CurveEditor_Padding, EdgeConfig(10));
     edgeConfigs.emplace(LfoCurveEditor_Padding, EdgeConfig(5, 10, 5, 10));
     edgeConfigs.emplace(ModWheelCurveEditor_Padding, EdgeConfig(5, 10, 5, 10));
@@ -1143,7 +1143,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(LfoCard_Padding, EdgeConfig(4, 8, 4, 8));
     edgeConfigs.emplace(LfoTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(LfoMenuDropdown_Margin, EdgeConfig(2));
-    edgeConfigs.emplace(AhdsrKnob_Margin, EdgeConfig(4));
+    edgeConfigs.emplace(AhdsrKnob_Margin, EdgeConfig(2));
 
     // The module's four bands. The toggles carry the widest margin of the group because they sit
     // side by side: their margins meet in the middle of the row, so the visible gap between the two
@@ -1713,7 +1713,7 @@ ConfigFactory::ConfigFactory()
         PanelConfig(std::nullopt,
                     ModulationPanel_Background, ModulationPanel_OutlineMain, ModulationPanel_OutlineAccent,
                     ModulationPanel_Selected, ModulationPanel_BackgroundHover, 1.0f,
-                    357, 204, Panel_Padding));
+                    357, 204, AhdsrPanel_Padding));
 
     // No fixed height here even though the dock has one. Constants::modulatorPanelHeight owns that
     // number, because Constants::minHeight is derived from it at compile time and a config read at

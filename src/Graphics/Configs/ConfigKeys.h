@@ -153,7 +153,8 @@ namespace ConfigKeys
         AhdsrTextLabelDraggable_Margin,     // Spacing around each of the envelope's five value readouts
         AhdsrTextLabelStatic_Margin,        // Spacing around each of the envelope's five stage-name labels
         AhdsrGraphButtonIcon_Margin,        // Spacing around the envelope graph's view-mode toggle button
-        AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area on three sides; none at the bottom, so the floor meets the scrollbar
+        AhdsrGraph_Padding,                 // Inset between the graph's border and its plotting area at the top and right; none at the left or bottom, so the curve starts at the corner
+        AhdsrPanel_Padding,                 // Inset of the amp envelope card's content; none at the top, so the graph meets the card's outline
         CurveEditor_Padding,                // The same inset for the remap curve editor, whose endpoint handles sit exactly on the axis ends
         LfoCurveEditor_Padding,             // The same inset again for the LFO's curve, which is drawn small enough that a clipped handle is the whole handle
         ModWheelCurveEditor_Padding,        // The same inset for the mod wheel's remap graph

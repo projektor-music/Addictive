@@ -366,7 +366,7 @@ private:
     /** The inverse of levelToY(), clamped to 0..1. */
     [[nodiscard]] static float yToLevel(juce::Rectangle<float> plot, float y);
 
-    /** Where each of the seven handles currently sits, in component coordinates. */
+    /** Where each of the seven handles currently sits, in component coordinates, never closer to the plot's left edge than the handle radius. */
     [[nodiscard]] std::array<juce::Point<float>, 7> handlePositions(juce::Rectangle<float> plot,
                                                                     const SegmentWidths& widths,
                                                                     const StageTimes& times) const;

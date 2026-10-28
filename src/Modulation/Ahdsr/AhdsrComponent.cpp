@@ -138,7 +138,7 @@ void AhdsrComponent::resized()
     layoutRow(graphRow, graphArea);
 
     // Taken from the knob row's share rather than the graph's, which is what makes it free: the
-    // knob is a fixed 44px in a slot that was taller than it needed, so the strip comes out of
+    // knob is fixed-size in a slot that was taller than it needed, so the strip comes out of
     // slack that was doing nothing rather than out of the plotting area.
     const auto scrollBarArea = content.removeFromTop(config.getScrollBarHeight());
 
