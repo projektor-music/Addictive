@@ -13,9 +13,32 @@
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterScope.h"
+#include "Core/Presets/PresetController.h"
+#include "Core/Presets/PresetLibrary.h"
+#include "Core/Presets/PresetSession.h"
+#include "Core/Presets/PresetTarget.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
 #include "PluginProcessor.h"
+
+namespace
+{
+    /** A target owning a plain list of values, so the modified check is tested apart from any processor. */
+    class StubTarget final : public PresetTarget
+    {
+    public:
+        std::vector<float> values;
+        std::vector<float> defaults;
+
+        [[nodiscard]] juce::String getComponentId() const override { return {}; }
+        [[nodiscard]] juce::String getFolderPath() const override { return {}; }
+        [[nodiscard]] juce::ValueTree capture() const override { return {}; }
+        void apply(const juce::ValueTree&) override {}
+        void resetToDefault() override { values = defaults; }
+        void readOwnedValues(std::vector<float>& out) const override { out = values; }
+        void readDefaultValues(std::vector<float>& out) const { out = defaults; }
+    };
+}
 
 //==============================================================================
 /**
@@ -313,11 +336,66 @@ public:
             expect(block.getMagnitude(0, blockSize) > 0.0f,
                    "the still-held note did not come back, so the reset never reached the engine");
         }
+
+        beginTest("a modified Init survives a reopen");
+        {
+            StubTarget target;
+            target.values = target.defaults = { 0.0f, 0.5f };
+
+            PresetSession session;
+            PresetController controller = makeController(target, session);
+            expect(! controller.isModified(), "a fresh Init reads as modified");
+
+            target.values[1] = 0.9f;
+            expect(controller.isModified(), "the edit was not noticed");
+
+            juce::ValueTree state("STATE");
+            session.writeInto(state);
+
+            PresetSession reopened;
+            reopened.readFrom(state);
+            PresetController reopenedController = makeController(target, reopened);
+
+            expect(reopenedController.isModified(), "closing and reopening forgot the edit");
+        }
+
+        beginTest("a state without snapshots compares Init to the defaults");
+        {
+            StubTarget target;
+            target.values = target.defaults = { 0.0f, 0.5f };
+
+            // An entry stored by set() carries no snapshot, which is what a state saved before
+            // snapshots were persisted looks like.
+            PresetSession saved;
+            saved.set(sessionKey, PresetSession::Entry {});
+
+            juce::ValueTree state("STATE");
+            saved.writeInto(state);
+
+            PresetSession edited;
+            edited.readFrom(state);
+            target.values[1] = 0.9f;
+            expect(makeController(target, edited).isModified(), "an edited Init read as clean");
+
+            PresetSession untouched;
+            untouched.readFrom(state);
+            target.values = target.defaults;
+            expect(! makeController(target, untouched).isModified(), "a default Init read as modified");
+        }
     }
 
 private:
     static constexpr double sampleRate = 44100.0;
     static constexpr int blockSize = 512;
+
+    static inline const juce::String sessionKey { "stub" };
+
+    /** A controller over `target`, whose library root is never created because the modified check reads no file. */
+    static PresetController makeController(PresetTarget& target, PresetSession& session)
+    {
+        return { target, PresetLibrary(juce::File::getSpecialLocation(juce::File::tempDirectory), "Stub"), session,
+                 sessionKey };
+    }
 
     // The four scopes, listed because nothing in the enum enumerates itself. An enumerator added
     // without a line here makes the exhaustiveness case above test a partition it no longer covers.
