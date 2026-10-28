@@ -659,15 +659,15 @@ public:
             expect(fixture.router.findStrip(ModTarget::Osc1_Cent) >= 0, "another target's strip went too");
         }
 
-        beginTest("strips order by their earliest modulator in bar order, then by target number");
+        beginTest("cards come back in creation order whatever the targets' numbers, blocks in bar order");
         {
             Fixture fixture;
 
             const std::vector<ModulationSourceId> barOrder { ModulationSourceId::AmpEnv, ModulationSourceId::Lfo1,
                                                              ModulationSourceId::ModWheel };
 
-            fixture.router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_Octave, 0.1f, false);
-            fixture.router.assign(ModulationSourceId::AmpEnv, ModTarget::AmpEnv_Sustain, 0.1f, false);
+            fixture.router.assign(ModulationSourceId::Lfo1, ModTarget::AmpEnv_Sustain, 0.1f, false);
+            fixture.router.assign(ModulationSourceId::AmpEnv, ModTarget::Osc1_Octave, 0.1f, false);
             fixture.router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_Cent, 0.1f, false);
             fixture.router.assign(ModulationSourceId::AmpEnv, ModTarget::Osc1_Cent, 0.1f, false);
 
@@ -677,25 +677,67 @@ public:
 
             if (strips.size() == 3)
             {
-                expect(strips[0].target == ModTarget::Osc1_Cent);
-                expect(strips[1].target == ModTarget::AmpEnv_Sustain);
-                expect(strips[2].target == ModTarget::Osc1_Octave);
+                expect(strips[0].target == ModTarget::AmpEnv_Sustain);
+                expect(strips[1].target == ModTarget::Osc1_Octave);
+                expect(strips[2].target == ModTarget::Osc1_Cent);
 
-                expect(strips[0].group == ModulationSourceId::AmpEnv);
-                expect(strips[1].group == ModulationSourceId::AmpEnv);
-                expect(strips[2].group == ModulationSourceId::Lfo1);
+                expectEquals((int) strips[2].assignmentIndices.size(), 2);
 
-                expectEquals((int) strips[0].assignmentIndices.size(), 2);
-
-                if (strips[0].assignmentIndices.size() == 2)
+                if (strips[2].assignmentIndices.size() == 2)
                 {
-                    expect(fixture.router.getAssignment(strips[0].assignmentIndices[0]).source == ModulationSourceId::AmpEnv);
-                    expect(fixture.router.getAssignment(strips[0].assignmentIndices[1]).source == ModulationSourceId::Lfo1);
+                    expect(fixture.router.getAssignment(strips[2].assignmentIndices[0]).source == ModulationSourceId::AmpEnv);
+                    expect(fixture.router.getAssignment(strips[2].assignmentIndices[1]).source == ModulationSourceId::Lfo1);
                 }
 
                 for (const auto& strip : strips)
                     expectEquals(strip.stripElement, fixture.router.findStrip(strip.target));
             }
+        }
+
+        beginTest("an added card is empty, and goes once a modulator is added and removed");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_Cent;
+            const std::vector<ModulationSourceId> barOrder { ModulationSourceId::AmpEnv, ModulationSourceId::Lfo1 };
+
+            fixture.router.addStrip(target);
+            fixture.router.addStrip(target);
+
+            auto strips = fixture.router.orderedStrips(barOrder);
+            expectEquals((int) strips.size(), 1, "adding a card twice made two");
+
+            if (strips.size() == 1)
+            {
+                expect(strips[0].target == target);
+                expect(strips[0].assignmentIndices.empty());
+            }
+
+            fixture.router.assign(ModulationSourceId::Lfo1, target, 0.2f, false);
+            fixture.router.removeAssignment(fixture.router.findAssignment(ModulationSourceId::Lfo1, target));
+
+            expect(fixture.router.orderedStrips(barOrder).empty(), "removing the card's last modulator left the card");
+        }
+
+        beginTest("ensureStripsForAssignments gives every assigned target a card");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_Cent;
+
+            fixture.router.assign(ModulationSourceId::Lfo1, target, 0.2f, false);
+            // What a preset saved before every assigned target had an element loads as.
+            auto& domainState = fixture.processor.getDomainStateRegistry();
+            domainState.setActiveCount(domainState.resolve(DomainStateConfigs::modStripID), 0);
+
+            expect(fixture.router.orderedStrips({}).empty(), "a target with no element was listed");
+
+            fixture.router.ensureStripsForAssignments();
+            fixture.router.ensureStripsForAssignments();
+
+            const auto strips = fixture.router.orderedStrips({});
+            expectEquals((int) strips.size(), 1);
+            expect(fixture.router.findStrip(target) >= 0);
         }
 
         beginTest("every real target has an amount target named after it");

@@ -15,7 +15,6 @@
 #include <cmath>
 #include <stdexcept>
 #include <string>
-#include <tuple>
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/EffectConfigs.h"
@@ -848,45 +847,41 @@ std::vector<ModulationRouter::OrderedStrip> ModulationRouter::orderedStrips(
     };
 
     std::vector<OrderedStrip> strips;
+    const int stripCount = juce::jlimit(0, Constants::maxModulationAssignments, domainState.getActiveCount(stripEntry));
     const int count = getAssignmentCount();
 
-    // A linear search over the strips found so far, which is enough for 128 assignments.
-    for (int index = 0; index < count; ++index)
+    for (int element = 0; element < stripCount; ++element)
     {
-        const auto target = getAssignment(index).target;
+        OrderedStrip strip;
+        strip.target = (ModTarget) (int) std::lround(domainState.get(stripEntry, element,
+                                                                     DomainStateConfigs::modStripTargetLane));
+        strip.stripElement = element;
 
-        auto strip = std::find_if(strips.begin(), strips.end(),
-                                  [target](const OrderedStrip& candidate) { return candidate.target == target; });
+        for (int index = 0; index < count; ++index)
+            if (getAssignment(index).target == strip.target)
+                strip.assignmentIndices.push_back(index);
 
-        if (strip == strips.end())
-        {
-            strips.push_back({ target });
-            strip = strips.end() - 1;
-        }
-
-        strip->assignmentIndices.push_back(index);
-    }
-
-    for (auto& strip : strips)
-    {
         std::sort(strip.assignmentIndices.begin(), strip.assignmentIndices.end(), [&](const int a, const int b)
         {
             return std::make_pair(rankOf(getAssignment(a).source), a) < std::make_pair(rankOf(getAssignment(b).source), b);
         });
 
-        strip.group = getAssignment(strip.assignmentIndices.front()).source;
-        strip.stripElement = findStrip(strip.target);
+        strips.push_back(std::move(strip));
     }
 
-    std::stable_sort(strips.begin(), strips.end(), [&rankOf](const OrderedStrip& a, const OrderedStrip& b)
-    {
-        return std::make_tuple(rankOf(a.group), (int) ModulationTargets::baseTargetOf(a.target),
-                               ModulationTargets::isAmountTarget(a.target))
-             < std::make_tuple(rankOf(b.group), (int) ModulationTargets::baseTargetOf(b.target),
-                               ModulationTargets::isAmountTarget(b.target));
-    });
-
     return strips;
+}
+
+void ModulationRouter::addStrip(const ModTarget target)
+{
+    if (findStrip(target) < 0)
+        appendStrip(target);
+}
+
+void ModulationRouter::ensureStripsForAssignments()
+{
+    for (int index = 0; index < getAssignmentCount(); ++index)
+        addStrip(getAssignment(index).target);
 }
 
 bool ModulationRouter::hasAssignments(const ModTarget target) const
