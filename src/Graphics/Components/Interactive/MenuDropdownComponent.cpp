@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "MenuDropdownComponent.h"
+#include "Graphics/Components/BoxPainter.h"
 #include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
@@ -200,11 +201,8 @@ void MenuDropdownComponent::paint(juce::Graphics& g)
     // fillAll() would flood it, which is the one call that silently defeats the box model.
     const auto border = getBorderBounds();
 
-    g.setColour(resolveColor(config.getBackgroundKey()));
-    g.fillRect(border);
-
-    g.setColour(resolveColor(config.getOutlineKey()));
-    g.drawRoundedRectangle(border.toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
+    BoxPainter::paint(g, border.toFloat(), resolveColor(config.getBackgroundKey()),
+                      resolveColor(config.getOutlineKey()), config.getOutlineWidth(), config.getOutlineRounding());
 
     // Read off this config, not the rows' MenuItemConfig, so the trigger's text and its rows' text
     // stay independently authorable.

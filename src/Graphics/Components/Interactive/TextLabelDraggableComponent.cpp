@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "TextLabelDraggableComponent.h"
+#include "Graphics/Components/BoxPainter.h"
 
 #include "Graphics/Navigation/NavigationStep.h"
 #include "Graphics/Navigation/NavigationAccessibility.h"
@@ -231,8 +232,8 @@ void TextLabelDraggableComponent::paint(juce::Graphics& g)
     // fillAll() specifically cannot be used here -- it would flood the margin band as well, which
     // is the one call that silently defeats the box model.
     const auto border = getBorderBounds();
-    g.setColour(resolveColor(config.getBackgroundKey()));
-    g.fillRect(border);
+    BoxPainter::paint(g, border.toFloat(), resolveColor(config.getBackgroundKey()),
+                      resolveColor(config.getOutlineKey()), config.getOutlineWidth(), 0.0f);
 
     auto font = FontManager::getInstance().get(config.getFont());
     g.setFont(font.withHeight(resolveTextHeight(config.getTextHeight())));
@@ -244,11 +245,6 @@ void TextLabelDraggableComponent::paint(juce::Graphics& g)
     const juce::String value = parameter.getTextForValue(parameter.getValue(), 0);
     const juce::String unit = parameter.getLabel();
     g.drawText(unit.isEmpty() ? value : value + " " + unit, getContentBounds(), juce::Justification::centred);
-
-    // drawRect contains its stroke inside the rectangle it is given, unlike drawRoundedRectangle,
-    // so the outline sits wholly within the border box and none of it bleeds into the margin.
-    g.setColour(resolveColor(config.getOutlineKey()));
-    g.drawRect(border, static_cast<int>(config.getOutlineWidth()));
 
     // Last, so the excursion track sits over the field rather than under its fill.
     paintModulation(g);

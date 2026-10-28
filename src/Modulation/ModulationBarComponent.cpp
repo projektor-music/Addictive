@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "ModulationBarComponent.h"
+#include "Graphics/Components/BoxPainter.h"
 
 #include "Core/Managers/ColorManager.h"
 #include "Graphics/Configs/ConfigFactory.h"
@@ -51,15 +52,12 @@ int ModulationBarComponent::getRequiredWidth() const
 void ModulationBarComponent::paint(juce::Graphics& g)
 {
     const auto area = getContentBounds().toFloat();
-    const float rounding = config.getOutlineRounding();
     auto& factory = ConfigFactory::getInstance();
     auto& colours = ColorManager::getInstance();
 
-    g.setColour(colours.get(factory.getStateColorConfig(config.getBackgroundKey()).getBase()));
-    g.fillRoundedRectangle(area, rounding);
-
-    g.setColour(colours.get(factory.getStateColorConfig(config.getOutlineKey()).getBase()));
-    g.drawRoundedRectangle(area.reduced(config.getOutlineWidth() * 0.5f), rounding, config.getOutlineWidth());
+    BoxPainter::paint(g, area, colours.get(factory.getStateColorConfig(config.getBackgroundKey()).getBase()),
+                      colours.get(factory.getStateColorConfig(config.getOutlineKey()).getBase()),
+                      config.getOutlineWidth(), config.getOutlineRounding());
 }
 
 void ModulationBarComponent::resized()

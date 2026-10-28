@@ -9,6 +9,7 @@
 */
 
 #include "VoiceSectionComponent.h"
+#include "Graphics/Components/BoxPainter.h"
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
@@ -130,14 +131,10 @@ void VoiceSectionComponent::resized()
 void VoiceSectionComponent::paint(juce::Graphics& g)
 {
     auto& factory = ConfigFactory::getInstance();
-    const auto width = config.getKeyboardBoxOutlineWidth();
-    // Inset by half the outline so the stroke lands inside the box.
-    const auto box = keyboardBox.toFloat().reduced(width * 0.5f);
-
-    g.setColour(factory.getStateColorConfig(config.getKeyboardBoxBackgroundKey()).getColor(std::nullopt));
-    g.fillRoundedRectangle(box, config.getKeyboardBoxRounding());
-    g.setColour(factory.getStateColorConfig(config.getKeyboardBoxOutlineKey()).getColor(std::nullopt));
-    g.drawRoundedRectangle(box, config.getKeyboardBoxRounding(), width);
+    BoxPainter::paint(g, keyboardBox.toFloat(),
+                      factory.getStateColorConfig(config.getKeyboardBoxBackgroundKey()).getColor(std::nullopt),
+                      factory.getStateColorConfig(config.getKeyboardBoxOutlineKey()).getColor(std::nullopt),
+                      config.getKeyboardBoxOutlineWidth(), config.getKeyboardBoxRounding());
 }
 
 void VoiceSectionComponent::setKeyboardEnabled(bool enabled)

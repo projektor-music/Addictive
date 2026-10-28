@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "ModulationChipComponent.h"
+#include "Graphics/Components/BoxPainter.h"
 #include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
@@ -178,14 +179,10 @@ void ModulationChipComponent::paint(juce::Graphics& g)
 
     const auto accent = state.getAccent(source);
 
-    g.setColour(accent.withAlpha(opacity));
-    g.fillRoundedRectangle(border, config.getOutlineRounding());
-
     // Full strength on the outline whatever the fill is doing, so a chip at rest still reads as a
     // thing with an edge rather than as a wash.
-    g.setColour(accent);
-    g.drawRoundedRectangle(border.reduced(config.getOutlineWidth() * 0.5f),
-                           config.getOutlineRounding(), config.getOutlineWidth());
+    BoxPainter::paint(g, border, accent.withAlpha(opacity), accent, config.getOutlineWidth(),
+                      config.getOutlineRounding());
 
     g.setColour(resolveColor(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont())

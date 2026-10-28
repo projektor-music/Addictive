@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "ButtonIconComponent.h"
+#include "Graphics/Components/BoxPainter.h"
 #include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
@@ -31,11 +32,8 @@ void ButtonIconComponent::paint (juce::Graphics& g)
     // which is the one call that silently defeats the whole box model.
     const auto border = getBorderBounds();
 
-    g.setColour (resolveColor(config.getBackgroundKey()));
-    g.fillRect (border);
-
-    g.setColour (resolveColor(config.getOutlineKey()));
-    g.drawRoundedRectangle(border.toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
+    BoxPainter::paint(g, border.toFloat(), resolveColor(config.getBackgroundKey()),
+                      resolveColor(config.getOutlineKey()), config.getOutlineWidth(), config.getOutlineRounding());
 
     g.setColour (resolveColor(config.getIconKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));

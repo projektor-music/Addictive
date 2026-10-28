@@ -10,6 +10,7 @@
 
 #include <JuceHeader.h>
 #include "ButtonTextComponent.h"
+#include "Graphics/Components/BoxPainter.h"
 #include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Core/Util/Constants.h"
@@ -141,11 +142,8 @@ void ButtonTextComponent::paint (juce::Graphics& g)
     // rectangles now genuinely differ, and this is why that took no change here.
     const auto border = getBorderBounds();
 
-    g.setColour (hoverAdjusted(config.getBackgroundKey()));
-    g.fillRect (border);
-
-    g.setColour (hoverAdjusted(config.getOutlineKey()));
-    g.drawRoundedRectangle(border.toFloat(), config.getOutlineRounding(), config.getOutlineWidth());
+    BoxPainter::paint(g, border.toFloat(), hoverAdjusted(config.getBackgroundKey()),
+                      hoverAdjusted(config.getOutlineKey()), config.getOutlineWidth(), config.getOutlineRounding());
 
     g.setColour (hoverAdjusted(config.getTextKey()));
     g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
