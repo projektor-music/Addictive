@@ -1186,7 +1186,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ControlBoxSliderHorizontal_Margin, EdgeConfig(2));
     edgeConfigs.emplace(MenuDropdown_Padding, EdgeConfig(5, 0));
     edgeConfigs.emplace(MenuItem_Padding, EdgeConfig(0, 0, 0, 6));
-    edgeConfigs.emplace(PresetBrowserMenuDropdown_Padding, EdgeConfig(0, 0, 0, 6));
+    edgeConfigs.emplace(PresetBrowserMenuDropdown_Padding, EdgeConfig(0, 0, 0, 7));
 
     // Top edge only: the gap between a panel's header strip and its content. The other three are
     // zero because a panel's content currently spans its full width and reaches its bottom edge --
@@ -1238,7 +1238,7 @@ ConfigFactory::ConfigFactory()
     // this codebase is made.
     edgeConfigs.emplace(MusicalScaleToggleButton_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(MusicalScaleMenuDropdown_Margin, EdgeConfig(2, 1));
-    edgeConfigs.emplace(MusicalScaleMenuDropdown_Padding, EdgeConfig(0, 0, 0, 4));
+    edgeConfigs.emplace(MusicalScaleMenuDropdown_Padding, EdgeConfig(0, 0, 0, 5));
     edgeConfigs.emplace(MusicalScaleMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     // Padding wider on the left than the right: the text is left-aligned, so the caret sits at its
     // leading edge, and a caret drawn hard against the outline reads as a rendering fault rather
@@ -1261,7 +1261,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(KeyboardStrip_Padding, EdgeConfig(4));
     edgeConfigs.emplace(BendRangeTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(VoiceToggleButton_Margin, EdgeConfig(2, 1));
-    edgeConfigs.emplace(VoiceTextLabelDraggable_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(VoiceTextLabelDraggable_Margin, EdgeConfig(2, 1));
     edgeConfigs.emplace(VoiceTextLabelStatic_Margin, EdgeConfig(2, 1));
 
     edgeConfigs.emplace(TuningTextLabelDraggable_Margin, EdgeConfig(2, 1));
@@ -1512,7 +1512,7 @@ ConfigFactory::ConfigFactory()
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
                             PianoKey_ScaleMarker,
                             PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 4, 12, 90, 170, 120,
-                            KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 30, 22, VoiceSection,
+                            KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 34, 22, VoiceSection,
                             KeyboardHighlightTextLabelStatic, 4, KeyboardStrip_Padding));
 
     voiceSectionConfigs.emplace(VoiceSection,
