@@ -106,6 +106,7 @@ namespace ConfigKeys
         PresetBrowserButtonIconMain,    // The main window's preset browser buttons
         WaveformDisplayButtonIcon,      // The waveform display's options button, which opens its scale menu
         ModulationRowButtonIcon,        // The delete icon on a modulator row in the parameter popup -- the ONE way an assignment is removed
+        ModMatrixCardButtonIcon,        // A Mod Matrix card's delete button and its blocks' remove buttons
         InsertSlotButtonIcon,           // An insert slot's pop-out button, which opens the effect's expanded editor
         VoiceKeyboardButtonIcon,        // The voice section's computer-keyboard toggle
         ManualModeButtonIcon,           // The global preset browser's latching manual-mode toggle
@@ -126,6 +127,8 @@ namespace ConfigKeys
         CurveEditorSnapButton,          // A curve editor's latching snap-to-grid toggle
         LfoSnapButton,                  // The LFO grid strip's snap toggle, which takes the card's styling rather than the shared curve editor's
         ModulationRowBipolarButton,     // A modulator row's latching unipolar/bipolar toggle
+        ModMatrixCardButton,            // A Mod Matrix card's latching bypass
+        ModMatrixPolarityButton,        // A Mod Matrix block's latching polarity toggle
         FloatingWindowCloseButton,      // A floating window's close (X) button
         InsertSlotToggleButton,         // Shared style for an insert slot's three latching target toggles
         OutputToggleButton,             // Shared style for the oscillator output module's mute and invert toggles
@@ -161,6 +164,8 @@ namespace ConfigKeys
         AhdsrKnob_Margin,                   // Spacing around each of the anchor envelope's five stage knobs
         ConfirmPopup_Padding,               // Inset between the confirm popup's box border and its message and buttons
         ModulationRow_Padding,              // Inset between a modulator row's bounds and the controls it lays across
+        ModMatrixBlock_Padding,             // Inset between a Mod Matrix block's outline and its two rows
+        ModMatrixTextLabelStatic_Margin,    // Spacing either side of a Mod Matrix card's name
         ModulationRowTextLabelDraggable_Margin, // Spacing around a modulator row's depth field
         ModulationRowButtonText_Margin,     // Spacing around a modulator row's bipolar toggle
         ModulationRowButtonIcon_Margin,     // Spacing around a modulator row's delete icon
@@ -257,6 +262,7 @@ namespace ConfigKeys
         FloatingWindowMenuDropdown,     // The window menu's list
         InsertSlotMenuDropdown,         // Style for an empty insert slot's effect picker -- a list style only, since the slot itself is the trigger
         WaveformDisplayMenuDropdown,    // Style for the waveform display's options menu -- a list style only, with no trigger box of its own
+        ModMatrixAddMenuDropdown,       // The Mod Matrix's add-modulator and add-parameter cards
         LfoMenuDropdown,                // Shared style for the LFO card's trigger and timebase dropdowns
         ModulationChipMenuDropdown,     // The list a chip's right-click opens
         EffectsCanvasMenuDropdown,      // The canvas's right-click add menu
@@ -454,8 +460,6 @@ namespace ConfigKeys
         ModulatorAccent_ModWheel,                      // The mod wheel's type accent, read the same way
         ModMatrixStrip_Background,                     // Fill of a Mod Matrix strip
         ModMatrixStrip_Outline,                        // Outline of a Mod Matrix strip
-        ModMatrixStrip_HeaderBackground,               // Fill of a Mod Matrix strip's header band
-        ModMatrixTextLabelStatic_Group_Text,           // Text colour of a Mod Matrix modulator group's label
         ModMatrixTextLabelStatic_Empty_Text,           // Text colour of the empty Mod Matrix tab's line
         ModMatrixTextLabelStatic_Name_Text,            // Text colour of a Mod Matrix strip's name
         ModMatrixTextLabelStatic_Amount_Text,          // Text colour of the label beside a Mod Matrix strip's amount
@@ -687,6 +691,7 @@ namespace ConfigKeys
         AhdsrTextLabelDraggable_Sustain,        // The envelope's sustain readout, shown in decibels
         CurveEditorTextLabelDraggable,          // Shared style for a curve editor's two grid-division fields
         ModulationRowTextLabelDraggable,        // A modulator row's depth field, which reads as a percentage or in the target's own units
+        ModMatrixTextLabelDraggable_Depth,      // A Mod Matrix block's depth field
         LfoTextLabelDraggable,                  // The LFO card's rate field, which shows either a frequency or a beat division
         BendRangeTextLabelDraggable,            // The pitch wheel's up and down range
         VoiceTextLabelDraggable,                // Voices and Glide
@@ -718,10 +723,10 @@ namespace ConfigKeys
         WaveformDisplayTextLabelStatic,         // The Scale and Time captions in the waveform display's bar
         EffectFaceTextLabelStatic,              // The name under each effect face knob
         NodePopupTextLabelStatic,               // The node popup's cable labels
-        ModMatrixTextLabelStatic_Group,         // The label naming a modulator group above its Mod Matrix strips
         ModMatrixTextLabelStatic_Empty,         // The one line the Mod Matrix tab shows when nothing is modulated
         ModMatrixTextLabelStatic_Name,          // The name in a Mod Matrix strip's header
-        ModMatrixTextLabelStatic_Amount,        // The label beside a Mod Matrix strip's amount field
+        ModMatrixTextLabelStatic_Amount,        // The label above a Mod Matrix card's amount field
+        ModMatrixTextLabelStatic_BlockName,     // A Mod Matrix block's modulator name
     };
 
     enum TextTerminalType

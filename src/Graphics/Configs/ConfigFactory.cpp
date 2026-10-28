@@ -214,14 +214,10 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(ModMatrixStrip_Outline,
         StateColorConfig(ColorManager::Foreground_2));
-    stateColorConfigs.emplace(ModMatrixStrip_HeaderBackground,
-        StateColorConfig(ColorManager::Background_3));
-    stateColorConfigs.emplace(ModMatrixTextLabelStatic_Group_Text,
-        StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(ModMatrixTextLabelStatic_Empty_Text,
         StateColorConfig(ColorManager::Text_alt));
     stateColorConfigs.emplace(ModMatrixTextLabelStatic_Name_Text,
-        StateColorConfig(ColorManager::Text_header));
+        StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(ModMatrixTextLabelStatic_Amount_Text,
         StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(ModMatrixAnalyzer_Background,
@@ -1034,15 +1030,18 @@ ConfigFactory::ConfigFactory()
         ModulationBarConfig(ModulationChip, ModulationBar_Background, ModulationBar_Outline, 84, 3, 1.0f, 0.0f,
                             ModulationBar_Padding));
 
-    // Feel values: a strip is wide enough for a block's depth field and the analyzer, and the gaps read groups apart.
+    // A card is 100 wide: 92 of content inside a 4 px inset, which a block's 61 px depth field, a 3 px gap and an 18 px
+    // button fill between its 5 px paddings.
     modMatrixConfigs.emplace(ModMatrix,
-        ModMatrixConfig(ModMatrixViewportHorizontal, ModMatrixBodyViewport,
-                        ModMatrixTextLabelStatic_Group, ModMatrixTextLabelStatic_Empty,
-                        ModMatrixStrip_Background, ModMatrixStrip_Outline, ModMatrixStrip_HeaderBackground,
-                        ModMatrixTextLabelStatic_Name, EffectFaceBypassButton, ModulationRowButtonIcon,
-                        ModMatrixTextLabelStatic_Amount, ModulationRowTextLabelDraggable, ModulationRow,
+        ModMatrixConfig(ModMatrixViewportHorizontal, ModMatrixBodyViewport, ModMatrixTextLabelStatic_Empty,
+                        ModMatrixStrip_Background, ModMatrixStrip_Outline, ModMatrixTextLabelStatic_Name,
+                        ModMatrixCardButton, ModMatrixCardButtonIcon,
+                        ModMatrixTextLabelStatic_Amount, ModulationRowTextLabelDraggable,
+                        ModMatrixTextLabelStatic_BlockName, ModMatrixTextLabelDraggable_Depth,
+                        ModMatrixPolarityButton, ModMatrixCardButtonIcon, ModMatrixBlock_Padding, ModMatrixAddMenuDropdown,
                         ModMatrixAnalyzer_Background, ModMatrixAnalyzer_Base, ModMatrixAnalyzer_Live,
-                        8, 150, 6, 16, 16, 2, 20, 24, 56, 10, 4, 2.0f, 46, 1.0f, 0.45f));
+                        8, 100, 4, 28, 3, 47, 3, 18, 14, 18, 24, 53, 10, 2.0f,
+                        1.0f, 0.12f, 0.5f, 0.45f));
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
         BoxSliderHorizontalConfig(ControlBoxSliderHorizontal_Background, ControlBoxSliderHorizontal_Outline,
@@ -1181,6 +1180,8 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(OutputTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(OutputTextLabelStatic_Margin, EdgeConfig(2));
     edgeConfigs.emplace(EffectFaceTextLabelStatic_Margin, EdgeConfig(2, 0));
+    edgeConfigs.emplace(ModMatrixBlock_Padding, EdgeConfig(4, 5, 4, 5));
+    edgeConfigs.emplace(ModMatrixTextLabelStatic_Margin, EdgeConfig(2, 0));
     edgeConfigs.emplace(OutputToggleButton_Margin, EdgeConfig(3));
     edgeConfigs.emplace(ControlBoxSliderHorizontal_Margin, EdgeConfig(2));
     edgeConfigs.emplace(MenuDropdown_Padding, EdgeConfig(5, 0));
@@ -1290,6 +1291,10 @@ ConfigFactory::ConfigFactory()
         ButtonIconConfig(EffectsCanvasButtonIcon_Background, EffectsCanvasButtonIcon_Outline, EffectsCanvasButtonIcon_Icon,
                          FontManager::Icon, 12, 1.0f, 3.0f,
                          std::nullopt, std::nullopt, EffectsCanvasButtonIcon_Margin));
+
+    buttonIconConfigs.emplace(ModMatrixCardButtonIcon,
+        ButtonIconConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Icon, 14, 1.0f, 0.0f));
 
     // The header button style, so the window menu reads as one of the title bar's buttons.
     buttonIconConfigs.emplace(FloatingWindowMenuButtonIcon,
@@ -1415,6 +1420,16 @@ ConfigFactory::ConfigFactory()
     buttonTextConfigs.emplace(EffectFaceBypassButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
                          FontManager::Icon, 14, 1.0f, 0.0f, true));
+
+    // The header button style, square, so a card's bypass and a block's polarity match the buttons beside them.
+    buttonTextConfigs.emplace(ModMatrixCardButton,
+        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Icon, 14, 1.0f, 0.0f, true));
+
+    // The text font rather than the icon font, which has no "±".
+    buttonTextConfigs.emplace(ModMatrixPolarityButton,
+        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Main, 13, 1.0f, 0.0f, true));
 
     // The popup's mute and solo latch in the insert slot's former toggle style.
     buttonTextConfigs.emplace(ConfirmPopupButton,
@@ -1666,6 +1681,16 @@ ConfigFactory::ConfigFactory()
                            // the longest entry ("Normalised") and the ceiling keeps a list off the trace.
                            90, 200,
                            std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
+
+    // The waveform display's style, square and centred, so a "+" card reads as one of the card's buttons.
+    menuDropdownConfigs.emplace(ModMatrixAddMenuDropdown,
+        MenuDropdownConfig(WaveformDisplayMenuItem,
+                           WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
+                           FontManager::Main, 13, 1.0f, 0.0f,
+                           WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
+                           1, 120, 260,
+                           std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding,
+                           juce::Justification::centred));
 
     menuItemConfigs.emplace(ModulationChipMenuItem,
         MenuItemConfig(ModulationChipMenu_Background, ModulationChipMenu_BackgroundDeepest,
@@ -1942,6 +1967,12 @@ ConfigFactory::ConfigFactory()
                                  FontManager::Main, 11, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, ModulationRowTextLabelDraggable_Margin));
 
+    textLabelDraggableConfigs.emplace(ModMatrixTextLabelDraggable_Depth,
+        TextLabelDraggableConfig(ModulationRowTextLabelDraggable_Background,
+                                 ModulationRowTextLabelDraggable_Outline,
+                                 ModulationRowTextLabelDraggable_ValueDisplay,
+                                 FontManager::Main, 12, 1.0f, 0.005f));
+
     textLabelDraggableConfigs.emplace(LfoTextLabelDraggable,
         TextLabelDraggableConfig(LfoTextLabelDraggable_Background, LfoTextLabelDraggable_Outline,
                                  LfoTextLabelDraggable_ValueDisplay,
@@ -2040,17 +2071,19 @@ ConfigFactory::ConfigFactory()
         TextLabelStaticConfig(ConfirmPopupTextLabelStatic_Message_Text, FontManager::Main, 14, false,
                               juce::Justification::centred));
 
-    textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_Group,
-        TextLabelStaticConfig(ModMatrixTextLabelStatic_Group_Text, FontManager::Main, 11, false,
-                              juce::Justification::centredLeft));
     textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_Empty,
         TextLabelStaticConfig(ModMatrixTextLabelStatic_Empty_Text, FontManager::Main, 13, false,
                               juce::Justification::centred));
+    // Two centred lines, so a long parameter name wraps under the card's top edge rather than shrinking.
     textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_Name,
         TextLabelStaticConfig(ModMatrixTextLabelStatic_Name_Text, FontManager::Main, 12, false,
-                              juce::Justification::centredLeft));
+                              juce::Justification::centred, std::nullopt, std::nullopt,
+                              ModMatrixTextLabelStatic_Margin, 2));
     textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_Amount,
-        TextLabelStaticConfig(ModMatrixTextLabelStatic_Amount_Text, FontManager::Main, 11, false,
+        TextLabelStaticConfig(ModMatrixTextLabelStatic_Amount_Text, FontManager::Main, 12, false,
+                              juce::Justification::centred));
+    textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_BlockName,
+        TextLabelStaticConfig(ModulationRow_Text, FontManager::Main, 12, false,
                               juce::Justification::centredLeft));
 
     textLabelStaticConfigs.emplace(MusicalScaleTextLabelStatic,
