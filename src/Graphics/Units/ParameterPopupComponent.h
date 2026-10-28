@@ -240,7 +240,6 @@ private:
 
     std::unique_ptr<TextLabelStaticComponent> nameLabel;
     std::unique_ptr<TextEntryComponent> valueField;
-    std::unique_ptr<TextLabelStaticComponent> unitLabel;
     std::unique_ptr<TextLabelStaticComponent> rangeLabel;
 
     // Null on a popup raised from a control that was never wired, which is what makes the list

@@ -87,7 +87,7 @@ ModulationRowComponent::ModulationRowComponent(const ConfigKeys::ModulationRowTy
     depthField = std::make_unique<TextLabelDraggableComponent>(config.getDepthFieldKey(), *depthEditable);
     ManualAnchor::set(*depthField, ManualAnchors::modulationRowDepth);
 
-    bipolarToggle = std::make_unique<ButtonTextComponent>(config.getBipolarKey(), "+/-");
+    bipolarToggle = std::make_unique<ButtonTextComponent>(config.getBipolarKey(), juce::String::fromUTF8("\xc2\xb1"));
     ManualAnchor::set(*bipolarToggle, ManualAnchors::modulationRowBipolar);
     bipolarToggle->onToggle = [this](const bool on)
     {

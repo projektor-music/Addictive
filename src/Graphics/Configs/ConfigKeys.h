@@ -191,6 +191,7 @@ namespace ConfigKeys
         InsertSlotTextLabelDraggable_Margin,// Spacing around each of an insert slot's three depth fields
         InsertSlotButtonIcon_Margin,        // Spacing around an insert slot's pop-out button
         EffectsCanvasButtonIcon_Margin,     // Spacing around the canvas's Fit button
+        EffectFaceTextLabelStatic_Margin,   // Spacing either side of an effect knob's name
         MenuStepperButtonIcon_Margin,       // Spacing around a menu stepper's arrows
         HarmonicGlobalsTextLabelDraggable_Margin, // Spacing around each of the locked slot's three value fields
         HarmonicGlobalsTextLabelStatic_Margin,    // Spacing around each of the locked slot's three descriptor labels
@@ -578,7 +579,6 @@ namespace ConfigKeys
         // different things and have to read differently, so their colours genuinely differ.
         ParameterPopupTextLabelStatic_Name_Text,      // The parameter popup's title, naming which parameter it is about
         ParameterPopupTextLabelStatic_Range_Text,     // The parameter popup's dimmest line, showing the parameter's range
-        ParameterPopupTextLabelStatic_Unit_Text,      // The unit annotation beside the parameter popup's value field
         PresetBrowserComponent_Background,           // Fill behind the whole browser strip, spanning the buttons and the dropdown together
         TuningComponent_Background,                  // Fill behind the tuning unit, drawn inside the same box as its outline
         PresetBrowserButtonIcon_Background,          // The preset browser's back/forward/menu icon buttons fill color
@@ -714,7 +714,6 @@ namespace ConfigKeys
         ConfirmPopupTextLabelStatic_Message,    // The confirm popup's question
         ParameterPopupTextLabelStatic_Name,     // The parameter popup's title
         ParameterPopupTextLabelStatic_Range,    // The parameter popup's range hint
-        ParameterPopupTextLabelStatic_Unit,     // The unit shown beside the parameter popup's value field
         TuningTextLabelStatic,                  // The descriptor labels naming each tuning field
         WaveformDisplayTextLabelStatic,         // The Scale and Time captions in the waveform display's bar
         EffectFaceTextLabelStatic,              // The name under each effect face knob

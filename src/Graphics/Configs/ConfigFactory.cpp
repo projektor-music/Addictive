@@ -808,8 +808,6 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Text_header));
     stateColorConfigs.emplace(ParameterPopupTextLabelStatic_Range_Text,
         StateColorConfig(ColorManager::Text_alt));
-    stateColorConfigs.emplace(ParameterPopupTextLabelStatic_Unit_Text,
-        StateColorConfig(ColorManager::Text_main));
 
     // Black at the config's opacity rather than a palette fill, so the backdrop dims whatever skin is under it.
     stateColorConfigs.emplace(ConfirmPopup_Backdrop,
@@ -1025,11 +1023,12 @@ ConfigFactory::ConfigFactory()
 
     // 22px rows: the popup's own value row is 44% of 120px, so a row half that reads as a list
     // BELOW the value rather than as a second value row competing with it. The controls are cut to
-    // their minimum so the source name keeps 55px: "-100.0 %" on the depth, a glyph pair on the toggle.
+    // their minimum so the source name keeps 53px: "-100.0 %" on the depth, and the polarity and remove
+    // buttons are matching 22px squares.
     modulationRowConfigs.emplace(ModulationRow,
         ModulationRowConfig(ModulationRowTextLabelStatic, ModulationRowTextLabelDraggable,
                             ModulationRowBipolarButton, ModulationRowButtonIcon,
-                            3, 56, 24, 18, 22, ModulationRow_Padding));
+                            3, 56, 22, 22, 22, ModulationRow_Padding));
 
     modulationBarConfigs.emplace(ModulationBar,
         ModulationBarConfig(ModulationChip, ModulationBar_Background, ModulationBar_Outline, 84, 3, 1.0f, 0.0f,
@@ -1181,6 +1180,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ModulationChipMenuItem_Padding, EdgeConfig(0, 0, 0, 6));
     edgeConfigs.emplace(OutputTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(OutputTextLabelStatic_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(EffectFaceTextLabelStatic_Margin, EdgeConfig(2, 0));
     edgeConfigs.emplace(OutputToggleButton_Margin, EdgeConfig(3));
     edgeConfigs.emplace(ControlBoxSliderHorizontal_Margin, EdgeConfig(2));
     edgeConfigs.emplace(MenuDropdown_Padding, EdgeConfig(5, 0));
@@ -1776,7 +1776,7 @@ ConfigFactory::ConfigFactory()
                     InsertSlotPanel_Background, InsertSlotPanel_OutlineMain,
                     InsertSlotPanel_OutlineAccent, InsertSlotPanel_Selected,
                     InsertSlotPanel_BackgroundHover, 1.0f,
-                    176, 220, InsertSlotComponent_Padding));
+                    176, 230, InsertSlotComponent_Padding));
 
     panelConfigs.emplace(NodePopupPanel,
         PanelConfig(std::nullopt,
@@ -2003,10 +2003,11 @@ ConfigFactory::ConfigFactory()
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               OutputTextLabelStatic_Margin));
 
+    // Two lines, so a long knob name wraps rather than shrinking below its neighbours' size.
     textLabelStaticConfigs.emplace(EffectFaceTextLabelStatic,
         TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 12, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
-                              OutputTextLabelStatic_Margin));
+                              EffectFaceTextLabelStatic_Margin, 2));
 
     textLabelStaticConfigs.emplace(NodePopupTextLabelStatic,
         TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 12, false,
@@ -2033,10 +2034,6 @@ ConfigFactory::ConfigFactory()
 
     textLabelStaticConfigs.emplace(ParameterPopupTextLabelStatic_Range,
         TextLabelStaticConfig(ParameterPopupTextLabelStatic_Range_Text, FontManager::Small, 11, false,
-                              juce::Justification::centredLeft));
-
-    textLabelStaticConfigs.emplace(ParameterPopupTextLabelStatic_Unit,
-        TextLabelStaticConfig(ParameterPopupTextLabelStatic_Unit_Text, FontManager::Small, 13, false,
                               juce::Justification::centredLeft));
 
     textLabelStaticConfigs.emplace(ConfirmPopupTextLabelStatic_Message,
@@ -2153,7 +2150,7 @@ ConfigFactory::ConfigFactory()
                          EffectFace_NodeInput, EffectFace_NodeOutput, EffectFace_NodeHover, EffectFace_Selection,
                          EffectVisualizer_Background, EffectVisualizer_Trace, EffectVisualizer_Grid,
                          EffectVisualizer_Text, EffectVisualizer_Tail,
-                         176, 220, 72, 14, 5, 3, 2.0f));
+                         176, 230, 72, 24, 5, 3, 2.0f));
 
     nodePopupConfigs.emplace(NodePopup,
         NodePopupConfig(NodePopupPanel, NodePopupKnob, NodePopupToggleButton, NodePopupButtonIcon,
@@ -2255,7 +2252,7 @@ ConfigFactory::ConfigFactory()
     // beside the row's three controls needs more than the range line "0.10 - 16000.00" does.
     parameterPopupConfigs.emplace(ParameterPopup,
         ParameterPopupConfig(ParameterPopup_Background, ParameterPopup_Outline,
-                             ParameterPopupTextLabelStatic_Name, ParameterPopupTextLabelStatic_Unit,
+                             ParameterPopupTextLabelStatic_Name,
                              ParameterPopupTextLabelStatic_Range, TextEntry,
                              1.0f, 190, 74, ParameterPopup_Padding));
 

@@ -43,7 +43,6 @@ public:
         @param backgroundKey Key for the fill behind the whole popup.
         @param outlineKey    Key for the border drawn around it.
         @param nameKey       Key for the label showing the parameter's name.
-        @param unitKey       Key for the label showing the unit beside the value field.
         @param rangeKey      Key for the label showing the parameter's range.
         @param valueKey      Key for the editable value field.
         @param outlineWidth  Outline stroke width in pixels.
@@ -55,13 +54,13 @@ public:
                              has no sibling to sit apart from, so this is normally unset.
     */
     ParameterPopupConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
-                         ConfigKeys::TextLabelStaticType nameKey, ConfigKeys::TextLabelStaticType unitKey,
+                         ConfigKeys::TextLabelStaticType nameKey,
                          ConfigKeys::TextLabelStaticType rangeKey, ConfigKeys::TextEntryType valueKey,
                          float outlineWidth,
                          std::optional<int> fixedWidth, std::optional<int> fixedHeight,
                          std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt,
                          std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
-        : backgroundKey(backgroundKey), outlineKey(outlineKey), nameKey(nameKey), unitKey(unitKey),
+        : backgroundKey(backgroundKey), outlineKey(outlineKey), nameKey(nameKey),
           rangeKey(rangeKey), valueKey(valueKey), outlineWidth(outlineWidth),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight), paddingKey(paddingKey), marginKey(marginKey)
     {
@@ -70,7 +69,6 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType      getBackgroundKey() const { return backgroundKey; }
     [[nodiscard]] ConfigKeys::StateColorType      getOutlineKey()    const { return outlineKey; }
     [[nodiscard]] ConfigKeys::TextLabelStaticType getNameKey()       const { return nameKey; }
-    [[nodiscard]] ConfigKeys::TextLabelStaticType getUnitKey()       const { return unitKey; }
     [[nodiscard]] ConfigKeys::TextLabelStaticType getRangeKey()      const { return rangeKey; }
     [[nodiscard]] ConfigKeys::TextEntryType       getValueKey()      const { return valueKey; }
     [[nodiscard]] float              getOutlineWidth() const { return outlineWidth; }
@@ -96,7 +94,6 @@ public:
             Fields::member("backgroundKey", &ParameterPopupConfig::backgroundKey),
             Fields::member("outlineKey", &ParameterPopupConfig::outlineKey),
             Fields::member("nameKey", &ParameterPopupConfig::nameKey),
-            Fields::member("unitKey", &ParameterPopupConfig::unitKey),
             Fields::member("rangeKey", &ParameterPopupConfig::rangeKey),
             Fields::member("valueKey", &ParameterPopupConfig::valueKey),
             Fields::member("outlineWidth", &ParameterPopupConfig::outlineWidth, FieldBounds::nonNegative()),
@@ -113,7 +110,6 @@ private:
     ConfigKeys::StateColorType      backgroundKey;
     ConfigKeys::StateColorType      outlineKey;
     ConfigKeys::TextLabelStaticType nameKey;
-    ConfigKeys::TextLabelStaticType unitKey;
     ConfigKeys::TextLabelStaticType rangeKey;
     ConfigKeys::TextEntryType       valueKey;
     float              outlineWidth;

@@ -28,9 +28,6 @@ namespace
     constexpr float nameRowRatio = 0.28f;
     constexpr float valueRowRatio = 0.44f;
 
-    // Of the value row's width, how much the unit annotation takes. The field keeps the rest.
-    constexpr float unitColumnRatio = 0.22f;
-
     /** The header line above the modulator list, and how tall it is. */
     constexpr int modulationHeaderHeight = 18;
 
@@ -128,10 +125,12 @@ ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopu
 
     // The name is mandatory rather than decorative. A thousand near-identical harmonic bars side by
     // side give positional context alone no way to say which one was clicked.
-    nameLabel = std::make_unique<TextLabelStaticComponent>(config.getNameKey(), parameter.getName(256));
+    // The unit rides on the name, so the value field can take the whole row.
+    const auto name = parameter.getName(256);
+    nameLabel = std::make_unique<TextLabelStaticComponent>(config.getNameKey(),
+        parameter.getLabel().isEmpty() ? name : name + " (" + parameter.getLabel() + ")");
     valueField = std::make_unique<TextEntryComponent>(config.getValueKey());
     ManualAnchor::set(*valueField, ManualAnchors::parameterPopupValue);
-    unitLabel = std::make_unique<TextLabelStaticComponent>(config.getUnitKey(), parameter.getLabel());
 
     // Both endpoints through the parameter's own formatter, which is nearly free once the parameter
     // owns its formatting and is exactly what someone about to type a number needs to know.
@@ -142,7 +141,6 @@ ParameterPopupComponent::ParameterPopupComponent(const ConfigKeys::ParameterPopu
 
     addAndMakeVisible(nameLabel.get());
     addAndMakeVisible(valueField.get());
-    addAndMakeVisible(unitLabel.get());
     addAndMakeVisible(rangeLabel.get());
 
     refreshFromParameter();
@@ -212,7 +210,7 @@ std::optional<int> ParameterPopupComponent::getFixedHeight() const
 
 juce::Rectangle<int> ParameterPopupComponent::getValueRowBounds() const
 {
-    return valueField->getBounds().getUnion(unitLabel->getBounds());
+    return valueField->getBounds();
 }
 
 void ParameterPopupComponent::rebuildModulationRows()
@@ -306,14 +304,7 @@ void ParameterPopupComponent::resized()
 
     nameLabel->setBounds(content.removeFromTop(nameHeight));
 
-    auto valueRow = content.removeFromTop(valueHeight);
-    const int unitWidth = (int) ((float) valueRow.getWidth() * unitColumnRatio);
-
-    // The unit is taken off the right first, so the field keeps whatever is left rather than the
-    // two competing for it. A row laid out the other way round would shrink the field by a rounding
-    // error every time the popup's width changed.
-    unitLabel->setBounds(valueRow.removeFromRight(unitWidth));
-    valueField->setBounds(valueRow);
+    valueField->setBounds(content.removeFromTop(valueHeight));
 
     // Whatever remains, rather than a third computed height: three rounded-down thirds strand a
     // pixel, and the row that should absorb it is the one nobody measures against.

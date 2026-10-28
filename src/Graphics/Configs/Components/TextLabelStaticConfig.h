@@ -44,13 +44,15 @@ public:
         @param fixedHeight   Pixel height, same rule as fixedWidth.
         @param marginKey     Key for the label's margin -- the band outside its border, which its
                              parent's layout leaves empty around it -- or std::nullopt for none.
+        @param maxLines      How many lines the text may wrap onto before it is fitted horizontally.
     */
     TextLabelStaticConfig(ConfigKeys::StateColorType textKey, FontManager::Type font, int textHeight,
                           bool isItalic, juce::Justification justification,
                           std::optional<int> fixedWidth = std::nullopt, std::optional<int> fixedHeight = std::nullopt,
-                          std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt)
+                          std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt, int maxLines = 1)
         : textKey(textKey), font(font), textHeight(textHeight), italic(isItalic),
-          justification(justification), fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey)
+          justification(justification), fixedWidth(fixedWidth), fixedHeight(fixedHeight), marginKey(marginKey),
+          maxLines(maxLines)
     {
     }
 
@@ -62,6 +64,7 @@ public:
     [[nodiscard]] std::optional<int>   getFixedWidth()    const { return fixedWidth; }
     [[nodiscard]] std::optional<int>   getFixedHeight()   const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey() const { return marginKey; }
+    [[nodiscard]] int                  getMaxLines()      const { return maxLines; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -85,6 +88,7 @@ public:
             Fields::member("fixedWidth", &TextLabelStaticConfig::fixedWidth, FieldBounds::nonNegative()),
             Fields::member("fixedHeight", &TextLabelStaticConfig::fixedHeight, FieldBounds::nonNegative()),
             Fields::member("marginKey", &TextLabelStaticConfig::marginKey),
+            Fields::member("maxLines", &TextLabelStaticConfig::maxLines, FieldBounds { 1.0, 4.0 }),
         };
 
         return table;
@@ -99,4 +103,5 @@ private:
     std::optional<int>  fixedWidth;
     std::optional<int>  fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;
+    int                 maxLines;
 };

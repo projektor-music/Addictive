@@ -37,7 +37,11 @@ void TextLabelStaticComponent::paint (juce::Graphics& g)
     g.setFont(font);
     const auto& textColor = ConfigFactory::getInstance().getStateColorConfig(config.getTextKey());
     g.setColour(ColorManager::getInstance().get(textColor.getBase()));
-    g.drawText(text, getContentBounds(), config.getJustification(), false);
+    // Wraps onto further lines before shrinking, so a long name keeps its font size.
+    if (config.getMaxLines() > 1)
+        g.drawFittedText(text, getContentBounds(), config.getJustification(), config.getMaxLines(), 1.0f);
+    else
+        g.drawText(text, getContentBounds(), config.getJustification(), false);
 }
 
 void TextLabelStaticComponent::resized()

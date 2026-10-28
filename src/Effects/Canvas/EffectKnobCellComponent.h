@@ -33,7 +33,7 @@ public:
     /** The value row off the bottom, the name above it, and the knob centred in the rest. */
     void resized() override;
 
-    static constexpr int nameHeight = 14, valueHeight = 16;
+    static constexpr int nameHeight = 24, valueHeight = 16;
 
     /** The height every editor gives a cell: the 64 px knob-and-name cell plus the value row. */
     static constexpr int cellHeight = 64 + valueHeight;

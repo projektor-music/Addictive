@@ -75,7 +75,7 @@ ModMatrixBlockComponent::ModMatrixBlockComponent(const ModMatrixConfig& configTo
     depthField = std::make_unique<TextLabelDraggableComponent>(rowConfig.getDepthFieldKey(), *depthEditable);
     ManualAnchor::set(*depthField, ManualAnchors::modulationRowDepth);
 
-    bipolarToggle = std::make_unique<ButtonTextComponent>(rowConfig.getBipolarKey(), "+/-");
+    bipolarToggle = std::make_unique<ButtonTextComponent>(rowConfig.getBipolarKey(), juce::String::fromUTF8("\xc2\xb1"));
     ManualAnchor::set(*bipolarToggle, ManualAnchors::modulationRowBipolar);
     bipolarToggle->onToggle = [this](const bool on)
     {

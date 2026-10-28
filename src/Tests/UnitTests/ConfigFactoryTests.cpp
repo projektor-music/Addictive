@@ -621,7 +621,7 @@ public:
                       [&](const std::optional<int> fixedWidth)
                       {
                           return ParameterPopupConfig(original.getBackgroundKey(), original.getOutlineKey(),
-                                                      original.getNameKey(), original.getUnitKey(),
+                                                      original.getNameKey(),
                                                       original.getRangeKey(), original.getValueKey(),
                                                       original.getOutlineWidth(),
                                                       fixedWidth, original.getFixedHeight(),
