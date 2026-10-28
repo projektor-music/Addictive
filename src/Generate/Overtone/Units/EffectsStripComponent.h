@@ -118,17 +118,6 @@ public:
     };
 
     /**
-        The one row of the locked slot that is deliberately positioned outside the strip.
-
-        JUCE clips a child to its parent, so a slot placed one row high loses exactly its top outline
-        -- which is the point: the row above it already carries the divider line the top row's panels
-        draw, and a second line directly beneath that is what makes the pair read as one thick rule
-        instead of one edge. PanelComponent draws all four outline edges with a single drawRect() and
-        cannot omit one, so this is how that edge is suppressed.
-    */
-    static constexpr int clippedOutlineRow = 1;
-
-    /**
         One extra column on the LOCKED slot's right, past the width it shares with the tuning column.
 
         Judged by eye against the running plugin rather than derived: at every scale the slot's right

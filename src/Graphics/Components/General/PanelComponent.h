@@ -164,6 +164,9 @@ public:
     */
     [[nodiscard]] int getOutlineWidth() const { return static_cast<int>(config.getOutlineWidth()); }
 
+    /** Leaves the outline's top edge undrawn, for a panel whose top edge another element's line already draws. */
+    void setTopOutlineDrawn(bool shouldDraw) { topOutlineDrawn = shouldDraw; repaint(); }
+
     /** Makes this panel a navigation level; a panel is Transparent until told. */
     void setNavigationLevel(bool isLevel) { setNavigationRole(isLevel ? Role::Level : Role::Transparent); }
 
@@ -225,6 +228,7 @@ private:
 
     bool minimized = false;
     bool floating = false;
+    bool topOutlineDrawn = true;
 
     // The one child minimize() leaves showing, and the height it is given below the header.
     juce::Component::SafePointer<juce::Component> keptChild;

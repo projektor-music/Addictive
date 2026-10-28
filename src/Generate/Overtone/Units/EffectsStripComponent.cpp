@@ -62,6 +62,9 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
     lockedSlot = std::make_unique<HarmonicGlobalsComponent>(config.getLockedSlotKey(), registry, modulation);
     addAndMakeVisible(lockedSlot.get());
 
+    // The divider line the row above draws is the slot's top edge, so a second line beneath it would read as one thick rule.
+    lockedSlot->setTopOutlineDrawn(false);
+
     // One slot per BLOCK, built once. A reorder moves them across the bar rather than rebuilding
     // them, which is what makes a face as durable as the parameters behind it.
     for (int block = 0; block < insertSlotCount; ++block)
@@ -122,10 +125,6 @@ juce::Rectangle<int> EffectsStripComponent::slotBoundsIn(const juce::Rectangle<i
     // than inside its padding -- which is what lines them up with the tuning column's, since the
     // strip's border box starts where that column does. The width is unchanged, so moving the left
     // edge out moves the right edge with it, and no second number decides where that edge lands.
-    //
-    // The top escape is one row further out than the padding, and that row is meant to be lost: the
-    // strip clips its children, so the slot's top outline is never rasterised and the divider line
-    // the row above already draws serves as the slot's visible top edge. See clippedOutlineRow.
     if (index == lockedSlotIndex)
         return { content.getX() - overhang.left,
                  content.getY() - overhang.top,
@@ -186,7 +185,7 @@ EffectsStripComponent::LockedSlotOverhang EffectsStripComponent::lockedSlotOverh
     const auto content = getContentBounds();
 
     return { content.getX() - border.getX(),
-             content.getY() - border.getY() + clippedOutlineRow,
+             content.getY() - border.getY(),
              border.getBottom() - content.getBottom() };
 }
 

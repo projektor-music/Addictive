@@ -190,3 +190,7 @@ Every member of `PanelComponent`, one line each, grouped by role.
 - A minimized panel can keep one child showing, because the modulation dock's assignment bar is the only way to arm a modulator.
 
 - 2026-10-23: `onInitPreset` is replaced by `getPresetBrowser()`, so the editor binds the header's browser itself.
+
+## 2026-10-28 — A panel can leave its top edge undrawn
+
+`setTopOutlineDrawn(false)` replaced placing a panel one row outside its parent to hide that edge under the parent's clip, because the layout lint requires every child inside its parent.

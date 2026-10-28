@@ -302,3 +302,7 @@ say anything the single lit colour does not already say.
 
 - A navigation level that declares its slots in on-screen order, because a drag reorders the slots without reordering the components.
 - The level carries a Title Case title, which a screen reader announces as the group's name.
+
+## 2026-10-28 — The locked slot no longer overhangs the strip
+
+The locked slot sits inside the strip and leaves its top edge undrawn instead of overhanging by one clipped row, so the divider above stays its only top line.
