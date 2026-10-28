@@ -427,6 +427,7 @@ namespace ConfigKeys
         CurveEditorSnapButton_Background,              // Fill color of the snap toggle, whose Select entry is what keeps it lit while snap is on
         CurveEditorSnapButton_Text,                    // Text color of the snap toggle, which takes its own Select entry for the same reason
         CurveEditorTextLabelStatic_Text,               // Text color of the labels naming a curve editor's three strip controls
+        HarmonicControlTextLabelStatic_Text,           // Text color of the harmonic editor's Zoom and Slope labels
         ModulationRow_Text,                            // Label colour of a modulator row's source name
         ModulationRowTextLabelDraggable_Background,    // Fill colour of a modulator row's depth field
         ModulationRowTextLabelDraggable_Outline,       // Outline colour of that field
@@ -702,6 +703,7 @@ namespace ConfigKeys
         AhdsrTextLabelStatic,                   // The labels naming each of the envelope's five stages
         ModulationRowTextLabelStatic,           // The label naming which modulator a row in the parameter popup is
         CurveEditorTextLabelStatic,             // Shared style for the labels naming a curve editor's three strip controls
+        HarmonicControlTextLabelStatic,         // Shared style for the harmonic editor's Zoom and Slope labels
         HarmonicGlobalsTextLabelStatic,         // Shared style for the labels naming the locked slot's three fields
         KeyboardHighlightTextLabelStatic,       // The "Keyboard Highlight" caption, centred over the scale section
         LfoTextLabelStatic,                     // Shared style for the labels naming the LFO card's three bottom controls

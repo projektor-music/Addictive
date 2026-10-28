@@ -165,22 +165,28 @@ float HarmonicEditor::harmonicLabelFontHeight(juce::Label& label) const
     return static_cast<float>(juce::jmin(layout.labelHeight, textAreaHeight));
 }
 
-int HarmonicEditor::controlLabelWidth(juce::Label& label, int zoneWidth) const
+int HarmonicEditor::controlLabelWidth(const juce::String& text) const
 {
-    // Measured from the text, not taken as a fraction of the bar: a fixed fraction shrinks with the
-    // window and starts ellipsizing "Zoom:"/"Slope:" once it drops below what JUCE's default 0.7
-    // minimum-horizontal-scale will accept.
-    //
-    // Measuring mirrors what juce::Label itself does in attachToComponent(): the look-and-feel's
-    // label font plus its border, so the two never disagree about how wide the text is.
-    auto& lookAndFeel = getLookAndFeel();
-    const int textWidth = juce::GlyphArrangement::getStringWidthInt(lookAndFeel.getLabelFont(label), label.getText())
-                        + lookAndFeel.getLabelBorderSize(label).getLeftAndRight();
+    return (int) std::ceil(juce::GlyphArrangement::getStringWidth(controlLabelFont(), text));
+}
 
-    // The quarter-zone is the preferred width, the measured text is the floor, and half the zone is
-    // the ceiling -- so a bar too narrow for the text degrades by ellipsizing rather than by
-    // starving its slider of every pixel.
-    return juce::jmin(juce::jmax(zoneWidth / 4, textWidth), zoneWidth / 2);
+int HarmonicEditor::colonCentreOffset() const
+{
+    const auto font = controlLabelFont();
+
+    juce::GlyphArrangement glyphs;
+    glyphs.addLineOfText(font, ":", 0.0f, 0.0f);
+
+    // A vertically centred line puts its baseline (ascent - descent) / 2 below the box centre, and the
+    // colon's own centre sits that far plus its bounding-box centre from it, so this undoes both.
+    return juce::roundToInt((font.getDescent() - font.getAscent()) * 0.5f
+                            - glyphs.getBoundingBox(0, -1, true).getCentreY());
+}
+
+juce::Font HarmonicEditor::controlLabelFont() const
+{
+    const auto& labelConfig = ConfigFactory::getInstance().getTextLabelStaticConfig(ConfigKeys::HarmonicControlTextLabelStatic);
+    return FontManager::getInstance().get(labelConfig.getFont()).withHeight((float) labelConfig.getTextHeight());
 }
 
 void HarmonicEditor::resized()
@@ -245,14 +251,14 @@ void HarmonicEditor::resized()
     // NOLINTNEXTLINE(clang-analyzer-deadcode.DeadStores)
     auto zoomZone = controlBar.removeFromLeft(controlWidth);
     controlBar.removeFromLeft(layout.controlElementGap);
-    zoomLabel->setBounds(zoomZone.removeFromLeft(controlLabelWidth(*zoomLabel, controlWidth)));
+    zoomLabel->setBounds(zoomZone.removeFromLeft(controlLabelWidth(zoomLabel->getText())).translated(0, colonCentreOffset()));
     zoomZone.removeFromLeft(layout.controlElementGap);
     zoomSlider->setBounds(zoomZone);
 
     // The remainder rather than another removeFromLeft, so integer division above can't leave a
     // stray column unused at the right edge.
     auto slopeZone = controlBar;
-    slopeLabel->setBounds(slopeZone.removeFromLeft(controlLabelWidth(*slopeLabel, controlWidth)));
+    slopeLabel->setBounds(slopeZone.removeFromLeft(controlLabelWidth(slopeLabel->getText())).translated(0, colonCentreOffset()));
     slopeZone.removeFromLeft(layout.controlElementGap);
     slopeSlider->setBounds(slopeZone);
 }
@@ -373,8 +379,8 @@ void HarmonicEditor::createControls()
     harmonic_border_panel->addChildComponent(harmonic_viewport.get());
     addAndMakeVisible(harmonic_border_panel.get());
 
-    zoomLabel = std::make_unique<juce::Label>();
-    zoomLabel->setText("Zoom:", juce::dontSendNotification);
+    zoomLabel = std::make_unique<TextLabelStaticComponent>(ConfigKeys::HarmonicControlTextLabelStatic, "Zoom:");
+    zoomLabel->setInterceptsMouseClicks(false, false);
     addAndMakeVisible(zoomLabel.get());
 
     zoomSlider = std::make_unique<BoxSliderHorizontalComponent>(ConfigKeys::ControlBoxSliderHorizontal);
@@ -391,8 +397,8 @@ void HarmonicEditor::createControls()
         };
     addAndMakeVisible(zoomSlider.get());
 
-    slopeLabel = std::make_unique<juce::Label>();
-    slopeLabel->setText("Slope:", juce::dontSendNotification);
+    slopeLabel = std::make_unique<TextLabelStaticComponent>(ConfigKeys::HarmonicControlTextLabelStatic, "Slope:");
+    slopeLabel->setInterceptsMouseClicks(false, false);
     addAndMakeVisible(slopeLabel.get());
 
     slopeSlider = std::make_unique<BoxSliderHorizontalComponent>(ConfigKeys::ControlBoxSliderHorizontal);

@@ -509,6 +509,8 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(CurveEditorTextLabelStatic_Text,
         StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(HarmonicControlTextLabelStatic_Text,
+        StateColorConfig(ColorManager::Text_main));
 
     // An insert slot's target toggle verbatim, Select entry and all: a latching toggle with no
     // Select colour looks identical latched and unlatched, which is why snap read as doing nothing.
@@ -1986,6 +1988,10 @@ ConfigFactory::ConfigFactory()
         TextLabelStaticConfig(LfoTextLabelStatic_Text, FontManager::Small, 11, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               LfoTextLabelStatic_Margin));
+
+    textLabelStaticConfigs.emplace(HarmonicControlTextLabelStatic,
+        TextLabelStaticConfig(HarmonicControlTextLabelStatic_Text, FontManager::Main, 11, false,
+                              juce::Justification::centredLeft));
 
     textLabelStaticConfigs.emplace(CurveEditorTextLabelStatic,
         TextLabelStaticConfig(CurveEditorTextLabelStatic_Text, FontManager::Small, 11, false,

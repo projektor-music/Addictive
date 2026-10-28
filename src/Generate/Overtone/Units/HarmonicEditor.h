@@ -22,6 +22,7 @@
 
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 
@@ -258,9 +259,9 @@ private:
     std::unique_ptr<BoxSliderVerticalComponent> harmonic_phases[Constants::harmonicAmount];
     std::unique_ptr<juce::Label>  harmonic_labels[Constants::harmonicAmount];
 
-    std::unique_ptr<juce::Label>  zoomLabel;
+    std::unique_ptr<TextLabelStaticComponent> zoomLabel;
     std::unique_ptr<juce::Slider> zoomSlider;
-    std::unique_ptr<juce::Label>  slopeLabel;
+    std::unique_ptr<TextLabelStaticComponent> slopeLabel;
     std::unique_ptr<juce::Slider> slopeSlider;
 
     int harmonicSliderWidth;
@@ -326,13 +327,14 @@ private:
     */
     [[nodiscard]] float harmonicLabelFontHeight(juce::Label& label) const;
 
-    /**
-        Width for a "Zoom:"/"Slope:" label, floored at what its own text measures.
+    /** Width of `text` in the Zoom and Slope labels' font, rounded up, so the label is exactly as wide as its text. */
+    [[nodiscard]] int controlLabelWidth(const juce::String& text) const;
 
-        `zoneWidth` is the full width of that control's half of the bar. The result is at least the
-        measured text width and at most half of `zoneWidth`, so the paired slider always keeps half.
-    */
-    [[nodiscard]] int controlLabelWidth(juce::Label& label, int zoneWidth) const;
+    /** Vertical shift that puts a label's colon midpoint on the centre of the box it is drawn in. */
+    [[nodiscard]] int colonCentreOffset() const;
+
+    /** The Zoom and Slope labels' font at their configured text height. */
+    [[nodiscard]] juce::Font controlLabelFont() const;
 
     /**
         Takes every bar above the harmonic count out of the input path, and puts the rest back.
