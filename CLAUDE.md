@@ -68,13 +68,21 @@ verification here is manual and I do it myself.
 - The narrow exception: proceeding would require an answer that is genuinely recorded nowhere, and a
   wrong guess would throw away real work. Ask once, plainly, having actually looked first.
 
+### 6. You never compile. I do.
+
+- Compiling pins my CPU and makes my PC unusable for several minutes, so no build of any kind runs
+  from your session: no `cmake`, no build script, and none of the five testing wrappers
+  (`run_pluginval.py`, `run_unit_tests.py`, `run_screenshot_tests.py`, `run_null_tests.py`,
+  `run_benchmark.py`), because each one builds first.
+- When a step needs a build or a test run, ask me to run it and wait for my result.
+- During an unattended run, commit the code, record the owed build or test run in the plan's Status,
+  and name it in the one closing line.
+
 ---
 
 ## How we work together
 
-- **Do not compile the project or run build scripts** — ask me to compile. The exception is the five
-  testing wrappers (`run_pluginval.py`, `run_unit_tests.py`, `run_screenshot_tests.py`,
-  `run_null_tests.py`, `run_benchmark.py`), which you may run directly, subject to rule 4.
+- **Do not compile the project or run build scripts** — rule 6.
 - **Ask instead of assuming.** Prefer the structured clarifying-question tool over guessing, for
   small mid-task uncertainties as well as big ones — subject to rule 5.
 - **Wait for my actual answer.** A timeout is never permission to proceed with the recommended
