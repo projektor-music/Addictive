@@ -14,6 +14,7 @@
 #include <typeinfo>
 #include <vector>
 
+#include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Managers/UserSettingsManager.h"
 #include "Core/Util/Constants.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
@@ -144,10 +145,10 @@ private:
     /** The window size and tab the current pass runs at, for every finding's message. */
     juce::String where;
 
-    /** Reports one finding. */
-    void report(const juce::String& rule, const juce::Component& component)
+    /** Reports one finding, with the measurement that broke the rule. */
+    void report(const juce::String& rule, const juce::Component& component, const juce::String& measured)
     {
-        expect(false, rule + " at " + where + ": " + pathOf(component));
+        expect(false, rule + " at " + where + ": " + pathOf(component) + " [" + measured + "]");
     }
 
     /** Checks `parent`'s visible children against every rule, then recurses into each. */
@@ -161,8 +162,11 @@ private:
 
         for (auto* child : visible)
         {
-            if (! isViewportContentHolder(parent) && ! parent.getLocalBounds().contains(child->getBounds()))
-                report("inside its parent", *child);
+            // In the parent's coordinates, transform included, since layoutRow() shrinks a fixed-size child by transforming it.
+            const auto placed = child->getBoundsInParent();
+
+            if (! isViewportContentHolder(parent) && ! parent.getLocalBounds().contains(placed))
+                report("inside its parent", *child, placed.toString() + " in " + parent.getLocalBounds().toString());
 
             if (auto* text = dynamic_cast<TextBearing*>(child))
                 lintText(*child, *text);
@@ -189,10 +193,10 @@ private:
         const float width = measuredWidth(font, drawn, isIcon);
 
         if (width > (float) (box.getWidth() * lines))
-            report("not elided", component);
+            report("not elided", component, "\"" + drawn + "\" is " + juce::String(width, 1) + " in " + box.toString());
 
         if (font.getHeight() * (float) lines > (float) box.getHeight() + 0.5f)
-            report("not clipped", component);
+            report("not clipped", component, juce::String(font.getHeight(), 1) + " tall in " + box.toString());
 
         const auto outline = text.getOutlineBox();
         const float thickness = text.getOutlineThickness();
@@ -200,7 +204,9 @@ private:
         if (thickness <= 0.0f || outline.isEmpty())
             return;
 
-        const float inner = thickness + textClearance;
+        // Scaled with the editor's downscale for an untransformed widget, as its padding is; a transformed one is measured unscaled.
+        const float step = component.isTransformed() ? 1.0f : GlobalScaleManager::getInstance().getScale();
+        const float inner = thickness + textClearance * step;
         const float lineWidth = juce::jmin(width, (float) box.getWidth());
         const auto justification = text.getTextJustification();
 
@@ -222,7 +228,8 @@ private:
         const bool checksRight = ! justification.testFlags(juce::Justification::left);
 
         if ((checksLeft && left < (float) outline.getX() + inner) || (checksRight && right > (float) outline.getRight() - inner))
-            report("clear of its outline", component);
+            report("clear of its outline", component, "\"" + drawn + "\" spans " + juce::String(left, 1) + ".." + juce::String(right, 1)
+                                                          + " in outline " + outline.toString() + " at " + juce::String(thickness, 1));
     }
 
     /** The matching rule for controls with outlines that sit side by side under one parent. */
@@ -241,7 +248,8 @@ private:
         for (auto* child : visible)
             if (auto* text = dynamic_cast<TextBearing*>(child); text != nullptr && text->getOutlineThickness() > 0.0f
                                                                     && ! text->getOutlineBox().isEmpty())
-                outlined.push_back({ child, text->getOutlineBox() + child->getPosition(),
+                outlined.push_back({ child, (text->getOutlineBox() + child->getPosition()).toFloat()
+                                                .transformedBy(child->getTransform()).getSmallestIntegerContainer(),
                                      dynamic_cast<ButtonTextComponent*>(child) != nullptr
                                          || dynamic_cast<ButtonIconComponent*>(child) != nullptr });
 
@@ -262,9 +270,9 @@ private:
                     continue;
 
                 if (first.outline.getHeight() != second.outline.getHeight())
-                    report("siblings match in height", *second.component);
+                    report("siblings match in height", *second.component, first.outline.toString() + " beside " + second.outline.toString());
                 else if (first.isButton && second.isButton && first.outline.getWidth() != second.outline.getWidth())
-                    report("siblings match in width", *second.component);
+                    report("siblings match in width", *second.component, first.outline.toString() + " beside " + second.outline.toString());
             }
         }
     }
