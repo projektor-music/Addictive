@@ -27,6 +27,7 @@ Modulatable::~Modulatable()
     {
         state->removeListener(this);
         state->getWatcher().unwatchAll(this);
+        state->unregisterControl(this);
     }
 }
 
@@ -49,6 +50,7 @@ void Modulatable::wireModulation(ModulationUiState& stateToUse, const ModTarget 
     jassert(state == &stateToUse);
 
     target = targetToEdit;
+    state->registerControl(this, target);
 
     if (auto* component = asModulatableComponent())
         component->repaint();

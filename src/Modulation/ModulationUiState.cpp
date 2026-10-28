@@ -11,6 +11,8 @@
 #include <JuceHeader.h>
 #include "ModulationUiState.h"
 
+#include <set>
+
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
@@ -142,6 +144,32 @@ ModulationUiState::focusedAssignmentFor(const ModTarget target) const
         return std::nullopt;
 
     return router.getAssignment(index);
+}
+
+void ModulationUiState::registerControl(const Modulatable* control, const ModTarget target)
+{
+    controls[control] = target;
+}
+
+void ModulationUiState::unregisterControl(const Modulatable* control)
+{
+    controls.erase(control);
+}
+
+std::vector<ModTarget> ModulationUiState::getControlledTargets() const
+{
+    std::set<int> numbers;
+
+    for (const auto& [control, target] : controls)
+        if (target != ModTarget::None && ! ModulationTargets::isAmountTarget(target) && ! ModulationTargets::isDepthTarget(target))
+            numbers.insert((int) target);
+
+    std::vector<ModTarget> targets;
+
+    for (const int number : numbers)
+        targets.push_back((ModTarget) number);
+
+    return targets;
 }
 
 juce::String ModulationUiState::targetLabel(const ModTarget target) const

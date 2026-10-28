@@ -15,6 +15,7 @@
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
+#include "Modulation/Matrix/ModMatrixTargetMenu.h"
 
 //==============================================================================
 
@@ -26,20 +27,15 @@ namespace
 
 //==============================================================================
 
-/** The viewed row: owns nothing, and paints each group's accent band under its label. */
+/** The viewed row: owns nothing, and hands a wheel over its empty space to the row. */
 class ModMatrixComponent::Content final : public BaseComponent
 {
 public:
-    explicit Content(ModMatrixComponent& ownerToDraw) : owner(ownerToDraw) {}
+    explicit Content(ModMatrixComponent& ownerToScroll) : owner(ownerToScroll) {}
 
-    void paint(juce::Graphics& g) override
+    void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override
     {
-        for (const auto& span : owner.groupSpans)
-        {
-            g.setColour(owner.state.getAccent(span.source));
-            g.fillRect(span.x, owner.config.getContentInset() + owner.config.getGroupLabelHeight(),
-                       span.width, owner.config.getGroupAccentHeight());
-        }
+        owner.scrollRow(event, wheel);
     }
 
 private:
@@ -63,8 +59,24 @@ ModMatrixComponent::ModMatrixComponent(const ConfigKeys::ModMatrixType key, Modu
     viewport->setScrollBarsShown(false, true);
 
     emptyLabel = std::make_unique<TextLabelStaticComponent>(
-        config.getEmptyLabelKey(), "Nothing is modulated yet: arm a modulator in the bar, then drag a control.");
+        config.getEmptyLabelKey(), "Nothing is modulated yet: press + or arm a modulator and drag a control.");
     emptyLabel->setInterceptsMouseClicks(false, false);
+
+    addParameterMenu = std::make_unique<MenuDropdownComponent>(config.getAddMenuKey(), std::vector<MenuNode> {});
+    addParameterMenu->setTriggerText(juce::String("+"));
+    addParameterMenu->setTitle("Add Parameter");
+    ManualAnchor::set(*addParameterMenu, ManualAnchors::modMatrixAddParameter);
+    addParameterMenu->onBeforeOpen = [this]
+    {
+        addParameterMenu->setNodes(ModMatrixTargetMenu::build(state, isEffectSlotOccupied));
+    };
+    addParameterMenu->onSelect = [this](const juce::String& id)
+    {
+        state.getRouter().addStrip((ModTarget) id.getIntValue());
+        scrollToEnd = true;
+        refreshFromState();
+    };
+    content->addAndMakeVisible(addParameterMenu.get());
 
     addAndMakeVisible(viewport.get());
     addChildComponent(emptyLabel.get());
@@ -97,6 +109,9 @@ void ModMatrixComponent::refreshFromState()
     for (const auto& source : ModulationUiState::getSources())
         barOrder.push_back(source.id);
 
+    // An older preset can leave an assigned target without an element, and a card without one has no amount.
+    state.getRouter().ensureStripsForAssignments();
+
     auto fresh = state.getRouter().orderedStrips(barOrder);
 
     if (fresh == model)
@@ -110,25 +125,14 @@ void ModMatrixComponent::refreshFromState()
 void ModMatrixComponent::rebuildStrips()
 {
     strips.clear();
-    groupLabels.clear();
 
-    for (size_t index = 0; index < model.size(); ++index)
+    for (const auto& entry : model)
     {
-        const auto& entry = model[index];
-
-        if (index == 0 || entry.group != model[index - 1].group)
-        {
-            const auto* description = ModulationUiState::findSource(entry.group);
-
-            auto label = std::make_unique<TextLabelStaticComponent>(
-                config.getGroupLabelKey(), description != nullptr ? description->name : juce::String());
-            label->setInterceptsMouseClicks(false, false);
-
-            content->addAndMakeVisible(label.get());
-            groupLabels.push_back(std::move(label));
-        }
-
         auto strip = std::make_unique<ModMatrixStripComponent>(config, state, entry);
+        strip->onRowWheel = [this](const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
+        {
+            scrollRow(event, wheel);
+        };
 
         content->addAndMakeVisible(strip.get());
         strips.push_back(std::move(strip));
@@ -137,46 +141,37 @@ void ModMatrixComponent::rebuildStrips()
     emptyLabel->setVisible(model.empty());
 }
 
+void ModMatrixComponent::scrollRow(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
+{
+    viewport->mouseWheelMove(event.getEventRelativeTo(viewport.get()), wheel);
+}
+
 void ModMatrixComponent::layoutContent()
 {
     const int inset = config.getContentInset();
+    const int step = config.getStripWidth() + inset;
 
-    groupSpans.clear();
-
-    // The x of every strip first, because whether the row scrolls decides how tall it can be.
-    std::vector<int> stripX;
-    int x = inset;
-
-    for (size_t index = 0; index < model.size(); ++index)
-    {
-        if (index > 0)
-            x += model[index].group != model[index - 1].group ? config.getGroupGap() : config.getStripGap();
-
-        stripX.push_back(x);
-
-        if (index == 0 || model[index].group != model[index - 1].group)
-            groupSpans.push_back({ model[index].group, x, 0 });
-
-        x += config.getStripWidth();
-        groupSpans.back().width = x - groupSpans.back().x;
-    }
-
-    const int rowWidth = x + inset;
+    // The row's width first, because whether it scrolls decides how tall the cards can be.
+    const int addX = inset + (int) strips.size() * step;
+    const int rowWidth = addX + config.getAddParameterSize() + inset;
     const bool scrolls = rowWidth > viewport->getWidth();
     const int height = viewport->getHeight() - (scrolls ? viewport->getScrollBarThickness() : 0);
+    const int cardHeight = juce::jmax(0, height - 2 * inset);
 
-    const int top = inset + config.getGroupLabelHeight() + config.getGroupAccentHeight() + config.getStripGap();
-    const int stripHeight = juce::jmax(0, height - inset - top);
+    // Cards have no fixed axis, so setBounds() places them; the widgets inside are placed through layoutRow().
+    for (size_t index = 0; index < strips.size(); ++index)
+        strips[index]->setBounds(inset + (int) index * step, inset, config.getStripWidth(), cardHeight);
 
-    // Strips have no fixed axis, so setBounds() places them; the widgets inside are placed through layoutRow().
-    for (size_t index = 0; index < strips.size() && index < stripX.size(); ++index)
-        strips[index]->setBounds(stripX[index], top, config.getStripWidth(), stripHeight);
-
-    for (size_t index = 0; index < groupLabels.size() && index < groupSpans.size(); ++index)
-        groupLabels[index]->setBounds(groupSpans[index].x, inset, groupSpans[index].width, config.getGroupLabelHeight());
+    std::vector<LayoutParticipant*> addRow { addParameterMenu.get() };
+    layoutRow(addRow, { addX, inset, config.getAddParameterSize(), config.getAddParameterSize() });
 
     content->setSize(juce::jmax(rowWidth, viewport->getWidth()), juce::jmax(0, height));
-    content->repaint();
+
+    if (scrollToEnd)
+    {
+        scrollToEnd = false;
+        viewport->setViewPosition(juce::jmax(0, content->getWidth() - viewport->getWidth()), 0);
+    }
 }
 
 void ModMatrixComponent::resized()

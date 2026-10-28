@@ -114,6 +114,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     effectPanel->addAndMakeVisible(effectsCanvas.get());
 
     modMatrix = std::make_unique<ModMatrixComponent>(ConfigKeys::ModMatrix, *modulationUiState);
+    modMatrix->isEffectSlotOccupied = [this](const int slot) { return audioProcessor.getEffectsPatch().isOccupied(slot); };
     matrixPanel->addAndMakeVisible(modMatrix.get());
 
     testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent,

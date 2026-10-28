@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include <map>
 #include <vector>
 
 #include "Core/Parameters/DomainStateWatcher.h"
@@ -20,6 +21,8 @@
 
 #include "Modulation/ModulationRouter.h"
 #include "Modulation/ModulationTargets.h"
+
+class Modulatable;
 
 //==============================================================================
 /**
@@ -157,6 +160,15 @@ public:
     /** What the interface calls `target`: the router's name, or "<target> Depth (<modulator>)" for a depth target. */
     [[nodiscard]] juce::String targetLabel(ModTarget target) const;
 
+    /** Records that `control` shows `target`; Modulatable::wireModulation() calls it. */
+    void registerControl(const Modulatable* control, ModTarget target);
+
+    /** Forgets `control`; Modulatable's destructor calls it. */
+    void unregisterControl(const Modulatable* control);
+
+    /** Every real target at least one live control shows, ascending. */
+    [[nodiscard]] std::vector<ModTarget> getControlledTargets() const;
+
     /** Registers `listener`. @param listener must be removed before it is destroyed; null is ignored. */
     void addListener(Listener* listener);
 
@@ -177,6 +189,9 @@ private:
     ModulationSourceId focused = ModulationSourceId::AmpEnv;
 
     juce::ListenerList<Listener> listeners;
+
+    // Which target each live wired control shows, so the Mod Matrix can offer only parameters the interface draws.
+    std::map<const Modulatable*, ModTarget> controls;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(ModulationUiState)
 };

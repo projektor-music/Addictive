@@ -17,6 +17,10 @@
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/Inserts/HarmonicInsertType.h"
+#include "Graphics/Components/General/TextLabelStaticComponent.h"
+#include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
+#include "Modulation/Matrix/ModMatrixComponent.h"
+#include "Modulation/Matrix/ModMatrixStripComponent.h"
 #include "Modulation/Modulatable.h"
 #include "Modulation/ModulationBarComponent.h"
 #include "Modulation/ModulationChipComponent.h"
@@ -325,6 +329,56 @@ public:
 
             expect(fixture.state.getArmed() == ModulationSourceId::None,
                    "clicking the armed chip did not disarm");
+        }
+
+        beginTest("a wheel over a card's name scrolls the Mod Matrix row");
+        {
+            Fixture fixture;
+
+            for (const auto target : { ModTarget::Osc1_Octave, ModTarget::Osc1_Semitone, ModTarget::Osc1_Cent,
+                                       ModTarget::Osc1_CoarsePitch, ModTarget::Osc1_FrequencyOffset,
+                                       ModTarget::Osc1_HarmonicPhase })
+                fixture.drag(ModulationSourceId::Lfo1, target, 0.2f);
+
+            ModMatrixComponent matrix(ConfigKeys::ModMatrix, fixture.state);
+            matrix.setSize(300, 250);
+
+            ViewportHorizontalComponent* row = nullptr;
+            TextLabelStaticComponent* name = nullptr;
+
+            for (auto* child : matrix.getChildren())
+                if (auto* viewport = dynamic_cast<ViewportHorizontalComponent*>(child))
+                    row = viewport;
+
+            expect(row != nullptr, "the tab has no row viewport");
+
+            if (row == nullptr || row->getViewedComponent() == nullptr)
+                return;
+
+            for (auto* child : row->getViewedComponent()->getChildren())
+                if (auto* card = dynamic_cast<ModMatrixStripComponent*>(child); card != nullptr && name == nullptr)
+                    for (auto* part : card->getChildren())
+                        if (auto* label = dynamic_cast<TextLabelStaticComponent*>(part); label != nullptr && name == nullptr)
+                            name = label;
+
+            expect(name != nullptr, "the first card has no name label");
+
+            if (name == nullptr)
+                return;
+
+            const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(),
+                                         name->getLocalBounds().getCentre().toFloat(),
+                                         juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                         name, name, juce::Time::getCurrentTime(),
+                                         name->getLocalBounds().getCentre().toFloat(),
+                                         juce::Time::getCurrentTime(), 1, false);
+
+            juce::MouseWheelDetails wheel {};
+            wheel.deltaY = -1.0f;
+
+            name->mouseWheelMove(event, wheel);
+
+            expect(row->getViewPositionX() > 0, "the wheel over a card's name did not scroll the row");
         }
 
         beginTest("a depth past the ends is clamped rather than stored");
