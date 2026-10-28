@@ -227,10 +227,12 @@ void HarmonicEditor::resized()
 
         if (harmonicSliderWidth > layout.textWidthThreshold)
         {
-            harmonic_labels[i]->setBounds(x - layout.harmonicLabelInflation,
-                                          layout.contentPadding + heightSlider - layout.harmonicLabelInflation,
-                                          harmonicSliderWidth + layout.harmonicLabelInflation * 2,
-                                          layout.labelHeight + layout.harmonicLabelInflation * 2);
+            // Clipped to the panel, so the first and last labels' inflation never reaches past its edges.
+            harmonic_labels[i]->setBounds(juce::Rectangle<int>(x - layout.harmonicLabelInflation,
+                                                               layout.contentPadding + heightSlider - layout.harmonicLabelInflation,
+                                                               harmonicSliderWidth + layout.harmonicLabelInflation * 2,
+                                                               layout.labelHeight + layout.harmonicLabelInflation * 2)
+                                              .getIntersection(harmonic_content_panel->getLocalBounds()));
             harmonic_labels[i]->setVisible(true);
         }
         else
