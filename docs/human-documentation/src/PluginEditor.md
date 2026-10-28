@@ -407,3 +407,7 @@ The editor implements `NavigationHost`, so parameter popups are parented to it, 
 ## Chip drag onto a strip (2026-10-24)
 
 2026-10-24: a chip drags onto a Mod Matrix strip to add its modulator at zero depth, as the developer settled for adding from the tab.
+
+## 2026-10-28 — The modulator rack scrolls sideways
+
+The rack's cards sit in a horizontal viewport with no visible bar, because the developer wants the rack to scroll in the final plugin rather than shrink its cards at narrow widths.

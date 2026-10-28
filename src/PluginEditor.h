@@ -17,6 +17,7 @@
 #include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 #include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
@@ -280,7 +281,7 @@ private:
         The always-present assignment bar, in the strip the dock reserves across its top.
 
         A child of the modulator panel rather than of the rack: the strip sits above the rack, and a
-        bar inside it would scroll away with the cards the moment the rack learns to scroll.
+        bar inside it would scroll away with the cards.
     */
     std::unique_ptr<ModulationBarComponent> modulationBar;
 
@@ -306,10 +307,12 @@ private:
     std::unique_ptr<KeyboardStripComponent> keyboardStrip;
     std::unique_ptr<PanelComponent>  matrixPanel;
 
-    // Where every modulator other than the anchor envelope will spawn. Laid out and drawn but
-    // deliberately empty: it exists now so the dock's three zones are established before anything
-    // has to fit into them, rather than being carved out later around whatever arrived first.
+    // Where every modulator other than the anchor envelope spawns.
     std::unique_ptr<PanelComponent>  modulatorRack;
+
+    // The row of cards inside the rack's outline, scrolled sideways when it is wider than the rack.
+    std::unique_ptr<juce::Component> modulatorRackContent;
+    std::unique_ptr<ViewportHorizontalComponent> modulatorRackViewport;
 
     // The anchor amplitude envelope, docked into modulatorPanel's left edge as its first real
     // child. Deliberately NOT through the planned two-tier modulator strip -- there is no compact
@@ -326,8 +329,8 @@ private:
     */
     std::unique_ptr<FloatingLayerComponent> floatingLayer;
 
-    // The first card the rack actually holds. Parented to the rack rather than to the panel, unlike
-    // the anchor card beside it, because the rack is what will eventually scroll its contents.
+    // The rack's cards. Parented to the rack's scrolled content rather than to the panel, unlike the
+    // anchor card beside it, because the rack is what scrolls them.
     //
     // Declared AFTER the layer, and that is load-bearing rather than arbitrary: it closes its
     // pop-out from its own destructor, and members are destroyed in reverse declaration order -- so

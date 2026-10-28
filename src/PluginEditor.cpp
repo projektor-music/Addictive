@@ -86,6 +86,13 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
     ManualAnchor::set(*modulatorPanel, ManualAnchors::modulation);
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
+    modulatorRackContent = std::make_unique<juce::Component>();
+    modulatorRackViewport = std::make_unique<ViewportHorizontalComponent>(ConfigKeys::ModulatorRackViewportHorizontal);
+    modulatorRackViewport->setViewedComponent(modulatorRackContent.get(), false);
+
+    // No bar at all: the standard keeps scrollbars out of layout, and the wheel is how the rack travels.
+    modulatorRackViewport->setScrollBarsShown(false, false, false, true);
+    modulatorRack->addAndMakeVisible(modulatorRackViewport.get());
 
     // Before setSize() below, whose resized() lays it out.
     keyboardStrip = std::make_unique<KeyboardStripComponent>(ConfigKeys::KeyboardStrip, p.getKeyboardInput(),
@@ -250,10 +257,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     modulatorPanel->addChildComponent(ahdsrCard.get());
 
     lfoCard.get()->setVisible(true);
-    modulatorRack->addChildComponent(lfoCard.get());
+    modulatorRackContent->addChildComponent(lfoCard.get());
 
     modWheelCard->setVisible(true);
-    modulatorRack->addChildComponent(modWheelCard.get());
+    modulatorRackContent->addChildComponent(modWheelCard.get());
 
     generateTabButton.get()->setVisible(true);
     mixTabButton.get()->setVisible(true);
@@ -497,10 +504,21 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     modulatorRack->setBounds(dock.withTop(cardTop - Constants::modulatorRackInset)
                                  .withBottom(modulatorPanel->getHeight() - Constants::modulatorRackBottomGap));
 
-    // The same inset on both axes, and the rack's bottom gap is that inset too -- an equal gap on
-    // three sides is what lands the LFO's top and bottom edges exactly on the envelope's.
-    lfoCard->setTopLeftPosition(Constants::modulatorRackInset, Constants::modulatorRackInset);
-    modWheelCard->setTopLeftPosition(lfoCard->getRight() + Constants::modulatorRackInset, Constants::modulatorRackInset);
+    // The viewport sits inside the rack's outline, so scrolled cards never draw over it.
+    const int outline = modulatorRack->getOutlineWidth();
+    modulatorRackViewport->setBounds(modulatorRack->getLocalBounds().reduced(outline));
+
+    // The same inset on both axes, measured from the rack's edge, and the rack's bottom gap is that
+    // inset too -- an equal gap on three sides is what lands the LFO's top and bottom edges exactly
+    // on the envelope's.
+    const int inset = Constants::modulatorRackInset - outline;
+    lfoCard->setTopLeftPosition(inset, inset);
+    modWheelCard->setTopLeftPosition(lfoCard->getRight() + Constants::modulatorRackInset, inset);
+
+    // The row's own width plus the inset after its last card, so scrolling to the end mirrors the start.
+    const int rowWidth = modWheelCard->getBoundsInParent().getRight() + inset;
+    modulatorRackContent->setSize(juce::jmax(rowWidth, modulatorRackViewport->getWidth()),
+                                  modulatorRackViewport->getHeight());
 }
 
 void AddictiveAudioProcessorEditor::relayoutWholeEditor()
