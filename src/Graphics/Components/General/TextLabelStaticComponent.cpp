@@ -29,12 +29,7 @@ void TextLabelStaticComponent::setText(const juce::String& newText)
 
 void TextLabelStaticComponent::paint (juce::Graphics& g)
 {
-    auto font = FontManager::getInstance().get(config.getFont())
-                    .withHeight(resolveTextHeight(config.getTextHeight()));
-    if (config.isItalic())
-        font = font.italicised();
-
-    g.setFont(font);
+    g.setFont(getDrawnFont());
     const auto& textColor = ConfigFactory::getInstance().getStateColorConfig(config.getTextKey());
     g.setColour(ColorManager::getInstance().get(textColor.getBase()));
     // Wraps onto further lines before shrinking, so a long name keeps its font size.
@@ -46,4 +41,41 @@ void TextLabelStaticComponent::paint (juce::Graphics& g)
 
 void TextLabelStaticComponent::resized()
 {
+}
+
+juce::String TextLabelStaticComponent::getDrawnText() const
+{
+    return text;
+}
+
+juce::Font TextLabelStaticComponent::getDrawnFont() const
+{
+    auto font = FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight()));
+
+    return config.isItalic() ? font.italicised() : font;
+}
+
+juce::Rectangle<int> TextLabelStaticComponent::getTextBox() const
+{
+    return getContentBounds();
+}
+
+juce::Rectangle<int> TextLabelStaticComponent::getOutlineBox() const
+{
+    return {};
+}
+
+float TextLabelStaticComponent::getOutlineThickness() const
+{
+    return 0.0f;
+}
+
+juce::Justification TextLabelStaticComponent::getTextJustification() const
+{
+    return config.getJustification();
+}
+
+int TextLabelStaticComponent::getTextMaxLines() const
+{
+    return config.getMaxLines();
 }

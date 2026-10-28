@@ -207,8 +207,8 @@ void MenuDropdownComponent::paint(juce::Graphics& g)
     // Read off this config, not the rows' MenuItemConfig, so the trigger's text and its rows' text
     // stay independently authorable.
     g.setColour(resolveColor(config.getTextKey()));
-    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
-    g.drawText(getTriggerText(), getContentBounds(), config.getJustification(), true);
+    g.setFont(getDrawnFont());
+    g.drawText(getDrawnText(), getTextBox(), getTextJustification(), true);
 }
 
 void MenuDropdownComponent::resized()
@@ -226,4 +226,34 @@ void MenuDropdownComponent::moved()
 std::unique_ptr<juce::AccessibilityHandler> MenuDropdownComponent::createAccessibilityHandler()
 {
     return std::make_unique<DropdownAccessibilityHandler>(*this);
+}
+
+juce::String MenuDropdownComponent::getDrawnText() const
+{
+    return getTriggerText();
+}
+
+juce::Font MenuDropdownComponent::getDrawnFont() const
+{
+    return FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight()));
+}
+
+juce::Rectangle<int> MenuDropdownComponent::getTextBox() const
+{
+    return getContentBounds();
+}
+
+juce::Rectangle<int> MenuDropdownComponent::getOutlineBox() const
+{
+    return getBorderBounds();
+}
+
+float MenuDropdownComponent::getOutlineThickness() const
+{
+    return config.getOutlineWidth();
+}
+
+juce::Justification MenuDropdownComponent::getTextJustification() const
+{
+    return config.getJustification();
 }

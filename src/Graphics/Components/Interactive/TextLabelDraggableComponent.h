@@ -24,6 +24,7 @@
 #include "Graphics/Configs/Components/TextLabelDraggableConfig.h"
 
 #include "Graphics/Components/BaseInteractiveComponent.h"
+#include "Graphics/Components/TextBearing.h"
 #include "Graphics/Components/ParameterEditable.h"
 
 #include "Modulation/Modulatable.h"
@@ -57,6 +58,7 @@
 class TextLabelDraggableComponent  : public BaseInteractiveComponent,
                                      public ParameterEditable,
                                      public Modulatable,
+                                     public TextBearing,
                                      private EditableParameter::Listener
 {
 public:
@@ -97,6 +99,19 @@ public:
         outlives this component.
     */
     ~TextLabelDraggableComponent() override;
+
+    /** The text this widget draws. @see TextBearing */
+    [[nodiscard]] juce::String getDrawnText() const override;
+    /** The font it draws with, at its resolved height. @see TextBearing */
+    [[nodiscard]] juce::Font getDrawnFont() const override;
+    /** The box its text is laid into. @see TextBearing */
+    [[nodiscard]] juce::Rectangle<int> getTextBox() const override;
+    /** The box its outline is drawn on, or empty for none. @see TextBearing */
+    [[nodiscard]] juce::Rectangle<int> getOutlineBox() const override;
+    /** Its config's outline width, or 0 for none. @see TextBearing */
+    [[nodiscard]] float getOutlineThickness() const override;
+    /** How its text sits in the text box. @see TextBearing */
+    [[nodiscard]] juce::Justification getTextJustification() const override;
 
     void paint (juce::Graphics&) override;
     void resized() override;

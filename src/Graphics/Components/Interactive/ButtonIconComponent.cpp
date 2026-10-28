@@ -36,9 +36,8 @@ void ButtonIconComponent::paint (juce::Graphics& g)
                       resolveColor(config.getOutlineKey()), config.getOutlineWidth(), config.getOutlineRounding());
 
     g.setColour (resolveColor(config.getIconKey()));
-    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
-    g.drawText (icon, border,
-                juce::Justification::centred, true);
+    g.setFont(getDrawnFont());
+    g.drawText (getDrawnText(), getTextBox(), getTextJustification(), true);
 }
 
 void ButtonIconComponent::resized()
@@ -79,4 +78,35 @@ std::unique_ptr<juce::AccessibilityHandler> ButtonIconComponent::createAccessibi
         return std::make_unique<ButtonAccessibilityHandler>(*this, [this] { return getToggleState(); });
 
     return std::make_unique<ButtonAccessibilityHandler>(*this, std::function<bool()> {});
+}
+
+juce::String ButtonIconComponent::getDrawnText() const
+{
+    return icon;
+}
+
+juce::Font ButtonIconComponent::getDrawnFont() const
+{
+    return FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight()));
+}
+
+juce::Rectangle<int> ButtonIconComponent::getTextBox() const
+{
+    // The border box rather than the content box, because a glyph is centred on the whole button.
+    return getBorderBounds();
+}
+
+juce::Rectangle<int> ButtonIconComponent::getOutlineBox() const
+{
+    return getBorderBounds();
+}
+
+float ButtonIconComponent::getOutlineThickness() const
+{
+    return config.getOutlineWidth();
+}
+
+juce::Justification ButtonIconComponent::getTextJustification() const
+{
+    return juce::Justification::centred;
 }

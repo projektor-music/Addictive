@@ -17,6 +17,7 @@
 #include "Graphics/Configs/Components/ButtonTextConfig.h"
 
 #include "Graphics/Components/BaseInteractiveComponent.h"
+#include "Graphics/Components/TextBearing.h"
 
 #include "Modulation/Modulatable.h"
 
@@ -52,7 +53,8 @@
     The state ordering that remains is pressed, then latched, then rest.
 */
 class ButtonTextComponent  : public BaseInteractiveComponent,
-                             public Modulatable
+                             public Modulatable,
+                             public TextBearing
 {
 public:
     /**
@@ -130,6 +132,19 @@ public:
         ignores the drag exactly as juce::Component does.
     */
     void mouseDrag(const juce::MouseEvent& e) override;
+
+    /** The text this widget draws. @see TextBearing */
+    [[nodiscard]] juce::String getDrawnText() const override;
+    /** The font it draws with, at its resolved height. @see TextBearing */
+    [[nodiscard]] juce::Font getDrawnFont() const override;
+    /** The box its text is laid into. @see TextBearing */
+    [[nodiscard]] juce::Rectangle<int> getTextBox() const override;
+    /** The box its outline is drawn on, or empty for none. @see TextBearing */
+    [[nodiscard]] juce::Rectangle<int> getOutlineBox() const override;
+    /** Its config's outline width, or 0 for none. @see TextBearing */
+    [[nodiscard]] float getOutlineThickness() const override;
+    /** How its text sits in the text box. @see TextBearing */
+    [[nodiscard]] juce::Justification getTextJustification() const override;
 
     void paint (juce::Graphics&) override;
 

@@ -18,6 +18,7 @@
 #include "Graphics/Configs/Components/MenuDropdownConfig.h"
 
 #include "Graphics/Components/BaseInteractiveComponent.h"
+#include "Graphics/Components/TextBearing.h"
 #include "Graphics/Components/Interactive/MenuItemComponent.h"
 #include "Graphics/Components/Interactive/MenuListComponent.h"
 
@@ -38,7 +39,8 @@
     A dropdown only opens once it is inside a real component hierarchy. open() is a no-op while
     this component is still its own top-level, which is the normal state during construction.
 */
-class MenuDropdownComponent  : public BaseInteractiveComponent
+class MenuDropdownComponent  : public BaseInteractiveComponent,
+                               public TextBearing
 {
 public:
     /**
@@ -146,6 +148,19 @@ public:
         relies on.
     */
     void close();
+
+    /** The text this widget draws. @see TextBearing */
+    [[nodiscard]] juce::String getDrawnText() const override;
+    /** The font it draws with, at its resolved height. @see TextBearing */
+    [[nodiscard]] juce::Font getDrawnFont() const override;
+    /** The box its text is laid into. @see TextBearing */
+    [[nodiscard]] juce::Rectangle<int> getTextBox() const override;
+    /** The box its outline is drawn on, or empty for none. @see TextBearing */
+    [[nodiscard]] juce::Rectangle<int> getOutlineBox() const override;
+    /** Its config's outline width, or 0 for none. @see TextBearing */
+    [[nodiscard]] float getOutlineThickness() const override;
+    /** How its text sits in the text box. @see TextBearing */
+    [[nodiscard]] juce::Justification getTextJustification() const override;
 
     void paint (juce::Graphics&) override;
     void resized() override;

@@ -235,16 +235,9 @@ void TextLabelDraggableComponent::paint(juce::Graphics& g)
     BoxPainter::paint(g, border.toFloat(), resolveColor(config.getBackgroundKey()),
                       resolveColor(config.getOutlineKey()), config.getOutlineWidth(), 0.0f);
 
-    auto font = FontManager::getInstance().get(config.getFont());
-    g.setFont(font.withHeight(resolveTextHeight(config.getTextHeight())));
-
-    // Asked of the parameter rather than formatted here: it is the only thing that knows how many
-    // decimals it stores and what unit it is in, and it is what the host's automation lane reads
-    // too. Formatting locally is how the same value ends up printed two different ways.
+    g.setFont(getDrawnFont());
     g.setColour(resolveColor(config.getValueDisplayKey()));
-    const juce::String value = parameter.getTextForValue(parameter.getValue(), 0);
-    const juce::String unit = parameter.getLabel();
-    g.drawText(unit.isEmpty() ? value : value + " " + unit, getContentBounds(), juce::Justification::centred);
+    g.drawText(getDrawnText(), getTextBox(), getTextJustification());
 
     // Last, so the excursion track sits over the field rather than under its fill.
     paintModulation(g);
@@ -257,4 +250,40 @@ void TextLabelDraggableComponent::resized()
 std::unique_ptr<juce::AccessibilityHandler> TextLabelDraggableComponent::createAccessibilityHandler()
 {
     return std::make_unique<ParameterAccessibilityHandler>(*this, parameter);
+}
+
+juce::String TextLabelDraggableComponent::getDrawnText() const
+{
+    // Asked of the parameter rather than formatted here: it is the only thing that knows how many
+    // decimals it stores and what unit it is in, and it is what the host's automation lane reads
+    // too. Formatting locally is how the same value ends up printed two different ways.
+    const juce::String value = parameter.getTextForValue(parameter.getValue(), 0);
+    const juce::String unit = parameter.getLabel();
+
+    return unit.isEmpty() ? value : value + " " + unit;
+}
+
+juce::Font TextLabelDraggableComponent::getDrawnFont() const
+{
+    return FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight()));
+}
+
+juce::Rectangle<int> TextLabelDraggableComponent::getTextBox() const
+{
+    return getContentBounds();
+}
+
+juce::Rectangle<int> TextLabelDraggableComponent::getOutlineBox() const
+{
+    return getBorderBounds();
+}
+
+float TextLabelDraggableComponent::getOutlineThickness() const
+{
+    return config.getOutlineWidth();
+}
+
+juce::Justification TextLabelDraggableComponent::getTextJustification() const
+{
+    return juce::Justification::centred;
 }

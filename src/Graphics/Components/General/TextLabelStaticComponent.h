@@ -19,6 +19,7 @@
 #include "Graphics/Configs/Components/TextLabelStaticConfig.h"
 
 #include "Graphics/Components/BaseComponent.h"
+#include "Graphics/Components/TextBearing.h"
 
 //==============================================================================
 /**
@@ -31,7 +32,8 @@
     Non-interactive in the strict sense: it has no hover or press state, so it derives the plain
     base rather than the interactive one.
 */
-class TextLabelStaticComponent  : public BaseComponent
+class TextLabelStaticComponent  : public BaseComponent,
+                                  public TextBearing
 {
 public:
     /**
@@ -47,6 +49,21 @@ public:
 
     /** The text currently displayed. */
     [[nodiscard]] juce::String getText() const { return text; }
+
+    /** The text this widget draws. @see TextBearing */
+    [[nodiscard]] juce::String getDrawnText() const override;
+    /** The font it draws with, at its resolved height. @see TextBearing */
+    [[nodiscard]] juce::Font getDrawnFont() const override;
+    /** The box its text is laid into. @see TextBearing */
+    [[nodiscard]] juce::Rectangle<int> getTextBox() const override;
+    /** The box its outline is drawn on, or empty for none. @see TextBearing */
+    [[nodiscard]] juce::Rectangle<int> getOutlineBox() const override;
+    /** Its config's outline width, or 0 for none. @see TextBearing */
+    [[nodiscard]] float getOutlineThickness() const override;
+    /** How its text sits in the text box. @see TextBearing */
+    [[nodiscard]] juce::Justification getTextJustification() const override;
+    /** Its config's line limit. @see TextBearing */
+    [[nodiscard]] int getTextMaxLines() const override;
 
     void paint (juce::Graphics&) override;
     void resized() override;

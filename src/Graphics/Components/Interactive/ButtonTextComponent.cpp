@@ -146,8 +146,8 @@ void ButtonTextComponent::paint (juce::Graphics& g)
                       hoverAdjusted(config.getOutlineKey()), config.getOutlineWidth(), config.getOutlineRounding());
 
     g.setColour (hoverAdjusted(config.getTextKey()));
-    g.setFont(FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight())));
-    g.drawText (label, getContentBounds(), juce::Justification::centred, true);
+    g.setFont(getDrawnFont());
+    g.drawText (getDrawnText(), getTextBox(), getTextJustification(), true);
 
     // Last, so the modulation ring sits over the button's own outline rather than under it.
     paintModulation(g);
@@ -163,4 +163,34 @@ std::unique_ptr<juce::AccessibilityHandler> ButtonTextComponent::createAccessibi
         return std::make_unique<ButtonAccessibilityHandler>(*this, [this] { return getToggleState(); });
 
     return std::make_unique<ButtonAccessibilityHandler>(*this, std::function<bool()> {});
+}
+
+juce::String ButtonTextComponent::getDrawnText() const
+{
+    return juce::String(label);
+}
+
+juce::Font ButtonTextComponent::getDrawnFont() const
+{
+    return FontManager::getInstance().get(config.getFont()).withHeight(resolveTextHeight(config.getTextHeight()));
+}
+
+juce::Rectangle<int> ButtonTextComponent::getTextBox() const
+{
+    return getContentBounds();
+}
+
+juce::Rectangle<int> ButtonTextComponent::getOutlineBox() const
+{
+    return getBorderBounds();
+}
+
+float ButtonTextComponent::getOutlineThickness() const
+{
+    return config.getOutlineWidth();
+}
+
+juce::Justification ButtonTextComponent::getTextJustification() const
+{
+    return juce::Justification::centred;
 }
