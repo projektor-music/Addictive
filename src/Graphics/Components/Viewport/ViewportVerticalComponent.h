@@ -25,7 +25,7 @@
     Thinner than ViewportHorizontalComponent on purpose. That class exists to REMAP a vertical wheel
     gesture into horizontal travel, because a user reaching for the wheel over a horizontal strip
     expects to travel along it. Nothing needs remapping here -- juce::Viewport already scrolls
-    vertically from a vertical wheel -- so this class overrides no mouse handling at all.
+    vertically from a vertical wheel -- so this class only decides whether it takes the wheel at all.
 
     Then why does it exist, rather than a bare juce::Viewport? The box model. BaseViewportComponent
     derives LayoutParticipant, which is what gives a viewport a config-driven fixed size, margin and
@@ -85,6 +85,9 @@ public:
 
     /** Keeps the overlay bar's range and position in step with the view. */
     void visibleAreaChanged(const juce::Rectangle<int>& newVisibleArea) override;
+
+    /** Scrolls while the content is taller than the view, keeping the wheel even at either end; otherwise passes it to the parent. */
+    void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
 
     /** Whether the overlay scrollbar is currently shown. */
     [[nodiscard]] bool isOverlayBarShown() const noexcept { return overlayBar.isVisible(); }

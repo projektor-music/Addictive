@@ -110,3 +110,5 @@ The developer saw the generator jump sideways when JUCE's bar appeared and took 
 ## Re-sync after a relayout (2026-10-03)
 
 `layOutContent()` re-syncs the overlay bar after resizing the content, because `resized()` had synced it against the old, taller content and left it shown after a shrink.
+
+**The wheel passes on when nothing scrolls (2026-10-29).** `mouseWheelMove()` hands the wheel to the parent unless the content is taller than the view, and keeps it even at either end once it is, because `juce::Viewport` counts an unmoved wheel as used and a short Mod Matrix card list swallowed the wheel meant for the card row (developer: the list takes every wheel once it overflows).

@@ -75,6 +75,16 @@ void ViewportVerticalComponent::visibleAreaChanged(const juce::Rectangle<int>&)
     syncOverlayBar();
 }
 
+void ViewportVerticalComponent::mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
+{
+    // juce::Viewport compares the unclamped target with the view position, so a view that cannot
+    // move still reports the wheel as used and nothing behind it ever sees it.
+    if (getViewedComponent() != nullptr && getViewedComponent()->getHeight() > getHeight())
+        useMouseWheelMoveIfNeeded(event, wheel);
+    else
+        juce::Component::mouseWheelMove(event, wheel);
+}
+
 void ViewportVerticalComponent::OverlayBarListener::scrollBarMoved(juce::ScrollBar*, const double newRangeStart)
 {
     owner.setViewPosition(owner.getViewPositionX(), juce::roundToInt(newRangeStart));

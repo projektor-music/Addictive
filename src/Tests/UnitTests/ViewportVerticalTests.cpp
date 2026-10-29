@@ -118,6 +118,70 @@ public:
 
             expect(! viewport.isOverlayBarShown());
         }
+
+        beginTest("a view with nothing to scroll passes the wheel to its parent");
+        {
+            // The reported bug: the wheel over a short Mod Matrix card list died in the list instead
+            // of scrolling the card row.
+            WheelCountingParent parent;
+            ViewportVerticalComponent viewport(ConfigKeys::TabAreaViewportVertical);
+            parent.addAndMakeVisible(viewport);
+            viewport.setBounds(0, 0, 200, 100);
+
+            auto content = std::make_unique<juce::Component>();
+            content->setSize(200, 100);
+            viewport.setViewedComponent(content.release(), true);
+
+            viewport.mouseWheelMove(wheelEventOn(viewport), downwardWheel());
+
+            expectEquals(parent.wheelCount, 1);
+        }
+
+        beginTest("a view with content to scroll keeps the wheel at the end of its travel");
+        {
+            WheelCountingParent parent;
+            ViewportVerticalComponent viewport(ConfigKeys::TabAreaViewportVertical);
+            parent.addAndMakeVisible(viewport);
+            viewport.setBounds(0, 0, 200, 100);
+
+            auto content = std::make_unique<juce::Component>();
+            content->setSize(200, 200);
+            viewport.setViewedComponent(content.release(), true);
+            viewport.setViewPosition(0, 100);
+
+            viewport.mouseWheelMove(wheelEventOn(viewport), downwardWheel());
+
+            expectEquals(parent.wheelCount, 0);
+            expectEquals(viewport.getViewPositionY(), 100);
+        }
+    }
+
+private:
+    /** Counts the wheel events that reach it. */
+    struct WheelCountingParent  : juce::Component
+    {
+        int wheelCount = 0;
+
+        void mouseWheelMove(const juce::MouseEvent&, const juce::MouseWheelDetails&) override { ++wheelCount; }
+    };
+
+    /** A wheel event at `target`'s centre, dispatched to `target` itself. */
+    static juce::MouseEvent wheelEventOn(juce::Component& target)
+    {
+        const auto centre = target.getLocalBounds().getCentre().toFloat();
+
+        return { juce::Desktop::getInstance().getMainMouseSource(),
+                 centre, juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                 &target, &target, juce::Time::getCurrentTime(),
+                 centre, juce::Time::getCurrentTime(), 1, false };
+    }
+
+    /** One notch toward the end of the content. */
+    static juce::MouseWheelDetails downwardWheel()
+    {
+        juce::MouseWheelDetails wheel {};
+        wheel.deltaY = -1.0f;
+        return wheel;
     }
 };
 
