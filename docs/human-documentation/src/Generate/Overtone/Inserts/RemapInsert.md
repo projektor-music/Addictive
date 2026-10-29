@@ -149,3 +149,5 @@ effect's `.cpp` — nothing on its audio path touches a config.
 
 
 **Phase Cycles (2026-10-29).** With its block's toggle on, the phase offset is not wrapped but reported as an onset in whole cycles and the start phase moves back by it, because the developer wants dispersion-like onsets where harmonics start up to ten of their own cycles late; off keeps today's wrapped phase exactly.
+
+**Preview inside its frame (2026-10-29).** The preview's curve and fill are plotted 2 px below the outline's top and 1 px above its bottom, so a curve at either extreme stays inside the frame; the outline itself does not move (developer).

@@ -122,3 +122,5 @@ Why a scope exists at all, and why it is not matched off ID prefixes, is in [`do
 ## Time fields print adaptively (2026-10-04)
 
 Glide and the four amp envelope times print through `ParameterFormats::adaptiveDecimals` but keep their 0.01 ms step, a stated exception to step-matches-decimals by the developer's call so the fields stay short.
+
+**Insert depths in whole percent (2026-10-29).** The three insert depth parameters display with no decimals so "1000 %" fits the slot's narrower amount fields; their range and 0.1 step are unchanged.

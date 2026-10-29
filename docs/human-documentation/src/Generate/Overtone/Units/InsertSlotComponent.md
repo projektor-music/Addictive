@@ -325,3 +325,5 @@ headers also go without.
 ## The pop-out button (2026-10-04)
 
 An occupied slot with an expanded editor shows a pop-out button in its preview band's top-right corner, and Enter on the slot no longer opens the editor, because the developer wants keyboard navigation to reach the editor through a button rather than the band.
+
+**Header menu and toggles beside their amounts (2026-10-29).** The header holds the name, a slot-menu button, the pop-out and remove, the menu offers Move Left, Move Right, Phase Cycles and Detach, and each V/P/R toggle shares an outline line with its whole-percent amount, because the developer wanted each target to read as one control and Detach to skip the floating window.

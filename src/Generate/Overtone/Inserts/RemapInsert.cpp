@@ -123,11 +123,14 @@ void RemapInsert::paintPreview(juce::Graphics& g, const juce::Rectangle<int> are
 
     const auto& config = ConfigFactory::getInstance().getCurveEditorConfig(ConfigKeys::RemapCurveEditor);
 
+    // Inset inside the outline, so a curve at either extreme stays inside the frame rather than on it.
+    const auto plot = area.withTrimmedTop(2).withTrimmedBottom(1);
+
     juce::Path line;
 
     for (int x = area.getX(); x < area.getRight(); ++x)
     {
-        const auto point = previewPointFor(area, curve, x);
+        const auto point = previewPointFor(plot, curve, x);
 
         if (x == area.getX())
             line.startNewSubPath(point);
@@ -139,8 +142,8 @@ void RemapInsert::paintPreview(juce::Graphics& g, const juce::Rectangle<int> are
     // At 30px a hairline alone is hard to follow, and the fill is what makes the shape legible at the
     // generator's minimum height without a second, smaller style to tune.
     juce::Path fill(line);
-    fill.lineTo((float) (area.getRight() - 1), (float) area.getBottom());
-    fill.lineTo((float) area.getX(), (float) area.getBottom());
+    fill.lineTo((float) (plot.getRight() - 1), (float) plot.getBottom());
+    fill.lineTo((float) plot.getX(), (float) plot.getBottom());
     fill.closeSubPath();
 
     const auto& role = ConfigFactory::getInstance().getStateColorConfig(config.getCurveKey());

@@ -30,6 +30,12 @@ namespace
         driving volume needs to see where 1 is.
     */
     constexpr std::array<float, 3> neutralLevels { 0.0f, 0.5f, 1.0f };
+
+    /** The title bar's height, which the square menu button takes as its width. */
+    constexpr int titleBarAccessoryWidth = 20;
+
+    /** How often the Phase Cycles entry is polled, as a divisor of the watcher's rate. */
+    constexpr int watchRateDivisor = 4;
 }
 
 //==============================================================================
@@ -37,12 +43,58 @@ namespace
 RemapEditorComponent::RemapEditorComponent(const ConfigKeys::CurveEditorType key,
                                            DomainStateRegistry& domainState,
                                            DomainStateWatcher& watcher,
-                                           const int block)
+                                           const int blockIndex)
     : CurveEditorComponent(key, domainState, watcher,
-                           domainState.resolve(DomainStateConfigs::insertCurveID(block)))
+                           domainState.resolve(DomainStateConfigs::insertCurveID(blockIndex))),
+      state(domainState),
+      phaseCyclesHandle(domainState.resolve(DomainStateConfigs::chainPhaseCyclesID)),
+      block(blockIndex)
 {
     ManualAnchor::set(*this, ManualAnchors::remap);
 
+    windowMenu = std::make_unique<WindowMenuComponent>(ConfigKeys::FloatingWindowMenuButtonIcon,
+                                                       ConfigKeys::FloatingWindowMenuDropdown);
+    rebuildWindowMenu();
+
+    // Watched so a toggle from the slot menu relabels this one; the base's destructor drops it with its own.
+    watcher.watch(this, phaseCyclesHandle, watchRateDivisor, [this] { rebuildWindowMenu(); });
+}
+
+juce::Component* RemapEditorComponent::getTitleBarAccessory()
+{
+    return windowMenu.get();
+}
+
+int RemapEditorComponent::getTitleBarAccessoryWidth() const
+{
+    return titleBarAccessoryWidth;
+}
+
+bool RemapEditorComponent::adoptWindowAction(const juce::String& label, std::function<void()> action)
+{
+    windowActionLabel = label;
+    windowAction = std::move(action);
+    rebuildWindowMenu();
+
+    return true;
+}
+
+void RemapEditorComponent::rebuildWindowMenu()
+{
+    const bool on = state.get(phaseCyclesHandle, block) >= 0.5f;
+
+    std::vector<MenuNode> entries { { on ? "Phase Cycles: On" : "Phase Cycles: Off", "phaseCycles", {} } };
+
+    if (windowAction)
+        entries.push_back({ windowActionLabel, "window", {} });
+
+    windowMenu->setEntries(entries, [this](const juce::String& id)
+    {
+        if (id == "phaseCycles")
+            state.set(phaseCyclesHandle, block, state.get(phaseCyclesHandle, block) >= 0.5f ? 0.0f : 1.0f);
+        else if (id == "window" && windowAction)
+            windowAction();
+    });
 }
 
 void RemapEditorComponent::appendReferencePositions(std::vector<float>& positions) const

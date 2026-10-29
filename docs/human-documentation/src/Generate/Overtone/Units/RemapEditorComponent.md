@@ -75,3 +75,5 @@ put a generator's arithmetic inside `Graphics/` and made every future axis a thi
 - [`src/Generate/Overtone/Inserts/RemapInsert.h`](src/Generate/Overtone/Inserts/RemapInsert.h)
 - [`src/Generate/Overtone/Inserts/HarmonicInsertType.cpp`](src/Generate/Overtone/Inserts/HarmonicInsertType.cpp)
 - [`src/Core/Curve/DrawableCurve.h`](src/Core/Curve/DrawableCurve.h)
+
+**Its own window menu (2026-10-29).** The editor supplies its window's title-bar menu, holding the block's Phase Cycles toggle and the window's adopted Detach or Attach, without the slot's moves (developer).

@@ -100,3 +100,5 @@ minimum height, so it does not bind at any size the layout actually produces.
 ## popOutButtonKey and popOutButtonSize (2026-10-04)
 
 The two fields style and size the pop-out button in the preview band's corner.
+
+**Fields for the new face (2026-10-29).** `accessoryWidth` became `toggleWidth`, `popOutButtonSize` went now that the pop-out is a header accessory, and `previewGap` and `menuButtonKey` were added.
