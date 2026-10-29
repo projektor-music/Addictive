@@ -72,8 +72,12 @@ ModMatrixStripComponent::ModMatrixStripComponent(const ModMatrixConfig& configTo
 
         block->onHoverChanged = [this, index, source](const bool over)
         {
-            analyzer->setHighlight(over ? std::optional { rangeOf(index) } : std::nullopt,
-                                   state.getAccent(source).withAlpha(config.getHighlightOpacity()));
+            const auto accent = state.getAccent(source).withAlpha(config.getHighlightOpacity());
+
+            if (over)
+                analyzer->setHighlightSource([this, index] { return std::optional { rangeOf(index) }; }, accent);
+            else
+                analyzer->setHighlightSource({}, accent);
         };
 
         blockList->addAndMakeVisible(block.get());

@@ -51,8 +51,13 @@ void ModMatrixAnalyzerComponent::refreshFromRouter()
     const float base = state.getRouter().baseNormalised(target);
     const float live = state.getRouter().publishedNormalised(target);
 
-    if (base == lastBase && live == lastLive)
+    // Re-read each tick, so a polarity toggle or a depth drag while hovering moves the bar at once.
+    const auto range = highlightSource ? highlightSource() : std::nullopt;
+
+    if (base == lastBase && live == lastLive && range == highlight)
         return;
+
+    highlight = range;
 
     lastBase = base;
     lastLive = live;
@@ -60,9 +65,11 @@ void ModMatrixAnalyzerComponent::refreshFromRouter()
     repaint();
 }
 
-void ModMatrixAnalyzerComponent::setHighlight(const std::optional<juce::Range<float>> range, const juce::Colour colour)
+void ModMatrixAnalyzerComponent::setHighlightSource(std::function<std::optional<juce::Range<float>>()> source,
+                                                    const juce::Colour colour)
 {
-    highlight = range;
+    highlightSource = std::move(source);
+    highlight = highlightSource ? highlightSource() : std::nullopt;
     highlightColour = colour;
 
     repaint();

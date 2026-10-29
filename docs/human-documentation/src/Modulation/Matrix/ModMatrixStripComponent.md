@@ -19,3 +19,5 @@
 ## Chip drag onto a strip (2026-10-24)
 
 2026-10-24: a chip drags onto a Mod Matrix strip to add its modulator at zero depth, as the developer settled for adding from the tab.
+
+**Hover hands the analyzer a range source (2026-10-29).** A block's hover passes the analyzer a function reading `rangeOf(index)` rather than the range itself, so the bar follows polarity and depth while hovered.

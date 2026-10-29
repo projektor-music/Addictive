@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include <functional>
 #include <optional>
 
 #include "Graphics/Components/BaseComponent.h"
@@ -41,14 +42,14 @@ public:
     /** Drops this analyzer's tick. */
     ~ModMatrixAnalyzerComponent() override;
 
-    /** Draws `range`, normalised, as a bar in `colour`; an empty optional clears it. */
-    void setHighlight(std::optional<juce::Range<float>> range, juce::Colour colour);
+    /** Draws the range `source` returns, normalised, as a bar in `colour`, re-reading it on every refreshFromRouter(); an empty function clears it. */
+    void setHighlightSource(std::function<std::optional<juce::Range<float>>()> source, juce::Colour colour);
 
     /** Fills the background, then the highlight bar, then draws the base line and the live line across the full width. */
     void paint(juce::Graphics& g) override;
 
 private:
-    /** Repaints only when the base or the live value moved since the last tick. What the tick fires. */
+    /** Repaints only when the base, the live value or the highlight range moved since the last tick. What the tick fires. */
     void refreshFromRouter();
 
     /** The y of `normalised` in this component, 1 at the top and 0 at the bottom. */
@@ -62,7 +63,8 @@ private:
     float lastBase = -1.0f;
     float lastLive = -1.0f;
 
-    // The hovered block's range and colour, drawn under the two lines.
+    // The hovered block's range and colour, drawn under the two lines, and where the range is re-read from.
+    std::function<std::optional<juce::Range<float>>()> highlightSource;
     std::optional<juce::Range<float>> highlight;
     juce::Colour highlightColour;
 
