@@ -34,11 +34,4 @@ public:
     */
     [[nodiscard]] static std::vector<MenuNode> build(const ModulationUiState& state,
                                                      const std::function<bool(int slot)>& isSlotOccupied);
-
-    /** The folder `target` is listed under: "Overtone Generator", "Amp Envelope", "LFO 1", "Insert <n>" or the effect's instance name. */
-    [[nodiscard]] static juce::String sectionOf(ModTarget target);
-
-private:
-    /** The effect slot whose numbers hold `target`, or -1 for a target outside the effect family. */
-    [[nodiscard]] static int effectSlotOf(ModTarget target);
 };

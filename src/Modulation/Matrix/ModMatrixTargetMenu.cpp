@@ -14,54 +14,9 @@
 #include <algorithm>
 #include <set>
 
-#include "Core/Parameters/EffectConfigs.h"
+#include "Modulation/Matrix/ModTargetPath.h"
 
 //==============================================================================
-
-namespace
-{
-    /** Where the amp envelope's numbers start, and so where the generator's end. */
-    constexpr int ampEnvelopeBase = (int) ModTarget::AmpEnv_Attack;
-
-    /** Where LFO 1's numbers start, and so where the envelope's end. */
-    constexpr int lfoBase = (int) ModTarget::Lfo1_Rate;
-}
-
-//==============================================================================
-
-int ModMatrixTargetMenu::effectSlotOf(const ModTarget target)
-{
-    for (int slot = 0; slot < EffectConfigs::slotCount; ++slot)
-    {
-        const int base = ModulationTargets::effectInstanceBase(slot);
-
-        if ((int) target >= base && (int) target < base + ModulationTargets::effectInstanceStride)
-            return slot;
-    }
-
-    return -1;
-}
-
-juce::String ModMatrixTargetMenu::sectionOf(const ModTarget target)
-{
-    const int number = (int) target;
-
-    if (number < ampEnvelopeBase)
-        return "Overtone Generator";
-
-    if (number < lfoBase)
-        return "Amp Envelope";
-
-    if (number < (int) ModTarget::Osc1_InsertBase)
-        return "LFO 1";
-
-    if (number < ModulationTargets::effectTargetBase)
-        return "Insert " + juce::String((number - (int) ModTarget::Osc1_InsertBase) / ModulationTargets::insertTargetStride + 1);
-
-    const int slot = effectSlotOf(target);
-
-    return slot >= 0 ? EffectConfigs::instanceName(slot) : juce::String();
-}
 
 std::vector<MenuNode> ModMatrixTargetMenu::build(const ModulationUiState& state,
                                                  const std::function<bool(int slot)>& isSlotOccupied)
@@ -80,13 +35,13 @@ std::vector<MenuNode> ModMatrixTargetMenu::build(const ModulationUiState& state,
         if (ModulationTargets::isAmountTarget(target) || ModulationTargets::isDepthTarget(target))
             continue;
 
-        const int slot = effectSlotOf(target);
+        const int slot = ModTargetPath::effectSlotOf(target);
         const bool reachable = controlled.count((int) target) > 0 || (slot >= 0 && isSlotOccupied && isSlotOccupied(slot));
 
         if (! reachable || router.findStrip(target) >= 0)
             continue;
 
-        const auto section = sectionOf(target);
+        const auto section = ModTargetPath::of(target, state, {})[1].text;
 
         auto folder = std::find_if(folders.begin(), folders.end(),
                                    [&section](const MenuNode& node) { return node.label == section; });

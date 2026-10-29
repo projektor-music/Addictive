@@ -948,6 +948,10 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 
 *(designed 2026-10-03)* — The always-visible performance strip along the editor's bottom: wheels on the left, keys in the middle, voice and scale sections on the right. See `docs/plugin-vision.md` §4.7.
 
+### Target path
+
+*(modulation UI, 2026-10-29)* — Where a modulation target sits (top folder, owner, groupings, its own name), shared by the add-parameter menu and a Mod Matrix card's name.
+
 ### Mod Matrix strip
 
 *(modulation UI, built 2026-10-24)* — One modulated parameter's column on the Assign tab: its modulators, its bypass and the amount scaling them together.
