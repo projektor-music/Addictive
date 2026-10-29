@@ -198,3 +198,5 @@ Forwards a legato note-on to every source and records the voice as the last trig
 ## Amount targets (2026-10-24)
 
 2026-10-24: amount targets resolve in a first pass and scale their strip's depths per voice, because the developer made the strip amount modulatable against the recommended plain value.
+
+**Copies of one pair (2026-10-29).** `addAssignment()` appends a copy even when the pair exists while `assign()` keeps editing the first, removing a copy renumbers the later copies' depth modulation down by one so nothing drives the wrong copy, and the audio thread counts each assignment's occurrence on refresh to find its depth binding.

@@ -63,7 +63,7 @@ public:
     /** Hands `wheel` to onRowWheel. */
     void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
 
-    /** The modulators not yet on this card, as menu nodes whose ids are source numbers. */
+    /** The modulators holding fewer than ModulationTargets::maxAssignmentsPerPair assignments on this card, as menu nodes whose ids are source numbers. */
     [[nodiscard]] std::vector<MenuNode> addableModulators() const;
 
     /** The normalised range `assignmentIndex`'s assignment moves the target over, at the card's current amount. */

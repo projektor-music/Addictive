@@ -222,30 +222,31 @@ void ParameterPopupComponent::rebuildModulationRows()
 
     // Collected first and compared, so a tick that changed some OTHER target's assignments does not
     // throw away rows a user may be part-way through dragging.
-    std::vector<ModulationSourceId> wanted;
+    std::vector<std::pair<ModulationSourceId, int>> wanted;
 
     for (int index = 0; index < router.getAssignmentCount(); ++index)
     {
         const auto assignment = router.getAssignment(index);
 
         if (assignment.target == target)
-            wanted.push_back(assignment.source);
+            wanted.emplace_back(assignment.source, router.occurrenceOf(index));
     }
 
     bool unchanged = wanted.size() == modulationRows.size();
 
     for (size_t index = 0; unchanged && index < wanted.size(); ++index)
-        unchanged = modulationRows[index]->getSource() == wanted[index];
+        unchanged = modulationRows[index]->getSource() == wanted[index].first
+                    && modulationRows[index]->getOccurrence() == wanted[index].second;
 
     if (unchanged)
         return;
 
     modulationRows.clear();
 
-    for (const auto source : wanted)
+    for (const auto& [source, occurrence] : wanted)
     {
         auto row = std::make_unique<ModulationRowComponent>(ConfigKeys::ModulationRow, *modulation,
-                                                            source, target);
+                                                            source, target, occurrence);
 
         addAndMakeVisible(row.get());
         modulationRows.push_back(std::move(row));

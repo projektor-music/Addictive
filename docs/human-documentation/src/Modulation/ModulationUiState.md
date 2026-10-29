@@ -128,3 +128,5 @@ Exhaustive.
 ## Chip drag onto a strip (2026-10-24)
 
 2026-10-24: a chip drags onto a Mod Matrix strip to add its modulator at zero depth, as the developer settled for adding from the tab.
+
+**Copy-numbered depth labels (2026-10-29).** A depth target's label names its copy as " #n" after the first, so two depths of one modulator on one parameter read apart.

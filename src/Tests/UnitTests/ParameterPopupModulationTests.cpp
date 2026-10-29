@@ -217,7 +217,7 @@ public:
             fixture.router.assign(ModulationSourceId::AmpEnv, listedTarget, 0.3f, false);
 
             ModulationRowComponent row(ConfigKeys::ModulationRow, fixture.state,
-                                       ModulationSourceId::AmpEnv, listedTarget);
+                                       ModulationSourceId::AmpEnv, listedTarget, 0);
 
             expect(row.isRemovable(), "a row was born protected");
 

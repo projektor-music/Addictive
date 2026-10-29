@@ -814,6 +814,15 @@ int ModulationRouter::addAssignment(const ModulationSourceId source, const ModTa
     return appendAssignment(source, target, depth, bipolar);
 }
 
+void ModulationRouter::setAssignmentBipolar(const int index, const bool bipolar)
+{
+    if (! juce::isPositiveAndBelow(index, getAssignmentCount()))
+        return;
+
+    const auto info = getAssignment(index);
+    writeAssignment(index, info.source, info.target, info.depth, bipolar, info.enabled);
+}
+
 int ModulationRouter::appendAssignment(const ModulationSourceId source, const ModTarget target,
                                        const float depth, const bool bipolar)
 {

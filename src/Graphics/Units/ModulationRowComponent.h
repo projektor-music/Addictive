@@ -49,7 +49,7 @@
     target's own units, and comes from the router because a span in semitones is not something this
     class can produce from a number alone.
 
-    **It addresses its assignment by (source, target), not by index.** An index shifts whenever
+    **It addresses its assignment by (source, target, occurrence), not by index.** An index shifts whenever
     another assignment is removed, so a row holding one would edit the wrong assignment after any
     removal anywhere. The one place an index IS used -- the depth adapter, which addresses an entry
     element -- is why the popup rebuilds its whole row list on the assignment entry's watch rather
@@ -68,11 +68,12 @@ public:
 
         @param key    which ModulationRow style to draw with.
         @param state  supplies the router and the accent colours. Must outlive this.
-        @param source which modulator this row edits.
-        @param target which value the assignment drives.
+        @param source     which modulator this row edits.
+        @param target     which value the assignment drives.
+        @param occurrence which of the modulator's assignments on the target this row edits, 0-based.
     */
     ModulationRowComponent(ConfigKeys::ModulationRowType key, ModulationUiState& state,
-                           ModulationSourceId source, ModTarget target);
+                           ModulationSourceId source, ModTarget target, int occurrence);
 
     /** Drops this row's watch, which the watcher holds as a bare owner pointer. */
     ~ModulationRowComponent() override;
@@ -100,6 +101,9 @@ public:
 
     /** Which modulator this row edits, for a popup listing rows in a known order. */
     [[nodiscard]] ModulationSourceId getSource() const noexcept { return source; }
+
+    /** Which of its modulator's assignments on the target this row edits, 0-based. */
+    [[nodiscard]] int getOccurrence() const noexcept { return occurrence; }
 
     /** Whether this row currently shows its delete icon. */
     [[nodiscard]] bool isRemovable() const noexcept { return removable; }
@@ -131,6 +135,7 @@ private:
 
     ModulationSourceId source;
     ModTarget target;
+    const int occurrence;
 
     // Declared before the field that borrows it, so reverse-declaration-order destruction takes the
     // widget and its popup down first.

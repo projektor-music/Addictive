@@ -45,14 +45,17 @@ ModMatrixBlockComponent::ModMatrixBlockComponent(const ModMatrixConfig& configTo
     : config(configToUse),
       state(stateToUse),
       source(sourceToEdit),
-      target(targetToEdit)
+      target(targetToEdit),
+      occurrence(stateToUse.getRouter().occurrenceOf(assignmentIndex))
 {
     auto& router = state.getRouter();
     auto& domainState = router.getDomainStateRegistry();
 
     const auto assignmentEntry = domainState.resolve(DomainStateConfigs::modAssignmentID);
     const auto* description = ModulationUiState::findSource(source);
-    const auto name = description != nullptr ? description->name : juce::String();
+    // A copy after the first is numbered, so two blocks of one modulator can be told apart.
+    const auto name = (description != nullptr ? description->name : juce::String())
+                    + (occurrence > 0 ? " #" + juce::String(occurrence + 1) : juce::String());
 
     setNavigationRole(Role::Level);
     setTitle(name);
@@ -77,17 +80,13 @@ ModMatrixBlockComponent::ModMatrixBlockComponent(const ModMatrixConfig& configTo
 
     // Only an assignment onto a real value has a modulatable depth, as an amount's own amount is plain.
     if (! ModulationTargets::isAmountTarget(target) && ! ModulationTargets::isDepthTarget(target))
-        depthField->wireModulation(state, ModulationTargets::depthTargetFor(source, target));
+        depthField->wireModulation(state, ModulationTargets::depthTargetFor(source, target, occurrence));
 
     bipolarToggle = std::make_unique<ButtonTextComponent>(config.getBlockPolarityKey(), "\xc2\xb1");
     ManualAnchor::set(*bipolarToggle, ManualAnchors::modulationRowBipolar);
     bipolarToggle->onToggle = [this](const bool on)
     {
-        // Re-assigning the same pair rather than writing the lane, so polarity goes through the one call that knows what an assignment is.
-        const int current = state.getRouter().findAssignment(source, target);
-
-        if (current >= 0)
-            state.getRouter().assign(source, target, state.getRouter().getAssignment(current).depth, on);
+        state.getRouter().setAssignmentBipolar(state.getRouter().findAssignment(source, target, occurrence), on);
     };
 
     removeButton = std::make_unique<ButtonIconComponent>(config.getBlockRemoveKey(), juce::String::charToString(iconCross));
@@ -96,7 +95,7 @@ ModMatrixBlockComponent::ModMatrixBlockComponent(const ModMatrixConfig& configTo
     removeButton->onClick = [this]
     {
         // Through removeAssignment(), so the strip pruning and the amount cascade apply.
-        const int index = state.getRouter().findAssignment(source, target);
+        const int index = state.getRouter().findAssignment(source, target, occurrence);
 
         if (index >= 0)
             state.getRouter().removeAssignment(index);
@@ -125,7 +124,7 @@ ModMatrixBlockComponent::~ModMatrixBlockComponent()
 
 void ModMatrixBlockComponent::reloadFromState()
 {
-    const int index = state.getRouter().findAssignment(source, target);
+    const int index = state.getRouter().findAssignment(source, target, occurrence);
 
     if (index >= 0)
         bipolarToggle->setToggleState(state.getRouter().getAssignment(index).bipolar, juce::dontSendNotification);

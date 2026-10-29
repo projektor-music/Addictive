@@ -146,3 +146,5 @@ File-local to the `.cpp`: `iconCross`, `watchRateDivisor`, `depthDecimals`, `dep
 ## Widths (2026-10-05)
 
 - The popup was widened to 190 and the depth, bipolar and remove widths cut to 56, 24 and 18 because "Mod Wheel" did not fit.
+
+**Bound to its occurrence (2026-10-29).** A row takes the occurrence it edits, names a later copy " #n", and flips polarity through `setAssignmentBipolar()` so it never touches another copy.

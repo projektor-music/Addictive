@@ -21,3 +21,5 @@
 2026-10-24: a chip drags onto a Mod Matrix strip to add its modulator at zero depth, as the developer settled for adding from the tab.
 
 **Hover hands the analyzer a range source (2026-10-29).** A block's hover passes the analyzer a function reading `rangeOf(index)` rather than the range itself, so the bar follows polarity and depth while hovered.
+
+**The '+' adds copies (2026-10-29).** The card's '+' lists every modulator under the four-copy cap and always appends a new copy, while a chip drop and an armed Enter still add nothing for a modulator already on the card (developer).

@@ -91,7 +91,8 @@ ModMatrixStripComponent::ModMatrixStripComponent(const ModMatrixConfig& configTo
     addModulatorMenu->onBeforeOpen = [this] { addModulatorMenu->setNodes(addableModulators()); };
     addModulatorMenu->onSelect = [this](const juce::String& id)
     {
-        addModulator((ModulationSourceId) id.getIntValue());
+        // A fresh copy even when the modulator is already on the card; a drop and an armed press still go through addModulator().
+        state.getRouter().addAssignment((ModulationSourceId) id.getIntValue(), target, 0.0f, false);
     };
     blockList->addChildComponent(addModulatorMenu.get());
     addModulatorMenu->setVisible(! addableModulators().empty());
@@ -186,7 +187,7 @@ std::vector<MenuNode> ModMatrixStripComponent::addableModulators() const
     std::vector<MenuNode> nodes;
 
     for (const auto& source : ModulationUiState::getSources())
-        if (state.getRouter().findAssignment(source.id, target) < 0)
+        if (state.getRouter().countAssignments(source.id, target) < ModulationTargets::maxAssignmentsPerPair)
             nodes.push_back({ source.name, juce::String((int) source.id), {} });
 
     return nodes;

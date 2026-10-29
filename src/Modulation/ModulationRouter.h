@@ -213,6 +213,9 @@ public:
     */
     int addAssignment(ModulationSourceId source, ModTarget target, float depth, bool bipolar);
 
+    /** Sets whether the assignment at `index` reads its source bipolar; out of range does nothing. */
+    void setAssignmentBipolar(int index, bool bipolar);
+
     /**
         Removes the assignment at `index`, closing the gap so the live ones stay a prefix.
 

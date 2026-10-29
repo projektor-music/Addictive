@@ -131,3 +131,5 @@ In keyboard navigation mode the popup opens as a level rather than straight into
 Since 2026-10-18 the popup closes only on a press outside it, and pressing anything inside it, a modulator row included, works that control instead (TODO 2026-10-17, later testing).
 
 A press outside still commits the typed value first, and a refused value keeps the popup open, as clicking away did before.
+
+**Rows per copy (2026-10-29).** The popup lists one row per assignment with its occurrence and rebuilds when either a source or an occurrence in the list changes.

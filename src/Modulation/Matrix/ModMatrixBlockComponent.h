@@ -31,7 +31,7 @@
     One assignment inside a Mod Matrix card: its modulator's name and remove on top, its depth and polarity beneath,
     inside an outline in the modulator's accent.
 
-    Addresses its assignment by (source, target) for every write, and by the index it was built with only for the
+    Addresses its assignment by (source, target, occurrence) for every write, and by the index it was built with only for the
     depth adapter, which the tab replaces whenever that index moves.
 
     Threading: message thread only.
@@ -88,6 +88,7 @@ private:
 
     ModulationSourceId source;
     ModTarget target;
+    const int occurrence;
 
     // Declared before the field that borrows it.
     std::unique_ptr<DomainStateEditableParameter> depthEditable;

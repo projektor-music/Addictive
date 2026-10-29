@@ -119,3 +119,5 @@ The developer asked for a chip's right-click to remove all of its modulator's as
 ## Chip drag onto a strip (2026-10-24)
 
 2026-10-24: a chip drags onto a Mod Matrix strip to add its modulator at zero depth, as the developer settled for adding from the tab.
+
+**Remove menu per copy (2026-10-29).** Each remove entry carries its target and occurrence, and is numbered " #n" only when the modulator has more than one copy on that target.

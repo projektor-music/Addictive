@@ -120,8 +120,16 @@ void ModulationChipComponent::showAssignmentMenu()
     {
         const auto info = router.getAssignment(index);
 
-        if (info.source == source)
-            nodes.push_back({ "Remove " + state.targetLabel(info.target), juce::String((int) info.target), {} });
+        if (info.source != source)
+            continue;
+
+        // A copy is named only when the modulator has more than one on that target, and its id carries the occurrence.
+        const int occurrence = router.occurrenceOf(index);
+        const auto copy = router.countAssignments(source, info.target) > 1 ? " #" + juce::String(occurrence + 1)
+                                                                          : juce::String();
+
+        nodes.push_back({ "Remove " + state.targetLabel(info.target) + copy,
+                          juce::String((int) info.target) + ":" + juce::String(occurrence), {} });
     }
 
     if (nodes.empty())
@@ -154,7 +162,8 @@ void ModulationChipComponent::removeChosen(const juce::String& id)
     }
 
     // Resolved at the click rather than when the menu opened, since a removal elsewhere shifts indices.
-    const int index = router.findAssignment(source, (ModTarget) id.getIntValue());
+    const int index = router.findAssignment(source, (ModTarget) id.upToFirstOccurrenceOf(":", false, false).getIntValue(),
+                                            id.fromFirstOccurrenceOf(":", false, false).getIntValue());
 
     if (index >= 0)
         router.removeAssignment(index);

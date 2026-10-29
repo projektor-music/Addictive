@@ -482,6 +482,10 @@ Per-file design-reasoning docs mirroring `src/`'s folder structure 1:1 (includin
 
 *(modulation, built 2026-10-28)* — The modulation target that scales one modulator's depth on one real target.
 
+### Occurrence
+
+*(modulation, 2026-10-29)* — Which copy of one modulator's assignments on one target an assignment is, counted in list order from 0; it numbers the copy's depth target.
+
 ### Strip entry
 
 *(modulation, built 2026-10-24)* — The domain-state element holding one modulated target's Mod Matrix bypass and global amount.

@@ -45,11 +45,13 @@ namespace
 ModulationRowComponent::ModulationRowComponent(const ConfigKeys::ModulationRowType key,
                                                ModulationUiState& stateToUse,
                                                const ModulationSourceId sourceToEdit,
-                                               const ModTarget targetToEdit)
+                                               const ModTarget targetToEdit,
+                                               const int occurrenceToEdit)
     : config(ConfigFactory::getInstance().getModulationRowConfig(key)),
       state(stateToUse),
       source(sourceToEdit),
-      target(targetToEdit)
+      target(targetToEdit),
+      occurrence(occurrenceToEdit)
 {
     ManualAnchor::set(*this, ManualAnchors::modulationRow);
 
@@ -61,7 +63,7 @@ ModulationRowComponent::ModulationRowComponent(const ConfigKeys::ModulationRowTy
     // The index is fixed at construction and the popup rebuilds this row whenever the assignment
     // list moves, which is what keeps the two agreeing -- a removal anywhere shuffles every index
     // above it, and a row that refreshed in place would then be editing its neighbour.
-    const int index = router.findAssignment(source, target);
+    const int index = router.findAssignment(source, target, occurrence);
 
     depthEditable = std::make_unique<DomainStateEditableParameter>(
         domainState, state.getWatcher(), assignmentEntry, index, "Depth",
@@ -77,8 +79,11 @@ ModulationRowComponent::ModulationRowComponent(const ConfigKeys::ModulationRowTy
 
     const auto* description = ModulationUiState::findSource(source);
 
-    sourceName = std::make_unique<TextLabelStaticComponent>(
-        config.getSourceNameKey(), description != nullptr ? description->name : juce::String());
+    // A copy after the first is numbered, so two rows of one modulator can be told apart.
+    const auto name = (description != nullptr ? description->name : juce::String())
+                    + (occurrence > 0 ? " #" + juce::String(occurrence + 1) : juce::String());
+
+    sourceName = std::make_unique<TextLabelStaticComponent>(config.getSourceNameKey(), name);
 
     // The label does not take clicks, so a press on the name reaches this row -- which is what makes
     // the reading switch reachable without spending a gesture the depth field already owns.
@@ -89,19 +94,13 @@ ModulationRowComponent::ModulationRowComponent(const ConfigKeys::ModulationRowTy
 
     // Only an assignment onto a real value has a modulatable depth, as an amount's own amount is plain.
     if (! ModulationTargets::isAmountTarget(target) && ! ModulationTargets::isDepthTarget(target))
-        depthField->wireModulation(state, ModulationTargets::depthTargetFor(source, target));
+        depthField->wireModulation(state, ModulationTargets::depthTargetFor(source, target, occurrence));
 
     bipolarToggle = std::make_unique<ButtonTextComponent>(config.getBipolarKey(), "\xc2\xb1");
     ManualAnchor::set(*bipolarToggle, ManualAnchors::modulationRowBipolar);
     bipolarToggle->onToggle = [this](const bool on)
     {
-        // Re-assigning the same pair rather than writing the bipolar lane directly, so flipping
-        // polarity goes through the one call that knows what an assignment is.
-        const int current = state.getRouter().findAssignment(source, target);
-
-        if (current >= 0)
-            state.getRouter().assign(source, target,
-                                     state.getRouter().getAssignment(current).depth, on);
+        state.getRouter().setAssignmentBipolar(state.getRouter().findAssignment(source, target, occurrence), on);
     };
 
     removeButton = std::make_unique<ButtonIconComponent>(config.getRemoveKey(),
@@ -133,7 +132,7 @@ ModulationRowComponent::~ModulationRowComponent()
 
 void ModulationRowComponent::reloadFromState()
 {
-    const int index = state.getRouter().findAssignment(source, target);
+    const int index = state.getRouter().findAssignment(source, target, occurrence);
 
     if (index >= 0)
         bipolarToggle->setToggleState(state.getRouter().getAssignment(index).bipolar,
@@ -148,7 +147,7 @@ void ModulationRowComponent::removeAssignment()
 {
     // Resolved at the moment of the click rather than held, because a removal anywhere else shifts
     // every index above it and this row may have been sitting open across one.
-    const int index = state.getRouter().findAssignment(source, target);
+    const int index = state.getRouter().findAssignment(source, target, occurrence);
 
     if (index >= 0)
         state.getRouter().removeAssignment(index);

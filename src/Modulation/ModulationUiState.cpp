@@ -180,7 +180,10 @@ juce::String ModulationUiState::targetLabel(const ModTarget target) const
     const auto* description = findSource(ModulationTargets::depthSourceOf(target));
     const auto base = router.targetName(ModulationTargets::depthBaseTargetOf(target));
 
-    return base + " Depth (" + (description != nullptr ? description->name : juce::String()) + ")";
+    const int occurrence = ModulationTargets::depthOccurrenceOf(target);
+
+    return base + " Depth (" + (description != nullptr ? description->name : juce::String())
+         + (occurrence > 0 ? " #" + juce::String(occurrence + 1) : juce::String()) + ")";
 }
 
 //==============================================================================

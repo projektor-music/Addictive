@@ -2083,7 +2083,7 @@ ConfigFactory::ConfigFactory()
         TextLabelStaticConfig(ModMatrixTextLabelStatic_Amount_Text, FontManager::Main, 12, false,
                               juce::Justification::centred));
     textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_BlockName,
-        TextLabelStaticConfig(ModulationRow_Text, FontManager::Main, 12, false,
+        TextLabelStaticConfig(ModulationRow_Text, FontManager::Main, 11, false,
                               juce::Justification::centredLeft));
 
     textLabelStaticConfigs.emplace(MusicalScaleTextLabelStatic,
