@@ -26,6 +26,8 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - Controls sharing a row share one height, and controls of one kind in one group share one size.
 - Buttons placed side by side have the same size, shape and styling unless the difference carries meaning.
 - A fixed-size element is never placed in a slot smaller than itself.
+- A toggle that switches one value sits directly left of that value and shares its outline.
+- A graph lines up with the controls stacked under it, edge for edge, with equal gaps above and below it.
 - Before choosing sizes, the fixed sizes along a row or column are summed against the space it gets, and a size is changed in the design when they do not fit.
 - A grouping, label or accent band exists only when it tells the user something they need.
 
@@ -46,14 +48,16 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 
 ## Clipping and overflow
 
-- Anything drawn on a plot's edge (handle, dot, marker) is drawn whole: the plot is inset by at least its radius plus the outline width.
+- A handle is drawn at its true position on the line, over the frame if it sits on it, and is never pulled inward to draw whole.
+- A curve handle whose segment is too narrow to grab is hidden rather than drawn beside the line.
+- A plotted line's stroke stays inside its plot's outline at both ends of its range.
 - No child extends past its parent at the minimum, default or maximum window size.
 - A menu or popup opens in the direction that has room, and always fully inside the window.
 - A scrollbar is an overlay and never takes layout width.
 
 ## Interaction
 
-- A scrolling area scrolls from the wheel anywhere over it, and the innermost area that can still scroll in the wheel's direction takes the wheel.
+- A scrolling area scrolls from the wheel anywhere over it, and the innermost area whose content overflows takes the wheel, even at the end of its travel.
 - A readout changes the moment a setting it depends on changes.
 - Hover never replaces a state indication, per `conventions.md`.
 
