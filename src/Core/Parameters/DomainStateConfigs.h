@@ -810,7 +810,7 @@ public:
         and reaching up into Modulation/ from here would be the first upward include in Core/. The
         two must agree, and ModulationTargets static_asserts that they do.
     */
-    static constexpr float modAssignmentLaneMax = 262144.0f;
+    static constexpr float modAssignmentLaneMax = 1048576.0f;
 
     /**
         The Mod Matrix strips: one element per modulated target, holding that target's amount and bypass.

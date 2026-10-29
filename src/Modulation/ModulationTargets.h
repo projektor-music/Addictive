@@ -277,20 +277,28 @@ public:
     /** Numbers per real target in the depth family: one per ModulationSourceId value. */
     static constexpr int depthSourceStride = 4;
 
+    /** How many assignments one modulator may hold on one target. */
+    static constexpr int maxAssignmentsPerPair = 4;
+
+    /** Depth numbers per real target: one per (ModulationSourceId value, occurrence). */
+    static constexpr int depthSlotsPerTarget = depthSourceStride * maxAssignmentsPerPair;
+
     // A modulator past the stride would make two pairs share a depth number.
     static_assert((int) ModulationSourceId::ModWheel < depthSourceStride, "a modulator has outgrown the depth stride");
 
     // Amounts past the offset would make an amount number read as a depth.
     static_assert(largestAmountTargetNumber < depthTargetOffset, "the amount targets have grown into the depth targets' numbers");
 
-    /** The largest depth number: the largest real target's last source. */
+    /** The largest depth number: the largest real target's last source's last occurrence. */
     static constexpr int largestDepthTargetNumber =
-        depthTargetOffset + largestTargetNumber * depthSourceStride + depthSourceStride - 1;
+        depthTargetOffset + largestTargetNumber * depthSlotsPerTarget + depthSlotsPerTarget - 1;
 
-    /** The target that modulates `source`'s depth on the real target `target`. */
-    [[nodiscard]] static constexpr ModTarget depthTargetFor(const ModulationSourceId source, const ModTarget target) noexcept
+    /** The target that modulates the depth of `source`'s `occurrence`-th assignment on the real target `target`. */
+    [[nodiscard]] static constexpr ModTarget depthTargetFor(const ModulationSourceId source, const ModTarget target,
+                                                            const int occurrence = 0) noexcept
     {
-        return (ModTarget) (depthTargetOffset + (int) target * depthSourceStride + (int) source);
+        return (ModTarget) (depthTargetOffset + (int) target * depthSlotsPerTarget
+                            + (int) source * maxAssignmentsPerPair + occurrence);
     }
 
     /** Whether `target` is a depth target. */
@@ -302,13 +310,19 @@ public:
     /** The real target whose assignment a depth target scales. */
     [[nodiscard]] static constexpr ModTarget depthBaseTargetOf(const ModTarget target) noexcept
     {
-        return (ModTarget) (((int) target - depthTargetOffset) / depthSourceStride);
+        return (ModTarget) (((int) target - depthTargetOffset) / depthSlotsPerTarget);
     }
 
     /** The modulator whose assignment a depth target scales. */
     [[nodiscard]] static constexpr ModulationSourceId depthSourceOf(const ModTarget target) noexcept
     {
-        return (ModulationSourceId) (((int) target - depthTargetOffset) % depthSourceStride);
+        return (ModulationSourceId) ((((int) target - depthTargetOffset) % depthSlotsPerTarget) / maxAssignmentsPerPair);
+    }
+
+    /** Which of its modulator's assignments on the base target a depth target scales, 0-based. */
+    [[nodiscard]] static constexpr int depthOccurrenceOf(const ModTarget target) noexcept
+    {
+        return ((int) target - depthTargetOffset) % maxAssignmentsPerPair;
     }
 
     /** Whether `target` is an amount target rather than a real value or a depth. */

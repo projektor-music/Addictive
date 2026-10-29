@@ -159,6 +159,27 @@ public:
             expect((float) ModulationTargets::largestDepthTargetNumber <= DomainStateConfigs::modAssignmentLaneMax);
         }
 
+        beginTest("each copy of one pair has its own depth target");
+        {
+            const auto first = ModTarget::Osc1_Octave;
+            const auto last = (ModTarget) ModulationTargets::largestTargetNumber;
+
+            for (const auto source : realSources)
+                for (const auto target : { first, last })
+                    for (int occurrence = 0; occurrence < ModulationTargets::maxAssignmentsPerPair; ++occurrence)
+                    {
+                        const auto depth = ModulationTargets::depthTargetFor(source, target, occurrence);
+
+                        expect(ModulationTargets::depthBaseTargetOf(depth) == target);
+                        expect(ModulationTargets::depthSourceOf(depth) == source);
+                        expectEquals(ModulationTargets::depthOccurrenceOf(depth), occurrence);
+                        expect((int) depth <= ModulationTargets::largestDepthTargetNumber);
+                    }
+
+            expect(ModulationTargets::depthTargetFor(ModulationSourceId::Lfo1, first, 0)
+                   != ModulationTargets::depthTargetFor(ModulationSourceId::Lfo1, first, 1));
+        }
+
         beginTest("every source id is distinct, and None is zero");
         {
             expectEquals((int) ModulationSourceId::None, 0);
