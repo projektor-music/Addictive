@@ -349,6 +349,9 @@ void EffectsPatch::disconnect(const int index)
 
     resetCableEnd(removed.source, true, removed.sourceCable);
     resetCableEnd(removed.destination, false, removed.destinationCable);
+
+    if (onCableDisconnected)
+        onCableDisconnected(removed);
 }
 
 std::vector<int> EffectsPatch::getCablesAt(const NodeRef node, const bool isOutput) const

@@ -215,3 +215,5 @@ Every member of `AddictiveAudioProcessor`, one line each, grouped by role.
 - [`src/Core/Parameters/DomainStateRegistry.h`](src/Core/Parameters/DomainStateRegistry.h)
 - [`src/Core/Serialization/PresetSerializer.h`](src/Core/Serialization/PresetSerializer.h)
 - [`src/Core/Serialization/PresetSerializer.cpp`](src/Core/Serialization/PresetSerializer.cpp)
+
+**Modulation follows the patch (2026-10-29).** Removing an effect instance removes every assignment and card on its targets, and disconnecting a cable removes those on its four targets, because the developer ruled that a modulation must not outlive what it drives.

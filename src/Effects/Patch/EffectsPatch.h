@@ -57,6 +57,9 @@ public:
         bool operator==(const Cable&) const = default;
     };
 
+    /** Fired at the end of disconnect() with the cable it removed, including each one remove() drops; message thread. */
+    std::function<void(const Cable& cable)> onCableDisconnected;
+
     /** Why a connection was or was not made. */
     enum class ConnectResult
     {

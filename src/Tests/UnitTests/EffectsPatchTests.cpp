@@ -169,6 +169,31 @@ public:
             expect(! patch.isBypassed(slot));
         }
 
+        beginTest("A disconnected cable is reported, including each one a removal drops");
+        {
+            // The reported bug: a cable's modulation outlived the cable, so the patch has to say which one went.
+            AddictiveAudioProcessor processor;
+            auto& patch = processor.getEffectsPatch();
+
+            std::vector<EffectsPatch::Cable> reported;
+            patch.onCableDisconnected = [&reported](const EffectsPatch::Cable& cable) { reported.push_back(cable); };
+
+            const int slot = patch.add(EffectType::Delay, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { slot, 0 });
+            patch.connect({ slot, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+
+            const auto first = patch.getCable(patch.getCableCount() - 1);
+            patch.disconnect(patch.getCableCount() - 1);
+
+            expectEquals((int) reported.size(), 1);
+            expect(reported.front() == first, "disconnect() reported a different cable");
+
+            reported.clear();
+            patch.remove(slot);
+
+            expectEquals((int) reported.size(), 1, "remove() should report its one remaining cable");
+        }
+
         beginTest("A distortion's DC Filter starts on and resets to on");
         {
             AddictiveAudioProcessor processor;

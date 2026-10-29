@@ -917,6 +917,22 @@ public:
             expectWithinAbsoluteError(fixture.read(target, 0), expected, 1.0e-3f);
         }
 
+        beginTest("deleting an effect removes the modulation on its targets");
+        {
+            AddictiveAudioProcessor processor;
+            auto& patch = processor.getEffectsPatch();
+            auto& router = processor.getModulationRouter();
+
+            const int slot = patch.add(EffectType::Filter, {});
+            const auto target = ModulationTargets::effectParamTarget(slot, 0);
+
+            router.assign(ModulationSourceId::Lfo1, target, 0.5f, false);
+            patch.remove(slot);
+
+            expectEquals(router.findAssignment(ModulationSourceId::Lfo1, target), -1);
+            expectEquals(router.findStrip(target), -1);
+        }
+
         beginTest("an assignment onto an amount target has no depth target");
         {
             Fixture fixture;

@@ -43,7 +43,28 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
     effectsEngine.onLatencyChanged = [this](const int latency) { setLatencySamples(latency); };
 
     // A reused slot must never show the removed instance's preset name.
-    effectsPatch.onInstanceRemoved = [this](const int slot) { presetSession.forget(PresetSession::effectKey(slot)); };
+    effectsPatch.onInstanceRemoved = [this](const int slot)
+    {
+        presetSession.forget(PresetSession::effectKey(slot));
+
+        // A modulation must not outlive the effect it drives, or a later instance in the slot would inherit it.
+        const int base = ModulationTargets::effectInstanceBase(slot);
+
+        for (const auto target : modulationRouter.getBoundTargets())
+            if ((int) target >= base && (int) target < base + ModulationTargets::effectInstanceStride)
+                modulationRouter.removeAllAssignmentsOn(target);
+    };
+
+    // Likewise for a cable, whose cable slot a later cable reuses.
+    effectsPatch.onCableDisconnected = [this](const EffectsPatch::Cable& cable)
+    {
+        for (const auto target : { ModulationTargets::effectCableGainTarget(cable.source.slot, true, cable.source.node, cable.sourceCable),
+                                   ModulationTargets::effectCableGainTarget(cable.destination.slot, false, cable.destination.node,
+                                                                            cable.destinationCable),
+                                   ModulationTargets::effectCableMuteTarget(cable.source.slot, cable.sourceCable),
+                                   ModulationTargets::effectCableSoloTarget(cable.source.slot, cable.sourceCable) })
+            modulationRouter.removeAllAssignmentsOn(target);
+    };
 
     pitchBendParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::pitchBendID);
     modWheelParameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::modWheelID);
