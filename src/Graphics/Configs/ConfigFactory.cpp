@@ -1160,7 +1160,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(InsertSlotButtonIcon_Margin, EdgeConfig(2));
     edgeConfigs.emplace(EffectsCanvasButtonIcon_Margin, EdgeConfig(3));
     edgeConfigs.emplace(MenuStepperButtonIcon_Margin, EdgeConfig(1, 0));
-    edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(2));
+    edgeConfigs.emplace(InsertSlotTextLabelDraggable_Margin, EdgeConfig(0));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(HarmonicGlobalsTextLabelStatic_Margin, EdgeConfig(2, 0));
     edgeConfigs.emplace(LfoTextLabelStatic_Margin, EdgeConfig(2, 0));
@@ -1957,7 +1957,7 @@ ConfigFactory::ConfigFactory()
         TextLabelDraggableConfig(InsertSlotTextLabelDraggable_Background,
                                  InsertSlotTextLabelDraggable_Outline,
                                  InsertSlotTextLabelDraggable_ValueDisplay,
-                                 FontManager::Main, 12, 1.0f, 0.005f,
+                                 FontManager::Main, 11, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, InsertSlotTextLabelDraggable_Margin));
 
     textLabelDraggableConfigs.emplace(ModulationRowTextLabelDraggable,
@@ -2177,7 +2177,8 @@ ConfigFactory::ConfigFactory()
     insertSlotConfigs.emplace(InsertSlotComponent,
         InsertSlotConfig(InsertSlotPanel, InsertSlotMenuDropdown, InsertSlotToggleButton,
                          InsertSlotTextLabelDraggable, InsertSlot_Disabled, InsertSlot_Dummy,
-                         28, 18, 24, 4, 12, 24, InsertSlotButtonIcon, 18, InsertSlotComponent_Padding));
+                         18, 18, 24, 4, 5, 12, 24, InsertSlotButtonIcon, FloatingWindowMenuButtonIcon,
+                         InsertSlotComponent_Padding));
 
     // First-look values: one size for every effect type, retuned by eye once the canvas is on screen.
     effectFaceConfigs.emplace(EffectFace,

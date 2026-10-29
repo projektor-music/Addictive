@@ -418,17 +418,17 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
         auto depthVolumeSelfRef = ParameterFormats::makeSelfRef();
         push(ParameterScope::Oscillator1,
              makeParameter<juce::AudioParameterFloat>(depthVolumeSelfRef, juce::ParameterID(ParameterConfigs::insertDepthVolumeID(block)), ParameterConfigs::insertDepthVolumeDisplayName(block), insertDepthVolumeRange, ParameterConfigs::insertDepthDefault,
-                                                      ParameterFormats::percent(depthVolumeSelfRef, decimalsForStep(ParameterConfigs::insertDepthStep))));
+                                                      ParameterFormats::percent(depthVolumeSelfRef, 0)));
 
         auto depthPhaseSelfRef = ParameterFormats::makeSelfRef();
         push(ParameterScope::Oscillator1,
              makeParameter<juce::AudioParameterFloat>(depthPhaseSelfRef, juce::ParameterID(ParameterConfigs::insertDepthPhaseID(block)), ParameterConfigs::insertDepthPhaseDisplayName(block), insertDepthPhaseRange, ParameterConfigs::insertDepthDefault,
-                                                      ParameterFormats::percent(depthPhaseSelfRef, decimalsForStep(ParameterConfigs::insertDepthStep))));
+                                                      ParameterFormats::percent(depthPhaseSelfRef, 0)));
 
         auto depthRatioSelfRef = ParameterFormats::makeSelfRef();
         push(ParameterScope::Oscillator1,
              makeParameter<juce::AudioParameterFloat>(depthRatioSelfRef, juce::ParameterID(ParameterConfigs::insertDepthRatioID(block)), ParameterConfigs::insertDepthRatioDisplayName(block), insertDepthRatioRange, ParameterConfigs::insertDepthDefault,
-                                                      ParameterFormats::percent(depthRatioSelfRef, decimalsForStep(ParameterConfigs::insertDepthStep))));
+                                                      ParameterFormats::percent(depthRatioSelfRef, 0)));
 
         // Normalised, which here means "no suffix", because the block genuinely does not know what
         // the value measures -- that is the occupying effect's to say, and it says it on its own

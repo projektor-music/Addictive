@@ -205,7 +205,7 @@ void InsertSlotComponent::rebuildFace()
     // Released BEFORE the toggles are destroyed, in that order and not the other one: the header
     // holds them as raw pointers, so clearing afterwards would walk a list of dead objects.
     if (strip != nullptr)
-        strip->setAccessories({}, config.getAccessoryWidth());
+        strip->setAccessories({}, strip->getHeaderHeight());
 
     for (int index = 0; index < columnCount; ++index)
     {
@@ -285,7 +285,7 @@ void InsertSlotComponent::rebuildFace()
                 if (toggle != nullptr)
                     accessories.push_back(toggle.get());
 
-            strip->setAccessories(accessories, config.getAccessoryWidth());
+            strip->setAccessories(accessories, strip->getHeaderHeight());
         }
 
         refreshTogglesFromState();
@@ -612,7 +612,7 @@ void InsertSlotComponent::resized()
     }
 
     const auto preview = getPreviewBounds();
-    const int side = config.getPopOutButtonSize();
+    const int side = config.getDepthHeight();
 
     std::vector<LayoutParticipant*> button { popOutButton.get() };
     layoutRow(button, { preview.getRight() - side, preview.getY(), side, side });

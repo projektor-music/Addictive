@@ -55,15 +55,16 @@ public:
                              widget style -- there is no disabled state anywhere in the widget
                              library, and adding one for three labels would be a cross-cutting change.
         @param dummyKey      Colour of the empty state's "+" glyph.
-        @param accessoryWidth Pixel width each target toggle occupies in the header strip.
+        @param toggleWidth   Pixel side of each square target toggle at the left of its depth column.
         @param depthHeight   Pixel height of the depth row across the bottom of the face.
         @param previewMinHeight Shortest the preview band may be before the depth row gives way.
         @param columnGap     Pixel gap between neighbouring columns of the depth row, taken from the
                              inside of their shared edges, exactly as the locked slot's is.
+        @param previewGap    Pixel gap between the preview and the depth row, matching the padding above it.
         @param dummyPlusSize Pixel length of each arm of the empty state's "+".
         @param dummySquareSize Side of the square an empty slot draws, in pixels.
-        @param popOutButtonKey Key for the pop-out button in the preview band's top-right corner.
-        @param popOutButtonSize Side of that square button, in pixels.
+        @param popOutButtonKey Key for the pop-out button in the header strip.
+        @param menuButtonKey Key for the slot-menu button in the header strip.
         @param paddingKey    Key for the slot's padding -- the band inside its own border that the
                              columns are laid out within -- or std::nullopt for none.
     */
@@ -73,16 +74,16 @@ public:
                      ConfigKeys::TextLabelDraggableType depthKey,
                      ConfigKeys::StateColorType disabledKey,
                      ConfigKeys::StateColorType dummyKey,
-                     int accessoryWidth, int depthHeight, int previewMinHeight, int columnGap,
+                     int toggleWidth, int depthHeight, int previewMinHeight, int columnGap, int previewGap,
                      int dummyPlusSize, int dummySquareSize,
-                     ConfigKeys::ButtonIconType popOutButtonKey, int popOutButtonSize,
+                     ConfigKeys::ButtonIconType popOutButtonKey, ConfigKeys::ButtonIconType menuButtonKey,
                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : panelKey(panelKey), pickerKey(pickerKey), toggleKey(toggleKey), depthKey(depthKey),
           disabledKey(disabledKey), dummyKey(dummyKey),
-          accessoryWidth(accessoryWidth), depthHeight(depthHeight),
-          previewMinHeight(previewMinHeight), columnGap(columnGap),
+          toggleWidth(toggleWidth), depthHeight(depthHeight),
+          previewMinHeight(previewMinHeight), columnGap(columnGap), previewGap(previewGap),
           dummyPlusSize(dummyPlusSize), dummySquareSize(dummySquareSize),
-          popOutButtonKey(popOutButtonKey), popOutButtonSize(popOutButtonSize), paddingKey(paddingKey)
+          popOutButtonKey(popOutButtonKey), menuButtonKey(menuButtonKey), paddingKey(paddingKey)
     {
     }
 
@@ -94,15 +95,11 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType           getDummyKey()    const { return dummyKey; }
     [[nodiscard]] int getDepthHeight()   const { return depthHeight; }
     [[nodiscard]] int getColumnGap()     const { return columnGap; }
+    [[nodiscard]] int getPreviewGap()    const { return previewGap; }
     [[nodiscard]] int getDummyPlusSize() const { return dummyPlusSize; }
 
-    /**
-        Pixels each target toggle occupies in the header strip.
-
-        Wider than the strip is tall, unlike the header's own buttons: a button carries a glyph and a
-        toggle carries a word. 28 fits "Vol" at the toggle font with room to read.
-    */
-    [[nodiscard]] int getAccessoryWidth() const { return accessoryWidth; }
+    /** The side of each square target toggle, which carries a single letter. */
+    [[nodiscard]] int getToggleWidth() const { return toggleWidth; }
 
     /**
         The shortest the preview band is allowed to be before the depth row gives way.
@@ -130,7 +127,7 @@ public:
     */
     [[nodiscard]] int getDummySquareSize() const { return dummySquareSize; }
     [[nodiscard]] ConfigKeys::ButtonIconType getPopOutButtonKey() const { return popOutButtonKey; }
-    [[nodiscard]] int getPopOutButtonSize() const { return popOutButtonSize; }
+    [[nodiscard]] ConfigKeys::ButtonIconType getMenuButtonKey()   const { return menuButtonKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
 
     /**
@@ -151,14 +148,15 @@ public:
             Fields::member("depthKey", &InsertSlotConfig::depthKey),
             Fields::member("disabledKey", &InsertSlotConfig::disabledKey),
             Fields::member("dummyKey", &InsertSlotConfig::dummyKey),
-            Fields::member("accessoryWidth", &InsertSlotConfig::accessoryWidth, FieldBounds::nonNegative()),
+            Fields::member("toggleWidth", &InsertSlotConfig::toggleWidth, FieldBounds::nonNegative()),
             Fields::member("depthHeight", &InsertSlotConfig::depthHeight, FieldBounds::nonNegative()),
             Fields::member("previewMinHeight", &InsertSlotConfig::previewMinHeight, FieldBounds::nonNegative()),
             Fields::member("columnGap", &InsertSlotConfig::columnGap, FieldBounds::nonNegative()),
+            Fields::member("previewGap", &InsertSlotConfig::previewGap, FieldBounds::nonNegative()),
             Fields::member("dummyPlusSize", &InsertSlotConfig::dummyPlusSize, FieldBounds::nonNegative()),
             Fields::member("dummySquareSize", &InsertSlotConfig::dummySquareSize, FieldBounds::nonNegative()),
             Fields::member("popOutButtonKey", &InsertSlotConfig::popOutButtonKey),
-            Fields::member("popOutButtonSize", &InsertSlotConfig::popOutButtonSize, FieldBounds::nonNegative()),
+            Fields::member("menuButtonKey", &InsertSlotConfig::menuButtonKey),
             Fields::member("paddingKey", &InsertSlotConfig::paddingKey),
         };
 
@@ -172,13 +170,14 @@ private:
     ConfigKeys::TextLabelDraggableType depthKey;
     ConfigKeys::StateColorType         disabledKey;
     ConfigKeys::StateColorType         dummyKey;
-    int accessoryWidth;
+    int toggleWidth;
     int depthHeight;
     int previewMinHeight;
     int columnGap;
+    int previewGap;
     int dummyPlusSize;
     int dummySquareSize;
     ConfigKeys::ButtonIconType popOutButtonKey;
-    int popOutButtonSize;
+    ConfigKeys::ButtonIconType menuButtonKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;
 };
