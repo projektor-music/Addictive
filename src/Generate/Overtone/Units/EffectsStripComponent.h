@@ -66,7 +66,7 @@
     cancels. Every insert slot is a valid drop position, empty ones included -- an empty slot is a
     position in the chain like any other.
 
-    **Right-clicking a slot's header opens "Move left" / "Move right"**, which permutes the same
+    **A slot's menu, on its header button or a right-click, offers "Move Left" / "Move Right"**, which permutes the same
     array. That is the path for anyone who cannot or does not want to drag, and it is deliberately
     not a lesser fallback. It is on the header rather than on the slot as a whole because right-click
     on a PARAMETER control is already spent on the per-parameter popup.

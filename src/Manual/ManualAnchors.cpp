@@ -58,6 +58,7 @@ juce::StringArray ManualAnchors::all()
              insertSlotDepthVolume,
              insertSlotDepthPhase,
              insertSlotDepthRatio,
+             insertSlotMenu,
              insertSlotPopOut,
              remap,
              modulation,

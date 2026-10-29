@@ -32,19 +32,21 @@ namespace
     // Phosphor's arrow-square-out, the common "open in new window" symbol (res/Fonts/Icon.otf).
     constexpr juce::juce_wchar iconPopOut = 0xE5DE;
 
-    // Leaf ids for the move menu. Stable strings rather than positional indices, for the same reason
+    // Phosphor's list, the same glyph a floating window's menu button carries.
+    constexpr juce::juce_wchar iconMenu = 0xE2F0;
+
+    // Leaf ids for the slot menu. Stable strings rather than positional indices, for the same reason
     // the waveform display's menu uses them: an index is silently wrong the moment a row is added.
     const juce::String moveLeftId = "moveLeft";
     const juce::String moveRightId = "moveRight";
+    const juce::String phaseCyclesId = "phaseCycles";
+    const juce::String detachId = "detach";
 
-    /**
-        What each target's column is labelled.
+    /** What each target's toggle reads: one letter, because it is an 18px square. */
+    const std::array<juce::String, columnCount> targetLabels { "V", "P", "R" };
 
-        Three letters because the column is roughly a third of a ~175px slot and drawText clips with
-        an ellipsis rather than shrinking -- the same constraint that made the locked slot's labels
-        "Phase / Random / Count".
-    */
-    const std::array<juce::String, columnCount> targetLabels { "Vol", "Phs", "Rat" };
+    /** What each target's toggle is called to a screen reader and in the manual. */
+    const std::array<juce::String, columnCount> targetTitles { "Volume", "Phase", "Ratio" };
 
     /** Target `index` as the chain names it. */
     HarmonicChainState::Target targetAt(const int index)
@@ -124,13 +126,13 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     picker = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getPickerKey()));
 
-    moveMenu = std::make_unique<MenuListComponent>(
+    slotMenu = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getPickerKey()));
 
     // The list reports the outside click and the owner decides what to do with it, so a list whose
     // owner assigns nothing here stays open until a row is chosen.
     picker->onDismiss = [this] { picker->hide(); };
-    moveMenu->onDismiss = [this] { moveMenu->hide(); };
+    slotMenu->onDismiss = [this] { slotMenu->hide(); };
 
     // Rewires what PanelComponent's constructor just set. Its close() detaches the panel and calls
     // delete on itself under a non-editor parent, which would destroy this slot rather than empty
@@ -138,15 +140,20 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     if (auto* strip = getHeader())
     {
         strip->onClose = [this] { chain.remove(block); rebuildFace(); };
-        strip->onContextClick = [this](juce::Point<int>) { openMoveMenu(); };
+        strip->onContextClick = [this](juce::Point<int>) { openSlotMenu(); };
     }
+
+    // Both are header accessories, so the header parents and places them; rebuildFace() hands them over.
+    menuButton = std::make_unique<ButtonIconComponent>(config.getMenuButtonKey(), juce::String::charToString(iconMenu));
+    menuButton->onClick = [this] { openSlotMenu(); };
+    menuButton->setTitle("Slot Menu");
+    ManualAnchor::set(*menuButton, ManualAnchors::insertSlotMenu);
 
     popOutButton = std::make_unique<ButtonIconComponent>(config.getPopOutButtonKey(),
                                                           juce::String::charToString(iconPopOut));
     popOutButton->onClick = [this] { openExpandedEditor(); };
     popOutButton->setTitle("Pop Out");
     ManualAnchor::set(*popOutButton, ManualAnchors::insertSlotPopOut);
-    addChildComponent(popOutButton.get());
 
     rebuildFace();
 
@@ -202,8 +209,6 @@ void InsertSlotComponent::rebuildFace()
     // empty slot reaches this component's own mouseUp().
     auto* strip = getHeader();
 
-    // Released BEFORE the toggles are destroyed, in that order and not the other one: the header
-    // holds them as raw pointers, so clearing afterwards would walk a list of dead objects.
     if (strip != nullptr)
         strip->setAccessories({}, strip->getHeaderHeight());
 
@@ -242,6 +247,7 @@ void InsertSlotComponent::rebuildFace()
 
             auto toggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(),
                                                                 targetLabels[(size_t) index].toStdString());
+            toggle->setTitle(targetTitles[(size_t) index]);
 
             const auto target = targetAt(index);
 
@@ -261,8 +267,7 @@ void InsertSlotComponent::rebuildFace()
             if (modulation != nullptr)
                 depth->wireModulation(*modulation, depthTargetFor(block, index));
 
-            // The toggle is NOT added here. It goes to the header as an accessory below, which is
-            // what buys the preview the 14px a toggle row of its own would have cost.
+            addAndMakeVisible(toggle.get());
             addAndMakeVisible(depth.get());
 
             // The depth overrides its block's parameter ID, so every slot's depth reads as one entry.
@@ -277,13 +282,11 @@ void InsertSlotComponent::rebuildFace()
 
         if (strip != nullptr)
         {
-            // In target order, skipping the ones this effect cannot reach, so the toggles read
-            // Vol Phs Rat left to right on an effect that reaches all three.
-            std::vector<juce::Component*> accessories;
+            std::vector<juce::Component*> accessories { menuButton.get() };
 
-            for (auto& toggle : toggles)
-                if (toggle != nullptr)
-                    accessories.push_back(toggle.get());
+            // Only for an effect with an editor to open, so the header holds no button that does nothing.
+            if (description.hasExpandedEditor && layer != nullptr)
+                accessories.push_back(popOutButton.get());
 
             strip->setAccessories(accessories, strip->getHeaderHeight());
         }
@@ -342,35 +345,57 @@ void InsertSlotComponent::openPicker()
         picker->beginKeyboardNavigation();
 }
 
-void InsertSlotComponent::openMoveMenu()
+void InsertSlotComponent::openSlotMenu()
 {
-    if (moveMenu->isShowing())
+    if (slotMenu->isShowing())
     {
-        moveMenu->hide();
+        slotMenu->hide();
         return;
     }
 
-    // LEFT on screen is LATER in signal order, because the chain runs right to left -- so moving
-    // left raises the position index. Getting this backwards is the single easiest mistake here,
-    // and it would be invisible on screen until someone listened to the result.
-    moveMenu->setNodes({ { "Move left", moveLeftId }, { "Move right", moveRightId } },
-                       [this](const juce::String& id, bool)
+    std::vector<MenuNode> nodes { { "Move Left", moveLeftId }, { "Move Right", moveRightId } };
+
+    // Named by its state, so the entry says what the slot is doing now rather than what a click does.
+    if (description.hasPhaseCycles)
+        nodes.push_back({ chain.isPhaseCyclesOn(block) ? "Phase Cycles: On" : "Phase Cycles: Off", phaseCyclesId });
+
+    if (description.hasExpandedEditor && layer != nullptr)
+        nodes.push_back({ "Detach", detachId });
+
+    slotMenu->setNodes(nodes, [this](const juce::String& id, bool)
     {
+        slotMenu->hide();
+
         const int position = chain.getPositionOfBlock(block);
 
-        // Out-of-range moves are ignored by the chain rather than clamped, so an end-of-chain move
-        // is a no-op rather than a wrap -- which is what the menu's always-present entries rely on.
+        // LEFT on screen is LATER in signal order, because the chain runs right to left -- so moving
+        // left raises the position index. Out-of-range moves are ignored by the chain rather than
+        // clamped, so an end-of-chain move is a no-op rather than a wrap.
         if (id == moveLeftId)
             chain.moveBlockToPosition(block, position + 1);
         else if (id == moveRightId)
             chain.moveBlockToPosition(block, position - 1);
-
-        moveMenu->hide();
+        else if (id == phaseCyclesId)
+            chain.setPhaseCyclesOn(block, ! chain.isPhaseCyclesOn(block));
+        else if (id == detachId)
+            detachExpandedEditor();
     });
 
     if (auto* strip = getHeader())
-        if (moveMenu->showFor(*strip, strip->getLocalBounds()) && Navigable::isKeyboardActivationInProgress())
-            moveMenu->beginKeyboardNavigation();
+        if (slotMenu->showFor(*strip, strip->getLocalBounds()) && Navigable::isKeyboardActivationInProgress())
+            slotMenu->beginKeyboardNavigation();
+}
+
+void InsertSlotComponent::detachExpandedEditor()
+{
+    if (layer == nullptr)
+        return;
+
+    openExpandedEditor();
+
+    if (const auto id = layer->findWindowForOwner(this);
+        id != FloatingLayerComponent::invalidWindowId && ! layer->isDetached(id))
+        layer->requestDetach(id);
 }
 
 void InsertSlotComponent::openExpandedEditor()
@@ -430,7 +455,7 @@ bool InsertSlotComponent::activate()
 
 bool InsertSlotComponent::activateAlternative()
 {
-    openMoveMenu();
+    openSlotMenu();
     return true;
 }
 
@@ -569,7 +594,8 @@ juce::Rectangle<int> InsertSlotComponent::getPreviewBounds() const
 
     const auto band = contentBand();
 
-    return band.withTrimmedBottom(getDepthRowBounds().getHeight());
+    // The gap below matches the padding above, so the picture sits evenly between header and row.
+    return band.withTrimmedBottom(getDepthRowBounds().getHeight() + config.getPreviewGap());
 }
 
 juce::Rectangle<int> InsertSlotComponent::columnAt(const juce::Rectangle<int> row, const int index) const
@@ -599,23 +625,26 @@ void InsertSlotComponent::resized()
 
     for (int index = 0; index < columnCount; ++index)
     {
+        auto* toggle = toggles[(size_t) index].get();
         auto* depth = depths[(size_t) index].get();
 
-        if (depth == nullptr)
+        if (toggle == nullptr || depth == nullptr)
             continue;
 
         // A column is taken for every target, reachable or not, so the supported ones keep their
         // positions when a different effect is placed.
-        std::vector<LayoutParticipant*> field { depth };
+        auto column = columnAt(row, index);
+        const auto toggleBounds = column.removeFromLeft(config.getToggleWidth());
 
-        layoutRow(field, columnAt(row, index));
+        // One pixel back under the toggle, so the two outlines share a line and read as one control.
+        const auto amountBounds = column.withLeft(toggleBounds.getRight() - 1);
+
+        std::vector<LayoutParticipant*> toggleRow { toggle };
+        std::vector<LayoutParticipant*> amountRow { depth };
+
+        layoutRow(toggleRow, toggleBounds);
+        layoutRow(amountRow, amountBounds);
     }
-
-    const auto preview = getPreviewBounds();
-    const int side = config.getDepthHeight();
-
-    std::vector<LayoutParticipant*> button { popOutButton.get() };
-    layoutRow(button, { preview.getRight() - side, preview.getY(), side, side });
 
     // Chained last, as PanelComponent requires: its child-visibility pass reads the positions this
     // method has just set, and running it first would hide everything still sitting at y = 0.
@@ -626,7 +655,4 @@ void InsertSlotComponent::resized()
     // here rather than only at build time.
     if (auto* strip = getHeader())
         strip->setVisible(! isEmpty());
-
-    // After the base's visibility pass, which would otherwise show it over an effect with no editor.
-    popOutButton->setVisible(! isEmpty() && description.hasExpandedEditor && layer != nullptr);
 }

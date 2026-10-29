@@ -54,16 +54,16 @@
     slot has nothing else to click for the surrounding area to collide with.
 
     **The occupied face is three bands: header, preview, depth row.** The header carries the effect's
-    name, its three target toggles and its remove button; the preview is the effect's own picture of
-    what it is doing; the depth row is one draggable per supported target, across the bottom. The preview absorbs every pixel of slack, because it is the only band whose
-    usefulness grows with height.
+    name, its slot menu, its pop-out and its remove button; the preview is the effect's own picture of
+    what it is doing; the depth row is a toggle and a draggable amount per supported target, across the
+    bottom. The preview absorbs every pixel of slack, because it is the only band whose usefulness
+    grows with height.
 
-    **The toggles live in the HEADER rather than over their depths**, which is what buys the preview
-    its band: a toggle row of its own cost 14px, and at the generator's minimum height the preview
-    only has 30 to begin with. The header strip is already there and already half empty.
+    **Each toggle sits beside its own amount**, sharing one outline line with it, so a target reads as
+    one control rather than a switch in one place and its value in another.
 
     **A target the occupying effect cannot reach is painted too**, as a dim label in the depth row
-    with no toggle in the header and no field beneath it. That is what "greyed and non-interactive"
+    with no toggle and no field. That is what "greyed and non-interactive"
     means here, and it is stronger than disabling a widget would be: there is no component, so there
     is nothing to click. It is also the only shape available -- nothing in the widget library has a
     disabled state, and adding one for three labels would be a cross-cutting change to every config
@@ -221,19 +221,17 @@ private:
     void openPicker();
 
     /**
-        Opens "Move left" / "Move right" on an occupied slot's header.
+        Opens the slot menu under the header: Move Left, Move Right, Phase Cycles when the effect has it,
+        and Detach when it has an expanded editor; a second call hides it.
 
-        The path for anyone who cannot or does not want to drag, and deliberately not a lesser
-        fallback -- it permutes the same array the drag does. Right-click rather than a fifth header
-        button, because an 18px strip already carries two and right-click on a header collides with
-        nothing: the per-parameter popup owns right-click on PARAMETER controls, which a header is
-        not.
-
-        The two entries are always present and simply do nothing at the ends of the chain, rather
-        than being hidden there -- a menu whose contents change position by position is harder to
-        learn than one that is always the same shape.
+        The two moves are always present and simply do nothing at the ends of the chain, rather than
+        being hidden there -- a menu whose contents change position by position is harder to learn
+        than one that is always the same shape.
     */
-    void openMoveMenu();
+    void openSlotMenu();
+
+    /** Opens the expanded editor if needed and detaches it into its own OS window. */
+    void detachExpandedEditor();
 
     /**
         Opens this block's effect in a floating window, or raises the one already open.
@@ -327,8 +325,11 @@ private:
 
     std::unique_ptr<MenuListComponent> picker;
 
-    /** The move menu, built once and shown on demand. Shares the picker's style. */
-    std::unique_ptr<MenuListComponent> moveMenu;
+    /** The slot menu, built once and shown on demand. Shares the picker's style. */
+    std::unique_ptr<MenuListComponent> slotMenu;
+
+    // The header's way into the slot menu, for anyone who does not right-click.
+    std::unique_ptr<ButtonIconComponent> menuButton;
 
     // Shown only over an occupant with an expanded editor; the keyboard's way into that editor, since a key cannot click the band.
     std::unique_ptr<ButtonIconComponent> popOutButton;

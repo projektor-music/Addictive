@@ -12,11 +12,11 @@ An empty slot shows a plus; choosing an effect puts it here, and its three toggl
 
 A slot is skipped when its three depths are all zero, so pulling a depth down is the quickest way to hear what the effect does to one target.
 
-## Vol {#insertSlot.targetVolume}
+## Volume Toggle {#insertSlot.targetVolume}
 
 ### Beginner
 
-Lets the effect change the harmonics' volumes.
+The V beside the volume amount; lets the effect change the harmonics' volumes.
 
 ### Advanced
 
@@ -26,11 +26,11 @@ Lets the effect change the harmonics' volumes.
 
 On by default; turn it off when you want the effect to reshape only phases or ratios and leave your drawn spectrum alone.
 
-## Phs {#insertSlot.targetPhase}
+## Phase Toggle {#insertSlot.targetPhase}
 
 ### Beginner
 
-Lets the effect change the harmonics' phases.
+The P beside the phase amount; lets the effect change the harmonics' phases.
 
 ### Advanced
 
@@ -40,11 +40,11 @@ Lets the effect change the harmonics' phases.
 
 On by default; phase changes are heard mostly through the clip stages, so turn it off if the effect is meant to shape only the tone.
 
-## Rat {#insertSlot.targetRatio}
+## Ratio Toggle {#insertSlot.targetRatio}
 
 ### Beginner
 
-Lets the effect change the harmonics' frequency ratios.
+The R beside the ratio amount; lets the effect change the harmonics' frequency ratios.
 
 ### Advanced
 
@@ -95,6 +95,20 @@ How strongly the effect changes the frequency ratios.
 ### Expert
 
 From 0 to 1000 %, default 100 %; the blend is linear, so past 200 % lowered harmonics cross zero and fall silent. Keep it low for subtle detuning and push it for strongly inharmonic, metallic tones.
+
+## Slot Menu {#insertSlot.menu}
+
+### Beginner
+
+Moves the effect left or right in the chain, switches Phase Cycles, or detaches its editor into its own window.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+The same menu opens on a right-click on the slot's header; Phase Cycles appears only for an effect that has it, and Detach only for one with an editor.
 
 ## Pop Out {#insertSlot.popOut}
 

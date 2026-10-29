@@ -82,6 +82,7 @@ namespace ManualAnchors
     inline const juce::String insertSlotDepthVolume { "insertSlot.depthVolume" };
     inline const juce::String insertSlotDepthPhase { "insertSlot.depthPhase" };
     inline const juce::String insertSlotDepthRatio { "insertSlot.depthRatio" };
+    inline const juce::String insertSlotMenu { "insertSlot.menu" };
     inline const juce::String insertSlotPopOut { "insertSlot.popOut" };
 
     inline const juce::String remap { "remap" };
