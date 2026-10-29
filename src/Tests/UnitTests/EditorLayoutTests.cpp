@@ -11,6 +11,7 @@
 #include "Core/Util/Constants.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Navigation/NavigationRegionComponent.h"
 #include "Generate/Overtone/OvertoneConfig.h"
 #include "Core/Managers/UserSettingsManager.h"
 #include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
@@ -366,6 +367,40 @@ public:
                                + " after construction");
                     expectEquals(generator->getHeight(), generatorHeight());
                 }
+            }
+
+            settings.setEditorWidth(savedWidth);
+            settings.setEditorHeight(savedHeight);
+            settings.save(AddictiveAudioProcessorEditor::getSettingsFile());
+        }
+
+        beginTest("after a resize the header and tab area still take clicks");
+        {
+            // The first resize once turned the two mouse-transparent navigation regions into click
+            // catchers over the header and the tab area, so every control there went deaf.
+            auto& settings = UserSettingsManager::getInstance();
+            settings.load(AddictiveAudioProcessorEditor::getSettingsFile());
+
+            const int savedWidth = settings.getEditorWidth();
+            const int savedHeight = settings.getEditorHeight();
+
+            {
+                AddictiveAudioProcessor processor;
+                AddictiveAudioProcessorEditor editor(processor);
+
+                // getComponentAt() finds nothing in an invisible component, and a host shows its editor.
+                editor.setVisible(true);
+                editor.setSize(Constants::width + 200, Constants::height);
+                editor.setSize(Constants::width, Constants::height);
+
+                const juce::Point<int> points[] = {
+                    { Constants::tabButtonWidth / 2, Constants::headerHeight / 2 },
+                    { editor.getWidth() / 2, Constants::headerHeight + 40 },
+                };
+
+                for (const auto point : points)
+                    expect(dynamic_cast<NavigationRegionComponent*>(editor.getComponentAt(point)) == nullptr,
+                           "a navigation region takes the click at " + point.toString());
             }
 
             settings.setEditorWidth(savedWidth);

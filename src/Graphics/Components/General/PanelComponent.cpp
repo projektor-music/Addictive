@@ -122,7 +122,6 @@ void PanelComponent::updateChildVisibility(bool force)
         // Update child visibility based on if the bounds fall within the header height.
         bool shouldBeVisible = (! minimized || child == keptChild.getComponent()) && child->getY() >= lowerY;
         child->setVisible(shouldBeVisible);
-        child->setInterceptsMouseClicks(shouldBeVisible, shouldBeVisible);
 
         if (shouldBeVisible)
             childrenHiddenBySelf.erase(child);

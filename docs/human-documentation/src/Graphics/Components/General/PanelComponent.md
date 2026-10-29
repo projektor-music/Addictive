@@ -194,3 +194,5 @@ Every member of `PanelComponent`, one line each, grouped by role.
 ## 2026-10-28 — A panel can leave its top edge undrawn
 
 `setTopOutlineDrawn(false)` replaced placing a panel one row outside its parent to hide that edge under the parent's clip, because the layout lint requires every child inside its parent.
+
+**Visibility leaves mouse settings alone (2026-10-29).** `updateChildVisibility()` only toggles visibility, because forcing `setInterceptsMouseClicks` on visible children turned the editor's mouse-transparent navigation regions into click catchers after the first resize.

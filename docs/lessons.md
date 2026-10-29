@@ -650,3 +650,6 @@ A precompiled header under /Zi overflows the shared compiler PDB (C1090, error c
 
 ### 2026-10-28 · #testing,msvc,debug · CMakeLists.txt,src/Tests/UnitTests/ModulationRouterTests.cpp
 MSVC Debug gives every block-scoped local in one runTest() its own stack slot, so a suite of processor-sized fixtures overflows the 1 MB default stack (0xC00000FD, no output because the runner prints its log at the end); Addictive_Tests links with /STACK:16 MB.
+
+### 2026-10-29 · #ui,mouse · src/Graphics/Components/General/PanelComponent.cpp
+A panel's visibility pass once called setInterceptsMouseClicks(true, true) on every visible child, which silently made mouse-transparent overlay children swallow every click after a resize.
