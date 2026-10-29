@@ -79,6 +79,7 @@ InsertDescription RemapInsert::describe()
     description.name = displayName();
     description.targets = { true, true, true };
     description.hasExpandedEditor = true;
+    description.hasPhaseCycles = true;
 
     // Left empty on purpose. The curve IS this effect's control, so none of the block's five generic
     // parameters is claimed -- and a name here would put a depth-shaped control on the compact face
@@ -181,6 +182,12 @@ float RemapInsert::remappedPhase(const float phase, const float curveValue,
     return OvertoneEngine::wrappedPhaseCycles(lerp(phase, phase + curveValue, depth));
 }
 
+float RemapInsert::delayedPhase(const float phase, const float curveValue, const float depth) noexcept
+{
+    // Moved back rather than forward: a harmonic shifted later in time is the earlier phase, started late.
+    return OvertoneEngine::wrappedPhaseCycles(phase - curveValue * depth);
+}
+
 float RemapInsert::remappedRatio(const float ratio, const float curveValue,
                                  const float depth) noexcept
 {
@@ -220,8 +227,15 @@ void RemapInsert::apply(CookedArrays& arrays, const InsertDepths& depths,
         if (drivesVolume)
             arrays.volumes[index] = remappedVolume(arrays.volumes[index], curveValue, depths.volume);
 
-        if (drivesPhase)
+        if (drivesPhase && depths.phaseCycles)
+        {
+            arrays.onsetCycles[index] += curveValue * depths.phase;
+            arrays.phases[index] = delayedPhase(arrays.phases[index], curveValue, depths.phase);
+        }
+        else if (drivesPhase)
+        {
             arrays.phases[index] = remappedPhase(arrays.phases[index], curveValue, depths.phase);
+        }
 
         if (drivesRatio)
             arrays.ratios[index] = remappedRatio(arrays.ratios[index], curveValue, depths.ratio);

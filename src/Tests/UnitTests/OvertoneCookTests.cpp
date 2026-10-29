@@ -659,7 +659,8 @@ private:
                                   const int harmonicCount)
     {
         DrawnArrays working = drawn;
-        CookedArrays arrays { working.volumes, working.phases, working.ratios };
+        std::array<float, Constants::harmonicAmount> onsetCycles {};
+        CookedArrays arrays { working.volumes, working.phases, working.ratios, onsetCycles };
 
         OvertoneEngine::cookHarmonicArrays(arrays, blocks, order, phaseOffset, harmonicCount);
 

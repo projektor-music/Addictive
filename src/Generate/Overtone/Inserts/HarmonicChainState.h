@@ -176,6 +176,12 @@ public:
     */
     void moveBlockToPosition(int block, int position);
 
+    /** Whether block `block`'s Phase Cycles toggle is on; false out of range. */
+    [[nodiscard]] bool isPhaseCyclesOn(int block) const;
+
+    /** Turns block `block`'s Phase Cycles toggle on or off; out of range does nothing. */
+    void setPhaseCyclesOn(int block, bool on);
+
 private:
     /** True if `index` addresses a real block or position. */
     [[nodiscard]] static bool isInRange(int index) noexcept;
@@ -194,6 +200,7 @@ private:
     DomainStateRegistry::Handle occupantHandle;
     DomainStateRegistry::Handle orderHandle;
     DomainStateRegistry::Handle targetEnableHandle;
+    DomainStateRegistry::Handle phaseCyclesHandle;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicChainState)
 };

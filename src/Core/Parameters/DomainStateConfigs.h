@@ -553,6 +553,9 @@ public:
     */
     static inline juce::String chainTargetEnableID = "osc1_chain_target_enable";
 
+    /** Whether each insert block's remap delays harmonics by whole cycles instead of wrapping its phase, as chainSlotCount elements. */
+    static inline juce::String chainPhaseCyclesID = "osc1_chain_phase_cycles";
+
     /**
         The largest number of control points one insert block's remap curve may hold.
 
@@ -951,6 +954,8 @@ public:
               chainSlotCount, 1, 0.0f, (float) chainSlotCount - 1.0f, identityOrder },
             { ParameterScope::Oscillator1, chainTargetEnableID, Kind::Bool,
               chainSlotCount, chainTargetCount, 0.0f, 1.0f, alwaysTrue },
+            { ParameterScope::Oscillator1, chainPhaseCyclesID, Kind::Bool,
+              chainSlotCount, 1, 0.0f, 1.0f, alwaysZero },
 
             // One declared range covers all five lanes, which is why it is as wide as the largest
             // target number rather than as wide as any lane actually needs. The depth lane's real

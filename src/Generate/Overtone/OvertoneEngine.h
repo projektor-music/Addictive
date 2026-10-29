@@ -372,9 +372,11 @@ public:
         @param phasePercent  the phase depth as its parameter holds it, 0..100.
         @param ratioPercent  the ratio depth as its parameter holds it, 0..100.
         @param targets       which of the three are engaged on the face.
+        @param phaseCycles   whether the block's Phase Cycles toggle is on, copied through.
     */
     [[nodiscard]] static InsertDepths insertDepthsFrom(float volumePercent, float phasePercent,
-                                                      float ratioPercent, InsertTargets targets) noexcept;
+                                                      float ratioPercent, InsertTargets targets,
+                                                      bool phaseCycles = false) noexcept;
 
     static void cookHarmonicArrays(CookedArrays& arrays,
                                    const std::array<InsertSlot, ParameterConfigs::insertBlockCount>& blocks,
@@ -979,6 +981,7 @@ private:
     DomainStateRegistry::Handle chainOccupantHandle;
     DomainStateRegistry::Handle chainOrderHandle;
     DomainStateRegistry::Handle chainTargetEnableHandle;
+    DomainStateRegistry::Handle chainPhaseCyclesHandle;
 
     DomainStateRegistry::Handle harmonicVolumeHandle;
     DomainStateRegistry::Handle harmonicPhaseHandle;
@@ -1041,6 +1044,9 @@ private:
     std::array<float, Constants::harmonicAmount> cookedPhases {};
     std::array<float, Constants::harmonicAmount> cookedRatios {};
 
+    // How many of its own cycles each harmonic starts late, refilled with 0 before every chain walk.
+    std::array<float, Constants::harmonicAmount> cookedOnsetCycles {};
+
     /**
         Everything the cook reads, snapshotted so a change can be detected without recooking.
 
@@ -1072,6 +1078,7 @@ private:
         std::uint32_t occupantVersion = 0;
         std::uint32_t orderVersion = 0;
         std::uint32_t targetEnableVersion = 0;
+        std::uint32_t phaseCyclesVersion = 0;
         std::array<float, ParameterConfigs::insertBlockCount
                           * (3 + ParameterConfigs::insertParamCount)> insertValues {};
 

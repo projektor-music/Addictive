@@ -371,6 +371,65 @@ public:
             expect(highest - lowest > 0.9f, "the phase target collapsed to a constant at high depth");
         }
 
+        beginTest("Phase Cycles turns the phase offset into an onset in whole cycles");
+        {
+            DomainStateRegistry registry;
+            const auto handle = registry.resolve(DomainStateConfigs::insertCurveID(3));
+
+            const auto flatAt = [&registry, &handle](const float level)
+            {
+                DrawableCurve curve;
+                curve.movePoint(0, 0.0f, level);
+                curve.movePoint(1, 1.0f, level);
+                curve.writeTo(registry, handle);
+            };
+
+            const RemapInsert insert(registry, 3);
+
+            InsertDepths cycles { 0.0f, 10.0f, 0.0f };
+            cycles.phaseCycles = true;
+
+            // A whole number of cycles late is the same start phase, delayed.
+            flatAt(1.0f);
+
+            Arrays whole;
+            fillWithDefaults(whole);
+            const auto drawn = whole.phases;
+            auto wholeView = viewOf(whole);
+            insert.apply(wholeView, cycles, {});
+
+            for (int h = 0; h < Constants::harmonicAmount; ++h)
+            {
+                expectWithinAbsoluteError(whole.onsetCycles[(size_t) h], 10.0f, 1.0e-5f);
+                expectWithinAbsoluteError(whole.phases[(size_t) h], drawn[(size_t) h], 1.0e-4f);
+            }
+
+            // Two and a half cycles late moves the start phase back by a half.
+            flatAt(0.25f);
+
+            Arrays half;
+            fillWithDefaults(half);
+            half.phases.fill(0.1f);
+            auto halfView = viewOf(half);
+            insert.apply(halfView, cycles, {});
+
+            expectWithinAbsoluteError(half.onsetCycles[0], 2.5f, 1.0e-5f);
+            expectWithinAbsoluteError(half.phases[0], 0.6f, 1.0e-4f);
+
+            // Off, the phase wraps exactly as before and nothing is delayed.
+            Arrays wrapped;
+            fillWithDefaults(wrapped);
+            wrapped.phases.fill(0.1f);
+            auto wrappedView = viewOf(wrapped);
+            insert.apply(wrappedView, { 0.0f, 10.0f, 0.0f }, {});
+
+            for (int h = 0; h < Constants::harmonicAmount; ++h)
+            {
+                expectEquals(wrapped.onsetCycles[(size_t) h], 0.0f);
+                expectEquals(wrapped.phases[(size_t) h], RemapInsert::remappedPhase(0.1f, 0.25f, 10.0f));
+            }
+        }
+
         beginTest("ratio depth above 200 % silences the lower half of the curve");
         {
             // ACCEPTED BEHAVIOUR, pinned here so nobody rediscovers it as a bug. The depth is a
@@ -540,12 +599,13 @@ private:
         std::array<float, Constants::harmonicAmount> volumes {};
         std::array<float, Constants::harmonicAmount> phases {};
         std::array<float, Constants::harmonicAmount> ratios {};
+        std::array<float, Constants::harmonicAmount> onsetCycles {};
     };
 
     /** The cook's own view onto one Arrays, which is what an insert is actually handed. */
     static CookedArrays viewOf(Arrays& arrays)
     {
-        return { arrays.volumes, arrays.phases, arrays.ratios };
+        return { arrays.volumes, arrays.phases, arrays.ratios, arrays.onsetCycles };
     }
 
     /** The three declared defaults: the saw series, the alternating phases and the harmonic series. */

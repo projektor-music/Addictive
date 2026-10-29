@@ -89,6 +89,9 @@ struct InsertDescription
 
     /** What the slot watches to know the preview is stale, or null for a static picture. */
     PreviewWatchIds previewWatchIds = nullptr;
+
+    /** Whether the effect honours the Phase Cycles toggle, which decides whether the slot menu offers it. */
+    bool hasPhaseCycles = false;
 };
 
 //==============================================================================

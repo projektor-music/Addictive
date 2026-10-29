@@ -50,6 +50,9 @@ struct InsertDepths
     float phase = 0.0f;
     float ratio = 0.0f;
 
+    /** Whether the phase depth delays each harmonic's start instead of wrapping its phase. */
+    bool phaseCycles = false;
+
     /**
         True when no target is being driven at all, which is what makes the effect skippable.
 
@@ -92,6 +95,9 @@ struct CookedArrays
     std::array<float, Constants::harmonicAmount>& volumes;
     std::array<float, Constants::harmonicAmount>& phases;
     std::array<float, Constants::harmonicAmount>& ratios;
+
+    /** How many of its own cycles each harmonic starts late; 0 everywhere unless a Phase Cycles remap ran. */
+    std::array<float, Constants::harmonicAmount>& onsetCycles;
 };
 
 //==============================================================================

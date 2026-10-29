@@ -26,7 +26,8 @@ HarmonicChainState::HarmonicChainState(DomainStateRegistry& domainStateRegistry,
       parameters(parameterRegistry),
       occupantHandle(domainStateRegistry.resolve(DomainStateConfigs::chainOccupantID)),
       orderHandle(domainStateRegistry.resolve(DomainStateConfigs::chainOrderID)),
-      targetEnableHandle(domainStateRegistry.resolve(DomainStateConfigs::chainTargetEnableID))
+      targetEnableHandle(domainStateRegistry.resolve(DomainStateConfigs::chainTargetEnableID)),
+      phaseCyclesHandle(domainStateRegistry.resolve(DomainStateConfigs::chainPhaseCyclesID))
 {
 }
 
@@ -44,6 +45,9 @@ void HarmonicChainState::place(const int block, const int insertType)
         return;
 
     domainState.set(occupantHandle, block, (float) insertType);
+
+    // A newly placed effect starts with today's wrapped phase, whatever the block's last occupant chose.
+    domainState.set(phaseCyclesHandle, block, 0.0f);
 }
 
 void HarmonicChainState::remove(const int block)
@@ -65,6 +69,24 @@ void HarmonicChainState::remove(const int block)
     // visible reason why.
     for (int lane = 0; lane < targetCount; ++lane)
         domainState.set(targetEnableHandle, block, 1.0f, lane);
+
+    domainState.set(phaseCyclesHandle, block, 0.0f);
+}
+
+bool HarmonicChainState::isPhaseCyclesOn(const int block) const
+{
+    if (! isInRange(block))
+        return false;
+
+    return domainState.get(phaseCyclesHandle, block) >= 0.5f;
+}
+
+void HarmonicChainState::setPhaseCyclesOn(const int block, const bool on)
+{
+    if (! isInRange(block))
+        return;
+
+    domainState.set(phaseCyclesHandle, block, on ? 1.0f : 0.0f);
 }
 
 bool HarmonicChainState::isTargetEnabled(const int block, const Target target) const

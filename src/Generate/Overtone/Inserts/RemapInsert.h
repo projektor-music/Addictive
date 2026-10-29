@@ -194,6 +194,9 @@ public:
     */
     [[nodiscard]] static float remappedPhase(float phase, float curveValue, float depth) noexcept;
 
+    /** A Phase Cycles harmonic's start phase: `phase` moved back by `curveValue * depth` cycles, wrapped to 0..1. */
+    [[nodiscard]] static float delayedPhase(float phase, float curveValue, float depth) noexcept;
+
     /**
         A ratio scaled by ratioMultiplier(`curveValue`) and faded in by `depth`.
 

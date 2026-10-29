@@ -92,6 +92,7 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
     chainOccupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
     chainOrderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
     chainTargetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
+    chainPhaseCyclesHandle = domainState.resolve(DomainStateConfigs::chainPhaseCyclesID);
 
     for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
         insertCurveHandles[(size_t) block] = domainState.resolve(DomainStateConfigs::insertCurveID(block));
@@ -121,7 +122,7 @@ OvertoneEngine::OvertoneEngine(ParameterRegistry& registryReference,
     }
 
     jassert(chainOccupantHandle.isValid() && chainOrderHandle.isValid()
-            && chainTargetEnableHandle.isValid());
+            && chainTargetEnableHandle.isValid() && chainPhaseCyclesHandle.isValid());
     jassert(scaleKeyHandle.isValid() && scaleTypeHandle.isValid()
                 && scaleModeHandle.isValid() && scaleCoarseHandle.isValid()
                 && scaleFreqOffsetHandle.isValid());
@@ -609,7 +610,8 @@ float OvertoneEngine::cookedHarmonicVolume(const float drawnVolume, const int ha
 
 InsertDepths OvertoneEngine::insertDepthsFrom(const float volumePercent, const float phasePercent,
                                              const float ratioPercent,
-                                             const InsertTargets targets) noexcept
+                                             const InsertTargets targets,
+                                             const bool phaseCycles) noexcept
 {
     // Percentages become 0..1 fractions here and nowhere else, exactly as the locked slot's degrees
     // become a cycle fraction in one place. An effect never sees a producer's unit.
@@ -618,6 +620,7 @@ InsertDepths OvertoneEngine::insertDepthsFrom(const float volumePercent, const f
     depths.volume = targets.volume ? volumePercent / 100.0f : 0.0f;
     depths.phase  = targets.phase  ? phasePercent  / 100.0f : 0.0f;
     depths.ratio  = targets.ratio  ? ratioPercent  / 100.0f : 0.0f;
+    depths.phaseCycles = phaseCycles;
 
     return depths;
 }
@@ -695,6 +698,7 @@ bool OvertoneEngine::chainInputsChanged()
     current.occupantVersion = domainState.getVersion(chainOccupantHandle);
     current.orderVersion    = domainState.getVersion(chainOrderHandle);
     current.targetEnableVersion = domainState.getVersion(chainTargetEnableHandle);
+    current.phaseCyclesVersion = domainState.getVersion(chainPhaseCyclesHandle);
 
     // The five curves, which are an effect's own state rather than the chain's -- but they are read
     // inside the cook, so a curve edit has to trigger one exactly as a depth change does. Without
@@ -741,7 +745,9 @@ void OvertoneEngine::recookArrays()
         cookedRatios[h]  = domainState.get(harmonicRatioHandle, h);
     }
 
-    CookedArrays arrays { cookedVolumes, cookedPhases, cookedRatios };
+    cookedOnsetCycles.fill(0.0f);
+
+    CookedArrays arrays { cookedVolumes, cookedPhases, cookedRatios, cookedOnsetCycles };
 
     cookHarmonicArrays(arrays, readInsertBlocks(), readChainOrder(), phaseOffset, count);
 }
@@ -779,7 +785,8 @@ std::array<InsertSlot, ParameterConfigs::insertBlockCount> OvertoneEngine::readI
         blocks[block].depths = insertDepthsFrom(pointers.depthVolume.valueFor(ModulationRouter::voicelessIndex),
                                                 pointers.depthPhase.valueFor(ModulationRouter::voicelessIndex),
                                                 pointers.depthRatio.valueFor(ModulationRouter::voicelessIndex),
-                                                targets);
+                                                targets,
+                                                domainState.get(chainPhaseCyclesHandle, block) >= 0.5f);
 
         for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
             blocks[block].params.values[index]
