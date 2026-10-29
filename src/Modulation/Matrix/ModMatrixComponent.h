@@ -42,8 +42,13 @@
 class ModMatrixComponent final : public BaseComponent
 {
 public:
-    /** Resolves `key`'s config and builds the cards for the current assignments; a navigation level titled "Mod Matrix". */
-    ModMatrixComponent(ConfigKeys::ModMatrixType key, ModulationUiState& state);
+    /**
+        Resolves `key`'s config and builds the cards for the current assignments; a navigation level titled "Mod Matrix".
+
+        @param liveCables the patch's live cables, asked each time the menu opens and the cards are built; empty when unset.
+    */
+    ModMatrixComponent(ConfigKeys::ModMatrixType key, ModulationUiState& state,
+                       std::function<std::vector<LiveCable>()> liveCables = {});
 
     /** Drops this tab's watches. */
     ~ModMatrixComponent() override;
@@ -78,6 +83,11 @@ private:
     std::unique_ptr<Content> content;
     std::unique_ptr<TextLabelStaticComponent> emptyLabel;
     std::unique_ptr<MenuDropdownComponent> addParameterMenu;
+
+    std::function<std::vector<LiveCable>()> liveCables;
+
+    /** The live cables, or none when no source was given. */
+    [[nodiscard]] std::vector<LiveCable> currentCables() const { return liveCables ? liveCables() : std::vector<LiveCable> {}; }
 
     std::vector<std::unique_ptr<ModMatrixStripComponent>> strips;
 

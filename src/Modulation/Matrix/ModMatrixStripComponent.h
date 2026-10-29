@@ -29,6 +29,7 @@
 #include "Modulation/Matrix/ModMatrixAnalyzerComponent.h"
 #include "Modulation/Matrix/ModMatrixBlockComponent.h"
 #include "Modulation/Matrix/ModMatrixConfig.h"
+#include "Modulation/Matrix/ModTargetPath.h"
 #include "Modulation/ModulationRouter.h"
 #include "Modulation/ModulationUiState.h"
 
@@ -47,9 +48,13 @@ class ModMatrixStripComponent final : public BaseComponent,
                                       public juce::DragAndDropTarget
 {
 public:
-    /** Builds the card for `strip`, a navigation level titled with its target's name. */
+    /**
+        Builds the card for `strip`, a navigation level titled with its target's name.
+
+        @param cables the patch's live cables, which name a cable target's card; read only here.
+    */
     ModMatrixStripComponent(const ModMatrixConfig& config, ModulationUiState& state,
-                            const ModulationRouter::OrderedStrip& strip);
+                            const ModulationRouter::OrderedStrip& strip, const std::vector<LiveCable>& cables);
 
     /** Drops this card's watch, which the watcher holds as a bare owner pointer. */
     ~ModMatrixStripComponent() override;
@@ -97,6 +102,9 @@ private:
     const ModMatrixConfig& config;
     ModulationUiState& state;
     ModTarget target;
+
+    // The card name on one line, for the title and the delete confirmation.
+    juce::String flatName;
 
     std::unique_ptr<TextLabelStaticComponent> nameLabel;
 

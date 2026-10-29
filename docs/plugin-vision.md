@@ -348,6 +348,7 @@ One vertical strip **per modulated parameter** (not per modulator, and not a ful
 - **Status 2026-10-24 — built** by the five-plan set mm-1..mm-5.
 - Each assignment's depth is a modulation target numbered by its (modulator, target) pair, resolved before amounts (developer, 2026-10-27).
 - A card's '+' lists every modulator, so one modulator can sit on a parameter up to four times, each copy with its own depth target (developer, 2026-10-29).
+- The add-parameter menu follows the plugin's nesting under five top folders (Generate, Mix, Effect, Assign, Modulation), and a card's name shows its target's place one level per line (developer, 2026-10-29).
 
 ### 4.5 Modulator Panel (persistent, lower third) — **two tiers (I9)**
 The modulators are shown at **two levels of detail at once**, because the wide editor cards and the assignment gesture pull in opposite directions:

@@ -10,3 +10,5 @@
 **Documents this file:**
 - [`src/Modulation/Matrix/ModMatrixComponent.h`](src/Modulation/Matrix/ModMatrixComponent.h)
 - [`src/Modulation/Matrix/ModMatrixComponent.cpp`](src/Modulation/Matrix/ModMatrixComponent.cpp)
+
+**Live cables and the empty placeholder (2026-10-29).** The tab takes the patch's live cables through its constructor, so even the first cards built name a cable target correctly, and the add-parameter menu ignores the inert "Nothing to Modulate Yet" entry.

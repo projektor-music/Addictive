@@ -16,6 +16,7 @@
 #include <vector>
 
 #include "Graphics/Components/Interactive/MenuNode.h"
+#include "Modulation/Matrix/ModTargetPath.h"
 #include "Modulation/ModulationTargets.h"
 #include "Modulation/ModulationUiState.h"
 
@@ -29,9 +30,11 @@ public:
     ModMatrixTargetMenu() = delete;
 
     /**
-        One folder per section, one leaf per real target that has a live control or belongs to a slot
-        `isSlotOccupied` accepts, and has no card yet; a leaf's id is its target number.
+        Five top folders in ModTargetPath::topFolders() order, nested by each reachable target's path, leaves' ids being target numbers.
+
+        Reachable: a real target with a live control or in a slot `isSlotOccupied` accepts, a cable target of a cable in `cables`, and the amount and every assignment's depth of each existing card; a target with a card is left out. An empty top folder holds one leaf with an empty id.
     */
     [[nodiscard]] static std::vector<MenuNode> build(const ModulationUiState& state,
-                                                     const std::function<bool(int slot)>& isSlotOccupied);
+                                                     const std::function<bool(int slot)>& isSlotOccupied,
+                                                     const std::vector<LiveCable>& cables);
 };

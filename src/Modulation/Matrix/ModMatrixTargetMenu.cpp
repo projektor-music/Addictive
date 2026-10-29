@@ -18,8 +18,33 @@
 
 //==============================================================================
 
+namespace
+{
+    /** Whether `target` is one of an effect instance's cable gains, mutes or solos, which only a live cable lists. */
+    bool isCableTarget(const ModTarget target)
+    {
+        const int slot = ModTargetPath::effectSlotOf(target);
+
+        return slot >= 0 && (int) target - ModulationTargets::effectInstanceBase(slot) >= ModulationTargets::effectCableGainOffset;
+    }
+
+    /** The child of `folder` labelled `label`, created at the end when it does not exist yet. */
+    MenuNode& childFolder(MenuNode& folder, const juce::String& label)
+    {
+        auto found = std::find_if(folder.children.begin(), folder.children.end(),
+                                  [&label](const MenuNode& node) { return node.label == label && ! node.children.empty(); });
+
+        if (found != folder.children.end())
+            return *found;
+
+        folder.children.push_back({ label, label, {} });
+        return folder.children.back();
+    }
+}
+
 std::vector<MenuNode> ModMatrixTargetMenu::build(const ModulationUiState& state,
-                                                 const std::function<bool(int slot)>& isSlotOccupied)
+                                                 const std::function<bool(int slot)>& isSlotOccupied,
+                                                 const std::vector<LiveCable>& cables)
 {
     auto& router = state.getRouter();
 
@@ -28,32 +53,70 @@ std::vector<MenuNode> ModMatrixTargetMenu::build(const ModulationUiState& state,
     for (const auto target : state.getControlledTargets())
         controlled.insert((int) target);
 
-    std::vector<MenuNode> folders;
+    std::vector<MenuNode> top;
+
+    for (const auto& name : ModTargetPath::topFolders())
+        top.push_back({ name, name, {} });
+
+    const auto insert = [&](const ModTarget target)
+    {
+        if (router.findStrip(target) >= 0)
+            return;
+
+        const auto levels = ModTargetPath::of(target, state, cables);
+        const int topIndex = ModTargetPath::topFolders().indexOf(levels.front().text);
+
+        if (topIndex < 0 || levels.size() < 2)
+            return;
+
+        // A folder only exists once a leaf lands in it, so an empty folder never shows.
+        MenuNode* folder = &top[(size_t) topIndex];
+
+        for (size_t level = 1; level + 1 < levels.size(); ++level)
+            folder = &childFolder(*folder, levels[level].text);
+
+        folder->children.push_back({ levels.back().text, juce::String((int) target), {} });
+    };
 
     for (const auto target : router.getBoundTargets())
     {
-        if (ModulationTargets::isAmountTarget(target) || ModulationTargets::isDepthTarget(target))
+        if (ModulationTargets::isAmountTarget(target) || ModulationTargets::isDepthTarget(target) || isCableTarget(target))
             continue;
 
         const int slot = ModTargetPath::effectSlotOf(target);
-        const bool reachable = controlled.count((int) target) > 0 || (slot >= 0 && isSlotOccupied && isSlotOccupied(slot));
 
-        if (! reachable || router.findStrip(target) >= 0)
-            continue;
-
-        const auto section = ModTargetPath::of(target, state, {})[1].text;
-
-        auto folder = std::find_if(folders.begin(), folders.end(),
-                                   [&section](const MenuNode& node) { return node.label == section; });
-
-        if (folder == folders.end())
-        {
-            folders.push_back({ section, section, {} });
-            folder = folders.end() - 1;
-        }
-
-        folder->children.push_back({ state.targetLabel(target), juce::String((int) target), {} });
+        if (controlled.count((int) target) > 0 || (slot >= 0 && isSlotOccupied && isSlotOccupied(slot)))
+            insert(target);
     }
 
-    return folders;
+    for (const auto& cable : cables)
+        for (const auto target : { cable.sourceGain, cable.destinationGain, cable.mute, cable.solo })
+            insert(target);
+
+    // An amount or depth of an amount or depth is not a target, so only a real card contributes.
+    for (const auto& card : router.orderedStrips({}))
+    {
+        if (ModulationTargets::isAmountTarget(card.target) || ModulationTargets::isDepthTarget(card.target))
+            continue;
+
+        const auto amount = ModulationTargets::amountTargetFor(card.target);
+
+        if (router.targetName(amount).isNotEmpty())
+            insert(amount);
+
+        for (const int index : card.assignmentIndices)
+        {
+            const auto depth = ModulationTargets::depthTargetFor(router.getAssignment(index).source, card.target,
+                                                                 router.occurrenceOf(index));
+
+            if (router.targetName(depth).isNotEmpty())
+                insert(depth);
+        }
+    }
+
+    for (auto& folder : top)
+        if (folder.children.empty())
+            folder.children.push_back({ "Nothing to Modulate Yet", "", {} });
+
+    return top;
 }

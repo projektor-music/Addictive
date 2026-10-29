@@ -44,9 +44,11 @@ private:
 
 //==============================================================================
 
-ModMatrixComponent::ModMatrixComponent(const ConfigKeys::ModMatrixType key, ModulationUiState& stateToUse)
+ModMatrixComponent::ModMatrixComponent(const ConfigKeys::ModMatrixType key, ModulationUiState& stateToUse,
+                                       std::function<std::vector<LiveCable>()> liveCablesToUse)
     : config(ConfigFactory::getInstance().getModMatrixConfig(key)),
-      state(stateToUse)
+      state(stateToUse),
+      liveCables(std::move(liveCablesToUse))
 {
     setNavigationRole(Role::Level);
     setTitle("Mod Matrix");
@@ -68,10 +70,14 @@ ModMatrixComponent::ModMatrixComponent(const ConfigKeys::ModMatrixType key, Modu
     ManualAnchor::set(*addParameterMenu, ManualAnchors::modMatrixAddParameter);
     addParameterMenu->onBeforeOpen = [this]
     {
-        addParameterMenu->setNodes(ModMatrixTargetMenu::build(state, isEffectSlotOccupied));
+        addParameterMenu->setNodes(ModMatrixTargetMenu::build(state, isEffectSlotOccupied, currentCables()));
     };
     addParameterMenu->onSelect = [this](const juce::String& id)
     {
+        // The placeholder in an empty folder has no id and adds nothing.
+        if (id.isEmpty())
+            return;
+
         state.getRouter().addStrip((ModTarget) id.getIntValue());
         scrollToEnd = true;
         refreshFromState();
@@ -126,9 +132,11 @@ void ModMatrixComponent::rebuildStrips()
 {
     strips.clear();
 
+    const auto cables = currentCables();
+
     for (const auto& entry : model)
     {
-        auto strip = std::make_unique<ModMatrixStripComponent>(config, state, entry);
+        auto strip = std::make_unique<ModMatrixStripComponent>(config, state, entry, cables);
         strip->onRowWheel = [this](const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
         {
             scrollRow(event, wheel);

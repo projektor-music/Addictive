@@ -8,3 +8,5 @@
 
 **Documents this file:**
 - [`src/Modulation/Matrix/ModMatrixConfig.h`](src/Modulation/Matrix/ModMatrixConfig.h)
+
+**A taller name (2026-10-29).** `nameHeight` became 48 to hold a four-line card name.

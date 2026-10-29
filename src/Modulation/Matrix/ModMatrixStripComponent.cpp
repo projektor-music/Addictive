@@ -41,7 +41,8 @@ namespace
 //==============================================================================
 
 ModMatrixStripComponent::ModMatrixStripComponent(const ModMatrixConfig& configToUse, ModulationUiState& stateToUse,
-                                                 const ModulationRouter::OrderedStrip& strip)
+                                                 const ModulationRouter::OrderedStrip& strip,
+                                                 const std::vector<LiveCable>& cables)
     : config(configToUse),
       state(stateToUse),
       target(strip.target)
@@ -49,11 +50,12 @@ ModMatrixStripComponent::ModMatrixStripComponent(const ModMatrixConfig& configTo
     auto& router = state.getRouter();
     auto& domainState = router.getDomainStateRegistry();
 
-    const auto name = state.targetLabel(target);
+    const auto name = ModTargetPath::cardLabel(target, state, cables);
+    flatName = name.replace("\n", " ");
     const auto stripEntry = domainState.resolve(DomainStateConfigs::modStripID);
 
     setNavigationRole(Role::Level);
-    setTitle(name);
+    setTitle(flatName);
     ManualAnchor::set(*this, ManualAnchors::modMatrixStrip);
 
     nameLabel = std::make_unique<TextLabelStaticComponent>(config.getStripNameKey(), name);
@@ -172,7 +174,7 @@ void ModMatrixStripComponent::beginDelete()
     }
 
     deleteConfirm = std::make_unique<ConfirmPopupComponent>(
-        ConfigKeys::ConfirmPopup, "Delete \"" + state.targetLabel(target) + "\" and its modulators?", "Delete");
+        ConfigKeys::ConfirmPopup, "Delete \"" + flatName + "\" and its modulators?", "Delete");
 
     // The tab rebuilds from its own watch on the next tick, so this card is never destroyed inside the callback.
     deleteConfirm->onConfirm = [this] { state.getRouter().removeAllAssignmentsOn(target); };

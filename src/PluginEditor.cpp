@@ -10,6 +10,7 @@
 #include "PluginEditor.h"
 
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/ParameterScope.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
@@ -20,6 +21,8 @@
 #include "Graphics/Configs/SkinManager.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
+#include "Modulation/Matrix/ModTargetPath.h"
+#include "Modulation/ModulationTargets.h"
 
 //==============================================================================
 
@@ -120,7 +123,27 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     effectsCanvas = std::make_unique<EffectsCanvasComponent>(ConfigKeys::EffectsCanvas, *effectUiContext);
     effectPanel->addAndMakeVisible(effectsCanvas.get());
 
-    modMatrix = std::make_unique<ModMatrixComponent>(ConfigKeys::ModMatrix, *modulationUiState);
+    modMatrix = std::make_unique<ModMatrixComponent>(ConfigKeys::ModMatrix, *modulationUiState, [this]
+    {
+        auto& patch = audioProcessor.getEffectsPatch();
+        std::vector<LiveCable> cables;
+
+        for (int index = 0; index < patch.getCableCount(); ++index)
+        {
+            const auto cable = patch.getCable(index);
+
+            LiveCable live;
+            live.name = EffectConfigs::instanceName(cable.source.slot) + " > " + EffectConfigs::instanceName(cable.destination.slot);
+            live.sourceGain = ModulationTargets::effectCableGainTarget(cable.source.slot, true, cable.source.node, cable.sourceCable);
+            live.destinationGain = ModulationTargets::effectCableGainTarget(cable.destination.slot, false,
+                                                                            cable.destination.node, cable.destinationCable);
+            live.mute = ModulationTargets::effectCableMuteTarget(cable.source.slot, cable.sourceCable);
+            live.solo = ModulationTargets::effectCableSoloTarget(cable.source.slot, cable.sourceCable);
+            cables.push_back(live);
+        }
+
+        return cables;
+    });
     modMatrix->isEffectSlotOccupied = [this](const int slot) { return audioProcessor.getEffectsPatch().isOccupied(slot); };
     matrixPanel->addAndMakeVisible(modMatrix.get());
 

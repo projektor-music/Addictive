@@ -47,7 +47,7 @@ public:
         @param contentInset          Pixel inset between the tab's edges and its card row.
         @param stripWidth            Pixel width of one card; two cards sit contentInset apart.
         @param stripInset            Pixel inset from a card's edge to its contents, outline included.
-        @param nameHeight            Pixel height of a card's two-line name.
+        @param nameHeight            Pixel height of a card's name, up to four lines.
         @param sectionGap            Pixel gap between a card's sections, and between a block's two rows and two controls.
         @param blockHeight           Pixel height of one modulator block.
         @param blockGap              Pixel gap between two blocks, and above the add-modulator card.

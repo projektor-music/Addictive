@@ -1040,7 +1040,7 @@ ConfigFactory::ConfigFactory()
                         ModMatrixTextLabelStatic_BlockName, ModMatrixTextLabelDraggable_Depth,
                         ModMatrixPolarityButton, ModMatrixCardButtonIcon, ModMatrixBlock_Padding, ModMatrixAddMenuDropdown,
                         ModMatrixAnalyzer_Background, ModMatrixAnalyzer_Base, ModMatrixAnalyzer_Live,
-                        8, 100, 4, 28, 3, 47, 3, 18, 14, 18, 24, 53, 10, 2.0f,
+                        8, 100, 4, 48, 3, 47, 3, 18, 14, 18, 24, 53, 10, 2.0f,
                         1.0f, 0.12f, 0.5f, 0.45f));
 
     boxSliderHorizontalConfigs.emplace(ControlBoxSliderHorizontal,
@@ -2076,9 +2076,9 @@ ConfigFactory::ConfigFactory()
                               juce::Justification::centred));
     // Two centred lines, so a long parameter name wraps under the card's top edge rather than shrinking.
     textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_Name,
-        TextLabelStaticConfig(ModMatrixTextLabelStatic_Name_Text, FontManager::Main, 12, false,
+        TextLabelStaticConfig(ModMatrixTextLabelStatic_Name_Text, FontManager::Main, 11, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
-                              ModMatrixTextLabelStatic_Margin, 2));
+                              ModMatrixTextLabelStatic_Margin, 4));
     textLabelStaticConfigs.emplace(ModMatrixTextLabelStatic_Amount,
         TextLabelStaticConfig(ModMatrixTextLabelStatic_Amount_Text, FontManager::Main, 12, false,
                               juce::Justification::centred));

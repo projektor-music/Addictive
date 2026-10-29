@@ -411,3 +411,5 @@ The editor implements `NavigationHost`, so parameter popups are parented to it, 
 ## 2026-10-28 — The modulator rack scrolls sideways
 
 The rack's cards sit in a horizontal viewport with no visible bar, because the developer wants the rack to scroll in the final plugin rather than shrink its cards at narrow widths.
+
+**Live cables for the Mod Matrix (2026-10-29).** The editor hands the Mod Matrix a function listing one `LiveCable` per patch cable, named "<source instance> > <destination instance>", so the add-parameter menu offers only cables that exist.

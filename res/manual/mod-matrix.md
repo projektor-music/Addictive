@@ -94,7 +94,7 @@ Adds an empty card for a control you want to modulate. Pick the control from the
 
 ### Expert
 
-The list shows every control you can see in the interface, and every parameter of an effect in the strip, that has no card yet.
+The list is sorted into Generate, Mix, Effect, Assign and Modulation, nested the way the plugin is, and lists only what exists and has no card yet: the controls you can see, the parameters of every effect in the strip, every connected cable, and each card's amount and modulator depths.
 
 ## Analyzer {#modMatrixStrip.analyzer}
 

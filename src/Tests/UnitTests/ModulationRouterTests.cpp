@@ -10,17 +10,23 @@
 
 #include <JuceHeader.h>
 
+#include <algorithm>
 #include <cmath>
 #include <map>
 #include <utility>
 #include <vector>
 
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/DomainStateWatcher.h"
+#include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Modulation/Lfo/LfoOscillator.h"
 #include "Modulation/ModWheel/ModWheelSource.h"
+#include "Modulation/Matrix/ModMatrixTargetMenu.h"
+#include "Modulation/Matrix/ModTargetPath.h"
 #include "Modulation/ModulationRouter.h"
+#include "Modulation/ModulationUiState.h"
 #include "PluginProcessor.h"
 #include "Tests/AllocationCounter.h"
 #include "Tests/FixedModulationSource.h"
@@ -931,6 +937,84 @@ public:
 
             expectEquals(router.findAssignment(ModulationSourceId::Lfo1, target), -1);
             expectEquals(router.findStrip(target), -1);
+        }
+
+        beginTest("the add-parameter menu opens on five top folders and lists only what exists");
+        {
+            AddictiveAudioProcessor processor;
+            auto& patch = processor.getEffectsPatch();
+            auto& router = processor.getModulationRouter();
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            ModulationUiState state(router, watcher);
+
+            const auto nothingOccupied = [](int) { return false; };
+
+            const auto empty = ModMatrixTargetMenu::build(state, nothingOccupied, {});
+
+            expectEquals((int) empty.size(), 5);
+
+            for (int index = 0; index < juce::jmin(5, (int) empty.size()); ++index)
+                expectEquals(empty[(size_t) index].label, ModTargetPath::topFolders()[index]);
+
+            if (empty.size() == 5)
+            {
+                expectEquals((int) empty[1].children.size(), 1);
+                expect(empty[1].children.front().id.isEmpty(), "Mix's placeholder must not be choosable");
+            }
+
+            const int slot = patch.add(EffectType::Delay, {});
+            patch.connect({ slot, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+
+            const auto cable = patch.getCable(patch.getCableCount() - 1);
+
+            LiveCable live;
+            live.name = EffectConfigs::instanceName(slot) + " > " + EffectConfigs::instanceName(EffectConfigs::audioOutSlot());
+            live.sourceGain = ModulationTargets::effectCableGainTarget(cable.source.slot, true, cable.source.node, cable.sourceCable);
+            live.destinationGain = ModulationTargets::effectCableGainTarget(cable.destination.slot, false,
+                                                                            cable.destination.node, cable.destinationCable);
+            live.mute = ModulationTargets::effectCableMuteTarget(cable.source.slot, cable.sourceCable);
+            live.solo = ModulationTargets::effectCableSoloTarget(cable.source.slot, cable.sourceCable);
+
+            const auto cabled = ModMatrixTargetMenu::build(state, nothingOccupied, { live });
+            const auto cablesOf = [this](const std::vector<MenuNode>& menu) -> const MenuNode*
+            {
+                if (menu.size() != 5 || menu[2].children.empty() || menu[2].children.back().label != "Cables")
+                {
+                    expect(false, "Effect's last child is not a Cables folder");
+                    return nullptr;
+                }
+
+                return &menu[2].children.back();
+            };
+
+            if (const auto* cables = cablesOf(cabled))
+            {
+                expectEquals((int) cables->children.size(), 1);
+                expectEquals((int) cables->children.front().children.size(), 4);
+            }
+
+            // A target with a card is left out of the menu, and the card's amount appears under Assign.
+            router.addStrip(live.solo);
+
+            const auto carded = ModMatrixTargetMenu::build(state, nothingOccupied, { live });
+
+            if (const auto* cables = cablesOf(carded))
+            {
+                const auto& leaves = cables->children.front().children;
+
+                expectEquals((int) leaves.size(), 3);
+
+                for (const auto& leaf : leaves)
+                    expect(leaf.id != juce::String((int) live.solo), "a target with a card is still listed");
+            }
+
+            const auto amountId = juce::String((int) ModulationTargets::amountTargetFor(live.solo));
+            const bool amountListed = carded.size() == 5 && carded[3].children.size() == 1
+                                   && std::any_of(carded[3].children.front().children.begin(),
+                                                  carded[3].children.front().children.end(),
+                                                  [&amountId](const MenuNode& leaf) { return leaf.id == amountId; });
+
+            expect(amountListed, "Assign does not hold the card's amount");
         }
 
         beginTest("an assignment onto an amount target has no depth target");

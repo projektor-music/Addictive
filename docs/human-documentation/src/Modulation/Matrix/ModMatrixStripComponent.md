@@ -23,3 +23,5 @@
 **Hover hands the analyzer a range source (2026-10-29).** A block's hover passes the analyzer a function reading `rangeOf(index)` rather than the range itself, so the bar follows polarity and depth while hovered.
 
 **The '+' adds copies (2026-10-29).** The card's '+' lists every modulator under the four-copy cap and always appends a new copy, while a chip drop and an armed Enter still add nothing for a modulator already on the card (developer).
+
+**Card names from the target path (2026-10-29).** A card's name is `ModTargetPath::cardLabel()`, one level per line at Main 11 in a 48 px box of up to four lines, because the developer wants a name to show where its target sits ("Overtone Generator 1" / "Insert 5" / "Phase Depth").
