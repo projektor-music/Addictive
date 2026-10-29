@@ -147,3 +147,5 @@ editor uses, so the compact picture and the big one are styled from one registra
 from two that merely ought to match. That is the only reason a graphics include appears in this
 effect's `.cpp` — nothing on its audio path touches a config.
 
+
+**Phase Cycles (2026-10-29).** With its block's toggle on, the phase offset is not wrapped but reported as an onset in whole cycles and the start phase moves back by it, because the developer wants dispersion-like onsets where harmonics start up to ten of their own cycles late; off keeps today's wrapped phase exactly.

@@ -58,6 +58,14 @@ public:
 
     void runTest() override
     {
+        beginTest("a Phase Cycles onset lasts its cycles at the harmonic's own frequency");
+        {
+            expectEquals(OvertoneEngine::onsetSamplesFor(2.5f, 100.0, 48000.0), 1200);
+            expectEquals(OvertoneEngine::onsetSamplesFor(0.0f, 100.0, 48000.0), 0);
+            expectEquals(OvertoneEngine::onsetSamplesFor(2.5f, 0.0, 48000.0), 0);
+            expectEquals(OvertoneEngine::onsetSamplesFor(2.5f, -5.0, 48000.0), 0);
+        }
+
         beginTest("a phase change is audible within one held note");
         {
             // retuneHarmonics() leaves a RUNNING harmonic's oscillator state alone so that a retune

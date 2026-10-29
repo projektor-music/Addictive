@@ -1218,7 +1218,25 @@ void OvertoneEngine::startNote(int noteNumber, float velocity, int continueFromV
         note.ratios[h]  = cookedRatios[h];
     }
 
-    retuneHarmonics(note, computeTunedFrequency(note.pitch, voice));
+    const double fundamental = computeTunedFrequency(note.pitch, voice);
+
+    // At note start only: a cook reaching a sounding voice moves its phases but never restarts its onsets.
+    for (int h = 0; h < Constants::harmonicAmount; ++h)
+    {
+        note.onsetSamplesRemaining[h] = onsetSamplesFor(cookedOnsetCycles[h], fundamental * cookedRatios[h], sampleRate);
+        note.onsetPending = note.onsetPending || note.onsetSamplesRemaining[h] > 0;
+    }
+
+    retuneHarmonics(note, fundamental);
+}
+
+int OvertoneEngine::onsetSamplesFor(const float onsetCycles, const double harmonicFrequency,
+                                    const double sampleRate) noexcept
+{
+    if (onsetCycles <= 0.0f || harmonicFrequency <= 0.0)
+        return 0;
+
+    return (int) std::lround((double) onsetCycles / harmonicFrequency * sampleRate);
 }
 
 void OvertoneEngine::noteOff(int noteNumber)
@@ -1363,6 +1381,28 @@ void OvertoneEngine::renderSegment(double* output, int numSamples)
 
 void OvertoneEngine::renderVoiceHarmonics(ActiveNote& note, double* output, int numSamples) const noexcept
 {
+    if (! note.onsetPending)
+    {
+        harmonicKernel(note.recurrenceCoefficients.data(), note.lastSample.data(), note.secondLastSample.data(),
+                       note.volumes.data(), note.activeHarmonicCount, output, numSamples);
+        return;
+    }
+
+    // The oscillator keeps running while a harmonic is silent, so it enters at the phase it would have
+    // had all along; the onset is honoured per segment, at most one modulation chunk late.
+    bool stillPending = false;
+
+    for (int h = 0; h < Constants::harmonicAmount; ++h)
+    {
+        const bool waiting = note.onsetSamplesRemaining[h] > 0;
+
+        note.gatedVolumes[h] = waiting ? 0.0f : note.volumes[h];
+        note.onsetSamplesRemaining[h] = juce::jmax(0, note.onsetSamplesRemaining[h] - numSamples);
+        stillPending = stillPending || note.onsetSamplesRemaining[h] > 0;
+    }
+
     harmonicKernel(note.recurrenceCoefficients.data(), note.lastSample.data(), note.secondLastSample.data(),
-                   note.volumes.data(), note.activeHarmonicCount, output, numSamples);
+                   note.gatedVolumes.data(), note.activeHarmonicCount, output, numSamples);
+
+    note.onsetPending = stillPending;
 }

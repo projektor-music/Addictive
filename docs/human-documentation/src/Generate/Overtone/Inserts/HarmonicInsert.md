@@ -114,3 +114,5 @@ version that was wrong is the one a future session would naturally propose again
 - [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
 - [`src/Core/Parameters/ParameterConfigs.h`](src/Core/Parameters/ParameterConfigs.h)
 - [`src/Tests/UnitTests/StubHarmonicInsert.h`](src/Tests/UnitTests/StubHarmonicInsert.h)
+
+**Onsets in the cooked arrays (2026-10-29).** `CookedArrays` carries an onset array and `InsertDepths` a `phaseCycles` flag, so an effect can delay a harmonic's start instead of only reshaping its phase.

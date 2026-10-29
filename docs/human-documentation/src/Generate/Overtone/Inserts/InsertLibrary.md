@@ -116,3 +116,5 @@ which entry a given slot should watch. That is the shape this nearly shipped as.
 An effect with no painter shows an empty band rather than a different layout, which is what keeps
 one face rather than two.
 
+
+**`hasPhaseCycles` (2026-10-29).** An effect declares whether it honours the Phase Cycles toggle, which decides whether the slot menu offers it.

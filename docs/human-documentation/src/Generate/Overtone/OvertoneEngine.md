@@ -626,3 +626,5 @@ The developer defined legato as a new mono note continuing the running modulatio
 With more than one voice and Legato on, a new note takes over the newest held voice's amp envelope and modulators, so notes triggered at different moments move in sync, the developer's reason; mono legato still moves the one voice.
 
 On 2026-10-06 `readSample()` became `renderSegment()`, which renders each voice over a whole segment between chunk boundaries and MIDI events, bit-identically, so the harmonic loop could be vectorised.
+
+**Onsets at note start (2026-10-29).** A voice turns each harmonic's onset cycles into samples at its own frequency when the note starts and keeps that harmonic silent, its oscillator still running, until they pass, honoured per render segment; a cook reaching a sounding voice never restarts an onset.

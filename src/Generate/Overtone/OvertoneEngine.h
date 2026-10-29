@@ -257,6 +257,9 @@ public:
     */
     [[nodiscard]] static float wrappedPhaseCycles(float cycles) noexcept;
 
+    /** How many samples `onsetCycles` of a harmonic at `harmonicFrequency` Hz last, rounded; 0 for no onset or a non-positive frequency. */
+    [[nodiscard]] static int onsetSamplesFor(float onsetCycles, double harmonicFrequency, double sampleRate) noexcept;
+
     /**
         `phaseCycles` rotated by `rotationCycles` of the WAVEFORM, for a harmonic at `ratio`.
 
@@ -619,6 +622,15 @@ private:
         */
         bool phasesNeedReseed = false;
 
+        /** Samples each harmonic stays silent before its Phase Cycles onset, set at note start only. */
+        std::array<int, Constants::harmonicAmount> onsetSamplesRemaining {};
+
+        /** `volumes` with every harmonic still before its onset at 0, rebuilt per segment while an onset is pending. */
+        std::array<float, Constants::harmonicAmount> gatedVolumes {};
+
+        /** Whether any harmonic is still before its onset, so a note without one renders straight from `volumes`. */
+        bool onsetPending = false;
+
         std::array<float, Constants::harmonicAmount> volumes{};
         std::array<float, Constants::harmonicAmount> phases{};
 
@@ -782,7 +794,8 @@ private:
 
     /**
         Overwrites output[0..numSamples) with the voice's volume-weighted harmonic sum, stepping its
-        recurrence state numSamples times. Touches nothing else on the note.
+        recurrence state numSamples times, silencing a harmonic still before its onset and counting
+        every onset down by numSamples. Touches nothing else on the note.
 
         Summation order follows the selected kernel, so output agrees across CPUs to rounding, not
         bit for bit.

@@ -323,3 +323,5 @@ sorted, still flat and still neutral -- rather than a shape nobody drew.
 ## Mod Matrix strips (2026-10-24)
 
 2026-10-24: `modStrips` holds each modulated target's Mod Matrix amount and bypass, because the developer wanted per-parameter state beside the assignments rather than derived from them.
+
+**`chainPhaseCyclesID` (2026-10-29).** One Bool per insert block, default off, so a remap's Phase Cycles choice is saved with the patch; it is domain state rather than a parameter because the developer settled that it is not modulatable.

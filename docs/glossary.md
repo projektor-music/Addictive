@@ -848,6 +848,10 @@ becoming draggable — what §22.3 means for the Modulator Panel, and what `Pane
 implies today. Only the pop-out is being built; both share one overlay layer, so the other stays cheap to
 add. See `docs/plugin-vision.md` §22.3 and §22.8.
 
+### Phase Cycles
+
+*(overtone, 2026-10-29)* — A remap slot's toggle that turns its phase offset into a start delay of whole harmonic cycles instead of a wrapped phase.
+
 ### Remap insert vs. Remap modulator
 
 *(insert built 2026-09-06; modulator not yet built)* — **Same word, unrelated curves**, and the collision
