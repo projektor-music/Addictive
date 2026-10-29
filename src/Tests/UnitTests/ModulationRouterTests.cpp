@@ -840,6 +840,83 @@ public:
             expectEquals(fixture.router.findStrip(depth), -1);
         }
 
+        beginTest("one modulator can drive one target more than once, up to the cap");
+        {
+            Fixture fixture;
+
+            const auto source = ModulationSourceId::Lfo1;
+            const auto target = ModTarget::Osc1_OutputVolume;
+
+            const int first = fixture.router.addAssignment(source, target, 0.1f, false);
+            const int second = fixture.router.addAssignment(source, target, 0.2f, false);
+
+            expectEquals(fixture.router.countAssignments(source, target), 2);
+            expectEquals(fixture.router.occurrenceOf(first), 0);
+            expectEquals(fixture.router.occurrenceOf(second), 1);
+
+            // assign() keeps meaning "the first copy", which is what an armed drag edits.
+            fixture.router.assign(source, target, 0.5f, false);
+            expectWithinAbsoluteError(fixture.router.getAssignment(first).depth, 0.5f, 1.0e-6f);
+            expectWithinAbsoluteError(fixture.router.getAssignment(second).depth, 0.2f, 1.0e-6f);
+
+            fixture.router.addAssignment(source, target, 0.3f, false);
+            fixture.router.addAssignment(source, target, 0.4f, false);
+            expectEquals(fixture.router.addAssignment(source, target, 0.6f, false), -1);
+            expectEquals(fixture.router.countAssignments(source, target), ModulationTargets::maxAssignmentsPerPair);
+        }
+
+        beginTest("removing a copy drops its depth modulation and renumbers the later copies'");
+        {
+            Fixture fixture;
+
+            const auto source = ModulationSourceId::Lfo1;
+            const auto target = ModTarget::Osc1_OutputVolume;
+            const auto depth0 = ModulationTargets::depthTargetFor(source, target, 0);
+            const auto depth1 = ModulationTargets::depthTargetFor(source, target, 1);
+
+            fixture.router.addAssignment(source, target, 0.1f, false);
+            fixture.router.addAssignment(source, target, 0.2f, false);
+            fixture.router.assign(ModulationSourceId::AmpEnv, depth0, 0.3f, false);
+            fixture.router.assign(ModulationSourceId::ModWheel, depth1, 0.4f, false);
+
+            fixture.router.removeAssignment(fixture.router.findAssignment(source, target, 0));
+
+            const int survivor = fixture.router.findAssignment(source, target, 0);
+            expect(survivor >= 0);
+            expectWithinAbsoluteError(fixture.router.getAssignment(survivor).depth, 0.2f, 1.0e-6f);
+            expectEquals(fixture.router.findAssignment(source, target, 1), -1);
+
+            expectEquals(fixture.router.findAssignment(ModulationSourceId::AmpEnv, depth0), -1);
+            expect(fixture.router.findAssignment(ModulationSourceId::ModWheel, depth0) >= 0);
+            expectEquals(fixture.router.findAssignment(ModulationSourceId::ModWheel, depth1), -1);
+            expect(fixture.router.findStrip(depth0) >= 0);
+            expectEquals(fixture.router.findStrip(depth1), -1);
+        }
+
+        beginTest("a modulated depth scales only its own copy");
+        {
+            Fixture fixture;
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+            const auto range = fixture.rangeOf(target);
+            const float base = fixture.baseOf(target);
+
+            fixture.router.addAssignment(ModulationSourceId::Lfo1, target, 0.5f, false);
+            fixture.router.addAssignment(ModulationSourceId::Lfo1, target, 0.5f, false);
+            fixture.perVoice.setValueFor(0, 0.2f);
+
+            // Pulls the second copy's depth from a half to zero, leaving the first copy's 0.1 excursion.
+            fixture.router.assign(ModulationSourceId::AmpEnv,
+                                  ModulationTargets::depthTargetFor(ModulationSourceId::Lfo1, target, 1), -0.25f, false);
+            fixture.shared.setValue(1.0f);
+
+            fixture.block();
+
+            const float expected = range.convertFrom0to1(juce::jlimit(0.0f, 1.0f, range.convertTo0to1(base) + 0.1f));
+
+            expectWithinAbsoluteError(fixture.read(target, 0), expected, 1.0e-3f);
+        }
+
         beginTest("an assignment onto an amount target has no depth target");
         {
             Fixture fixture;

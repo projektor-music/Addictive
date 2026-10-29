@@ -192,7 +192,7 @@ public:
     [[nodiscard]] float publishedNormalised(ModTarget target) const noexcept;
 
     /**
-        Adds an assignment, or adjusts the existing one from the same source onto the same target.
+        Adds an assignment, or adjusts `source`'s first one on `target`.
 
         Never adds a second entry for a pair that already has one, which is what makes an armed drag
         adjust its own modulator rather than stacking duplicates.
@@ -207,14 +207,30 @@ public:
     int assign(ModulationSourceId source, ModTarget target, float depth, bool bipolar);
 
     /**
+        Appends a new assignment even when `source` already drives `target`.
+
+        @returns its index, or -1 when every slot is taken or the pair already holds ModulationTargets::maxAssignmentsPerPair.
+    */
+    int addAssignment(ModulationSourceId source, ModTarget target, float depth, bool bipolar);
+
+    /**
         Removes the assignment at `index`, closing the gap so the live ones stay a prefix.
 
         @param index a 0-based index below the live count. Out of range does nothing.
     */
     void removeAssignment(int index);
 
-    /** The index of the assignment from `source` onto `target`, or -1. */
+    /** The index of `source`'s first assignment onto `target`, or -1. */
     [[nodiscard]] int findAssignment(ModulationSourceId source, ModTarget target) const;
+
+    /** The index of `source`'s `occurrence`-th assignment onto `target`, in list order, or -1. */
+    [[nodiscard]] int findAssignment(ModulationSourceId source, ModTarget target, int occurrence) const;
+
+    /** How many earlier assignments share assignment `index`'s modulator and target, which numbers its depth target; -1 out of range. */
+    [[nodiscard]] int occurrenceOf(int index) const;
+
+    /** How many assignments `source` holds on `target`. */
+    [[nodiscard]] int countAssignments(ModulationSourceId source, ModTarget target) const;
 
     /** What the interface calls `target`, or an empty string for a target nothing has bound. */
     [[nodiscard]] juce::String targetName(ModTarget target) const;
@@ -343,6 +359,9 @@ private:
         float depth = 0.0f;
         bool bipolar = false;
         bool enabled = true;
+
+        // Which copy of its (source, target) pair this is, so the audio thread can find its depth binding.
+        int occurrence = 0;
     };
 
     /** Binds `target` to an automatable parameter, throwing if that parameter does not exist. */
@@ -403,11 +422,24 @@ private:
     /** Binds every real binding's amount target, named "<name> Amount" with a 0..1 range. Constructor only. */
     void bindAmountTargets();
 
-    /** Binds a depth target for every real binding and every source, ranged -1..1. Constructor only, after bindAmountTargets(). */
+    /** Binds a depth target for every real binding, source and occurrence, ranged -1..1. Constructor only, after bindAmountTargets(). */
     void bindDepthTargets();
 
-    /** The depth an assignment from `source` onto real `binding` applies for `voice`: its depth binding's resolved value when driven, else `plain`. */
-    [[nodiscard]] float depthFor(int binding, ModulationSourceId source, int voice, float plain) const noexcept;
+    /** The depth `source`'s `occurrence`-th assignment onto real `binding` applies for `voice`: its depth binding's resolved value when driven, else `plain`. */
+    [[nodiscard]] float depthFor(int binding, ModulationSourceId source, int occurrence, int voice, float plain) const noexcept;
+
+    /** The index into depthBindingFor and depthBases of real `binding`'s depth for `source`'s `occurrence`-th assignment. */
+    [[nodiscard]] static size_t depthSlotOf(size_t binding, int source, int occurrence) noexcept
+    {
+        return binding * (size_t) ModulationTargets::depthSlotsPerTarget
+             + (size_t) source * (size_t) ModulationTargets::maxAssignmentsPerPair + (size_t) occurrence;
+    }
+
+    /** Appends an assignment after the strip, lanes first and count last; -1 when every slot is taken. Message thread. */
+    int appendAssignment(ModulationSourceId source, ModTarget target, float depth, bool bipolar);
+
+    /** Rewrites every assignment and strip on `from` to `to`. Message thread. */
+    void retarget(ModTarget from, ModTarget to);
 
     /** Whether `target` is a real value rather than an amount or a depth. */
     [[nodiscard]] static constexpr bool isRealTarget(ModTarget target) noexcept
@@ -415,7 +447,7 @@ private:
         return ! ModulationTargets::isAmountTarget(target) && ! ModulationTargets::isDepthTarget(target);
     }
 
-    /** Removes every assignment onto the depth target of each of `sources` on the real `target`. Message thread. */
+    /** Removes every assignment onto every occurrence's depth target of each of `sources` on the real `target`. Message thread. */
     void removeDepthAssignments(ModTarget target, const std::vector<ModulationSourceId>& sources);
 
     /** Removes the assignment at `index` and closes the gap, leaving every strip alone. Message thread. */
@@ -460,10 +492,10 @@ private:
     // Index of the first depth binding; amount bindings sit between realBindingCount and this.
     size_t depthBindingStart = 0;
 
-    // Per real binding and source, the depth binding scaling that assignment, or -1. Indexed real * depthSourceStride + source.
+    // Per real binding, source and occurrence, the depth binding scaling that assignment, or -1. Indexed by depthSlotOf().
     std::vector<int> depthBindingFor;
 
-    // Each (real binding, source) assignment's plain depth, mirrored by refreshAssignments() so a depth binding has a fixed base.
+    // Each (real binding, source, occurrence) assignment's plain depth, mirrored by refreshAssignments() so a depth binding has a fixed base.
     // Allocated once before the depth bindings take pointers into it, and never resized.
     std::vector<std::atomic<float>> depthBases;
 

@@ -167,7 +167,7 @@ void ModulationRouter::bindDepthTargets()
 {
     depthBindingStart = bindings.size();
 
-    const auto slots = realBindingCount * (size_t) ModulationTargets::depthSourceStride;
+    const auto slots = realBindingCount * (size_t) ModulationTargets::depthSlotsPerTarget;
     depthBindingFor.assign(slots, -1);
     depthBases = std::vector<std::atomic<float>>(slots);
 
@@ -178,16 +178,20 @@ void ModulationRouter::bindDepthTargets()
     {
         for (int source = (int) ModulationSourceId::None + 1; source < ModulationTargets::depthSourceStride; ++source)
         {
-            const auto slot = real * (size_t) ModulationTargets::depthSourceStride + (size_t) source;
+            for (int occurrence = 0; occurrence < ModulationTargets::maxAssignmentsPerPair; ++occurrence)
+            {
+                const auto slot = depthSlotOf(real, source, occurrence);
 
-            TargetBinding binding;
-            binding.base = &depthBases[slot];
-            binding.displayName = bindings[real].displayName + " Depth";
-            binding.range = juce::NormalisableRange<float>(-1.0f, 1.0f);
+                TargetBinding binding;
+                binding.base = &depthBases[slot];
+                binding.displayName = bindings[real].displayName + " Depth";
+                binding.range = juce::NormalisableRange<float>(-1.0f, 1.0f);
 
-            depthBindingFor[slot] = (int) bindings.size();
-            boundTargets.push_back(ModulationTargets::depthTargetFor((ModulationSourceId) source, boundTargets[real]));
-            bindings.push_back(binding);
+                depthBindingFor[slot] = (int) bindings.size();
+                boundTargets.push_back(ModulationTargets::depthTargetFor((ModulationSourceId) source, boundTargets[real],
+                                                                         occurrence));
+                bindings.push_back(binding);
+            }
         }
     }
 }
@@ -260,7 +264,7 @@ int ModulationRouter::indexFor(const ModTarget target) const noexcept
         if (real < 0 || (size_t) real >= realBindingCount)
             return -1;
 
-        return depthBindingFor[(size_t) real * (size_t) ModulationTargets::depthSourceStride + (size_t) source];
+        return depthBindingFor[depthSlotOf((size_t) real, source, ModulationTargets::depthOccurrenceOf(target))];
     }
 
     // An amount target resolves through its base, and an amount of an amount resolves to nothing.
@@ -405,6 +409,18 @@ void ModulationRouter::refreshAssignments()
                                              DomainStateConfigs::modAssignmentEnabledLane) > 0.5f;
     }
 
+    // Counted here rather than stored, since a copy's occurrence follows from list order alone; at most
+    // maxModulationAssignments squared comparisons, and only when the list changes.
+    for (int index = 0; index < count; ++index)
+    {
+        auto& assignment = buffer[(size_t) index];
+        assignment.occurrence = 0;
+
+        for (int earlier = 0; earlier < index; ++earlier)
+            if (buffer[(size_t) earlier].source == assignment.source && buffer[(size_t) earlier].target == assignment.target)
+                ++assignment.occurrence;
+    }
+
     assignmentCountsPerBuffer[(size_t) spare] = count;
 
     // Every slot is cleared first, so a removed assignment's depth binding falls back to zero.
@@ -417,8 +433,9 @@ void ModulationRouter::refreshAssignments()
         const int binding = indexFor(assignment.target);
 
         if (binding >= 0 && (size_t) binding < realBindingCount
-            && juce::isPositiveAndBelow((int) assignment.source, ModulationTargets::depthSourceStride))
-            depthBases[(size_t) binding * (size_t) ModulationTargets::depthSourceStride + (size_t) assignment.source]
+            && juce::isPositiveAndBelow((int) assignment.source, ModulationTargets::depthSourceStride)
+            && juce::isPositiveAndBelow(assignment.occurrence, ModulationTargets::maxAssignmentsPerPair))
+            depthBases[depthSlotOf((size_t) binding, (int) assignment.source, assignment.occurrence)]
                 .store(assignment.depth, std::memory_order_relaxed);
     }
 
@@ -547,7 +564,7 @@ void ModulationRouter::accumulate(const Pass pass) noexcept
 
         const auto depthOf = [&](const int voice)
         {
-            return pass == Pass::Reals ? depthFor(binding, assignment.source, voice, assignment.depth)
+            return pass == Pass::Reals ? depthFor(binding, assignment.source, assignment.occurrence, voice, assignment.depth)
                                        : assignment.depth;
         };
 
@@ -620,13 +637,14 @@ float ModulationRouter::amountFor(const int binding, const int voice) const noex
     return stripAmounts[(size_t) binding];
 }
 
-float ModulationRouter::depthFor(const int binding, const ModulationSourceId source, const int voice,
-                                 const float plain) const noexcept
+float ModulationRouter::depthFor(const int binding, const ModulationSourceId source, const int occurrence,
+                                 const int voice, const float plain) const noexcept
 {
-    if (! juce::isPositiveAndBelow((int) source, ModulationTargets::depthSourceStride))
+    if (! juce::isPositiveAndBelow((int) source, ModulationTargets::depthSourceStride)
+        || ! juce::isPositiveAndBelow(occurrence, ModulationTargets::maxAssignmentsPerPair))
         return plain;
 
-    const int depth = depthBindingFor[(size_t) binding * (size_t) ModulationTargets::depthSourceStride + (size_t) source];
+    const int depth = depthBindingFor[depthSlotOf((size_t) binding, (int) source, occurrence)];
 
     if (depth >= 0 && assignmentCounts[(size_t) depth].load(std::memory_order_relaxed) > 0)
         return resolved[(size_t) depth * (size_t) rowWidth + (size_t) voice];
@@ -686,7 +704,13 @@ int ModulationRouter::getAssignmentCount() const
 
 int ModulationRouter::findAssignment(const ModulationSourceId source, const ModTarget target) const
 {
+    return findAssignment(source, target, 0);
+}
+
+int ModulationRouter::findAssignment(const ModulationSourceId source, const ModTarget target, const int occurrence) const
+{
     const int count = getAssignmentCount();
+    int seen = 0;
 
     for (int index = 0; index < count; ++index)
     {
@@ -697,11 +721,45 @@ int ModulationRouter::findAssignment(const ModulationSourceId source, const ModT
                                       domainState.get(assignmentEntry, index,
                                                       DomainStateConfigs::modAssignmentTargetLane));
 
-        if (storedSource == (int) source && storedTarget == (int) target)
+        if (storedSource == (int) source && storedTarget == (int) target && seen++ == occurrence)
             return index;
     }
 
     return -1;
+}
+
+int ModulationRouter::occurrenceOf(const int index) const
+{
+    if (! juce::isPositiveAndBelow(index, getAssignmentCount()))
+        return -1;
+
+    const auto info = getAssignment(index);
+    int occurrence = 0;
+
+    for (int earlier = 0; earlier < index; ++earlier)
+    {
+        const auto other = getAssignment(earlier);
+
+        if (other.source == info.source && other.target == info.target)
+            ++occurrence;
+    }
+
+    return occurrence;
+}
+
+int ModulationRouter::countAssignments(const ModulationSourceId source, const ModTarget target) const
+{
+    int total = 0;
+
+    for (int index = 0; index < getAssignmentCount(); ++index)
+    {
+        const auto info = getAssignment(index);
+
+        if (info.source == source && info.target == target)
+            ++total;
+    }
+
+    return total;
 }
 
 juce::String ModulationRouter::targetName(const ModTarget target) const
@@ -744,6 +802,21 @@ int ModulationRouter::assign(const ModulationSourceId source, const ModTarget ta
         return existing;
     }
 
+    return appendAssignment(source, target, depth, bipolar);
+}
+
+int ModulationRouter::addAssignment(const ModulationSourceId source, const ModTarget target,
+                                    const float depth, const bool bipolar)
+{
+    if (countAssignments(source, target) >= ModulationTargets::maxAssignmentsPerPair)
+        return -1;
+
+    return appendAssignment(source, target, depth, bipolar);
+}
+
+int ModulationRouter::appendAssignment(const ModulationSourceId source, const ModTarget target,
+                                       const float depth, const bool bipolar)
+{
     const int count = getAssignmentCount();
 
     if (count >= Constants::maxModulationAssignments)
@@ -768,6 +841,7 @@ void ModulationRouter::removeAssignment(const int index)
 
     const auto removed = getAssignment(index);
     const auto target = removed.target;
+    const int occurrence = occurrenceOf(index);
 
     removeAssignmentRaw(index);
     pruneStripIfUnassigned(target);
@@ -779,8 +853,29 @@ void ModulationRouter::removeAssignment(const int index)
     if (! hasAssignments(target))
         removeAllAssignmentsOn(ModulationTargets::amountTargetFor(target));
 
-    // Likewise a depth with no assignment left to scale.
-    removeDepthAssignments(target, { removed.source });
+    // Likewise a depth with no assignment left to scale; the later copies' depths then move down one,
+    // following their copies, so nothing ends up driving the wrong one.
+    removeAllAssignmentsOn(ModulationTargets::depthTargetFor(removed.source, target, occurrence));
+
+    for (int later = occurrence + 1; later < ModulationTargets::maxAssignmentsPerPair; ++later)
+        retarget(ModulationTargets::depthTargetFor(removed.source, target, later),
+                 ModulationTargets::depthTargetFor(removed.source, target, later - 1));
+}
+
+void ModulationRouter::retarget(const ModTarget from, const ModTarget to)
+{
+    for (int index = 0; index < getAssignmentCount(); ++index)
+    {
+        const auto info = getAssignment(index);
+
+        if (info.target == from)
+            writeAssignment(index, info.source, to, info.depth, info.bipolar, info.enabled);
+    }
+
+    const int element = findStrip(from);
+
+    if (element >= 0)
+        domainState.set(stripEntry, element, (float) (int) to, DomainStateConfigs::modStripTargetLane);
 }
 
 void ModulationRouter::removeAssignmentRaw(const int index)
@@ -833,7 +928,8 @@ void ModulationRouter::removeAllAssignmentsOn(const ModTarget target)
 void ModulationRouter::removeDepthAssignments(const ModTarget target, const std::vector<ModulationSourceId>& sources)
 {
     for (const auto source : sources)
-        removeAllAssignmentsOn(ModulationTargets::depthTargetFor(source, target));
+        for (int occurrence = 0; occurrence < ModulationTargets::maxAssignmentsPerPair; ++occurrence)
+            removeAllAssignmentsOn(ModulationTargets::depthTargetFor(source, target, occurrence));
 }
 
 std::vector<ModulationRouter::OrderedStrip> ModulationRouter::orderedStrips(
