@@ -947,7 +947,7 @@ ConfigFactory::ConfigFactory()
         AhdsrGraphConfig(AhdsrGraph_Background, AhdsrGraph_Outline, AhdsrGraph_Curve,
                          AhdsrGraph_Handle, AhdsrGraph_TensionHandle, AhdsrGraphButtonIcon,
                          1.0f, 2.0f, 0.18f,
-                         4.0f, 3.0f, 9.0f,
+                         4.0f, 3.0f, 9.0f, 5.0f,
                          80, 2000.0f, 1.25f, 0.1f, 0.5f, 27,
                          std::nullopt, AhdsrGraph_Padding));
 

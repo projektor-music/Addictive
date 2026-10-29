@@ -74,3 +74,5 @@ Constructor parameters, in declaration order: `backgroundKey`, `outlineKey`, `cu
 - [`src/Generate/Overtone/Units/HarmonicEditorConfig.h`](src/Generate/Overtone/Units/HarmonicEditorConfig.h)
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+
+**`minTensionStageWidth` (2026-10-29).** 5 px, about 37 ms at the default zoom, inside the developer's chosen 30-40 ms for hiding a steep stage's tension handle.

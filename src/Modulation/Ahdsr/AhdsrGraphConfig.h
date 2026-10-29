@@ -52,6 +52,7 @@ public:
         @param grabRadius          Distance from a handle's centre, in pixels, within which a press
                                    grabs it. Larger than either drawn radius on purpose -- a handle
                                    that is only grabbable where it is visible is hard to hit.
+        @param minTensionStageWidth The narrowest drawn stage, in pixels, whose tension handle is shown.
         @param sustainPlateauWidth Fixed pixel width of the sustain segment. NOT a duration: sustain
                                    has none, so this width is excluded from the time axis entirely.
         @param defaultVisibleMs    Time span the axis covers before the user zooms, in milliseconds.
@@ -70,14 +71,13 @@ public:
         @param fitButtonSize       Side length of the square fit-action button, in pixels.
         @param marginKey           Key for the graph's margin, or std::nullopt for none.
         @param paddingKey          Key for the graph's padding -- the inset between its border and
-                                   its plotting area, which is what stops an edge handle being
-                                   drawn half outside the component -- or std::nullopt for none.
+                                   its plotting area -- or std::nullopt for none.
     */
     AhdsrGraphConfig(ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey,
                      ConfigKeys::StateColorType curveKey, ConfigKeys::StateColorType handleKey,
                      ConfigKeys::StateColorType tensionHandleKey, ConfigKeys::ButtonIconType fitButtonKey,
                      float outlineWidth, float curveThickness, float curveFillOpacity,
-                     float handleRadius, float tensionHandleRadius, float grabRadius,
+                     float handleRadius, float tensionHandleRadius, float grabRadius, float minTensionStageWidth,
                      int sustainPlateauWidth, float defaultVisibleMs, float zoomStepRatio,
                      float panStepFraction, float minEnvelopeWidthFraction, int fitButtonSize,
                      std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
@@ -86,6 +86,7 @@ public:
           handleKey(handleKey), tensionHandleKey(tensionHandleKey), fitButtonKey(fitButtonKey),
           outlineWidth(outlineWidth), curveThickness(curveThickness), curveFillOpacity(curveFillOpacity),
           handleRadius(handleRadius), tensionHandleRadius(tensionHandleRadius), grabRadius(grabRadius),
+          minTensionStageWidth(minTensionStageWidth),
           sustainPlateauWidth(sustainPlateauWidth), defaultVisibleMs(defaultVisibleMs),
           zoomStepRatio(zoomStepRatio), panStepFraction(panStepFraction),
           minEnvelopeWidthFraction(minEnvelopeWidthFraction), fitButtonSize(fitButtonSize),
@@ -105,6 +106,7 @@ public:
     [[nodiscard]] float getHandleRadius()        const { return handleRadius; }
     [[nodiscard]] float getTensionHandleRadius() const { return tensionHandleRadius; }
     [[nodiscard]] float getGrabRadius()          const { return grabRadius; }
+    [[nodiscard]] float getMinTensionStageWidth() const { return minTensionStageWidth; }
     [[nodiscard]] int   getSustainPlateauWidth() const { return sustainPlateauWidth; }
     [[nodiscard]] float getDefaultVisibleMs()    const { return defaultVisibleMs; }
     [[nodiscard]] float getZoomStepRatio()       const { return zoomStepRatio; }
@@ -140,6 +142,7 @@ public:
             Fields::member("handleRadius", &AhdsrGraphConfig::handleRadius, FieldBounds::nonNegative()),
             Fields::member("tensionHandleRadius", &AhdsrGraphConfig::tensionHandleRadius, FieldBounds::nonNegative()),
             Fields::member("grabRadius", &AhdsrGraphConfig::grabRadius, FieldBounds::nonNegative()),
+            Fields::member("minTensionStageWidth", &AhdsrGraphConfig::minTensionStageWidth, FieldBounds::nonNegative()),
             Fields::member("sustainPlateauWidth", &AhdsrGraphConfig::sustainPlateauWidth, FieldBounds::nonNegative()),
             Fields::member("defaultVisibleMs", &AhdsrGraphConfig::defaultVisibleMs),
             Fields::member("zoomStepRatio", &AhdsrGraphConfig::zoomStepRatio),
@@ -166,6 +169,7 @@ private:
     float handleRadius;
     float tensionHandleRadius;
     float grabRadius;
+    float minTensionStageWidth;
     int   sustainPlateauWidth;
     float defaultVisibleMs;
     float zoomStepRatio;

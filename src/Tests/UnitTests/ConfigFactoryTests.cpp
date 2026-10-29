@@ -76,6 +76,7 @@ public:
                                                   original.getOutlineWidth(), original.getCurveThickness(),
                                                   original.getCurveFillOpacity(), original.getHandleRadius(),
                                                   original.getTensionHandleRadius(), original.getGrabRadius(),
+                                                  original.getMinTensionStageWidth(),
                                                   sustainPlateauWidth.value_or(0), original.getDefaultVisibleMs(),
                                                   original.getZoomStepRatio(), original.getPanStepFraction(),
                                                   original.getMinEnvelopeWidthFraction(),

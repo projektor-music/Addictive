@@ -366,10 +366,13 @@ private:
     /** The inverse of levelToY(), clamped to 0..1. */
     [[nodiscard]] static float yToLevel(juce::Rectangle<float> plot, float y);
 
-    /** Where each of the seven handles currently sits, in component coordinates, never closer to the plot's left edge than the handle radius. */
+    /** Where each of the seven handles sits, in component coordinates, on the drawn curve. */
     [[nodiscard]] std::array<juce::Point<float>, 7> handlePositions(juce::Rectangle<float> plot,
                                                                     const SegmentWidths& widths,
                                                                     const StageTimes& times) const;
+
+    /** Whether `handle` is drawn and grabbable: a boundary handle when its centre lies within the border box's width, a tension handle also only while its stage is at least getMinTensionStageWidth() wide. */
+    [[nodiscard]] bool isHandleShown(Handle handle, juce::Point<float> position, const SegmentWidths& widths) const;
 
     /** The handle nearest `point` within the config's grab radius, or None. */
     [[nodiscard]] Handle handleAt(juce::Point<float> point) const;

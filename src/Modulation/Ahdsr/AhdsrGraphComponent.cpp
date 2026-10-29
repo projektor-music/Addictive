@@ -282,20 +282,33 @@ std::array<juce::Point<float>, 7> AhdsrGraphComponent::handlePositions(juce::Rec
         { boundaryX(origin, widths, 4) + widths.release * 0.5f, levelToY(plot, releaseMid) }
     } };
 
-    // The plot has no left padding, so a handle at time zero is pulled in by its radius to draw whole;
-    // clamped here rather than in paint, so the hit test grabs the handle where it is drawn.
-    const float leftmost = plot.getX() + config.getHandleRadius();
-
-    for (auto& position : positions)
-        position.x = juce::jmax(position.x, leftmost);
-
     return positions;
+}
+
+bool AhdsrGraphComponent::isHandleShown(Handle handle, juce::Point<float> position, const SegmentWidths& widths) const
+{
+    const auto border = getBorderBounds().toFloat();
+
+    if (position.x < border.getX() || position.x > border.getRight())
+        return false;
+
+    // On a steep stage the bend handle sits on top of the boundary handles and only gets in their way.
+    const float minWidth = config.getMinTensionStageWidth();
+
+    switch (handle)
+    {
+        case Handle::AttackTension:  return widths.attack >= minWidth;
+        case Handle::DecayTension:   return widths.decay >= minWidth;
+        case Handle::ReleaseTension: return widths.release >= minWidth;
+        default:                     return true;
+    }
 }
 
 AhdsrGraphComponent::Handle AhdsrGraphComponent::handleAt(juce::Point<float> point) const
 {
     const auto plot = getContentBounds().toFloat();
-    const auto positions = handlePositions(plot, currentWidths(plot), currentTimes());
+    const auto widths = currentWidths(plot);
+    const auto positions = handlePositions(plot, widths, currentTimes());
 
     Handle best = Handle::None;
     float bestDistance = config.getGrabRadius();
@@ -305,6 +318,9 @@ AhdsrGraphComponent::Handle AhdsrGraphComponent::handleAt(juce::Point<float> poi
     // very short stage.
     for (int i = 0; i < (int) positions.size(); ++i)
     {
+        if (!isHandleShown(static_cast<Handle>(i + 1), positions[(size_t) i], widths))
+            continue;
+
         const float distance = positions[(size_t) i].getDistanceFrom(point);
         if (distance < bestDistance)
         {
@@ -333,8 +349,8 @@ void AhdsrGraphComponent::appendStageCurve(juce::Path& path, juce::Rectangle<flo
 
 void AhdsrGraphComponent::paint (juce::Graphics& g)
 {
-    // getContentBounds() rather than getLocalBounds(): the padding keeps a handle at time zero or
-    // full level whole, and the bottom has none, so the floor meets the scrollbar.
+    // getContentBounds() rather than getLocalBounds(): the padding keeps the curve's full level off the
+    // frame, and the bottom has none, so the floor meets the scrollbar.
     const auto plot = getContentBounds().toFloat();
     const auto border = getBorderBounds();
 
@@ -349,11 +365,8 @@ void AhdsrGraphComponent::paint (juce::Graphics& g)
     const auto curveColour = colour(config.getCurveKey());
 
     {
-        // Clipped to the border box, NOT to the plotting area, and the difference is the whole
-        // reason the padding band exists. A handle at full level or at time zero is centred exactly
-        // on the plotting area's edge, so clipping there would slice every one of them in half. The
-        // border box gives them the padding to be drawn whole in, while still keeping a zoomed-out
-        // stage from spilling over the frame and into the margin.
+        // Clipped to the border box, so a zoomed-out stage cannot spill over the frame and into the
+        // margin.
         juce::Graphics::ScopedSaveState saved(g);
         g.reduceClipRegion(border);
 
@@ -387,26 +400,30 @@ void AhdsrGraphComponent::paint (juce::Graphics& g)
         g.setColour(curveColour);
         g.strokePath(curve, juce::PathStrokeType(config.getCurveThickness(), juce::PathStrokeType::curved,
                                                  juce::PathStrokeType::rounded));
-
-        const auto positions = handlePositions(plot, widths, times);
-        const float nodeRadius = config.getHandleRadius();
-        const float bendRadius = config.getTensionHandleRadius();
-
-        g.setColour(colour(config.getHandleKey()));
-        for (int i = 0; i < 4; ++i)
-            g.fillEllipse(juce::Rectangle<float>(nodeRadius * 2.0f, nodeRadius * 2.0f)
-                              .withCentre(positions[(size_t) i]));
-
-        // Bend handles are drawn hollow as well as smaller: they sit on the line itself, so a
-        // filled dot would read as part of the curve rather than as a control.
-        g.setColour(colour(config.getTensionHandleKey()));
-        for (int i = 4; i < 7; ++i)
-            g.drawEllipse(juce::Rectangle<float>(bendRadius * 2.0f, bendRadius * 2.0f)
-                              .withCentre(positions[(size_t) i]), config.getOutlineWidth() + 1.0f);
     }
 
     g.setColour(outlineColour);
     g.drawRect(border, (int) config.getOutlineWidth());
+
+    // After the frame and outside its clip, so a handle on the frame's edge sits on the line it marks
+    // and is cut only by the component's own bounds.
+    const auto positions = handlePositions(plot, widths, times);
+    const float nodeRadius = config.getHandleRadius();
+    const float bendRadius = config.getTensionHandleRadius();
+
+    g.setColour(colour(config.getHandleKey()));
+    for (int i = 0; i < 4; ++i)
+        if (isHandleShown(static_cast<Handle>(i + 1), positions[(size_t) i], widths))
+            g.fillEllipse(juce::Rectangle<float>(nodeRadius * 2.0f, nodeRadius * 2.0f)
+                              .withCentre(positions[(size_t) i]));
+
+    // Bend handles are drawn hollow as well as smaller: they sit on the line itself, so a
+    // filled dot would read as part of the curve rather than as a control.
+    g.setColour(colour(config.getTensionHandleKey()));
+    for (int i = 4; i < 7; ++i)
+        if (isHandleShown(static_cast<Handle>(i + 1), positions[(size_t) i], widths))
+            g.drawEllipse(juce::Rectangle<float>(bendRadius * 2.0f, bendRadius * 2.0f)
+                              .withCentre(positions[(size_t) i]), config.getOutlineWidth() + 1.0f);
 }
 
 void AhdsrGraphComponent::resized()
@@ -415,10 +432,8 @@ void AhdsrGraphComponent::resized()
     const int size = config.getFitButtonSize();
 
     // Top-right, and against the BORDER box rather than the plotting area -- so it sits inside the
-    // padding band, held off the frame only by its own margin. The padding exists to keep a handle
-    // at time zero or full level from being clipped in half, and the button is not a handle, so
-    // there is nothing for it to be held clear of. That buys back the corner the curve never
-    // reaches anyway: by the top right, an AHDSR has already fallen to sustain.
+    // padding band, held off the frame only by its own margin. That buys back the corner the curve
+    // never reaches anyway: by the top right, an AHDSR has already fallen to sustain.
     fitButton->setBounds(border.getRight() - size, border.getY(), size, size);
 }
 
