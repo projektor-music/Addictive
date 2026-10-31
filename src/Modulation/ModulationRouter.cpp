@@ -68,6 +68,20 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     bindParameter(ModTarget::Lfo1_Rate, ParameterConfigs::lfo1RateID);
     bindEntry(ModTarget::Lfo1_Timebase, DomainStateConfigs::lfo1TimebaseID, "LFO 1 Timebase");
 
+    for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
+    {
+        using Targets = ModulationTargets;
+
+        bindParameter(Targets::envelopeTarget(instance, Targets::envAttackOffset),  ParameterConfigs::envAttackID(instance));
+        bindParameter(Targets::envelopeTarget(instance, Targets::envHoldOffset),    ParameterConfigs::envHoldID(instance));
+        bindParameter(Targets::envelopeTarget(instance, Targets::envDecayOffset),   ParameterConfigs::envDecayID(instance));
+        bindParameter(Targets::envelopeTarget(instance, Targets::envSustainOffset), ParameterConfigs::envSustainID(instance));
+        bindParameter(Targets::envelopeTarget(instance, Targets::envReleaseOffset), ParameterConfigs::envReleaseID(instance));
+        bindParameter(Targets::envelopeTarget(instance, Targets::envAttackTensionOffset),  ParameterConfigs::envAttackTensionID(instance));
+        bindParameter(Targets::envelopeTarget(instance, Targets::envDecayTensionOffset),   ParameterConfigs::envDecayTensionID(instance));
+        bindParameter(Targets::envelopeTarget(instance, Targets::envReleaseTensionOffset), ParameterConfigs::envReleaseTensionID(instance));
+    }
+
     for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
     {
         bindParameter(ModulationTargets::insertDepthVolumeTarget(block),

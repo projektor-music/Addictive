@@ -152,6 +152,21 @@ public:
                 expect(registry.getScope(parameterID) == ParameterScope::Modulation,
                        parameterID + " is not the modulation dock's");
 
+            for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
+                for (const auto& parameterID : { ParameterConfigs::envAttackID(instance),
+                                                 ParameterConfigs::envHoldID(instance),
+                                                 ParameterConfigs::envDecayID(instance),
+                                                 ParameterConfigs::envSustainID(instance),
+                                                 ParameterConfigs::envReleaseID(instance),
+                                                 ParameterConfigs::envAttackTensionID(instance),
+                                                 ParameterConfigs::envDecayTensionID(instance),
+                                                 ParameterConfigs::envReleaseTensionID(instance) })
+                    expect(registry.getScope(parameterID) == ParameterScope::Modulation,
+                           parameterID + " is not the modulation dock's");
+
+            expectEquals(ParameterConfigs::envSustainID(7), juce::String("env8Sustain"));
+            expectEquals(registry.getAudioProcessorValueTreeState().getRawParameterValue("env8Sustain")->load(), 0.0f);
+
             for (const auto& parameterID : { ParameterConfigs::octaveID,
                                              ParameterConfigs::semitoneID,
                                              ParameterConfigs::centID,

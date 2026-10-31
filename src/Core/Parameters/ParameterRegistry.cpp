@@ -364,6 +364,45 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
          makeParameter<juce::AudioParameterFloat>(lfo1RateSelfRef, juce::ParameterID(lfo1RateName), "Rate", lfo1RateRange, ParameterConfigs::lfo1RateDefaultHz,
                                                   ParameterFormats::hertz(lfo1RateSelfRef, decimalsForStep(ParameterConfigs::lfo1RateStepHz))));
 
+    // The added envelopes share the anchor's times and tensions, and differ in reading sustain as a percentage.
+    juce::NormalisableRange<float> envSustainRange(ParameterConfigs::envSustainMinPercent, ParameterConfigs::envSustainMaxPercent, ParameterConfigs::envSustainStepPercent);
+
+    for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
+    {
+        const auto displayName = "Env " + juce::String(instance + 1) + " ";
+
+        const auto pushTime = [&](const juce::String& id, const juce::String& stage, const float minMs, const float defaultMs)
+        {
+            auto selfRef = ParameterFormats::makeSelfRef();
+            push(ParameterScope::Modulation,
+                 makeParameter<juce::AudioParameterFloat>(selfRef, juce::ParameterID(id), displayName + stage, makeEnvelopeTimeRange(minMs), defaultMs,
+                                                          ParameterFormats::milliseconds(selfRef, tempo, ampEnvTimeDecimals)));
+        };
+
+        const auto pushTension = [&](const juce::String& id, const juce::String& stage)
+        {
+            auto selfRef = ParameterFormats::makeSelfRef();
+            push(ParameterScope::Modulation,
+                 makeParameter<juce::AudioParameterFloat>(selfRef, juce::ParameterID(id), displayName + stage + " Curve", ampEnvTensionRange, ParameterConfigs::ampEnvTensionDefault,
+                                                          ParameterFormats::normalised(selfRef, ampEnvTensionDecimals)));
+        };
+
+        pushTime(ParameterConfigs::envAttackID(instance), "Attack", ParameterConfigs::ampEnvAttackMinMs, ParameterConfigs::ampEnvAttackDefaultMs);
+        pushTime(ParameterConfigs::envHoldID(instance), "Hold", ParameterConfigs::ampEnvHoldMinMs, ParameterConfigs::ampEnvHoldDefaultMs);
+        pushTime(ParameterConfigs::envDecayID(instance), "Decay", ParameterConfigs::ampEnvDecayMinMs, ParameterConfigs::ampEnvDecayDefaultMs);
+
+        auto sustainSelfRef = ParameterFormats::makeSelfRef();
+        push(ParameterScope::Modulation,
+             makeParameter<juce::AudioParameterFloat>(sustainSelfRef, juce::ParameterID(ParameterConfigs::envSustainID(instance)), displayName + "Sustain", envSustainRange, ParameterConfigs::envSustainDefaultPercent,
+                                                      ParameterFormats::percent(sustainSelfRef, decimalsForStep(ParameterConfigs::envSustainStepPercent))));
+
+        pushTime(ParameterConfigs::envReleaseID(instance), "Release", ParameterConfigs::ampEnvReleaseMinMs, ParameterConfigs::ampEnvReleaseDefaultMs);
+
+        pushTension(ParameterConfigs::envAttackTensionID(instance), "Attack");
+        pushTension(ParameterConfigs::envDecayTensionID(instance), "Decay");
+        pushTension(ParameterConfigs::envReleaseTensionID(instance), "Release");
+    }
+
     // The oscillator's output level. Built exactly like sustain above -- same range, same skew
     // anchor, same unit -- because it is the same quantity, and the two constant sets are separate
     // only so one could later move without dragging the other with it.

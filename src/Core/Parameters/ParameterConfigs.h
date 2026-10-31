@@ -170,9 +170,7 @@ public:
 
     // The eight parameters below are the anchor amplitude envelope: the always-present, per-voice
     // AHDSR that every note passes through. The ampEnv prefix marks it as the *anchor* envelope,
-    // distinguishing it from the generic AHDSR modulators that will be slot-numbered when they
-    // arrive -- the anchor has no slot, so it sidesteps that naming question rather than answering
-    // it.
+    // distinguishing it from the added envelopes, whose IDs come from envAttackID() and its siblings.
     //
     // Their properties carry a unit suffix (Ms, Db) where no other group in this file does, because
     // this is the first group that mixes units: four times in milliseconds sit beside a level in
@@ -291,6 +289,28 @@ public:
 
     /** The bend applied to the release stage. Shares the tension range above. */
     static inline juce::String ampEnvReleaseTensionID = "ampEnvReleaseTension";
+
+    /** Envelope `instance`'s ID for `stage`, 0-based. */
+    static juce::String envelopeID(const int instance, const char* stage)
+    {
+        return "env" + juce::String(instance + 1) + stage;
+    }
+
+    /** Envelope `instance`'s parameter IDs, 0-based, numbered like the insert blocks' so one loop cannot pair the wrong two. */
+    static juce::String envAttackID(const int instance)         { return envelopeID(instance, "Attack"); }
+    static juce::String envHoldID(const int instance)           { return envelopeID(instance, "Hold"); }
+    static juce::String envDecayID(const int instance)          { return envelopeID(instance, "Decay"); }
+    static juce::String envSustainID(const int instance)        { return envelopeID(instance, "Sustain"); }
+    static juce::String envReleaseID(const int instance)        { return envelopeID(instance, "Release"); }
+    static juce::String envAttackTensionID(const int instance)  { return envelopeID(instance, "AttackTension"); }
+    static juce::String envDecayTensionID(const int instance)   { return envelopeID(instance, "DecayTension"); }
+    static juce::String envReleaseTensionID(const int instance) { return envelopeID(instance, "ReleaseTension"); }
+
+    /** Sustain as a percentage of full level, default 0 so a fresh envelope falls away and is audible once assigned. */
+    static inline float envSustainMinPercent = 0.0f;
+    static inline float envSustainMaxPercent = 100.0f;
+    static inline float envSustainStepPercent = 0.01f;
+    static inline float envSustainDefaultPercent = 0.0f;
 
     /**
         The drawable LFO's free rate, in hertz.
