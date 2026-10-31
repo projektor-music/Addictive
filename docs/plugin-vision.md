@@ -352,8 +352,22 @@ One vertical strip **per modulated parameter** (not per modulator, and not a ful
 
 ### 4.5 Modulator Panel (persistent, lower third) — **two tiers (I9)**
 The modulators are shown at **two levels of detail at once**, because the wide editor cards and the assignment gesture pull in opposite directions:
-- **Wide device cards (I9):** a horizontally-scrolling strip of **full device cards, Ableton-bottom-bar style** — main functionality on the card face, only specific detail sub-editors (e.g. detailed LFO-curve editing) opening as **popups**. The **anchor AHDSR card** (the protected global amp envelope, §7/RD2) is retained here; **32 modulators max**; horizontal scroll when full.
+- **Wide device cards (I9):** a horizontally-scrolling strip of **full device cards, Ableton-bottom-bar style** — main functionality on the card face, only specific detail sub-editors (e.g. detailed LFO-curve editing) opening as **popups**. The **anchor AHDSR card** (the protected global amp envelope, §7/RD2) is retained here; **a per-type cap of 8 instances (2026-10-31, see "Dynamic modulators" below)**; horizontal scroll when full.
 - **Compact modulator bar (I2):** a thin strip at the **top of the modulator panel** showing every modulator as a **title-only** card, **always reachable** — it does *not* scroll away with the wide cards. This exists because the wide cards scroll, so you can't reliably grab one to start an assignment; the compact bar is the always-present grab handle. Clicking a compact card **can** also scroll/focus the wide panel to that modulator — but that coupling is a **user setting, not hardcoded** (default TBD after user testing). Right-clicking a compact card opens a menu that removes all of that modulator's assignments or one of them (added 2026-10-02).
+
+**Dynamic modulators (grilled 2026-10-31).**
+- Modulators are capped per type like effects: 8 LFOs and 8 envelopes with fixed named parameters ("LFO 3 Rate", "Env 2 Attack"), and one Mod Wheel; *rejected:* the 32 shared slots, whose generic names and every-type parameter growth lost to the effects model.
+- An Init patch's rack is empty, holding only the Amp Env and the '+' card, and the user adds every other modulator they need (developer); *rejected:* a default LFO 1.
+- The Mod Wheel card is addable and removable like any other modulator, replacing "permanent"; the wheel on the keyboard strip stays regardless.
+- An instance's number is its identity: a new one takes the lowest free number and nothing renumbers.
+- Cards sit in creation order with the newest at the right, stored as a list so drag-reordering can follow after the demo; *rejected for now:* dragging, and fixed grouping by type.
+- A '+' card at the rack's right end adds a modulator through a menu of LFO, Envelope and Mod Wheel, dimming a type at its cap and scrolling to the new card; *rejected:* a bar button, and having both.
+- An added envelope reuses the 357×204 amp card with sustain in %, per-voice scope, the amp envelope's type accent, and a header X.
+- Removing a modulator removes its assignments, confirming through `ConfirmPopupComponent` only when it has some, and a re-added number starts at defaults.
+- A removed modulator's parameters stay in the DAW but do nothing, its source is not advanced, and target menus list only present modulators.
+- Removing the focused or armed modulator returns focus to the Amp Env and disarms.
+- A Modulation dock preset replaces the dock exactly; assignments survive when their modulator is in the preset and are removed otherwise (revises §11's "leaves every assignment standing"); *rejected:* keeping assigned modulators, and adding to the dock.
+- A saved state with no modulator list loads with LFO 1 and the Mod Wheel present, so existing presets and null fixtures do not change.
 
 **Assignment model — arm-then-drag (I1).** **Arm** a modulator = click-and-release inside its compact card → assignment mode for that modulator. **Assign + depth in one gesture:** while armed, **drag on any modulatable parameter** → the modulation is assigned immediately, **drag distance = depth, direction = sign**; **Alt = bipolar** (symmetric ± around the current value). **Exit** = click any non-modulatable area, or **Escape**. A direct **drag-a-compact-card-onto-a-param** drop is offered as well as the sticky-arm path. *(Developer flag: expect refinement once it's real in-interface.)*
 - **Native-drag semantics (I3):** the assign-drag reuses each control's own **native drag mapping** — you drag the control from its current value to where the modulation should *reach*; the delta becomes depth + sign (unipolar from current, or Alt = bipolar).
@@ -386,7 +400,7 @@ The modulators are shown at **two levels of detail at once**, because the wide e
 - **Computer keyboard (QWERTY) mode:** Ableton's layout (A = C3, Z/X shift octaves, fixed velocity 100), active whenever the editor has focus and no text field takes the key, with Ctrl/Alt/Command keys never notes; on by default in standalone and off by default in the plugin so a DAW's own key handling is never overridden, with a toggle in the voice section because some hosts may still want it.
 - **Wheels:** the pitch wheel springs back to centre on release and the mod wheel stays where it is left; double-click resets either; neither is a modulation target.
 - **Bend ranges:** separate up and down ranges, each 0–48 semitones in whole steps, **default 12** — the developer's change from the earlier ±2 default; two draggable labels stacked left of the pitch wheel, up on top and down below, saved with the preset as domain state.
-- **Mod wheel card:** the mod wheel is a modulation source assignable like any other, with a permanent 209×209 card beside the LFO card holding a remap graph (wheel position in, output out, identity by default) and a live marker; it gets a full card rather than only a chip because it comes with a remap graph, and velocity becomes a card the same way later.
+- **Mod wheel card:** the mod wheel is a modulation source assignable like any other, with an addable 204×204 card in the rack (§4.5 "Dynamic modulators") holding a remap graph (wheel position in, output out, identity by default) and a live marker; it gets a full card rather than only a chip because it comes with a remap graph, and velocity becomes a card the same way later.
 - **Voice section:** Voices (1–32, default 8; the label reads "1 (Mono)" at one voice, so there is no separate mono toggle), Legato, Glide, a glide-overlap switch, Scaled and the computer-keyboard toggle, in three rows: Voices/Legato, Glide/Scaled, Keyboard/Always-Overlap. The Keyboard caption and toggle share an outlined box with a darker background, showing they are a separate control from the voice settings.
 - **Legato** means a new note continues the running modulations (an envelope or LFO already playing keeps playing) instead of retriggering them; in mono the one voice moves, and with more voices a new note takes over the newest held voice's amp envelope and modulators, so modulations between notes played together stay in sync even when they were triggered at different moments.
 - **Glide** is a time from 0 to 5000 ms (skewed, default 0 = off), linear in semitones, applied to the note's base pitch; it works in mono and poly, where a new voice glides from the most recently played note.
@@ -658,7 +672,7 @@ The preset system is deliberately **modular**: three nested scopes, each a valid
 *Built by the five-plan set `docs/plans/2026-10-23_preset-1..5`; where this subsection disagrees with the text above, this subsection wins.*
 - This set builds global presets and component presets for the Overtone Generator, the Modulation dock and each effect instance; section presets come later.
 - A per-effect preset browser lives in the effect's pop-out window title bar, not on the canvas face.
-- A Modulation dock preset carries the modulators only, never the assignments, so loading one leaves every assignment standing.
+- A Modulation dock preset carries the modulators only, never the assignments, so loading one leaves standing every assignment whose modulator it contains (§4.5 "Dynamic modulators").
 - An effect preset carries the instance's own parameters, mode, option, EQ bands and DC filter, never its bypass, position or cables.
 - Save As and Rename take the name inline: the preset-name field turns into a text field in place.
 - The browser shows an asterisk after the name once the owned state differs from what was loaded or saved.
@@ -842,7 +856,7 @@ testing-system plan) — not a separate Python-only tool.
 
 **Solution:** pre-allocate all parameters at launch based on fixed maximums.
 - Oscillators: **8 slots** × (all parameter types for each oscillator type)
-- Modulators: **32 slots** × (all parameter types for each modulator type)
+- Modulators: **32 slots** × (all parameter types for each modulator type) — **superseded 2026-10-31** by a per-type instance cap (8); see §4.5 "Dynamic modulators".
 - Effects: **64 slots** × (all parameter types for each effect type) — **superseded 2026-10-16** by a per-type instance cap (8) with each instance's own named parameters; see §4.3 "Demo slice".
 
 All limits are driven by **single constants** defined in one place (`Constants.h`). Changing a constant propagates everywhere; nothing is hardcoded in multiple spots. Two of these constants each drive **multiple UIs at once** and must be understood together: the **oscillator-count constant (8)** is simultaneously the OSC-tab lane cap *and* the Mixer Matrix **source-row** count (§4.1 I13 / §3), and the separate **output-bus constant (8)** drives the matrix output columns, the Output Mixer strips, and the patcher's Audio-In effects (§6.2 M6). Both feed the constant-driven-dynamic-UI principle — the surfaces they size rebuild automatically when the constant changes.
