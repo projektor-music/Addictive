@@ -20,20 +20,37 @@
 //==============================================================================
 
 ModulationBarComponent::ModulationBarComponent(const ConfigKeys::ModulationBarType key,
-                                               ModulationUiState& state)
-    : config(ConfigFactory::getInstance().getModulationBarConfig(key))
+                                               ModulationUiState& stateToUse)
+    : config(ConfigFactory::getInstance().getModulationBarConfig(key)),
+      state(stateToUse)
 {
-    for (const auto& description : ModulationUiState::getSources())
+    chipRow = std::make_unique<juce::Component>();
+
+    viewport = std::make_unique<ViewportHorizontalComponent>(ConfigKeys::ModulationBarViewportHorizontal);
+    viewport->setViewedComponent(chipRow.get(), false);
+    viewport->setScrollBarsShown(false, false, false, true);
+    addAndMakeVisible(viewport.get());
+
+    rebuild();
+}
+
+ModulationBarComponent::~ModulationBarComponent() = default;
+
+void ModulationBarComponent::rebuild()
+{
+    chips.clear();
+
+    for (const auto& description : state.getPresentSources())
     {
         auto chip = std::make_unique<ModulationChipComponent>(config.getChipKey(), state, description.id);
         ManualAnchor::set(*chip, ManualAnchors::modulationChip);
 
-        addAndMakeVisible(chip.get());
+        chipRow->addAndMakeVisible(chip.get());
         chips.push_back(std::move(chip));
     }
-}
 
-ModulationBarComponent::~ModulationBarComponent() = default;
+    resized();
+}
 
 //==============================================================================
 
@@ -61,7 +78,12 @@ void ModulationBarComponent::paint(juce::Graphics& g)
 
 void ModulationBarComponent::resized()
 {
-    auto row = getContentBounds();
+    const auto content = getContentBounds();
+
+    viewport->setBounds(content);
+    chipRow->setSize(juce::jmax(getRequiredWidth(), viewport->getWidth()), content.getHeight());
+
+    auto row = chipRow->getLocalBounds();
 
     // The gap before the first chip too, so the chips sit the same distance from the box's left edge as from each other.
     row.removeFromLeft(config.getChipGap());

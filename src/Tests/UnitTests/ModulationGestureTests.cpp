@@ -298,6 +298,38 @@ public:
                                       "flipping bipolarity moved the depth");
         }
 
+        beginTest("a removed modulator stops being armed or focused");
+        {
+            Fixture fixture;
+
+            fixture.state.arm(ModulationSourceId::Lfo2);
+            fixture.state.sourceRemoved(ModulationSourceId::Lfo2);
+
+            expect(fixture.state.getArmed() == ModulationSourceId::None);
+            expect(fixture.state.getFocused() == ModulationSourceId::AmpEnv);
+
+            fixture.state.arm(ModulationSourceId::Lfo1);
+            fixture.state.sourceRemoved(ModulationSourceId::Lfo2);
+            expect(fixture.state.getArmed() == ModulationSourceId::Lfo1, "an unrelated removal disarmed");
+        }
+
+        beginTest("the bar's rebuild follows the roster");
+        {
+            Fixture fixture;
+            auto& roster = fixture.processor.getModulatorRoster();
+
+            fixture.state.setRoster(&roster);
+
+            ModulationBarComponent bar(ConfigKeys::ModulationBar, fixture.state);
+            expectEquals(bar.getChipCount(), 1);
+
+            const auto added = roster.add(ModulatorRoster::Type::Lfo);
+            bar.rebuild();
+
+            expectEquals(bar.getChipCount(), 2);
+            expect(bar.getChip(1).getSource() == added);
+        }
+
         beginTest("the bar builds one chip per listed modulator, and a chip click toggles arming");
         {
             Fixture fixture;
@@ -309,11 +341,8 @@ public:
 
             std::vector<ModulationChipComponent*> chips;
 
-            for (auto* child : bar.getChildren())
-                if (auto* chip = dynamic_cast<ModulationChipComponent*>(child))
-                    chips.push_back(chip);
-
-            expectEquals((int) chips.size(), bar.getChipCount());
+            for (int index = 0; index < bar.getChipCount(); ++index)
+                chips.push_back(&bar.getChip(index));
 
             // In the state's own order, which is the order the bar is specified to tile them in.
             for (size_t index = 0; index < chips.size(); ++index)

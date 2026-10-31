@@ -112,7 +112,7 @@ void ModMatrixComponent::refreshFromState()
 {
     std::vector<ModulationSourceId> barOrder;
 
-    for (const auto& source : ModulationUiState::getSources())
+    for (const auto& source : state.getPresentSources())
         barOrder.push_back(source.id);
 
     // An older preset can leave an assigned target without an element, and a card without one has no amount.

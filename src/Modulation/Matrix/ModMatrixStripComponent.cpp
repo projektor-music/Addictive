@@ -188,7 +188,7 @@ std::vector<MenuNode> ModMatrixStripComponent::addableModulators() const
 {
     std::vector<MenuNode> nodes;
 
-    for (const auto& source : ModulationUiState::getSources())
+    for (const auto& source : state.getPresentSources())
         if (state.getRouter().countAssignments(source.id, target) < ModulationTargets::maxAssignmentsPerPair)
             nodes.push_back({ source.name, juce::String((int) source.id), {} });
 

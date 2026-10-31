@@ -743,6 +743,7 @@ namespace ConfigKeys
         HarmonicViewportHorizontal,     // The horizontal viewport inside the harmonic editor
         ModMatrixViewportHorizontal,    // The Mod Matrix tab's sideways-scrolling strip row
         ModulatorRackViewportHorizontal, // The modulator rack's sideways-scrolling row of cards
+        ModulationBarViewportHorizontal, // The assignment bar's sideways-scrolling row of chips
     };
 
     enum ViewportVerticalType

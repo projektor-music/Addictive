@@ -14,6 +14,7 @@
 #include <set>
 
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Modulation/ModulatorRoster.h"
 
 //==============================================================================
 
@@ -37,17 +38,64 @@ ModulationUiState::ModulationUiState(ModulationRouter& routerToUse, DomainStateW
 const std::vector<ModulationUiState::SourceDescription>& ModulationUiState::getSources()
 {
     // A function-local static rather than a namespace-scope object, so it cannot be read before it
-    // is constructed -- the same arrangement the shipping insert library uses. The order is the
-    // order the bar's chips appear in, and the anchor envelope comes first because it is the one
-    // modulator that is always there.
-    static const std::vector<SourceDescription> sources {
-        { ModulationSourceId::AmpEnv, "Amp Env", ConfigKeys::ModulatorAccent_AmpEnv },
-        { ModulationSourceId::Lfo1,   "LFO 1",   ConfigKeys::ModulatorAccent_Lfo },
-        { ModulationSourceId::Env1,   "Env 1",   ConfigKeys::ModulatorAccent_AmpEnv },
-        { ModulationSourceId::ModWheel, "Mod Wheel", ConfigKeys::ModulatorAccent_ModWheel }
-    };
+    // is constructed -- the same arrangement the shipping insert library uses. The anchor envelope
+    // comes first because it is the one modulator that is always there.
+    static const std::vector<SourceDescription> sources = []
+    {
+        std::vector<SourceDescription> table { { ModulationSourceId::AmpEnv, "Amp Env", ConfigKeys::ModulatorAccent_AmpEnv } };
+
+        for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
+        {
+            const auto source = ModulationTargets::lfoSource(instance);
+            table.push_back({ source, ModulatorRoster::nameOf(source), ConfigKeys::ModulatorAccent_Lfo });
+        }
+
+        table.push_back({ ModulationSourceId::ModWheel, ModulatorRoster::nameOf(ModulationSourceId::ModWheel),
+                          ConfigKeys::ModulatorAccent_ModWheel });
+
+        for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
+        {
+            const auto source = ModulationTargets::envelopeSource(instance);
+            table.push_back({ source, ModulatorRoster::nameOf(source), ConfigKeys::ModulatorAccent_AmpEnv });
+        }
+
+        return table;
+    }();
 
     return sources;
+}
+
+void ModulationUiState::setRoster(const ModulatorRoster* roster) noexcept
+{
+    modulatorRoster = roster;
+}
+
+std::vector<ModulationUiState::SourceDescription> ModulationUiState::getPresentSources() const
+{
+    if (modulatorRoster == nullptr)
+        return getSources();
+
+    std::vector<SourceDescription> present { *findSource(ModulationSourceId::AmpEnv) };
+
+    for (const auto source : modulatorRoster->getOrder())
+        if (const auto* description = findSource(source))
+            present.push_back(*description);
+
+    return present;
+}
+
+void ModulationUiState::sourceRemoved(const ModulationSourceId source)
+{
+    if (armed != source && focused != source)
+        return;
+
+    if (armed == source)
+        armed = ModulationSourceId::None;
+
+    if (focused == source)
+        focused = ModulationSourceId::AmpEnv;
+
+    notify();
 }
 
 const ModulationUiState::SourceDescription* ModulationUiState::findSource(const ModulationSourceId source)

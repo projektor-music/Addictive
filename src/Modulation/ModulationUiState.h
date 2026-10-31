@@ -23,6 +23,7 @@
 #include "Modulation/ModulationTargets.h"
 
 class Modulatable;
+class ModulatorRoster;
 
 //==============================================================================
 /**
@@ -96,12 +97,20 @@ public:
     [[nodiscard]] DomainStateWatcher& getWatcher() const noexcept { return watcher; }
 
     /**
-        Every modulator the bar lists, in the order it lists them.
+        Every declared modulator, whether or not the patch holds it.
 
-        Static for this build -- there is one envelope and one LFO -- and returned by const reference
-        rather than rebuilt, so a caller may hold it across a layout pass.
+        Returned by const reference rather than rebuilt, so a caller may hold it across a layout pass.
     */
     [[nodiscard]] static const std::vector<SourceDescription>& getSources();
+
+    /** Lets getPresentSources() follow the patch; without one, every declared modulator counts as present. */
+    void setRoster(const ModulatorRoster* roster) noexcept;
+
+    /** The Amp Env, then every held modulator in creation order. */
+    [[nodiscard]] std::vector<SourceDescription> getPresentSources() const;
+
+    /** `source` left the patch: disarms it and moves focus to the Amp Env if either rested on it. */
+    void sourceRemoved(ModulationSourceId source);
 
     /** `source`'s row, or nullptr for one that is not listed. @param source the modulator to find. */
     [[nodiscard]] static const SourceDescription* findSource(ModulationSourceId source);
@@ -181,6 +190,8 @@ private:
 
     ModulationRouter& router;
     DomainStateWatcher& watcher;
+
+    const ModulatorRoster* modulatorRoster = nullptr;
 
     ModulationSourceId armed = ModulationSourceId::None;
 

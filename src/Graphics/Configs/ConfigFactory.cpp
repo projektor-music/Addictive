@@ -2135,6 +2135,8 @@ ConfigFactory::ConfigFactory()
         ViewportHorizontalConfig(150.0f));
     viewportHorizontalConfigs.emplace(ModulatorRackViewportHorizontal,
         ViewportHorizontalConfig(150.0f));
+    viewportHorizontalConfigs.emplace(ModulationBarViewportHorizontal,
+        ViewportHorizontalConfig(150.0f));
 
     // The same 150 the harmonic editor's horizontal viewport uses. One number for both axes is what
     // makes a wheel gesture feel the same wherever it lands.
