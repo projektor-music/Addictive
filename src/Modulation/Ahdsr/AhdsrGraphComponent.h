@@ -21,12 +21,13 @@
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 
+#include "Modulation/Ahdsr/AhdsrBinding.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
 
 //==============================================================================
 /**
-    The anchor amplitude envelope's directly-editable curve: five stages, four boundary handles and
-    three curve-bend handles, drawn on one authored-zoom time axis.
+    One envelope's directly-editable curve, the binding naming which: five stages, four boundary
+    handles and three curve-bend handles, drawn on one authored-zoom time axis.
 
     Every handle writes a real parameter through host change gestures, and the component listens on
     all eight so a knob move, a preset load or host automation redraws it.
@@ -46,10 +47,10 @@
     attack stage cannot be zoomed off the left edge -- and anchors at the pointer once the user has
     scrolled away from the start, where there is no start to hold on to. Ctrl refines either.
 
-    **Vertical is linear amplitude, not decibels.** The sustain *parameter* is stored in dB, because
-    that is the useful thing for a knob to control; the graph converts it to a linear gain for
-    display, because the graph is a picture of what the signal does. The two are different jobs, so
-    a sustain of -6 dB sits at half height rather than at nine tenths.
+    **Vertical is linear amplitude, not decibels.** The anchor's sustain *parameter* is stored in dB,
+    because that is the useful thing for a knob to control; the graph converts it to a linear gain
+    through the binding for display, because the graph is a picture of what the signal does. The two
+    are different jobs, so a sustain of -6 dB sits at half height rather than at nine tenths.
 
     **The curve is drawn by sampling EnvelopeCurve::apply() and nothing else.** Not a Bezier
     approximation, not a polyline through some other function that resembles it. That namespace
@@ -65,14 +66,15 @@ class AhdsrGraphComponent  : public BaseComponent,
 {
 public:
     /**
-        Resolves `key`'s config, binds every one of the envelope's eight parameters from `registry`,
-        and builds the fit-action button. The time axis starts at the config's `defaultVisibleMs`.
+        Resolves `key`'s config, binds the eight parameters `binding` names from `registry`, and
+        builds the fit-action button. The time axis starts at the config's `defaultVisibleMs`.
 
         `registry` is held only for the duration of the constructor; the parameter pointers it
-        vends are kept and must outlive this component. The config is held by reference, so a later
-        style edit is tracked rather than snapshotted. Throws if `key` was never registered.
+        vends are kept and must outlive this component. `binding` is copied. The config is held by
+        reference, so a later style edit is tracked rather than snapshotted. Throws if `key` was
+        never registered.
     */
-    AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, ParameterRegistry& registry);
+    AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, ParameterRegistry& registry, const AhdsrBinding& binding);
 
     /** Deregisters from all eight parameters; required, since they outlive this component. */
     ~AhdsrGraphComponent() override;
@@ -80,7 +82,7 @@ public:
     /**
         The five values the graph draws, in the units it draws them in.
 
-        `sustainLevel` is a **linear gain**, already converted from the parameter's decibels -- the
+        `sustainLevel` is a **linear gain**, already converted from the parameter's own unit -- the
         graph's vertical axis is linear amplitude.
     */
     struct StageTimes
@@ -326,7 +328,7 @@ private:
     /** A bound parameter's value in its own units, denormalised through its own range. */
     [[nodiscard]] float parameterValue(int index) const;
 
-    /** Reads all five drawn values out of the parameters, converting sustain from dB to gain. */
+    /** Reads all five drawn values out of the parameters, converting sustain to a linear gain. */
     [[nodiscard]] StageTimes currentTimes() const;
 
     /** Invokes onViewChanged if anything is listening. */
@@ -402,6 +404,8 @@ private:
     void parameterGestureChanged(int parameterIndex, bool gestureIsStarting) override;
 
     const AhdsrGraphConfig& config;
+
+    AhdsrBinding binding;
 
     std::array<juce::RangedAudioParameter*, ParamCount> parameters {};
 

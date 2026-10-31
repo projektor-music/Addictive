@@ -24,6 +24,7 @@
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
 
+#include "Modulation/Ahdsr/AhdsrBinding.h"
 #include "Modulation/Ahdsr/AhdsrConfig.h"
 #include "Graphics/Components/Interactive/ScrollBarHorizontalComponent.h"
 
@@ -33,7 +34,7 @@
 
 //==============================================================================
 /**
-    The anchor amplitude envelope's card: the graph across the top, five stage columns beneath it.
+    One envelope's card, the binding naming which: the graph across the top, five stage columns beneath it.
 
     Each column is a knob, a name and a value readout, all three bound to the same parameter. The
     knob and the readout are two separate controls on one value deliberately -- the readout already
@@ -42,11 +43,11 @@
     to set a value: drag the knob for feel, drag the number for precision. The cost, accepted, is
     two components per parameter that must agree on the same juce::RangedAudioParameter.
 
-    **It draws in the modulator panel's own chrome colours, and that is a protection cue rather
-    than a style choice.** This envelope is fixed in place -- it cannot be deleted or reordered the
-    way a modulator card can -- so it has to read as part of the panel's frame rather than as one
-    more card sitting inside it. Its panel and header share the modulation panel's colour roles
-    outright instead of holding matching copies, so the cue cannot drift.
+    **The anchor envelope's config draws in the modulator panel's own chrome colours, and that is a
+    protection cue rather than a style choice.** That envelope is fixed in place -- it cannot be
+    deleted or reordered the way a modulator card can -- so it has to read as part of the panel's
+    frame rather than as one more card sitting inside it. Its panel and header share the modulation
+    panel's colour roles outright instead of holding matching copies, so the cue cannot drift.
 
     Layout: the graph takes the config's share of the content height and the stage row takes the
     rest. Both splits go through BaseComponent::layoutRow(), which is the single point at which the
@@ -63,12 +64,12 @@ public:
     /**
         Resolves `key`'s config and builds the graph and all five stage columns.
 
-        Every child parameter is looked up from `registry` and dereferenced immediately, so the
-        envelope's eight parameters must already be registered -- in practice, construct the
-        registry first. `registry` is not retained beyond construction. Throws if `key`, or any key
-        it names, was never registered.
+        Every child parameter `binding` names is looked up from `registry` and dereferenced
+        immediately, so the envelope's eight parameters must already be registered -- in practice,
+        construct the registry first. Neither is retained beyond construction. Throws if `key`, or
+        any key it names, was never registered.
     */
-    AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& registry,
+    AhdsrComponent(ConfigKeys::AhdsrType key, const AhdsrBinding& binding, ParameterRegistry& registry,
                    ModulationUiState* modulation = nullptr);
 
     ~AhdsrComponent() override;

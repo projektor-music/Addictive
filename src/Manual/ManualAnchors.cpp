@@ -67,6 +67,7 @@ juce::StringArray ManualAnchors::all()
              ampEnvGraph,
              ampEnvFit,
              ampEnvScroll,
+             envelope,
              lfo,
              lfoPopOut,
              modWheelCard,

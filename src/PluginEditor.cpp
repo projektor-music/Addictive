@@ -152,7 +152,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
                                                        domainStateWatcher, p.getGeneratorOutputTap(),
                                                        floatingLayer.get(), modulationUiState.get());
 
-    ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, p.getParameterRegistry(),
+    ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, AhdsrBinding::ampEnvelope(), p.getParameterRegistry(),
                                                  modulationUiState.get());
 
     // After the rack, which is its parent, and after the floating layer, which its pop-out opens in.

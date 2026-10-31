@@ -12,7 +12,6 @@
 #include "AhdsrGraphComponent.h"
 
 #include "Core/Managers/ColorManager.h"
-#include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Graphics/Navigation/NavigationStep.h"
 #include "Graphics/Configs/ConfigFactory.h"
@@ -39,8 +38,10 @@ namespace
     constexpr float tinyPositive = 1.0e-6f;
 }
 
-AhdsrGraphComponent::AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, ParameterRegistry& registry)
+AhdsrGraphComponent::AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, ParameterRegistry& registry,
+                                         const AhdsrBinding& bindingToUse)
     : config(ConfigFactory::getInstance().getAhdsrGraphConfig(key)),
+      binding(bindingToUse),
       visibleMs(config.getDefaultVisibleMs())
 {
     // A navigation level: a bordered section the keyboard steps into.
@@ -48,20 +49,9 @@ AhdsrGraphComponent::AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, Paramet
 
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
-    const std::array<juce::String, ParamCount> ids {
-        ParameterConfigs::ampEnvAttackID,
-        ParameterConfigs::ampEnvHoldID,
-        ParameterConfigs::ampEnvDecayID,
-        ParameterConfigs::ampEnvSustainID,
-        ParameterConfigs::ampEnvReleaseID,
-        ParameterConfigs::ampEnvAttackTensionID,
-        ParameterConfigs::ampEnvDecayTensionID,
-        ParameterConfigs::ampEnvReleaseTensionID
-    };
-
     for (int i = 0; i < ParamCount; ++i)
     {
-        parameters[(size_t) i] = apvts.getParameter(ids[(size_t) i]);
+        parameters[(size_t) i] = apvts.getParameter(binding.parameterIds[(size_t) i]);
 
         // A null here means the parameter was never registered, which is a build-time mistake rather
         // than a runtime condition -- so it fails loudly instead of painting a wrong envelope.
@@ -186,10 +176,8 @@ AhdsrGraphComponent::StageTimes AhdsrGraphComponent::currentTimes() const
     times.decayMs = parameterValue(Decay);
     times.releaseMs = parameterValue(Release);
 
-    // The parameter is decibels; the axis is linear amplitude. The floor converts to exactly zero,
-    // so a silent sustain needs no special case here.
-    times.sustainLevel = juce::Decibels::decibelsToGain(parameterValue(Sustain),
-                                                        ParameterConfigs::ampEnvSustainMinDb);
+    // The axis is linear amplitude, whatever unit the parameter stores.
+    times.sustainLevel = binding.sustainToLevel(parameterValue(Sustain));
     return times;
 }
 
@@ -537,7 +525,7 @@ bool AhdsrGraphComponent::adjustNavigationSubItem(const int index, const int dx,
         if (handle == Handle::DecayEnd)
         {
             const float level = juce::jlimit(0.0f, 1.0f, times.sustainLevel + (float) dy * pixels / plot.getHeight());
-            write(Sustain, juce::Decibels::gainToDecibels(level, ParameterConfigs::ampEnvSustainMinDb));
+            write(Sustain, binding.levelToSustain(level));
         }
 
         int param = -1;
@@ -653,9 +641,7 @@ void AhdsrGraphComponent::dragVertically(const juce::MouseEvent& e, juce::Rectan
 
     if (grabbed == Handle::DecayEnd)
     {
-        // Back to decibels the way it came. The floor maps a level of exactly zero to -60 dB rather
-        // than to negative infinity, which is why no zero check is needed here.
-        setRangedParameter(Sustain, juce::Decibels::gainToDecibels(level, ParameterConfigs::ampEnvSustainMinDb));
+        setRangedParameter(Sustain, binding.levelToSustain(level));
         return;
     }
 

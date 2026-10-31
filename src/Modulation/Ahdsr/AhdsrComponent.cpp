@@ -11,27 +11,30 @@
 #include <JuceHeader.h>
 #include "AhdsrComponent.h"
 
-#include "Core/Parameters/ParameterConfigs.h"
+#include "Graphics/Components/General/HeaderComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
-AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& registry,
+AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, const AhdsrBinding& binding, ParameterRegistry& registry,
                                ModulationUiState* modulation)
     : PanelComponent(ConfigFactory::getInstance().getAhdsrConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getAhdsrConfig(key))
 {
-    ManualAnchor::set(*this, ManualAnchors::ampEnv);
+    ManualAnchor::set(*this, binding.manualAnchor);
 
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
-    setTitle("Amp Envelope");
+    setTitle(binding.title);
+
+    if (auto* strip = getHeader())
+        strip->setTitle(binding.title);
 
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
-    graph = std::make_unique<AhdsrGraphComponent>(config.getGraphKey(), registry);
+    graph = std::make_unique<AhdsrGraphComponent>(config.getGraphKey(), registry, binding);
     ManualAnchor::set(*graph, ManualAnchors::ampEnvGraph);
     addAndMakeVisible(graph.get());
 
@@ -48,31 +51,13 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
     addAndMakeVisible(scrollBar.get());
 
     // Name and parameter per column, in the order the stages occur in time. Sustain is the odd one:
-    // it is a level rather than a duration, which is why it reads through the decibel label variant
+    // it is a level rather than a duration, which is why it reads through the sustain label variant
     // while the other four share the millisecond one.
     const std::array<juce::String, StageCount> names { "Attack", "Hold", "Decay", "Sustain", "Release" };
-    const std::array<juce::String, StageCount> ids {
-        ParameterConfigs::ampEnvAttackID,
-        ParameterConfigs::ampEnvHoldID,
-        ParameterConfigs::ampEnvDecayID,
-        ParameterConfigs::ampEnvSustainID,
-        ParameterConfigs::ampEnvReleaseID
-    };
-
-    // A third parallel list rather than a lookup from the ID, because a target NUMBER and a parameter
-    // ID are two independent frozen things: deriving one from the other is exactly what
-    // ModulationTargets refuses to do, and doing it here would reintroduce it one layer up.
-    const std::array<ModTarget, StageCount> stageTargets {
-        ModTarget::AmpEnv_Attack,
-        ModTarget::AmpEnv_Hold,
-        ModTarget::AmpEnv_Decay,
-        ModTarget::AmpEnv_Sustain,
-        ModTarget::AmpEnv_Release
-    };
 
     for (int i = 0; i < StageCount; ++i)
     {
-        auto* parameter = apvts.getParameter(ids[(size_t) i]);
+        auto* parameter = apvts.getParameter(binding.parameterIds[(size_t) i]);
 
         // Dereferenced immediately below, so a missing parameter is a build-time mistake rather
         // than a runtime condition -- it fails here instead of drawing a card wired to nothing.
@@ -93,8 +78,8 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, ParameterRegistry& reg
         // value: a user reaching for either expects the same assignment.
         if (modulation != nullptr)
         {
-            column.knob->wireModulation(*modulation, stageTargets[(size_t) i]);
-            column.value->wireModulation(*modulation, stageTargets[(size_t) i]);
+            column.knob->wireModulation(*modulation, binding.stageTargets[(size_t) i]);
+            column.value->wireModulation(*modulation, binding.stageTargets[(size_t) i]);
         }
 
         addAndMakeVisible(column.knob.get());

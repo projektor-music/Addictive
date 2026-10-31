@@ -95,6 +95,8 @@ namespace ManualAnchors
     inline const juce::String ampEnvFit { "ampEnv.fit" };
     inline const juce::String ampEnvScroll { "ampEnv.scroll" };
 
+    inline const juce::String envelope { "envelope" };
+
     inline const juce::String lfo { "lfo" };
     inline const juce::String lfoPopOut { "lfo.popOut" };
 
