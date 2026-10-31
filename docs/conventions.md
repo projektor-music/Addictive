@@ -93,7 +93,7 @@ six rules are what stops it growing back.
 2. Nothing whose expected value is read off the implementation gets a test — positions, sizes,
    insets, spacing, fonts, colours, hover, drag feel — because that is verified by eye.
 3. The screenshot suite is three keys, one per top-level screen; a fourth needs the developer's
-   explicit approval. A fourth key, `EffectsCanvas`, was approved by the developer on 2026-10-16 for the Effects tab, and a `MixTab` key on 2026-10-31 for the Mix tab.
+   explicit approval. A fourth key, `EffectsCanvas`, was approved by the developer on 2026-10-16 for the Effects tab, and a fifth, `MixTab`, on 2026-10-31 for the Mix tab.
 4. The screenshot suite runs at most once per plan, at the end, never per checkbox.
 5. The unit-test suite may not exceed its cap without the developer saying so, and adding one means
    naming which category in rule 1 it falls under. The cap was 39 and was raised to 50 on 2026-09-30 for

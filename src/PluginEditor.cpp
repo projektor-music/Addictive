@@ -199,7 +199,18 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         return routingStrip->getLocalPoint(component, component->getOutputNodeCentre(size));
     };
 
-    routingStrip->onSlotClicked = [this](int) { selectTab(Tab::Mix); };
+    routingStrip->onSlotClicked = [this](const int slot)
+    {
+        selectTab(Tab::Mix);
+        mixTab->getMatrix().glowRow(slot);
+    };
+
+    mixTab = std::make_unique<MixTabComponent>(ConfigKeys::MixMatrix, p.getParameterRegistry(), modulationUiState.get());
+    mixViewport = std::make_unique<ViewportVerticalComponent>(ConfigKeys::TabAreaViewportVertical);
+
+    // Not owning, for the reason generateViewport isn't.
+    mixViewport->setViewedComponent(mixTab.get(), false);
+    mixPanel->addAndMakeVisible(mixViewport.get());
 
     routingStrip->onWheel = [this](const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
     {
@@ -537,6 +548,8 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
                                                 area.getWidth(), area.getHeight());
 
     mixPanel->setBounds(tabBounds);
+    mixViewport->setBounds(mixPanel->getLocalBounds());
+    mixViewport->layOutContent(MixTabComponent::authoredHeight);
     effectPanel->setBounds(tabBounds);
     effectsCanvas->setBounds(effectPanel->getLocalBounds().withTop(effectPanel->getContentTop()).reduced(effectPanel->getOutlineWidth()));
     matrixPanel->setBounds(tabBounds);

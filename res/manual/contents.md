@@ -15,6 +15,7 @@
         - harmonic-globals.md
         - insert-slot.md
         - remap.md
+  - mix.md
   - effects.md
     - filter.md
     - eq.md

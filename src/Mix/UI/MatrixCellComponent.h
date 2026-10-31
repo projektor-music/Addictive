@@ -1,0 +1,55 @@
+/*
+  ==============================================================================
+
+    MatrixCellComponent.h
+    Created: 31 Oct 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include <memory>
+
+#include "Core/Parameters/ApvtsEditableParameter.h"
+#include "Core/Parameters/ParameterRegistry.h"
+#include "Graphics/Components/BaseComponent.h"
+#include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
+#include "Mix/UI/MixMatrixConfig.h"
+#include "Modulation/ModulationUiState.h"
+
+//==============================================================================
+/** One grid cell: a modulation cell's mode and amount, or an output cell's level and unison count. Message thread. */
+class MatrixCellComponent final : public BaseComponent
+{
+public:
+    enum class Kind { Modulation, Output };
+
+    /** `source` is the row, and `destination` a slot or channel by `kind`; every reference must outlive this. */
+    MatrixCellComponent(const MixMatrixConfig& config, Kind kind, int source, int destination,
+                        ParameterRegistry& registry, ModulationUiState* modulation);
+
+    /** Drops the value attachment. */
+    ~MatrixCellComponent() override;
+
+    void paint(juce::Graphics& g) override;
+    void resized() override;
+
+    /** Opens the mode menu or the unison popup, for the keyboard's inward move. */
+    void openSecondary();
+
+private:
+    const MixMatrixConfig& config;
+    Kind kind;
+
+    std::unique_ptr<ApvtsEditableParameter> editable;
+    std::unique_ptr<TextLabelDraggableComponent> amount;
+    std::unique_ptr<ButtonTextComponent> secondary;
+    std::unique_ptr<juce::ParameterAttachment> attachment;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MatrixCellComponent)
+};

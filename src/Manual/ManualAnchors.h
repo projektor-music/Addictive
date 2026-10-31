@@ -29,6 +29,15 @@ namespace ManualAnchors
     /** The '+' slot at the end of the generator list. */
     inline const juce::String generatorAdd { "generator.add" };
 
+    /** The Mix tab's grid. */
+    inline const juce::String mixMatrix { "mix.matrix" };
+
+    /** A matrix output cell's level. */
+    inline const juce::String mixSend { "mix.send" };
+
+    /** A matrix modulation cell's mode. */
+    inline const juce::String mixModes { "mix.modes" };
+
     /** The cables on the OSC tab. */
     inline const juce::String routingCables { "routing.cables" };
 

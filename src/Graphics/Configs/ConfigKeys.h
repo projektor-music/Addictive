@@ -138,6 +138,7 @@ namespace ConfigKeys
         ManualTooltipLinkButton,        // The manual tooltip's "Open in Manual" button
         EffectFaceBypassButton,         // An effect face's latching bypass toggle
         NodePopupToggleButton,          // Shared style for the node popup's mute and solo toggles
+        MatrixCellButton,               // A matrix cell's mode or count box
         ConfirmPopupButton,             // Shared style for the confirm popup's confirm and Cancel buttons
     };
 
@@ -575,6 +576,17 @@ namespace ConfigKeys
         OutputToggleButton_Background,                  // Shared fill color for the output module's mute and invert toggles -- its Select state is what a latched toggle paints
         OutputToggleButton_Outline,                     // Shared border color for the output module's two toggles
         OutputToggleButton_Text,                        // Shared label color for the output module's two toggles
+        MatrixCellButton_Background,                  // A matrix cell's mode or count box fill
+        MatrixCellButton_Outline,                     // A matrix cell's mode or count box outline
+        MatrixCellButton_Text,                        // A matrix cell's mode or count box text
+        MatrixCellField_Background,                   // A matrix cell's value fill
+        MatrixCellField_Outline,                      // A matrix cell's value outline
+        MatrixCellField_Text,                         // A matrix cell's value text
+        MixMatrix_ModTint,                            // The tint behind the matrix's modulation half
+        MixMatrix_OutputTint,                         // The tint behind the matrix's output half
+        MixMatrix_Label,                              // The matrix's row and column labels
+        MixMatrix_Dim,                                // An inactive matrix cell's text
+        MixMatrix_Glow,                               // A matrix row's wayfinding glow
         ConfirmPopup_Backdrop,                        // The colour dimming the window behind a confirm popup, drawn at the config's opacity
         ConfirmPopup_Background,                      // The confirm popup box's fill color
         ConfirmPopup_Outline,                         // The confirm popup box's border color
@@ -703,6 +715,7 @@ namespace ConfigKeys
         InsertSlotTextLabelDraggable,           // Shared style for an insert slot's three depth fields
         HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase and randomization fields
         HarmonicGlobalsTextLabelDraggable_Count,// The locked slot's count field, whose 1..512 range needs a skewed drag
+        MatrixCellField,                        // A matrix cell's value
         OutputTextLabelDraggable,               // The oscillator output module's level readout, shown in decibels
         TuningTextLabelDraggable,               // Every tuning field but octave (semitone, cent, coarse pitch, frequency offset)
         TuningTextLabelDraggable_Octave,        // The octave field (coarser sensitivity)
@@ -804,6 +817,12 @@ namespace ConfigKeys
     enum ConfirmPopupType
     {
         ConfirmPopup,                   // The one confirmation box, raised before a destructive action
+    };
+
+    /** Which mixer matrix to draw. */
+    enum MixMatrixType
+    {
+        MixMatrix,                      // The Mix tab's 8x16 grid
     };
 
     /** Which routing strip to draw. */

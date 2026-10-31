@@ -251,6 +251,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("ConfirmPopup",         &ConfigFactory::getConfirmPopupConfig,         &ConfigFactory::setConfirmPopupConfig);
     addFamily("Console",              &ConfigFactory::getConsoleConfig,              &ConfigFactory::setConsoleConfig);
     addFamily("CurveEditor",          &ConfigFactory::getCurveEditorConfig,          &ConfigFactory::setCurveEditorConfig);
+    addFamily("MixMatrix",            &ConfigFactory::getMixMatrixConfig,            &ConfigFactory::setMixMatrixConfig);
     addFamily("RoutingStrip",         &ConfigFactory::getRoutingStripConfig,         &ConfigFactory::setRoutingStripConfig);
     addFamily("GeneratorList",        &ConfigFactory::getGeneratorListConfig,        &ConfigFactory::setGeneratorListConfig);
     addFamily("GeneratorAddSlot",     &ConfigFactory::getGeneratorAddSlotConfig,     &ConfigFactory::setGeneratorAddSlotConfig);

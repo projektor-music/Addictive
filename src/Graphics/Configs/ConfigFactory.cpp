@@ -806,6 +806,18 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Text_alt));
 
     // Black at the config's opacity rather than a palette fill, so the backdrop dims whatever skin is under it.
+    stateColorConfigs.emplace(MatrixCellButton_Background, StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(MatrixCellButton_Outline, StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(MatrixCellButton_Text, StateColorConfig(ColorManager::Text_alt));
+    stateColorConfigs.emplace(MatrixCellField_Background, StateColorConfig(ColorManager::Textfield));
+    stateColorConfigs.emplace(MatrixCellField_Outline, StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(MatrixCellField_Text, StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(MixMatrix_ModTint, StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(MixMatrix_OutputTint, StateColorConfig(ColorManager::Color_2));
+    stateColorConfigs.emplace(MixMatrix_Label, StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(MixMatrix_Dim, StateColorConfig(ColorManager::Text_alt));
+    stateColorConfigs.emplace(MixMatrix_Glow, StateColorConfig(ColorManager::Color_1));
+
     stateColorConfigs.emplace(ConfirmPopup_Backdrop,
         StateColorConfig(ColorManager::Black));
     stateColorConfigs.emplace(ConfirmPopup_Background,
@@ -1446,6 +1458,11 @@ ConfigFactory::ConfigFactory()
                          FontManager::Main, 13, 1.0f, 0.0f, true));
 
     // The popup's mute and solo latch in the insert slot's former toggle style.
+    // Square and small, because a cell is a control inside a grid rather than a free-standing button.
+    buttonTextConfigs.emplace(MatrixCellButton,
+        ButtonTextConfig(MatrixCellButton_Background, MatrixCellButton_Outline, MatrixCellButton_Text,
+                         FontManager::Mono, 10, 1.0f, 0.0f));
+
     buttonTextConfigs.emplace(ConfirmPopupButton,
         ButtonTextConfig(ConfirmPopupButton_Background, ConfirmPopupButton_Outline, ConfirmPopupButton_Text,
                          FontManager::Main, 13, 1.0f, 3.0f));
@@ -2016,6 +2033,10 @@ ConfigFactory::ConfigFactory()
                                  FontManager::Main, 12, 1.0f, 0.005f,
                                  std::nullopt, std::nullopt, BendRangeTextLabelDraggable_Margin));
 
+    textLabelDraggableConfigs.emplace(MatrixCellField,
+        TextLabelDraggableConfig(MatrixCellField_Background, MatrixCellField_Outline, MatrixCellField_Text,
+                                 FontManager::Mono, 10, 1.0f, 0.005f));
+
     textLabelDraggableConfigs.emplace(OutputTextLabelDraggable,
         TextLabelDraggableConfig(OutputTextLabelDraggable_Background, OutputTextLabelDraggable_Outline,
                                  OutputTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 0.005f,
@@ -2324,6 +2345,11 @@ ConfigFactory::ConfigFactory()
 
     // Node 10, bridge 44, dots 6, slot 32 and gap 2 fill the 94 right of the generators; eight 24-tall
     // slots with 8 between them are 276 of the 321-tall tab.
+    // 16 + 1 + 8 rows of 18 with 1 between are 168 of the 321-tall tab, and the rest is the channel strips'.
+    mixMatrixConfigs.emplace(MixMatrix,
+        MixMatrixConfig(MatrixCellField, MatrixCellButton, MixMatrix_ModTint, MixMatrix_OutputTint, MixMatrix_Label,
+                        MixMatrix_Dim, MixMatrix_Glow, 0.06f, 0.25f, 4, 36, 12, 16, 18, 1, 24));
+
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,
                            EffectsCanvas_Cable, EffectsCanvas_CableDelete, EffectFace_NodeOutput, EffectFace_NodeInput,
@@ -2412,6 +2438,11 @@ const ModulationChipConfig& ConfigFactory::getModulationChipConfig(ConfigKeys::M
 const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key)
 {
     return ahdsrGraphConfigs.at(key);
+}
+
+const MixMatrixConfig& ConfigFactory::getMixMatrixConfig(ConfigKeys::MixMatrixType key)
+{
+    return mixMatrixConfigs.at(key);
 }
 
 const RoutingStripConfig& ConfigFactory::getRoutingStripConfig(ConfigKeys::RoutingStripType key)
@@ -2687,6 +2718,11 @@ void ConfigFactory::setModulationChipConfig(ConfigKeys::ModulationChipType key, 
 void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config)
 {
     ahdsrGraphConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setMixMatrixConfig(ConfigKeys::MixMatrixType key, const MixMatrixConfig& config)
+{
+    mixMatrixConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setRoutingStripConfig(ConfigKeys::RoutingStripType key, const RoutingStripConfig& config)

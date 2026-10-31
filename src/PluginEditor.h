@@ -34,6 +34,7 @@
 
 #include "Generate/GeneratorListComponent.h"
 #include "Generate/Routing/RoutingStripComponent.h"
+#include "Mix/UI/MixTabComponent.h"
 #include "Keyboard/KeyboardStripComponent.h"
 #include "Keyboard/QwertyNoteInput.h"
 #include "Manual/ManualModeController.h"
@@ -361,6 +362,9 @@ private:
 
     // The tab content's navigation level: whichever of the four tab areas is showing.
     std::unique_ptr<NavigationRegionComponent> tabContentRegion;
+
+    std::unique_ptr<ViewportVerticalComponent> mixViewport;
+    std::unique_ptr<MixTabComponent> mixTab;
 
     std::unique_ptr<GeneratorListComponent> generatorList;
 

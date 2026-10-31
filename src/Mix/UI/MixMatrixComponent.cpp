@@ -1,0 +1,141 @@
+/*
+  ==============================================================================
+
+    MixMatrixComponent.cpp
+    Created: 31 Oct 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#include <JuceHeader.h>
+#include "MixMatrixComponent.h"
+
+#include "Core/Managers/ColorManager.h"
+#include "Core/Managers/FontManager.h"
+#include "Core/Parameters/MixConfigs.h"
+#include "Graphics/Configs/ConfigFactory.h"
+#include "Manual/ManualAnchor.h"
+#include "Manual/ManualAnchors.h"
+
+//==============================================================================
+
+namespace
+{
+    /** How long a row glows, in milliseconds. */
+    constexpr int glowMs = 1000;
+
+    constexpr float rowLabelFontHeight = 11.0f;
+    constexpr float columnLabelFontHeight = 10.0f;
+
+    /** Every column: the slots, then the channels. */
+    constexpr int columnCount = Constants::matrixSlotCount + Constants::outputBusCount;
+
+    juce::Colour colourOf(const ConfigKeys::StateColorType key)
+    {
+        return ColorManager::getInstance().get(ConfigFactory::getInstance().getStateColorConfig(key).getBase());
+    }
+}
+
+MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, ParameterRegistry& registry, ModulationUiState* modulation)
+    : config(ConfigFactory::getInstance().getMixMatrixConfig(key))
+{
+    ManualAnchor::set(*this, ManualAnchors::mixMatrix);
+
+    // Row by row, left to right, so the keyboard's arrows walk the grid.
+    for (int row = 0; row < Constants::matrixSlotCount; ++row)
+    {
+        for (int column = 0; column < columnCount; ++column)
+        {
+            const bool modulates = column < Constants::matrixSlotCount;
+            const auto kind = modulates ? MatrixCellComponent::Kind::Modulation : MatrixCellComponent::Kind::Output;
+            const int destination = modulates ? column : column - Constants::matrixSlotCount;
+
+            auto cell = std::make_unique<MatrixCellComponent>(config, kind, row, destination, registry, modulation);
+            addAndMakeVisible(cell.get());
+            cells[(size_t) row][(size_t) column] = std::move(cell);
+        }
+    }
+}
+
+MixMatrixComponent::~MixMatrixComponent()
+{
+    stopTimer();
+}
+
+void MixMatrixComponent::glowRow(const int slot)
+{
+    glowingRow = slot;
+    startTimer(glowMs);
+    repaint();
+}
+
+void MixMatrixComponent::timerCallback()
+{
+    stopTimer();
+    glowingRow = -1;
+    repaint();
+}
+
+int MixMatrixComponent::getRequiredHeight() const
+{
+    return rowY(Constants::matrixSlotCount) - config.getRowGap();
+}
+
+int MixMatrixComponent::columnWidth() const
+{
+    return (getWidth() - config.getLeftGap() - config.getLabelWidth() - config.getRightGap()) / columnCount;
+}
+
+int MixMatrixComponent::rowY(const int row) const
+{
+    return config.getHeaderHeight() + config.getRowGap() + row * (config.getRowHeight() + config.getRowGap());
+}
+
+void MixMatrixComponent::paint(juce::Graphics& g)
+{
+    const int gridX = config.getLeftGap() + config.getLabelWidth();
+    const int gridBottom = getRequiredHeight();
+    const int halfWidth = Constants::matrixSlotCount * columnWidth();
+
+    g.setColour(colourOf(config.getModTintKey()).withAlpha(config.getTintOpacity()));
+    g.fillRect(gridX, 0, halfWidth, gridBottom);
+
+    g.setColour(colourOf(config.getOutputTintKey()).withAlpha(config.getTintOpacity()));
+    g.fillRect(gridX + halfWidth, 0, Constants::outputBusCount * columnWidth(), gridBottom);
+
+    g.setColour(colourOf(config.getLabelKey()));
+    g.setFont(FontManager::getInstance().get(FontManager::Mono).withHeight(columnLabelFontHeight));
+
+    for (int column = 0; column < columnCount; ++column)
+    {
+        const auto label = column < Constants::matrixSlotCount ? MixConfigs::slotName(column)
+                                                               : "Ch " + juce::String(column - Constants::matrixSlotCount + 1);
+
+        g.drawText(label, gridX + column * columnWidth(), 0, columnWidth(), config.getHeaderHeight(), juce::Justification::centred, false);
+    }
+
+    g.setFont(FontManager::getInstance().get(FontManager::Mono).withHeight(rowLabelFontHeight));
+
+    for (int row = 0; row < Constants::matrixSlotCount; ++row)
+        g.drawText(MixConfigs::slotName(row), config.getLeftGap(), rowY(row), config.getLabelWidth(), config.getRowHeight(),
+                   juce::Justification::centred, false);
+}
+
+void MixMatrixComponent::paintOverChildren(juce::Graphics& g)
+{
+    if (glowingRow < 0)
+        return;
+
+    g.setColour(colourOf(config.getGlowKey()).withAlpha(config.getGlowOpacity()));
+    g.fillRect(0, rowY(glowingRow), getWidth() - config.getRightGap(), config.getRowHeight());
+}
+
+void MixMatrixComponent::resized()
+{
+    const int gridX = config.getLeftGap() + config.getLabelWidth();
+
+    for (int row = 0; row < Constants::matrixSlotCount; ++row)
+        for (int column = 0; column < columnCount; ++column)
+            cells[(size_t) row][(size_t) column]->setBounds(gridX + column * columnWidth(), rowY(row), columnWidth(), config.getRowHeight());
+}
