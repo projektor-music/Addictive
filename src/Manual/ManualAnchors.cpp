@@ -18,6 +18,8 @@ juce::StringArray ManualAnchors::all()
              manual,
              generatorAdd,
              generatorRemove,
+             routingCables,
+             routingSlot,
              keyboardNavigation,
              header,
              headerTabGenerate,

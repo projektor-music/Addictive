@@ -45,9 +45,6 @@ private:
     /** Cable `index`'s two node centres in screen space, or nullopt when either face is missing. */
     [[nodiscard]] std::optional<std::pair<juce::Point<float>, juce::Point<float>>> cableEnds(int index) const;
 
-    /** A horizontal-tangent Bezier: control points at +/- max(40 px, |dx| / 2) along x. */
-    [[nodiscard]] static juce::Path cablePath(juce::Point<float> from, juce::Point<float> to);
-
     /** Every occupied face's nodes, then the keyboard's armed and highlighted rings, over the cables. */
     void paintNodes(juce::Graphics& g) const;
 

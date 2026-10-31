@@ -184,6 +184,32 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     generatorList = std::make_unique<GeneratorListComponent>(ConfigKeys::GeneratorList, p, domainStateWatcher,
                                                              floatingLayer.get(), modulationUiState.get());
     generatorList->onContentChanged = [this] { resized(); };
+
+    routingStrip = std::make_unique<RoutingStripComponent>(ConfigKeys::RoutingStrip, p.getGeneratorRoster().getCables(), domainStateWatcher);
+
+    routingStrip->nodePosition = [this](const int generator) -> std::optional<juce::Point<float>>
+    {
+        auto* component = generatorList->generatorFor(generator);
+
+        if (component == nullptr)
+            return std::nullopt;
+
+        const auto size = ConfigFactory::getInstance().getRoutingStripConfig(ConfigKeys::RoutingStrip).getNodeSize();
+
+        return routingStrip->getLocalPoint(component, component->getOutputNodeCentre(size));
+    };
+
+    routingStrip->onSlotClicked = [this](int) { selectTab(Tab::Mix); };
+
+    routingStrip->onWheel = [this](const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)
+    {
+        generateViewport->mouseWheelMove(e.getEventRelativeTo(generateViewport.get()), wheel);
+    };
+
+    generateViewport->onVisibleAreaChanged = [this] { routingStrip->refreshCables(); };
+
+    for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+        generatorList->generatorAt(generator).onArmCable = [this, generator] { routingStrip->armFromKeyboard(generator); };
     generatorList->onRemoveRequested = [this](const int generator) { requestGeneratorRemoval(generator); };
 
     ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, AhdsrBinding::ampEnvelope(), p.getParameterRegistry(),
@@ -318,6 +344,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     mainPanel->addChildComponent(mixPanel.get());
     mainPanel->addChildComponent(effectPanel.get());
     mainPanel->addChildComponent(matrixPanel.get());
+    mainPanel->addChildComponent(routingStrip.get());
 
     // Stated once, here, rather than left to addChildComponent()'s default visibility -- which
     // would leave the tab area right but no button lit.
@@ -446,6 +473,7 @@ AddictiveAudioProcessorEditor::~AddictiveAudioProcessorEditor()
 void AddictiveAudioProcessorEditor::selectTab(const Tab tab)
 {
     generateViewport->setVisible(tab == Tab::Generate);
+    routingStrip->setVisible(tab == Tab::Generate);
     mixPanel->setVisible(tab == Tab::Mix);
     effectPanel->setVisible(tab == Tab::Effect);
     matrixPanel->setVisible(tab == Tab::Assign);
@@ -523,6 +551,12 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
     generateViewport->layOutContent(listHeight + 2 * Constants::generatorMargin);
 
     generatorList->setBounds(generatorBoundsIn(generatePanel->getLocalBounds(), listHeight));
+
+    // Starting on the generators' right edge, so it owns the output nodes as well as the bridge.
+    const auto& strip = ConfigFactory::getInstance().getRoutingStripConfig(ConfigKeys::RoutingStrip);
+
+    routingStrip->setBounds(generatorList->getRight() - strip.getNodeSize(), tabBounds.getY(), strip.getTotalWidth(), tabBounds.getHeight());
+    routingStrip->refreshCables();
 }
 
 void AddictiveAudioProcessorEditor::requestGeneratorRemoval(const int generator)

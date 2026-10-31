@@ -39,3 +39,31 @@ Takes a generator out of the patch, from its header menu.
 ### Expert
 
 Asks first and names how many modulation assignments go with it. The other generators keep their numbers, and the last one left cannot be removed.
+
+## Routing Cables {#routing.cables}
+
+### Beginner
+
+Cables carry each generator into the matrix slots M1 to M8.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+Drag from a generator's output node to a slot to add a cable, and drag a cable's end to move it. Hold Alt to mark a cable and Alt-click to delete it. An output can carry several cables, each at unity, and a generator with none is silent. From the keyboard, Ctrl+L on a generator starts routing it, the arrows pick a slot, Enter connects, and Delete drops the slot's cables.
+
+## Matrix Slot {#routing.slot}
+
+### Beginner
+
+One of the eight inputs of the Mix tab's matrix.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+Generator N starts on slot MN, and several generators can sum into one slot. Clicking a slot opens the Mix tab.

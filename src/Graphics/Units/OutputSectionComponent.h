@@ -35,8 +35,7 @@
     and its exclusive hard and soft clip toggles.
 
     Everything an oscillator's signal passes through on its way out, and nothing else. It owns no
-    routing control and no routing readout, deliberately: routing stays editable only in the Mixer
-    tab, and a second editor of one piece of state is exactly what the plugin's design avoids. Pan
+    routing control and no routing readout: the OSC tab's cable strip does. Pan
     is absent for a different reason -- the oscillator front-end is mono and the stereo architecture
     is still open, so there is nothing yet for a pan control to mean.
 

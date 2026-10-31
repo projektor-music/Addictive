@@ -29,6 +29,12 @@ namespace ManualAnchors
     /** The '+' slot at the end of the generator list. */
     inline const juce::String generatorAdd { "generator.add" };
 
+    /** The cables on the OSC tab. */
+    inline const juce::String routingCables { "routing.cables" };
+
+    /** A matrix slot on the OSC tab. */
+    inline const juce::String routingSlot { "routing.slot" };
+
     /** The header menu's Remove Generator entry. */
     inline const juce::String generatorRemove { "generator.remove" };
 

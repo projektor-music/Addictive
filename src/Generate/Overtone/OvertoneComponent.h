@@ -107,6 +107,14 @@ public:
                       FloatingLayerComponent* floatingLayer = nullptr,
                       ModulationUiState* modulation = nullptr);
 
+    /** The output node's centre in this component's space: inside the right edge, level with the output module. */
+    [[nodiscard]] juce::Point<float> getOutputNodeCentre(int nodeSize) const;
+
+    /** Called on Ctrl+L, which starts routing this generator from the keyboard. */
+    std::function<void()> onArmCable;
+
+    bool keyPressed(const juce::KeyPress& key) override;
+
     /** Stops the timer. Required: juce::Timer must not outlive the object it calls back into. */
     ~OvertoneComponent() override;
 

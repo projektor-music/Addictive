@@ -238,6 +238,10 @@ Addictive/
 │   │   ├── GeneratorAddSlotComponent    # The '+' slot; a click swaps it for one row per type
 │   │   ├── GeneratorListComponent       # Every held generator stacked, then the '+' slot when another fits
 │   │   ├── GeneratorListConfig          # Layout and style data for the list and its '+' slot
+│   │   ├── Routing/                     # The OSC tab's cables into the fixed slots M1 to M8
+│   │   │   ├── GeneratorCables          # The one writer of mix_generator_cables
+│   │   │   ├── RoutingStripComponent    # The slots and cables in the fixed area right of the scrolling generators
+│   │   │   └── RoutingStripConfig       # Its style and layout data
 │   │   ├── GeneratorBank                # Every generator against one voice pool: dispatches MIDI, walks the chunk grid, renders per voice and sums the held generators
 │   │   ├── GeneratorRoster              # Which generators the patch holds: the one writer of generator_roster, and the one place a generator is added or removed
 │   │   ├── VoicePool                    # The fixed pool of notes every generator renders against: allocation, held keys, legato, glide and the anchor envelope per voice, so a voice index names one note everywhere

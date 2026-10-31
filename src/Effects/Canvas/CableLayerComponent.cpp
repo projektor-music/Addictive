@@ -10,6 +10,8 @@
 
 #include "CableLayerComponent.h"
 
+#include "Graphics/Util/CablePath.h"
+
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
 #include "Effects/Canvas/EffectsCanvasComponent.h"
@@ -19,7 +21,6 @@
 
 namespace
 {
-    constexpr float minimumTangent = 40.0f;
     constexpr float marqueeFillAlpha = 0.15f;
 
     /** `key`'s base colour. */
@@ -59,7 +60,7 @@ std::optional<int> CableLayerComponent::cableAt(const juce::Point<float> screenP
             continue;
 
         juce::Point<float> nearest;
-        cablePath(ends->first, ends->second).getNearestPoint(screenPoint, nearest);
+        CablePath::between(ends->first, ends->second).getNearestPoint(screenPoint, nearest);
 
         if (const float distance = nearest.getDistanceFrom(screenPoint); distance <= bestDistance)
         {
@@ -91,16 +92,6 @@ std::optional<std::pair<juce::Point<float>, juce::Point<float>>> CableLayerCompo
 
     return std::pair { source->getNodeCentre(true, cable.source.node).transformedBy(source->getTransform()),
                        destination->getNodeCentre(false, cable.destination.node).transformedBy(destination->getTransform()) };
-}
-
-juce::Path CableLayerComponent::cablePath(const juce::Point<float> from, const juce::Point<float> to)
-{
-    const float tangent = juce::jmax(minimumTangent, std::abs(to.x - from.x) / 2.0f);
-
-    juce::Path path;
-    path.startNewSubPath(from);
-    path.cubicTo(from.translated(tangent, 0.0f), to.translated(-tangent, 0.0f), to);
-    return path;
 }
 
 bool CableLayerComponent::isSilenced(const int index) const
@@ -198,13 +189,13 @@ void CableLayerComponent::paint(juce::Graphics& g)
                                                   : config.getCableKey();
 
         g.setColour(colourOf(key));
-        g.strokePath(cablePath(ends->first, ends->second), juce::PathStrokeType(width));
+        g.strokePath(CablePath::between(ends->first, ends->second), juce::PathStrokeType(width));
     }
 
     if (pendingCable.has_value())
     {
         g.setColour(colourOf(config.getCableKey()));
-        const auto path = cablePath(pendingCable->first, pendingCable->second);
+        const auto path = CablePath::between(pendingCable->first, pendingCable->second);
 
         if (pendingDashed)
         {

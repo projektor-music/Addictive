@@ -2321,6 +2321,13 @@ ConfigFactory::ConfigFactory()
 
     // The gap is Constants::generatorMargin, so the stack keeps the rhythm of the margins around it.
     generatorListConfigs.emplace(GeneratorList, GeneratorListConfig(GeneratorAddSlot, 5, 48));
+
+    // Node 10, bridge 44, dots 6, slot 32 and gap 2 fill the 94 right of the generators; eight 24-tall
+    // slots with 8 between them are 276 of the 321-tall tab.
+    routingStripConfigs.emplace(RoutingStrip,
+        RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,
+                           EffectsCanvas_Cable, EffectsCanvas_CableDelete, EffectFace_NodeOutput, EffectFace_NodeInput,
+                           10, 44, 6, 32, 24, 8, 4, 1, 2, 2.0f, 1.0f));
     generatorAddSlotConfigs.emplace(GeneratorAddSlot, GeneratorAddSlotConfig(ConfirmPopupButton, 4, 24));
 
     // 280x100 holds a two-line question over one row of 80x24 buttons inside 10px of padding.
@@ -2405,6 +2412,11 @@ const ModulationChipConfig& ConfigFactory::getModulationChipConfig(ConfigKeys::M
 const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key)
 {
     return ahdsrGraphConfigs.at(key);
+}
+
+const RoutingStripConfig& ConfigFactory::getRoutingStripConfig(ConfigKeys::RoutingStripType key)
+{
+    return routingStripConfigs.at(key);
 }
 
 const GeneratorListConfig& ConfigFactory::getGeneratorListConfig(ConfigKeys::GeneratorListType key)
@@ -2675,6 +2687,11 @@ void ConfigFactory::setModulationChipConfig(ConfigKeys::ModulationChipType key, 
 void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config)
 {
     ahdsrGraphConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setRoutingStripConfig(ConfigKeys::RoutingStripType key, const RoutingStripConfig& config)
+{
+    routingStripConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setGeneratorListConfig(ConfigKeys::GeneratorListType key, const GeneratorListConfig& config)

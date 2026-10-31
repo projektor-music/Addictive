@@ -56,6 +56,7 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - No child extends past its parent at the minimum, default or maximum window size.
 - A menu or popup opens in the direction that has room, and always fully inside the window.
 - A scrollbar is an overlay and never takes layout width, except under the modulator rack, whose cards leave a reserved strip for it.
+- The OSC tab's scrollbar sits beyond its fixed routing strip, at the tab's right edge.
 - A horizontal row too short to spare a strip, such as the assignment bar, scrolls from the wheel with no bar.
 
 ## Interaction

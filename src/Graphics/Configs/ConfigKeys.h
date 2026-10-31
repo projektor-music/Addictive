@@ -806,6 +806,12 @@ namespace ConfigKeys
         ConfirmPopup,                   // The one confirmation box, raised before a destructive action
     };
 
+    /** Which routing strip to draw. */
+    enum RoutingStripType
+    {
+        RoutingStrip,                   // The OSC tab's slots and cables
+    };
+
     /** Which generator list to draw. */
     enum GeneratorListType
     {

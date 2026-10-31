@@ -73,6 +73,9 @@ void ViewportVerticalComponent::resized()
 void ViewportVerticalComponent::visibleAreaChanged(const juce::Rectangle<int>&)
 {
     syncOverlayBar();
+
+    if (onVisibleAreaChanged)
+        onVisibleAreaChanged();
 }
 
 void ViewportVerticalComponent::mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)

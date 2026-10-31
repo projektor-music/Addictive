@@ -33,6 +33,7 @@
 #include "Core/Util/Constants.h"
 
 #include "Generate/GeneratorListComponent.h"
+#include "Generate/Routing/RoutingStripComponent.h"
 #include "Keyboard/KeyboardStripComponent.h"
 #include "Keyboard/QwertyNoteInput.h"
 #include "Manual/ManualModeController.h"
@@ -362,6 +363,10 @@ private:
     std::unique_ptr<NavigationRegionComponent> tabContentRegion;
 
     std::unique_ptr<GeneratorListComponent> generatorList;
+
+    // Above the generators' viewport, so the cables cross the bridge and follow the scroll.
+    std::unique_ptr<RoutingStripComponent> routingStrip;
+
     std::unique_ptr<ConfirmPopupComponent> generatorRemoveConfirm;
 
     // What every effects surface reads; declared before the canvas, which holds it by reference.

@@ -17,6 +17,8 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/ParameterRegistry.h"
 
+#include "Generate/Routing/GeneratorCables.h"
+
 #include "Modulation/ModulationRouter.h"
 
 //==============================================================================
@@ -53,6 +55,9 @@ public:
     /** How many assignments remove() would take with it. */
     [[nodiscard]] int assignmentCount(int generator) const;
 
+    /** The generators' cables into the matrix slots. */
+    [[nodiscard]] GeneratorCables& getCables() noexcept { return cables; }
+
     /** The roster entry, for a surface watching it. */
     [[nodiscard]] DomainStateRegistry::Handle getHandle() const noexcept { return rosterEntry; }
 
@@ -64,4 +69,5 @@ private:
     ParameterRegistry& registry;
     DomainStateRegistry& domainState;
     DomainStateRegistry::Handle rosterEntry;
+    GeneratorCables cables;
 };

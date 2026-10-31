@@ -21,7 +21,8 @@
 GeneratorRoster::GeneratorRoster(ModulationRouter& routerToUse, ParameterRegistry& registryToUse,
                                  DomainStateRegistry& domainStateToUse)
     : router(routerToUse), registry(registryToUse), domainState(domainStateToUse),
-      rosterEntry(domainStateToUse.resolve(DomainStateConfigs::generatorRosterID))
+      rosterEntry(domainStateToUse.resolve(DomainStateConfigs::generatorRosterID)),
+      cables(domainStateToUse)
 {
 }
 
@@ -63,6 +64,7 @@ int GeneratorRoster::add(const Type)
         if (! contains(generator))
         {
             resetGenerator(generator);
+            cables.resetToDefault(generator);
 
             // The reset first and the hold last, so the audio thread sees a new generator whole or not at all.
             domainState.set(rosterEntry, generator, 1.0f);
@@ -85,6 +87,7 @@ void GeneratorRoster::remove(const int generator)
         if (ModulationTargets::generatorOf(target) == generator)
             router.removeAllAssignmentsOn(target);
 
+    cables.clear(generator);
     domainState.set(rosterEntry, generator, 0.0f);
 }
 

@@ -148,7 +148,7 @@ public:
         yet be wanted -- naming the asymmetry does not endorse it.
     */
     static constexpr int generatorOffsetX = 5;
-    static constexpr int generatorWidthReduction = 100;
+    static constexpr int generatorWidthReduction = 97;
     static constexpr int generatorMargin = 5;
 
     static constexpr int harmonicAmount = 512;

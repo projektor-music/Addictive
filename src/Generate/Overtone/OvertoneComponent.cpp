@@ -95,6 +95,22 @@ void OvertoneComponent::paint (juce::Graphics& g)
     PanelComponent::paint(g);
 }
 
+juce::Point<float> OvertoneComponent::getOutputNodeCentre(const int nodeSize) const
+{
+    return { (float) getWidth() - 0.5f * (float) nodeSize, (float) outputSection->getBounds().getCentreY() };
+}
+
+bool OvertoneComponent::keyPressed(const juce::KeyPress& key)
+{
+    if (key == juce::KeyPress('l', juce::ModifierKeys::commandModifier, 0) && onArmCable)
+    {
+        onArmCable();
+        return true;
+    }
+
+    return false;
+}
+
 float OvertoneComponent::scaleStep() const
 {
     return GlobalScaleManager::getInstance().getScale();

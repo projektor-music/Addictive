@@ -10,6 +10,7 @@
 
 #include "Core/Parameters/MixConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Generate/Routing/GeneratorCables.h"
 #include "Mix/MixerEngine.h"
 #include "PluginProcessor.h"
 
@@ -78,6 +79,51 @@ public:
 
             for (int s = 0; s < chunk; ++s)
                 expectEquals(fixture.buses.getSample(2, s), (float) signal(s));
+        }
+
+        beginTest("generator cables: connect is idempotent and a default is N to MN");
+        {
+            AddictiveAudioProcessor processor;
+            GeneratorCables cables(processor.getDomainStateRegistry());
+
+            expect(cables.slotsOf(3) == std::vector<int> { 3 });
+
+            cables.connect(3, 0);
+            cables.connect(3, 0);
+
+            expect(cables.slotsOf(3) == std::vector<int> { 0, 3 });
+            expect(cables.generatorsOn(0) == std::vector<int> { 0, 3 });
+
+            cables.disconnect(3, 3);
+            expect(cables.slotsOf(3) == std::vector<int> { 0 });
+
+            cables.resetToDefault(3);
+            expect(cables.slotsOf(3) == std::vector<int> { 3 });
+        }
+
+        beginTest("clearing a generator's cables silences it");
+        {
+            Fixture fixture;
+            fixture.processor.getGeneratorRoster().getCables().clear(0);
+            fixture.render({ 0 });
+
+            expect(fixture.buses.getMagnitude(0, chunk) == 0.0f);
+        }
+
+        beginTest("a removed generator's slot comes back at its default on re-add");
+        {
+            AddictiveAudioProcessor processor;
+            auto& roster = processor.getGeneratorRoster();
+
+            expectEquals(roster.add(GeneratorRoster::Type::Overtone), 1);
+
+            roster.getCables().connect(1, 0);
+            roster.remove(1);
+
+            expect(roster.getCables().slotsOf(1).empty(), "a removed generator kept its cables");
+
+            expectEquals(roster.add(GeneratorRoster::Type::Overtone), 1);
+            expect(roster.getCables().slotsOf(1) == std::vector<int> { 1 });
         }
 
         beginTest("voices sum in doubles until the bus");

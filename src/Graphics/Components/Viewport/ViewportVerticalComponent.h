@@ -83,6 +83,9 @@ public:
     /** Lays the viewport out, then places the overlay bar along the right edge. */
     void resized() override;
 
+    /** Called whenever the view scrolls or its content resizes. */
+    std::function<void()> onVisibleAreaChanged;
+
     /** Keeps the overlay bar's range and position in step with the view. */
     void visibleAreaChanged(const juce::Rectangle<int>& newVisibleArea) override;
 
