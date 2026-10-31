@@ -823,7 +823,6 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(MixMatrix_ModTint, StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(MixMatrix_OutputTint, StateColorConfig(ColorManager::Color_2));
     stateColorConfigs.emplace(MixMatrix_Label, StateColorConfig(ColorManager::Text_main));
-    stateColorConfigs.emplace(MixMatrix_Dim, StateColorConfig(ColorManager::Text_alt));
     stateColorConfigs.emplace(MixMatrix_Glow, StateColorConfig(ColorManager::Color_1));
 
     stateColorConfigs.emplace(ConfirmPopup_Backdrop,
@@ -2380,7 +2379,7 @@ ConfigFactory::ConfigFactory()
 
     mixMatrixConfigs.emplace(MixMatrix,
         MixMatrixConfig(MatrixCellField, MatrixCellButton, MixMatrix_ModTint, MixMatrix_OutputTint, MixMatrix_Label,
-                        MixMatrix_Dim, MixMatrix_Glow, 0.06f, 0.25f, 4, 36, 12, 16, 18, 1, 24));
+                        EffectsCanvasMenuDropdown, MixMatrix_Glow, 0.06f, 0.25f, 4, 36, 12, 16, 18, 1, 24));
 
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,

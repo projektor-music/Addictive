@@ -11,8 +11,10 @@
 #include <JuceHeader.h>
 #include "MatrixCellComponent.h"
 
-#include "Core/Managers/ColorManager.h"
-#include "Core/Managers/FontManager.h"
+#include <array>
+#include <cmath>
+#include <vector>
+
 #include "Core/Parameters/MixConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
@@ -23,14 +25,30 @@
 
 namespace
 {
-    /** A cell's text height in pixels. */
-    constexpr float cellFontHeight = 10.0f;
-
     /** How dim a value at zero reads. */
     constexpr float zeroAlpha = 0.5f;
 
     /** How close to the middle of a bipolar range a value lands on zero, in normalised units. */
     constexpr float zeroDetent = 0.004f;
+
+    /** Divides the watcher's tick, as a toggle's watch does. */
+    constexpr int watchRateDivisor = 4;
+
+    /** The modes a cell's menu offers, in the order the mode enum keeps. */
+    constexpr std::array runningModes { ModulationMode::AM, ModulationMode::RM };
+
+    juce::String nameOf(const ModulationMode mode)
+    {
+        switch (mode)
+        {
+            case ModulationMode::PM: return "PM";
+            case ModulationMode::FM: return "FM";
+            case ModulationMode::AM: return "AM";
+            case ModulationMode::RM: return "RM";
+        }
+
+        return {};
+    }
 
     /** A bipolar value that catches on zero as a drag crosses it. */
     class DetentParameter final : public ApvtsEditableParameter
@@ -46,27 +64,44 @@ namespace
 }
 
 MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, const Kind kindToUse, const int source,
-                                         const int destination, ParameterRegistry& registry, ModulationUiState* modulation)
-    : config(configToUse), kind(kindToUse)
+                                         const int destination, ParameterRegistry& registry, DomainStateRegistry& domainStateToUse,
+                                         DomainStateWatcher& watcherToUse, ModulationUiState* modulation)
+    : config(configToUse), kind(kindToUse), cell(source * Constants::matrixSlotCount + destination),
+      domainState(domainStateToUse), watcher(watcherToUse), modeHandle(domainStateToUse.resolve(MixConfigs::cellModeID))
 {
     ManualAnchor::set(*this, ManualAnchors::mixMatrix);
 
-    // Modulation cells stay inert until the matrix runs AM, RM, PM and FM.
-    if (kind == Kind::Modulation)
-        return;
+    const bool modulates = kind == Kind::Modulation;
+    const auto& anchor = modulates ? ManualAnchors::mixModes : ManualAnchors::mixSend;
+    const auto id = modulates ? MixConfigs::modAmountID(source, destination) : MixConfigs::sendLevelID(source, destination);
 
-    auto* parameter = registry.getAudioProcessorValueTreeState().getParameter(MixConfigs::sendLevelID(source, destination));
+    auto* parameter = registry.getAudioProcessorValueTreeState().getParameter(id);
 
     editable = std::make_unique<DetentParameter>(*parameter);
     amount = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(), *editable);
-    ManualAnchor::set(*amount, ManualAnchors::mixSend);
+    ManualAnchor::set(*amount, anchor);
 
     secondary = std::make_unique<ButtonTextComponent>(config.getButtonKey(), "x1");
-    ManualAnchor::set(*secondary, ManualAnchors::mixSend);
-    secondary->setEnabled(false);
+    ManualAnchor::set(*secondary, anchor);
+
+    if (modulates)
+    {
+        modeMenu = std::make_unique<MenuListComponent>(ConfigFactory::getInstance().getMenuDropdownConfig(config.getModeMenuKey()));
+        modeMenu->onDismiss = [this] { modeMenu->hide(); };
+
+        secondary->onClick = [this] { openSecondary(); };
+
+        refreshMode();
+        watcher.watch(this, modeHandle, watchRateDivisor, [this] { refreshMode(); });
+    }
+    else
+    {
+        secondary->setEnabled(false);
+    }
 
     if (modulation != nullptr)
-        amount->wireModulation(*modulation, ModulationTargets::sendLevelTarget(source, destination));
+        amount->wireModulation(*modulation, modulates ? ModulationTargets::modAmountTarget(source, destination)
+                                                      : ModulationTargets::sendLevelTarget(source, destination));
 
     attachment = std::make_unique<juce::ParameterAttachment>(*parameter, [this](const float value)
     {
@@ -78,29 +113,49 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
     addAndMakeVisible(secondary.get());
 }
 
-MatrixCellComponent::~MatrixCellComponent() = default;
-
-void MatrixCellComponent::paint(juce::Graphics& g)
+MatrixCellComponent::~MatrixCellComponent()
 {
-    if (kind != Kind::Modulation)
-        return;
+    watcher.unwatchAll(this);
+}
 
-    g.setFont(FontManager::getInstance().get(FontManager::Mono).withHeight(cellFontHeight));
-    g.setColour(ColorManager::getInstance().get(ConfigFactory::getInstance().getStateColorConfig(config.getDimKey()).getBase()));
-    g.drawText("--", getLocalBounds(), juce::Justification::centred, false);
+void MatrixCellComponent::refreshMode()
+{
+    secondary->setLabel(nameOf((ModulationMode) std::lround(domainState.get(modeHandle, cell))));
+}
+
+void MatrixCellComponent::paint(juce::Graphics&)
+{
 }
 
 void MatrixCellComponent::resized()
 {
-    if (kind == Kind::Modulation)
-        return;
-
     auto area = getLocalBounds();
 
-    secondary->setBounds(area.removeFromRight(config.getSecondaryWidth()));
+    secondary->setBounds(kind == Kind::Modulation ? area.removeFromLeft(config.getSecondaryWidth())
+                                                  : area.removeFromRight(config.getSecondaryWidth()));
     amount->setBounds(area);
 }
 
 void MatrixCellComponent::openSecondary()
 {
+    if (kind != Kind::Modulation)
+        return;
+
+    std::vector<MenuNode> nodes;
+
+    for (const auto mode : runningModes)
+    {
+        MenuNode node;
+        node.label = nameOf(mode);
+        node.id = juce::String((int) mode);
+        nodes.push_back(node);
+    }
+
+    modeMenu->setNodes(nodes, [this](const juce::String& id, bool)
+    {
+        modeMenu->hide();
+        domainState.set(modeHandle, cell, (float) id.getIntValue());
+    });
+
+    modeMenu->showAt(*this, secondary->getBounds().getBottomLeft());
 }

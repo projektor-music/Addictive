@@ -24,7 +24,7 @@ public:
         @param modTintKey       Key for the tint behind the modulation half.
         @param outputTintKey    Key for the tint behind the output half.
         @param labelKey         Key for row and column labels.
-        @param dimKey           Key for an inactive cell's text.
+        @param modeMenuKey      Key for a modulation cell's mode menu.
         @param glowKey          Key for a row's wayfinding glow.
         @param tintOpacity      Alpha of the two tints.
         @param glowOpacity      Alpha of the glow.
@@ -38,11 +38,11 @@ public:
     */
     MixMatrixConfig(ConfigKeys::TextLabelDraggableType fieldKey, ConfigKeys::ButtonTextType buttonKey,
                     ConfigKeys::StateColorType modTintKey, ConfigKeys::StateColorType outputTintKey,
-                    ConfigKeys::StateColorType labelKey, ConfigKeys::StateColorType dimKey, ConfigKeys::StateColorType glowKey,
+                    ConfigKeys::StateColorType labelKey, ConfigKeys::MenuDropdownType modeMenuKey, ConfigKeys::StateColorType glowKey,
                     float tintOpacity, float glowOpacity, int leftGap, int labelWidth, int rightGap,
                     int headerHeight, int rowHeight, int rowGap, int secondaryWidth)
         : fieldKey(fieldKey), buttonKey(buttonKey), modTintKey(modTintKey), outputTintKey(outputTintKey),
-          labelKey(labelKey), dimKey(dimKey), glowKey(glowKey), tintOpacity(tintOpacity), glowOpacity(glowOpacity),
+          labelKey(labelKey), glowKey(glowKey), modeMenuKey(modeMenuKey), tintOpacity(tintOpacity), glowOpacity(glowOpacity),
           leftGap(leftGap), labelWidth(labelWidth), rightGap(rightGap), headerHeight(headerHeight),
           rowHeight(rowHeight), rowGap(rowGap), secondaryWidth(secondaryWidth)
     {
@@ -53,7 +53,7 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getModTintKey()       const { return modTintKey; }
     [[nodiscard]] ConfigKeys::StateColorType getOutputTintKey()    const { return outputTintKey; }
     [[nodiscard]] ConfigKeys::StateColorType getLabelKey()         const { return labelKey; }
-    [[nodiscard]] ConfigKeys::StateColorType getDimKey()           const { return dimKey; }
+    [[nodiscard]] ConfigKeys::MenuDropdownType getModeMenuKey()    const { return modeMenuKey; }
     [[nodiscard]] ConfigKeys::StateColorType getGlowKey()          const { return glowKey; }
     [[nodiscard]] float getTintOpacity() const { return tintOpacity; }
     [[nodiscard]] float getGlowOpacity() const { return glowOpacity; }
@@ -77,7 +77,7 @@ public:
             Fields::member("modTintKey", &MixMatrixConfig::modTintKey),
             Fields::member("outputTintKey", &MixMatrixConfig::outputTintKey),
             Fields::member("labelKey", &MixMatrixConfig::labelKey),
-            Fields::member("dimKey", &MixMatrixConfig::dimKey),
+            Fields::member("modeMenuKey", &MixMatrixConfig::modeMenuKey),
             Fields::member("glowKey", &MixMatrixConfig::glowKey),
             Fields::member("tintOpacity", &MixMatrixConfig::tintOpacity),
             Fields::member("glowOpacity", &MixMatrixConfig::glowOpacity),
@@ -96,7 +96,8 @@ public:
 private:
     ConfigKeys::TextLabelDraggableType fieldKey;
     ConfigKeys::ButtonTextType buttonKey;
-    ConfigKeys::StateColorType modTintKey, outputTintKey, labelKey, dimKey, glowKey;
+    ConfigKeys::StateColorType modTintKey, outputTintKey, labelKey, glowKey;
+    ConfigKeys::MenuDropdownType modeMenuKey;
     float tintOpacity, glowOpacity;
     int leftGap, labelWidth, rightGap, headerHeight, rowHeight, rowGap, secondaryWidth;
 };

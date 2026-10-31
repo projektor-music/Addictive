@@ -25,7 +25,8 @@ class MixMatrixComponent final : public BaseComponent,
 {
 public:
     /** Every reference must outlive this. */
-    MixMatrixComponent(ConfigKeys::MixMatrixType key, ParameterRegistry& registry, ModulationUiState* modulation);
+    MixMatrixComponent(ConfigKeys::MixMatrixType key, ParameterRegistry& registry, DomainStateRegistry& domainState,
+                       DomainStateWatcher& watcher, ModulationUiState* modulation);
 
     /** Stops the glow's timer. */
     ~MixMatrixComponent() override;

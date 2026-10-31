@@ -7,3 +7,7 @@ Generators sum per voice into slots and slots reach the channels through send le
 A voice's mono channel becomes stereo per voice through gain, width and pan, so a generator stays mono and its stereo comes from the output cell.
 
 Strips carry no EQ, as `docs/plugin-vision.md` §4.2 settles.
+
+## AM and RM
+
+Slots multiply after their generators render, since generators are unaffected by AM and RM, in the order `MixerTopology` gives, as M4 in `docs/plugin-vision.md` §6.2 settles.

@@ -79,6 +79,26 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/two_generators_2sec.wav"
+    },
+    {
+      "name": "RM M2 into M1",
+      "preset": "tests/presets/mix_rm.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/mix_rm_2sec.wav"
+    },
+    {
+      "name": "AM M2 into M1 with feedback",
+      "preset": "tests/presets/mix_am_feedback.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/mix_am_feedback_2sec.wav"
     }
   ]
 }

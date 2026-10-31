@@ -240,7 +240,8 @@ Addictive/
 │   │   │   ├── MixMatrixComponent       # Rows M1 to M8 over sixteen columns, with the wayfinding glow
 │   │   │   ├── MatrixCellComponent      # One grid cell: a mode and amount, or a level and unison count
 │   │   │   └── MixMatrixConfig          # Style and layout data for the grid and its cells
-│   │   └── MixerEngine                  # The per-voice stage from generators through slots and sends to the eight stereo buses
+│   │   ├── MixerEngine                  # The per-voice stage from generators through slots, AM and RM cells and sends to the eight stereo buses
+│   │   └── MixerTopology                # The evaluation order of the matrix slots and which edges are feedback
 │   ├── Generate/                        # The Generate tab's section folder (flat per-tab layout); one subfolder per oscillator type. Sibling Mix/ is deliberately NOT created until it is built; Effects/ exists since 2026-10-16; Modulation/ now exists because the anchor AHDSR is being built
 │   │   ├── GeneratorAddSlotComponent    # The '+' slot; a click swaps it for one row per type
 │   │   ├── GeneratorListComponent       # Every held generator stacked, then the '+' slot when another fits

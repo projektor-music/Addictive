@@ -596,7 +596,6 @@ namespace ConfigKeys
         MixMatrix_ModTint,                            // The tint behind the matrix's modulation half
         MixMatrix_OutputTint,                         // The tint behind the matrix's output half
         MixMatrix_Label,                              // The matrix's row and column labels
-        MixMatrix_Dim,                                // An inactive matrix cell's text
         MixMatrix_Glow,                               // A matrix row's wayfinding glow
         ConfirmPopup_Backdrop,                        // The colour dimming the window behind a confirm popup, drawn at the config's opacity
         ConfirmPopup_Background,                      // The confirm popup box's fill color

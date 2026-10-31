@@ -37,7 +37,8 @@ namespace
     }
 }
 
-MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, ParameterRegistry& registry, ModulationUiState* modulation)
+MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, ParameterRegistry& registry, DomainStateRegistry& domainState,
+                                       DomainStateWatcher& watcher, ModulationUiState* modulation)
     : config(ConfigFactory::getInstance().getMixMatrixConfig(key))
 {
     ManualAnchor::set(*this, ManualAnchors::mixMatrix);
@@ -51,7 +52,7 @@ MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, Para
             const auto kind = modulates ? MatrixCellComponent::Kind::Modulation : MatrixCellComponent::Kind::Output;
             const int destination = modulates ? column : column - Constants::matrixSlotCount;
 
-            auto cell = std::make_unique<MatrixCellComponent>(config, kind, row, destination, registry, modulation);
+            auto cell = std::make_unique<MatrixCellComponent>(config, kind, row, destination, registry, domainState, watcher, modulation);
             addAndMakeVisible(cell.get());
             cells[(size_t) row][(size_t) column] = std::move(cell);
         }

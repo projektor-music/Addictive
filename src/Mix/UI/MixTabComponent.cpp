@@ -22,7 +22,7 @@ MixTabComponent::MixTabComponent(const ConfigKeys::MixMatrixType matrixKey, cons
                                  ModulationUiState* modulation, std::function<float(int channel)> peakOf)
     : stripConfig(ConfigFactory::getInstance().getChannelStripConfig(stripKey))
 {
-    matrix = std::make_unique<MixMatrixComponent>(matrixKey, registry, modulation);
+    matrix = std::make_unique<MixMatrixComponent>(matrixKey, registry, domainState, watcher, modulation);
     addAndMakeVisible(matrix.get());
 
     for (int channel = 0; channel < Constants::outputBusCount; ++channel)

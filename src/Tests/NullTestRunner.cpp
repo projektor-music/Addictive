@@ -15,6 +15,7 @@
 
 #include "PluginProcessor.h"
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/MixConfigs.h"
 #include "Core/Parameters/DelayTimeMapping.h"
 #include "Core/Parameters/EffectConfigs.h"
 #include "Core/Serialization/PresetSerializer.h"
@@ -540,6 +541,43 @@ namespace
     }
 }
 
+namespace
+{
+    /** A second generator an octave up on M2, heard only through its cells; `mix_rm` or `mix_am_feedback`. */
+    void applyMixRecipe(AddictiveAudioProcessor& processor, const juce::String& recipe)
+    {
+        auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+        auto& domainState = processor.getDomainStateRegistry();
+
+        const auto setParameter = [&apvts](const juce::String& id, const float plainValue)
+        {
+            if (auto* parameter = apvts.getParameter(id))
+                parameter->setValueNotifyingHost(parameter->convertTo0to1(plainValue));
+        };
+
+        const auto setCell = [&](const int source, const int destination, const ModulationMode mode, const float percent)
+        {
+            domainState.set(domainState.resolve(MixConfigs::cellModeID), source * Constants::matrixSlotCount + destination, (float) (int) mode);
+            setParameter(MixConfigs::modAmountID(source, destination), percent);
+        };
+
+        processor.getGeneratorRoster().add(GeneratorRoster::Type::Overtone);
+
+        setParameter(ParameterConfigs::generatorID(1, ParameterConfigs::octaveID), 1.0f);
+        setParameter(MixConfigs::sendLevelID(1, 0), 0.0f);
+
+        if (recipe == "mix_rm")
+        {
+            setCell(1, 0, ModulationMode::RM, 100.0f);
+        }
+        else
+        {
+            setCell(1, 0, ModulationMode::AM, 80.0f);
+            setCell(0, 1, ModulationMode::AM, 50.0f);
+        }
+    }
+}
+
 bool NullTestRunner::writeFixturePreset(const juce::File& destination, const juce::String& recipe)
 {
     AddictiveAudioProcessor processor;
@@ -574,6 +612,9 @@ bool NullTestRunner::writeFixturePreset(const juce::File& destination, const juc
 
     if (recipe.startsWith("fx_"))
         applyEffectRecipe(processor, recipe);
+
+    if (recipe.startsWith("mix_"))
+        applyMixRecipe(processor, recipe);
 
     // Both halves, unlike writeDefaultPreset() above: a recipe's whole point is the domain state it
     // writes, and a fixture carrying only the parameters would render as though none of it happened.

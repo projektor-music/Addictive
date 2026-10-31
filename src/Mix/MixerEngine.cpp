@@ -21,11 +21,16 @@
 //==============================================================================
 
 MixerEngine::MixerEngine(DomainStateRegistry& domainStateReference, ModulationRouter& router)
-    : cablesHandle(domainStateReference.resolve(MixConfigs::generatorCablesID)), domainState(domainStateReference)
+    : cablesHandle(domainStateReference.resolve(MixConfigs::generatorCablesID)),
+      cellModesHandle(domainStateReference.resolve(MixConfigs::cellModeID)), domainState(domainStateReference)
 {
     for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
         for (int channel = 0; channel < Constants::outputBusCount; ++channel)
             sendLevels[(size_t) slot][(size_t) channel] = router.readFor(ModulationTargets::sendLevelTarget(slot, channel));
+
+    for (int source = 0; source < Constants::matrixSlotCount; ++source)
+        for (int destination = 0; destination < Constants::matrixSlotCount; ++destination)
+            modAmounts[(size_t) source][(size_t) destination] = router.readFor(ModulationTargets::modAmountTarget(source, destination));
 
     for (int channel = 0; channel < Constants::outputBusCount; ++channel)
     {
@@ -55,6 +60,19 @@ void MixerEngine::beginSegment() noexcept
     for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
         cables[(size_t) generator] = (juce::uint8) std::lround(domainState.get(cablesHandle, generator));
 
+    modulatingCellCount = 0;
+
+    for (int cell = 0; cell < MixConfigs::cellCount; ++cell)
+    {
+        const auto mode = (ModulationMode) std::lround(domainState.get(cellModesHandle, cell));
+
+        if (mode != ModulationMode::AM && mode != ModulationMode::RM)
+            continue;
+
+        ringCells[(size_t) cell] = mode == ModulationMode::RM;
+        modulatingCells[(size_t) modulatingCellCount++] = (juce::uint8) cell;
+    }
+
     bool anySolo = false;
 
     for (const auto& solo : channelSolo)
@@ -68,6 +86,11 @@ void MixerEngine::beginSegment() noexcept
 void MixerEngine::beginVoice() noexcept
 {
     slotsInUse = 0;
+}
+
+void MixerEngine::resetVoice(const int voice) noexcept
+{
+    histories[(size_t) voice] = {};
 }
 
 void MixerEngine::addGenerator(const int generator, const double* samples, const int numSamples) noexcept
@@ -121,8 +144,115 @@ void MixerEngine::applyWidth(double& left, double& right, const double width) no
     right = mid - side;
 }
 
+double MixerEngine::modulatorFor(const LiveCell& cell, const int voice, const int s) const noexcept
+{
+    const auto& source = slots[(size_t) cell.source];
+    const auto& history = histories[(size_t) voice][(size_t) cell.source];
+
+    // `back` samples ago, from this segment or from what the last one left.
+    const auto earlier = [&](const int back)
+    {
+        return s >= back ? source[(size_t) (s - back)] : history[(size_t) (back - s - 1)];
+    };
+
+    switch (cell.read)
+    {
+        case SourceRead::Previous:    return earlier(1);
+        case SourceRead::SelfAverage: return 0.5 * (earlier(1) + earlier(2));
+        case SourceRead::Current:     break;
+    }
+
+    return source[(size_t) s];
+}
+
+void MixerEngine::applyModulation(const int voice, const int numSamples) noexcept
+{
+    constexpr int slotCount = Constants::matrixSlotCount;
+
+    MixerTopology::Edges edges {};
+    std::array<double, MixConfigs::cellCount> depths;
+
+    for (int index = 0; index < modulatingCellCount; ++index)
+    {
+        const int cell = modulatingCells[(size_t) index];
+        const int source = cell / slotCount, destination = cell % slotCount;
+        const float amount = modAmounts[(size_t) source][(size_t) destination].valueFor(voice);
+
+        if (juce::exactlyEqual(amount, 0.0f))
+            continue;
+
+        edges[(size_t) source] = (juce::uint8) (edges[(size_t) source] | (1 << destination));
+        depths[(size_t) cell] = (double) amount / 100.0;
+    }
+
+    auto& topology = topologies[(size_t) voice];
+
+    if (edges != topology.edges)
+    {
+        topology.edges = edges;
+        topology.result = MixerTopology::compute(edges);
+
+        // Feedback that returns later starts from silence rather than from where it left off.
+        if (edges == MixerTopology::Edges {})
+            resetVoice(voice);
+    }
+
+    if (edges == MixerTopology::Edges {})
+        return;
+
+    std::array<LiveCell, MixConfigs::cellCount> live;
+    int liveCount = 0;
+
+    for (const int destination : topology.result.order)
+    {
+        for (int source = 0; source < slotCount; ++source)
+        {
+            if ((edges[(size_t) source] & (1 << destination)) == 0)
+                continue;
+
+            const int cell = source * slotCount + destination;
+            const bool feedback = (topology.result.feedback[(size_t) source] & (1 << destination)) != 0;
+
+            live[(size_t) liveCount++] = { depths[(size_t) cell], source, destination,
+                                           source == destination ? SourceRead::SelfAverage
+                                                                 : feedback ? SourceRead::Previous : SourceRead::Current,
+                                           ringCells[(size_t) cell] };
+        }
+    }
+
+    // A slot with no generators is a silent modulator, not whatever the last voice left there.
+    for (int slot = 0; slot < slotCount; ++slot)
+        if ((slotsInUse & (1 << slot)) == 0)
+            std::fill_n(slots[(size_t) slot].begin(), numSamples, 0.0);
+
+    for (int s = 0; s < numSamples; ++s)
+    {
+        for (int index = 0; index < liveCount; ++index)
+        {
+            const auto& cell = live[(size_t) index];
+            const double modulator = juce::jlimit(-modulatorLimit, modulatorLimit, modulatorFor(cell, voice, s));
+            auto& sample = slots[(size_t) cell.destination][(size_t) s];
+
+            sample = cell.ring ? ringModulated(sample, modulator, cell.depth)
+                               : amplitudeModulated(sample, modulator, cell.depth);
+        }
+    }
+
+    auto& history = histories[(size_t) voice];
+
+    for (int slot = 0; slot < slotCount; ++slot)
+    {
+        const auto& samples = slots[(size_t) slot];
+
+        history[(size_t) slot] = { samples[(size_t) numSamples - 1],
+                                   numSamples > 1 ? samples[(size_t) numSamples - 2] : history[(size_t) slot][0] };
+    }
+}
+
 void MixerEngine::finishVoice(const int voice, const int numSamples) noexcept
 {
+    applyModulation(voice, numSamples);
+
     int voiceChannels = 0;
 
     for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)

@@ -15,9 +15,12 @@
 #include <memory>
 
 #include "Core/Parameters/ApvtsEditableParameter.h"
+#include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/DomainStateWatcher.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Components/Interactive/MenuListComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Mix/UI/MixMatrixConfig.h"
 #include "Modulation/ModulationUiState.h"
@@ -31,9 +34,10 @@ public:
 
     /** `source` is the row, and `destination` a slot or channel by `kind`; every reference must outlive this. */
     MatrixCellComponent(const MixMatrixConfig& config, Kind kind, int source, int destination,
-                        ParameterRegistry& registry, ModulationUiState* modulation);
+                        ParameterRegistry& registry, DomainStateRegistry& domainState, DomainStateWatcher& watcher,
+                        ModulationUiState* modulation);
 
-    /** Drops the value attachment. */
+    /** Removes the watch and drops the value attachment. */
     ~MatrixCellComponent() override;
 
     void paint(juce::Graphics& g) override;
@@ -43,12 +47,21 @@ public:
     void openSecondary();
 
 private:
+    /** Puts the cell's mode on its mode box. */
+    void refreshMode();
+
     const MixMatrixConfig& config;
     Kind kind;
+    int cell = 0;
+
+    DomainStateRegistry& domainState;
+    DomainStateWatcher& watcher;
+    DomainStateRegistry::Handle modeHandle;
 
     std::unique_ptr<ApvtsEditableParameter> editable;
     std::unique_ptr<TextLabelDraggableComponent> amount;
     std::unique_ptr<ButtonTextComponent> secondary;
+    std::unique_ptr<MenuListComponent> modeMenu;
     std::unique_ptr<juce::ParameterAttachment> attachment;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MatrixCellComponent)

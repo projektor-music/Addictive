@@ -8,10 +8,13 @@
 
 #include <JuceHeader.h>
 
+#include <algorithm>
+
 #include "Core/Parameters/MixConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Routing/GeneratorCables.h"
 #include "Mix/MixerEngine.h"
+#include "Mix/MixerTopology.h"
 #include "PluginProcessor.h"
 
 //==============================================================================
@@ -176,6 +179,117 @@ public:
             expect(juce::exactlyEqual(fixture.mixer.takePeak(0), 0.0f));
         }
 
+        beginTest("a chain orders source first");
+        {
+            MixerTopology::Edges edges {};
+            edges[5] = 1 << 2;
+            edges[2] = 1 << 0;
+
+            const auto result = MixerTopology::compute(edges);
+            const auto positionOf = [&result](const int slot)
+            {
+                return std::find(result.order.begin(), result.order.end(), slot) - result.order.begin();
+            };
+
+            expect(positionOf(5) < positionOf(2) && positionOf(2) < positionOf(0));
+            expect(result.feedback == MixerTopology::Edges {});
+        }
+
+        beginTest("a two-slot cycle marks exactly one edge");
+        {
+            MixerTopology::Edges edges {};
+            edges[1] = 1 << 3;
+            edges[3] = 1 << 1;
+
+            const auto result = MixerTopology::compute(edges);
+
+            expectEquals((int) result.feedback[3], 1 << 1);
+            expectEquals((int) result.feedback[1], 0);
+        }
+
+        beginTest("a self-edge is feedback");
+        {
+            MixerTopology::Edges edges {};
+            edges[4] = 1 << 4;
+
+            expectEquals((int) MixerTopology::compute(edges).feedback[4], 1 << 4);
+        }
+
+        beginTest("no edges gives ascending slots");
+        {
+            const auto result = MixerTopology::compute({});
+
+            for (int slot = 0; slot < MixerTopology::slots; ++slot)
+                expectEquals(result.order[(size_t) slot], slot);
+        }
+
+        beginTest("zero depth is bit-identical");
+        {
+            expect(juce::exactlyEqual(MixerEngine::ringModulated(0.3, -0.7, 0.0), 0.3));
+            expect(juce::exactlyEqual(MixerEngine::amplitudeModulated(0.3, -0.7, 0.0), 0.3));
+        }
+
+        beginTest("RM at full depth with a modulator of 1 is the destination; AM at full depth with -1 silences");
+        {
+            expect(juce::exactlyEqual(MixerEngine::ringModulated(0.3, 1.0, 1.0), 0.3));
+            expect(juce::exactlyEqual(MixerEngine::amplitudeModulated(0.3, -1.0, 1.0), 0.0));
+            expect(juce::exactlyEqual(MixerEngine::amplitudeModulated(0.3, 1.0, 1.0), 0.3));
+        }
+
+        beginTest("negative depth inverts the modulator");
+        {
+            expect(juce::exactlyEqual(MixerEngine::ringModulated(0.3, 0.5, -1.0), MixerEngine::ringModulated(0.3, -0.5, 1.0)));
+            expect(juce::exactlyEqual(MixerEngine::amplitudeModulated(0.3, 0.5, -1.0), MixerEngine::amplitudeModulated(0.3, -0.5, 1.0)));
+        }
+
+        beginTest("a cell at zero amount or in PM leaves the render bit-identical");
+        {
+            Fixture fixture;
+            fixture.useSlots(2);
+            fixture.setCell(1, 0, ModulationMode::RM, 0.0f);
+            fixture.renderSlots({ 0.5, 0.25 });
+
+            expectEquals(fixture.buses.getSample(0, 3), 0.5f);
+
+            fixture.setCell(1, 0, ModulationMode::PM, 100.0f);
+            fixture.renderSlots({ 0.5, 0.25 });
+
+            expectEquals(fixture.buses.getSample(0, 3), 0.5f);
+        }
+
+        beginTest("a source reads its own already-modulated output");
+        {
+            Fixture fixture;
+            fixture.useSlots(3);
+            fixture.setCell(2, 1, ModulationMode::RM, 100.0f);
+            fixture.setCell(1, 0, ModulationMode::RM, 100.0f);
+            fixture.renderSlots({ 0.5, 0.5, 0.5 });
+
+            expectEquals(fixture.buses.getSample(0, 3), 0.125f);
+        }
+
+        beginTest("a feedback edge reads the previous sample, from silence at the start");
+        {
+            Fixture fixture;
+            fixture.useSlots(2);
+            fixture.setCell(1, 0, ModulationMode::AM, 100.0f);
+            fixture.setCell(0, 1, ModulationMode::RM, 100.0f);
+            fixture.renderSlots({ 0.5, 0.5 });
+
+            expectEquals(fixture.buses.getSample(0, 0), 0.25f);
+            expectEquals(fixture.buses.getSample(0, 1), 0.28125f);
+        }
+
+        beginTest("a slot with no generators modulates as silence");
+        {
+            Fixture fixture;
+            fixture.useSlots(1);
+            fixture.setCell(1, 0, ModulationMode::AM, 100.0f);
+            fixture.renderSlots({ 0.5 });
+
+            expectEquals(fixture.buses.getSample(0, 3), 0.25f);
+        }
+
         beginTest("voices sum in doubles until the bus");
         {
             Fixture fixture;
@@ -223,6 +337,45 @@ private:
             auto* parameter = processor.getParameterRegistry().getAudioProcessorValueTreeState()
                                   .getParameter(MixConfigs::sendLevelID(slot, channel));
             parameter->setValueNotifyingHost(parameter->convertTo0to1(percent));
+        }
+
+        /** Cables generators 0 to count-1 to their own slots, and sends only M1 to channel 1. */
+        void useSlots(const int count)
+        {
+            for (int generator = 0; generator < count; ++generator)
+                setCables(generator, 1 << generator);
+
+            for (int slot = 1; slot < Constants::matrixSlotCount; ++slot)
+                setSend(slot, 0, 0.0f);
+        }
+
+        void setCell(const int source, const int destination, const ModulationMode mode, const float percent)
+        {
+            auto& state = processor.getDomainStateRegistry();
+            state.set(state.resolve(MixConfigs::cellModeID), source * Constants::matrixSlotCount + destination, (float) (int) mode);
+
+            auto* parameter = processor.getParameterRegistry().getAudioProcessorValueTreeState()
+                                  .getParameter(MixConfigs::modAmountID(source, destination));
+            parameter->setValueNotifyingHost(parameter->convertTo0to1(percent));
+        }
+
+        /** Renders generator N as the constant values[N]. */
+        void renderSlots(const std::initializer_list<double> values)
+        {
+            mixer.beginSegment();
+            mixer.beginVoice();
+
+            int generator = 0;
+
+            for (const double value : values)
+            {
+                std::array<double, chunk> samples {};
+                samples.fill(value);
+                mixer.addGenerator(generator++, samples.data(), chunk);
+            }
+
+            mixer.finishVoice(0, chunk);
+            mixer.writeSegment(buses, 0, chunk);
         }
 
         void render(const std::initializer_list<int> generators)

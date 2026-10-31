@@ -49,6 +49,8 @@ const AudioTap& GeneratorBank::getOutputTap(const int generator) const noexcept
 
 void GeneratorBank::voiceStarted(const int voice, const float velocity, int /*continueFromVoice*/)
 {
+    mixer.resetVoice(voice);
+
     for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
         if (held[(size_t) generator])
             engines[(size_t) generator]->startVoice(voice, velocity);

@@ -30,7 +30,7 @@ From -100 to 100, where a negative level inverts the slot. Every slot feeds chan
 
 ### Beginner
 
-How one slot shapes another: PM and FM bend its pitch, AM and RM move its level.
+How one slot shapes another: PM and FM bend its pitch, AM and RM move its level. Click a cell's mode box to choose, and drag its amount.
 
 ### Advanced
 
@@ -38,7 +38,9 @@ How one slot shapes another: PM and FM bend its pitch, AM and RM move its level.
 
 ### Expert
 
-PM and FM move each partial by its own ratio, the same time shift a phase rotation is; AM and RM multiply the destination by the source.
+PM and FM move each partial by its own ratio, the same time shift a phase rotation is; AM and RM multiply the destination by the source, after its generators have rendered. RM at 100 is a plain product, and AM at 100 moves the level between silence and full. A negative amount inverts the source, and a modulator is limited to 8 in either direction.
+
+A source reaches a destination with its own modulation already applied. A cell that closes a loop reads the sample before, and a slot modulating itself reads the average of its last two.
 
 ## Channel Strip {#mix.strip}
 
