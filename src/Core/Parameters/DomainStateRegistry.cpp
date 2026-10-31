@@ -426,6 +426,11 @@ void DomainStateRegistry::writeEntriesInto(juce::ValueTree& parentState, const s
     parentState.appendChild(node, nullptr);
 }
 
+bool DomainStateRegistry::hasEntryIn(const juce::ValueTree& parentState, const Handle handle) const
+{
+    return findEntryNode(parentState.getChildWithName(DomainStateConfigs::domainStateTreeID), getId(handle)).isValid();
+}
+
 DomainStateRegistry::LoadResult DomainStateRegistry::readFrom(const juce::ValueTree& parentState)
 {
     return readEntriesFrom(parentState, getAllHandles());

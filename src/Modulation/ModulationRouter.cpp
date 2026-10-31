@@ -38,6 +38,9 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     if (! stripEntry.isValid())
         throw std::runtime_error("ModulationRouter: the modulation strip entry does not exist");
 
+    orderEntry = domainState.resolve(DomainStateConfigs::modulatorOrderID);
+    sourceActive.fill(true);
+
     bindingIndexForTarget.assign((size_t) ModulationTargets::largestTargetNumber + 1, -1);
 
     bindParameter(ModTarget::Osc1_Octave,          ParameterConfigs::octaveID);
@@ -359,14 +362,16 @@ void ModulationRouter::beginBlock(const ModulationContext& blockContext)
 
     const auto version = domainState.getVersion(assignmentEntry);
     const auto strips = domainState.getVersion(stripEntry);
+    const auto order = domainState.getVersion(orderEntry);
 
     // Version-gated, so a block with no assignment change costs two relaxed loads. Compared for
     // inequality only -- the counter wraps, and a wrap is indistinguishable from any other change.
-    if (hasReadAssignments && version == assignmentVersion && strips == stripVersion)
+    if (hasReadAssignments && version == assignmentVersion && strips == stripVersion && order == orderVersion)
         return;
 
     assignmentVersion = version;
     stripVersion = strips;
+    orderVersion = order;
     hasReadAssignments = true;
 
     // The strips first, because the driven list built next skips a bypassed strip's target.
@@ -507,14 +512,37 @@ void ModulationRouter::refreshAssignments()
         }
     }
 
+    refreshActiveSources(buffer, count);
+
     liveBuffer.store(spare, std::memory_order_release);
+}
+
+void ModulationRouter::refreshActiveSources(const std::array<Assignment, Constants::maxModulationAssignments>& buffer,
+                                            const int count) noexcept
+{
+    sourceActive.fill(false);
+
+    // The amp envelope is never listed, and it costs nothing to run.
+    sourceActive[(size_t) ModulationSourceId::AmpEnv] = true;
+
+    const auto activate = [this](const int source)
+    {
+        if (juce::isPositiveAndBelow(source, sourceSlotCount))
+            sourceActive[(size_t) source] = true;
+    };
+
+    for (int index = 0; index < domainState.getActiveCount(orderEntry); ++index)
+        activate((int) std::lround(domainState.get(orderEntry, index)));
+
+    for (int index = 0; index < count; ++index)
+        activate((int) buffer[(size_t) index].source);
 }
 
 void ModulationRouter::advanceChunk(const int samples)
 {
-    for (auto* source : sources)
-        if (source != nullptr)
-            source->advance(samples, context);
+    for (size_t slot = 0; slot < sources.size(); ++slot)
+        if (sources[slot] != nullptr && sourceActive[slot])
+            sources[slot]->advance(samples, context);
 
     // The host reports one bar position per BLOCK and a timeline-locked phase is read per CHUNK, so
     // the position is carried forward here rather than left at the block's start. beginBlock()

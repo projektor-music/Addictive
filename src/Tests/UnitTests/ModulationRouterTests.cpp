@@ -183,6 +183,75 @@ public:
             expect(third.getPhase(0) > fixture.lfo.getPhase(0), "two LFOs at different rates reached one phase");
         }
 
+        beginTest("the roster adds at the lowest free number, reset, up to the cap");
+        {
+            AddictiveAudioProcessor processor;
+            auto& roster = processor.getModulatorRoster();
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            expect(roster.add(ModulatorRoster::Type::Lfo) == ModulationSourceId::Lfo1);
+            expect(roster.add(ModulatorRoster::Type::Lfo) == ModulationSourceId::Lfo2);
+
+            auto* rate = apvts.getParameter(ParameterConfigs::lfoRateID(0));
+            rate->setValueNotifyingHost(0.9f);
+
+            roster.remove(ModulationSourceId::Lfo1);
+            expect(roster.add(ModulatorRoster::Type::Lfo) == ModulationSourceId::Lfo1);
+            expectWithinAbsoluteError(rate->getValue(), rate->getDefaultValue(), 1.0e-6f);
+
+            const auto order = roster.getOrder();
+            expect(order.size() == 2 && order.front() == ModulationSourceId::Lfo2, "order is not creation order");
+
+            while (roster.canAdd(ModulatorRoster::Type::Lfo))
+                roster.add(ModulatorRoster::Type::Lfo);
+
+            expectEquals(roster.countOf(ModulatorRoster::Type::Lfo), Constants::modulatorInstanceCap);
+            expect(roster.add(ModulatorRoster::Type::Lfo) == ModulationSourceId::None);
+
+            expect(roster.add(ModulatorRoster::Type::ModWheel) == ModulationSourceId::ModWheel);
+            expect(roster.add(ModulatorRoster::Type::ModWheel) == ModulationSourceId::None);
+        }
+
+        beginTest("removing a modulator takes its assignments and those onto its values");
+        {
+            AddictiveAudioProcessor processor;
+            auto& roster = processor.getModulatorRoster();
+            auto& router = processor.getModulationRouter();
+
+            roster.add(ModulatorRoster::Type::Lfo);
+            const auto source = roster.add(ModulatorRoster::Type::Envelope);
+            const auto own = ModulationTargets::envelopeTarget(0, ModulationTargets::envDecayOffset);
+
+            router.assign(source, ModTarget::Osc1_Cent, 0.5f, false);
+            router.assign(ModulationSourceId::Lfo1, own, 0.5f, false);
+            router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_Semitone, 0.5f, false);
+
+            expectEquals(roster.assignmentCount(source), 2);
+
+            roster.remove(source);
+
+            expect(! roster.contains(source));
+            expectEquals(router.getAssignmentCount(), 1);
+            expect(router.findAssignment(ModulationSourceId::Lfo1, ModTarget::Osc1_Semitone) >= 0);
+            expectEquals(router.findStrip(own), -1);
+
+            roster.remove(ModulationSourceId::AmpEnv);
+            expect(roster.contains(ModulationSourceId::AmpEnv));
+        }
+
+        beginTest("only a listed or assigned source advances");
+        {
+            Fixture fixture;
+
+            fixture.block();
+            expectEquals(fixture.perVoice.advanceCalls, 0, "an unlisted, unassigned source advanced");
+
+            fixture.processor.getModulatorRoster().add(ModulatorRoster::Type::Lfo);
+
+            fixture.block();
+            expectEquals(fixture.perVoice.advanceCalls, 1, "a listed source did not advance");
+        }
+
         beginTest("the amp envelope drives an assignment");
         {
             // The reported bug: the amp envelope's chip could be assigned, but nothing it drove moved,
@@ -614,6 +683,7 @@ public:
 
             router.addSource(ModulationSourceId::Lfo1, source);
             router.prepare(sampleRate);
+            processor.getModulatorRoster().add(ModulatorRoster::Type::Lfo);
 
             ModulationContext hostContext;
             hostContext.bpm = 120.0;

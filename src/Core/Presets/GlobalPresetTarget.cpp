@@ -17,9 +17,10 @@
 //==============================================================================
 
 GlobalPresetTarget::GlobalPresetTarget(ParameterRegistry& parametersToUse, DomainStateRegistry& domainStateToUse,
-                                       PresetSession& sessionToUse, std::function<void()> onAppliedToUse)
+                                       PresetSession& sessionToUse, std::function<void()> onAppliedToUse,
+                                       std::function<void(const juce::ValueTree&)> onLoadedToUse)
     : parameters(parametersToUse), domainState(domainStateToUse), session(sessionToUse),
-      onApplied(std::move(onAppliedToUse))
+      onApplied(std::move(onAppliedToUse)), onLoaded(std::move(onLoadedToUse))
 {
 }
 
@@ -50,6 +51,10 @@ void GlobalPresetTarget::apply(const juce::ValueTree& state)
 {
     // replaceState() sends the parameter changes onward immediately, which is why domain state goes first.
     domainState.readFrom(state);
+
+    if (onLoaded)
+        onLoaded(state);
+
     parameters.getAudioProcessorValueTreeState().replaceState(state);
     session.readFrom(state);
 

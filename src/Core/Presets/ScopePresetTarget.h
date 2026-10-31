@@ -14,6 +14,8 @@
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Presets/PresetTarget.h"
 
+#include <functional>
+
 class ParameterRegistry;
 
 //==============================================================================
@@ -21,9 +23,14 @@ class ParameterRegistry;
 class ScopePresetTarget final : public PresetTarget
 {
 public:
-    /** Takes the scope's parameter IDs and handles once; both registries must outlive this. */
+    /**
+        Takes the scope's parameter IDs and handles once; both registries must outlive this.
+
+        `onLoaded`, optional, runs in apply() directly after the domain-state read, with the loaded state.
+    */
     ScopePresetTarget(ParameterRegistry& parameters, DomainStateRegistry& domainState, ParameterScope scope,
-                      juce::String componentId, juce::String folderPath, juce::StringArray excludedEntryIds);
+                      juce::String componentId, juce::String folderPath, juce::StringArray excludedEntryIds,
+                      std::function<void(const juce::ValueTree&)> onLoaded = {});
 
     /** The id passed at construction. */
     [[nodiscard]] juce::String getComponentId() const override;
@@ -57,4 +64,6 @@ private:
 
     // getHandles(scope) minus the excluded IDs.
     const std::vector<DomainStateRegistry::Handle> handles;
+
+    std::function<void(const juce::ValueTree&)> onLoaded;
 };

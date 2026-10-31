@@ -23,9 +23,14 @@ class PresetSession;
 class GlobalPresetTarget final : public PresetTarget
 {
 public:
-    /** `onApplied` runs after every apply and reset; the processor passes its effects reconcile. */
+    /**
+        `onApplied` runs after every apply and reset; the processor passes its effects reconcile.
+
+        `onLoaded`, optional, runs in apply() directly after the domain-state read, with the loaded state.
+    */
     GlobalPresetTarget(ParameterRegistry& parameters, DomainStateRegistry& domainState,
-                       PresetSession& session, std::function<void()> onApplied);
+                       PresetSession& session, std::function<void()> onApplied,
+                       std::function<void(const juce::ValueTree&)> onLoaded = {});
 
     /** PresetFormat::globalComponentId. */
     [[nodiscard]] juce::String getComponentId() const override;
@@ -53,4 +58,5 @@ private:
     DomainStateRegistry& domainState;
     PresetSession& session;
     std::function<void()> onApplied;
+    std::function<void(const juce::ValueTree&)> onLoaded;
 };

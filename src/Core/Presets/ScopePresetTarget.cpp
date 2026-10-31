@@ -39,11 +39,13 @@ namespace
 
 ScopePresetTarget::ScopePresetTarget(ParameterRegistry& parametersToUse, DomainStateRegistry& domainStateToUse,
                                      const ParameterScope scopeToUse, juce::String componentIdToUse,
-                                     juce::String folderPathToUse, juce::StringArray excludedEntryIds)
+                                     juce::String folderPathToUse, juce::StringArray excludedEntryIds,
+                                     std::function<void(const juce::ValueTree&)> onLoadedToUse)
     : parameters(parametersToUse), domainState(domainStateToUse), scope(scopeToUse),
       componentId(std::move(componentIdToUse)), folderPath(std::move(folderPathToUse)),
       parameterIds(parametersToUse.getParameterIds(scopeToUse)),
-      handles(handlesExcluding(domainStateToUse, scopeToUse, excludedEntryIds))
+      handles(handlesExcluding(domainStateToUse, scopeToUse, excludedEntryIds)),
+      onLoaded(std::move(onLoadedToUse))
 {
 }
 
@@ -82,6 +84,9 @@ juce::ValueTree ScopePresetTarget::capture() const
 void ScopePresetTarget::apply(const juce::ValueTree& state)
 {
     domainState.readEntriesFrom(state, handles);
+
+    if (onLoaded)
+        onLoaded(state);
 
     auto& apvts = parameters.getAudioProcessorValueTreeState();
 

@@ -20,6 +20,7 @@
 #include "Modulation/Lfo/LfoOscillator.h"
 #include "Modulation/ModWheel/ModWheelSource.h"
 #include "Modulation/ModulationRouter.h"
+#include "Modulation/ModulatorRoster.h"
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
 #include "Core/Logging/LogHistory.h"
@@ -174,6 +175,9 @@ public:
     */
     [[nodiscard]] const LfoOscillator& getLfoOscillator(int instance = 0) const noexcept;
 
+    /** Which modulators the patch holds, for the rack and the surfaces following it. Valid for as long as this processor is. */
+    [[nodiscard]] ModulatorRoster& getModulatorRoster() noexcept;
+
     /** The on-screen and computer-keyboard note input, for the keyboard strip. Valid for as long as this processor is. */
     [[nodiscard]] KeyboardInput& getKeyboardInput() noexcept;
 
@@ -226,9 +230,9 @@ private:
     // modulated reads against IT in turn.
     ModulationRouter modulationRouter;
 
-    // Below the router in the declaration order only because it is registered WITH the router rather
-    // than resolved against it; it resolves against the two registries above, exactly as the router
-    // does, so those two are what its position is load-bearing against.
+    // Directly below the router, which it writes through.
+    ModulatorRoster modulatorRoster;
+
     // Built in the constructor body, like envelopeSources below.
     std::array<std::unique_ptr<LfoOscillator>, Constants::modulatorInstanceCap> lfoOscillators;
 

@@ -17,6 +17,7 @@
 #include "Core/Presets/PresetLibrary.h"
 #include "Core/Presets/PresetSession.h"
 #include "Core/Presets/PresetTarget.h"
+#include "Core/Presets/ScopePresetTarget.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
 #include "PluginProcessor.h"
@@ -146,6 +147,65 @@ public:
             expectEquals(domainState.get(scaleMode, 0), 0.0f, "the scale mode did not reset");
             expectEquals(domainState.get(scaleCoarse, 0), 1.0f,
                          "the coarse-pitch toggle did not reset to on");
+        }
+
+        beginTest("Init holds no modulators, and a state from before the order entry holds LFO 1 and the wheel");
+        {
+            AddictiveAudioProcessor processor;
+            auto& roster = processor.getModulatorRoster();
+
+            roster.add(ModulatorRoster::Type::Envelope);
+            processor.resetToDefaultState();
+            expect(roster.getOrder().empty(), "Init kept a modulator");
+
+            auto legacy = processor.getGlobalPresetTarget().capture();
+            auto node = legacy.getChildWithName(DomainStateConfigs::domainStateTreeID);
+
+            for (int index = node.getNumChildren() - 1; index >= 0; --index)
+                if (node.getChild(index).getProperty(DomainStateConfigs::entryIdProperty).toString()
+                        == DomainStateConfigs::modulatorOrderID)
+                    node.removeChild(index, nullptr);
+
+            processor.getGlobalPresetTarget().apply(legacy);
+
+            const auto order = roster.getOrder();
+
+            expect(order.size() == 2 && order[0] == ModulationSourceId::Lfo1 && order[1] == ModulationSourceId::ModWheel,
+                   "a legacy state did not seed LFO 1 and the wheel");
+
+            // A current state's own empty list stays empty.
+            processor.resetToDefaultState();
+            processor.getGlobalPresetTarget().apply(processor.getGlobalPresetTarget().capture());
+            expect(roster.getOrder().empty(), "a current state was treated as a legacy one");
+        }
+
+        beginTest("a dock preset drops assignments of modulators it does not hold");
+        {
+            AddictiveAudioProcessor processor;
+            auto& roster = processor.getModulatorRoster();
+            auto& router = processor.getModulationRouter();
+
+            ScopePresetTarget target(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                     ParameterScope::Modulation, "modulation", "Modulation",
+                                     juce::StringArray { DomainStateConfigs::modAssignmentID, DomainStateConfigs::modStripID },
+                                     [&roster](const juce::ValueTree& state)
+                                     {
+                                         roster.seedLegacyOrder(state);
+                                         roster.dropOrphans();
+                                     });
+
+            roster.add(ModulatorRoster::Type::Lfo);
+            const auto preset = target.capture();
+
+            const auto second = roster.add(ModulatorRoster::Type::Lfo);
+            router.assign(second, ModTarget::Osc1_Cent, 0.5f, false);
+            router.assign(ModulationSourceId::AmpEnv, ModTarget::Osc1_Semitone, 0.5f, false);
+
+            target.apply(preset);
+
+            expect(! roster.contains(second));
+            expectEquals(router.findAssignment(second, ModTarget::Osc1_Cent), -1);
+            expect(router.findAssignment(ModulationSourceId::AmpEnv, ModTarget::Osc1_Semitone) >= 0);
         }
 
         beginTest("the reset reaches both halves from one call");

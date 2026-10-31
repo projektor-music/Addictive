@@ -303,6 +303,9 @@ public:
         [[nodiscard]] bool ok() const { return entriesMalformed == 0; }
     };
 
+    /** Whether `parentState` carries `handle`'s entry, which is how a state from before that entry existed is told apart. */
+    [[nodiscard]] bool hasEntryIn(const juce::ValueTree& parentState, Handle handle) const;
+
     /**
         Replaces any existing domain-state child of `parentState` with the current values.
 

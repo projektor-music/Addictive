@@ -392,6 +392,9 @@ private:
     void writeAssignment(int index, ModulationSourceId source, ModTarget target, float depth,
                          bool bipolar, bool enabled);
 
+    /** Rebuilds sourceActive from the order entry and the assignments in `buffer`, the first `count` of them. Audio thread. */
+    void refreshActiveSources(const std::array<Assignment, Constants::maxModulationAssignments>& buffer, int count) noexcept;
+
     /** Re-reads the strip entry into the per-binding amount and bypass arrays. Audio thread. */
     void refreshStrips() noexcept;
 
@@ -470,6 +473,7 @@ private:
 
     DomainStateRegistry::Handle assignmentEntry;
     DomainStateRegistry::Handle stripEntry;
+    DomainStateRegistry::Handle orderEntry;
 
     // The offset table: a target NUMBER indexes it, and it holds that target's binding index or -1.
     // Dense over the number space rather than a map, because the lookup is on the audio thread and
@@ -540,6 +544,7 @@ private:
     // The version the live buffer was built from, so beginBlock() re-reads only when it has moved.
     std::uint32_t assignmentVersion = 0;
     std::uint32_t stripVersion = 0;
+    std::uint32_t orderVersion = 0;
     bool hasReadAssignments = false;
 
     // One slot per declared ModulationSourceId, None included, so an id indexes this directly and no
@@ -547,6 +552,9 @@ private:
     static constexpr int sourceSlotCount = ModulationTargets::sourceIdCount;
 
     std::array<ModulationSource*, sourceSlotCount> sources {};
+
+    // Which sources advanceChunk() runs: every listed modulator and every assignment's source, true until the first rebuild.
+    std::array<bool, sourceSlotCount> sourceActive;
 
     ModulationContext context;
 

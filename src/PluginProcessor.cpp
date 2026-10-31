@@ -26,10 +26,12 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)
 #endif
     ), registry(*this, tempoSource), effectsPatch(domainState, registry), modulationRouter(registry, domainState),
+      modulatorRoster(modulationRouter, registry, domainState),
       modWheelSource(registry, domainState),
       overtoneEngine(registry, domainState, modulationRouter),
       effectsEngine(effectsPatch, registry, domainState, modulationRouter, tempoSource, overtoneEngine.getLastTriggeredNote()),
-      globalPresetTarget(registry, domainState, presetSession, [this] { reconcileEffectsIfOnMessageThread(); })
+      globalPresetTarget(registry, domainState, presetSession, [this] { reconcileEffectsIfOnMessageThread(); },
+                         [this](const juce::ValueTree& state) { modulatorRoster.seedLegacyOrder(state); })
 #endif
 {
     // Registered here rather than in the router's own constructor, because the router holds sources
@@ -370,6 +372,11 @@ EffectsEngine& AddictiveAudioProcessor::getEffectsEngine() noexcept
 TempoSource& AddictiveAudioProcessor::getTempoSource() noexcept
 {
     return tempoSource;
+}
+
+ModulatorRoster& AddictiveAudioProcessor::getModulatorRoster() noexcept
+{
+    return modulatorRoster;
 }
 
 const LfoOscillator& AddictiveAudioProcessor::getLfoOscillator(const int instance) const noexcept

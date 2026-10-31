@@ -849,6 +849,12 @@ public:
     /** The lane holding whether the strip is bypassed: 0 live, 1 bypassed. */
     static constexpr int modStripBypassLane = 2;
 
+    /** Which modulators the patch holds, as ModulationSourceId values in creation order; the amp envelope is never listed. */
+    static inline juce::String modulatorOrderID = "modulatorOrder";
+
+    /** Every LFO, every envelope and the wheel. */
+    static constexpr int modulatorOrderCapacity = 2 * Constants::modulatorInstanceCap + 1;
+
     /**
         The complete entry set, in the order the registry allocates it.
 
@@ -992,7 +998,9 @@ public:
               -modAssignmentLaneMax, modAssignmentLaneMax, stripDefault, 0 },
 
             { ParameterScope::Modulation, modWheelCurveID, Kind::Float,
-              lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints }
+              lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints },
+
+            { ParameterScope::Modulation, modulatorOrderID, Kind::Int, modulatorOrderCapacity, 1, 0.0f, 31.0f, alwaysZero, 0 }
         };
 
         for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
