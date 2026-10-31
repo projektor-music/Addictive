@@ -86,14 +86,14 @@ enum class ModTarget : int
 /**
     Which modulator an assignment comes from, stored the same way and frozen for the same reason.
 
-    Slot-numbered from the start even though only two exist, because renumbering breaks saved patches.
+    Numbered by hand rather than by type and instance, because renumbering breaks saved patches: the
+    first three predate the instance pools, so LFO 1 stays at 2 and LFO 2 onward follow the wheel.
 */
 enum class ModulationSourceId : int
 {
-    None    = 0,
-    AmpEnv  = 1,
-    Lfo1    = 2,
-    ModWheel = 3
+    None = 0, AmpEnv = 1, Lfo1 = 2, ModWheel = 3,
+    Lfo2 = 4, Lfo3 = 5, Lfo4 = 6, Lfo5 = 7, Lfo6 = 8, Lfo7 = 9, Lfo8 = 10,
+    Env1 = 11, Env2 = 12, Env3 = 13, Env4 = 14, Env5 = 15, Env6 = 16, Env7 = 17, Env8 = 18
 };
 
 //==============================================================================
@@ -169,6 +169,56 @@ public:
     [[nodiscard]] static constexpr ModTarget insertParamTarget(const int block, const int index) noexcept
     {
         return (ModTarget) (insertBlockBase(block) + insertParamTargetOffset + index);
+    }
+
+    //==============================================================================
+    // The envelope modulators, computed like the insert blocks.
+
+    /** One past the highest declared ModulationSourceId. */
+    static constexpr int sourceIdCount = (int) ModulationSourceId::Env8 + 1;
+
+    /** Where the envelope modulators' numbers start. */
+    static constexpr int envelopeTargetBase = 2048;
+
+    /** The stride between two envelopes: eight numbers in use, doubled for room. */
+    static constexpr int envelopeTargetStride = 16;
+
+    enum EnvelopeTargetOffset { envAttackOffset = 0, envHoldOffset, envDecayOffset, envSustainOffset, envReleaseOffset,
+                                envAttackTensionOffset, envDecayTensionOffset, envReleaseTensionOffset, envOffsetCount };
+
+    /** Envelope `instance`'s value at `offset`. @param instance 0-based. */
+    [[nodiscard]] static constexpr ModTarget envelopeTarget(const int instance, const int offset) noexcept
+    {
+        return (ModTarget) (envelopeTargetBase + instance * envelopeTargetStride + offset);
+    }
+
+    /** Envelope `instance`'s source id. @param instance 0-based. */
+    [[nodiscard]] static constexpr ModulationSourceId envelopeSource(const int instance) noexcept
+    {
+        return (ModulationSourceId) ((int) ModulationSourceId::Env1 + instance);
+    }
+
+    /** LFO `instance`'s source id. @param instance 0-based. */
+    [[nodiscard]] static constexpr ModulationSourceId lfoSource(const int instance) noexcept
+    {
+        return instance == 0 ? ModulationSourceId::Lfo1 : (ModulationSourceId) (3 + instance);
+    }
+
+    /** `source`'s 0-based envelope instance, or -1 for any other modulator. */
+    [[nodiscard]] static constexpr int envelopeInstanceOf(const ModulationSourceId source) noexcept
+    {
+        return source >= ModulationSourceId::Env1 && source <= ModulationSourceId::Env8
+                   ? (int) source - (int) ModulationSourceId::Env1
+                   : -1;
+    }
+
+    /** `source`'s 0-based LFO instance, or -1 for any other modulator. */
+    [[nodiscard]] static constexpr int lfoInstanceOf(const ModulationSourceId source) noexcept
+    {
+        if (source == ModulationSourceId::Lfo1)
+            return 0;
+
+        return source >= ModulationSourceId::Lfo2 && source <= ModulationSourceId::Lfo8 ? (int) source - 3 : -1;
     }
 
     //==============================================================================
@@ -274,31 +324,56 @@ public:
     /** Where depth target numbers start; above every amount number, and frozen like them. */
     static constexpr int depthTargetOffset = 65536;
 
-    /** Numbers per real target in the depth family: one per ModulationSourceId value. */
+    /** Numbers per real target in the classic depth family: one per ModulationSourceId value below this. */
     static constexpr int depthSourceStride = 4;
 
     /** How many assignments one modulator may hold on one target. */
     static constexpr int maxAssignmentsPerPair = 4;
 
-    /** Depth numbers per real target: one per (ModulationSourceId value, occurrence). */
+    /** Classic depth numbers per real target: one per (ModulationSourceId value, occurrence). */
     static constexpr int depthSlotsPerTarget = depthSourceStride * maxAssignmentsPerPair;
 
-    // A modulator past the stride would make two pairs share a depth number.
+    /** The depth slots the router allocates per real target. */
+    static constexpr int routerDepthSlotsPerTarget = sourceIdCount * maxAssignmentsPerPair;
+
+    /** Where depth numbers for source ids at or above depthSourceStride start, keeping every earlier number frozen. */
+    static constexpr int extendedDepthOffset = 524288;
+
+    /** Depth numbers per real target in the extended family: source ids 4..31, four occurrences each. */
+    static constexpr int extendedDepthSlotsPerTarget = 112;
+
+    // The first modulators must keep the numbers saved patches hold.
     static_assert((int) ModulationSourceId::ModWheel < depthSourceStride, "a modulator has outgrown the depth stride");
+
+    // A source past the extended family would make two pairs share a depth number.
+    static_assert((sourceIdCount - depthSourceStride) * maxAssignmentsPerPair <= extendedDepthSlotsPerTarget,
+                  "a modulator has outgrown the extended depth family");
 
     // Amounts past the offset would make an amount number read as a depth.
     static_assert(largestAmountTargetNumber < depthTargetOffset, "the amount targets have grown into the depth targets' numbers");
 
-    /** The largest depth number: the largest real target's last source's last occurrence. */
+    // The classic family past the offset would make one of its numbers read as an extended one.
+    static_assert(depthTargetOffset + largestTargetNumber * depthSlotsPerTarget + depthSlotsPerTarget - 1 < extendedDepthOffset,
+                  "the classic depth numbers have grown into the extended family");
+
+    // An envelope past the effect base would make its numbers read as an effect's.
+    static_assert(envelopeTargetBase + Constants::modulatorInstanceCap * envelopeTargetStride - 1 < effectTargetBase,
+                  "the envelopes have grown into the effect targets' numbers");
+
+    /** The largest depth number: the largest real target's last extended source's last occurrence. */
     static constexpr int largestDepthTargetNumber =
-        depthTargetOffset + largestTargetNumber * depthSlotsPerTarget + depthSlotsPerTarget - 1;
+        extendedDepthOffset + largestTargetNumber * extendedDepthSlotsPerTarget + extendedDepthSlotsPerTarget - 1;
 
     /** The target that modulates the depth of `source`'s `occurrence`-th assignment on the real target `target`. */
     [[nodiscard]] static constexpr ModTarget depthTargetFor(const ModulationSourceId source, const ModTarget target,
                                                             const int occurrence = 0) noexcept
     {
-        return (ModTarget) (depthTargetOffset + (int) target * depthSlotsPerTarget
-                            + (int) source * maxAssignmentsPerPair + occurrence);
+        if ((int) source < depthSourceStride)
+            return (ModTarget) (depthTargetOffset + (int) target * depthSlotsPerTarget
+                                + (int) source * maxAssignmentsPerPair + occurrence);
+
+        return (ModTarget) (extendedDepthOffset + (int) target * extendedDepthSlotsPerTarget
+                            + ((int) source - depthSourceStride) * maxAssignmentsPerPair + occurrence);
     }
 
     /** Whether `target` is a depth target. */
@@ -310,19 +385,29 @@ public:
     /** The real target whose assignment a depth target scales. */
     [[nodiscard]] static constexpr ModTarget depthBaseTargetOf(const ModTarget target) noexcept
     {
+        if ((int) target >= extendedDepthOffset)
+            return (ModTarget) (((int) target - extendedDepthOffset) / extendedDepthSlotsPerTarget);
+
         return (ModTarget) (((int) target - depthTargetOffset) / depthSlotsPerTarget);
     }
 
     /** The modulator whose assignment a depth target scales. */
     [[nodiscard]] static constexpr ModulationSourceId depthSourceOf(const ModTarget target) noexcept
     {
-        return (ModulationSourceId) ((((int) target - depthTargetOffset) % depthSlotsPerTarget) / maxAssignmentsPerPair);
+        if ((int) target >= extendedDepthOffset)
+            return (ModulationSourceId) (depthSourceStride
+                                         + (((int) target - extendedDepthOffset) % extendedDepthSlotsPerTarget)
+                                               / maxAssignmentsPerPair);
+
+        return (ModulationSourceId) (((int) target - depthTargetOffset) % depthSlotsPerTarget / maxAssignmentsPerPair);
     }
 
     /** Which of its modulator's assignments on the base target a depth target scales, 0-based. */
     [[nodiscard]] static constexpr int depthOccurrenceOf(const ModTarget target) noexcept
     {
-        return ((int) target - depthTargetOffset) % maxAssignmentsPerPair;
+        const int base = (int) target >= extendedDepthOffset ? extendedDepthOffset : depthTargetOffset;
+
+        return ((int) target - base) % maxAssignmentsPerPair;
     }
 
     /** Whether `target` is an amount target rather than a real value or a depth. */

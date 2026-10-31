@@ -140,6 +140,8 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     drivenBindings.reserve(bindings.size());
     drivenAmountBindings.reserve(bindings.size());
     drivenDepthBindings.reserve(bindings.size());
+    writtenDepthSlots.reserve((size_t) Constants::maxModulationAssignments);
+    countedBindings.reserve((size_t) Constants::maxModulationAssignments);
 }
 
 void ModulationRouter::bindAmountTargets()
@@ -167,7 +169,7 @@ void ModulationRouter::bindDepthTargets()
 {
     depthBindingStart = bindings.size();
 
-    const auto slots = realBindingCount * (size_t) ModulationTargets::depthSlotsPerTarget;
+    const auto slots = realBindingCount * (size_t) ModulationTargets::routerDepthSlotsPerTarget;
     depthBindingFor.assign(slots, -1);
     depthBases = std::vector<std::atomic<float>>(slots);
 
@@ -176,7 +178,7 @@ void ModulationRouter::bindDepthTargets()
 
     for (size_t real = 0; real < realBindingCount; ++real)
     {
-        for (int source = (int) ModulationSourceId::None + 1; source < ModulationTargets::depthSourceStride; ++source)
+        for (int source = (int) ModulationSourceId::None + 1; source < ModulationTargets::sourceIdCount; ++source)
         {
             for (int occurrence = 0; occurrence < ModulationTargets::maxAssignmentsPerPair; ++occurrence)
             {
@@ -261,7 +263,7 @@ int ModulationRouter::indexFor(const ModTarget target) const noexcept
         const int real = indexFor(ModulationTargets::depthBaseTargetOf(target));
         const int source = (int) ModulationTargets::depthSourceOf(target);
 
-        if (real < 0 || (size_t) real >= realBindingCount)
+        if (real < 0 || (size_t) real >= realBindingCount || source >= ModulationTargets::sourceIdCount)
             return -1;
 
         return depthBindingFor[depthSlotOf((size_t) real, source, ModulationTargets::depthOccurrenceOf(target))];
@@ -423,9 +425,11 @@ void ModulationRouter::refreshAssignments()
 
     assignmentCountsPerBuffer[(size_t) spare] = count;
 
-    // Every slot is cleared first, so a removed assignment's depth binding falls back to zero.
-    for (auto& depthBase : depthBases)
-        depthBase.store(0.0f, std::memory_order_relaxed);
+    // Every slot the last rebuild wrote is cleared first, so a removed assignment's depth binding falls back to zero.
+    for (const auto slot : writtenDepthSlots)
+        depthBases[slot].store(0.0f, std::memory_order_relaxed);
+
+    writtenDepthSlots.clear();
 
     for (int index = 0; index < count; ++index)
     {
@@ -433,17 +437,23 @@ void ModulationRouter::refreshAssignments()
         const int binding = indexFor(assignment.target);
 
         if (binding >= 0 && (size_t) binding < realBindingCount
-            && juce::isPositiveAndBelow((int) assignment.source, ModulationTargets::depthSourceStride)
+            && juce::isPositiveAndBelow((int) assignment.source, ModulationTargets::sourceIdCount)
             && juce::isPositiveAndBelow(assignment.occurrence, ModulationTargets::maxAssignmentsPerPair))
-            depthBases[depthSlotOf((size_t) binding, (int) assignment.source, assignment.occurrence)]
-                .store(assignment.depth, std::memory_order_relaxed);
+        {
+            const auto slot = depthSlotOf((size_t) binding, (int) assignment.source, assignment.occurrence);
+
+            depthBases[slot].store(assignment.depth, std::memory_order_relaxed);
+            writtenDepthSlots.push_back(slot);
+        }
     }
 
     // The per-target counts and the driven list are rebuilt here rather than per chunk, because both
     // change only when the assignment list does -- and the count is what every consumer's read
     // branches on, so recomputing it per chunk would be work nothing could observe.
-    for (auto& targetCount : assignmentCounts)
-        targetCount.store(0, std::memory_order_relaxed);
+    for (const int binding : countedBindings)
+        assignmentCounts[(size_t) binding].store(0, std::memory_order_relaxed);
+
+    countedBindings.clear();
 
     drivenBindings.clear();
     drivenAmountBindings.clear();
@@ -467,6 +477,8 @@ void ModulationRouter::refreshAssignments()
 
         if (assignmentCounts[(size_t) binding].fetch_add(1, std::memory_order_relaxed) == 0)
         {
+            countedBindings.push_back(binding);
+
             if (isDepthBinding(binding))
                 drivenDepthBindings.push_back(binding);
             else if (isAmountBinding(binding))
@@ -640,7 +652,7 @@ float ModulationRouter::amountFor(const int binding, const int voice) const noex
 float ModulationRouter::depthFor(const int binding, const ModulationSourceId source, const int occurrence,
                                  const int voice, const float plain) const noexcept
 {
-    if (! juce::isPositiveAndBelow((int) source, ModulationTargets::depthSourceStride)
+    if (! juce::isPositiveAndBelow((int) source, ModulationTargets::sourceIdCount)
         || ! juce::isPositiveAndBelow(occurrence, ModulationTargets::maxAssignmentsPerPair))
         return plain;
 

@@ -180,6 +180,27 @@ public:
                    != ModulationTargets::depthTargetFor(ModulationSourceId::Lfo1, first, 1));
         }
 
+        beginTest("a depth number saved before the extended family keeps its number");
+        {
+            expectEquals((int) ModulationTargets::depthTargetFor(ModulationSourceId::AmpEnv, ModTarget::Osc1_Cent, 1), 65589);
+        }
+
+        beginTest("a depth target round-trips in both families");
+        {
+            for (const auto source : { ModulationSourceId::Lfo1, ModulationSourceId::ModWheel, ModulationSourceId::Lfo2,
+                                       ModulationSourceId::Env8 })
+                for (const auto target : { ModTarget::Osc1_Octave, (ModTarget) ModulationTargets::largestTargetNumber })
+                    for (int occurrence = 0; occurrence < ModulationTargets::maxAssignmentsPerPair; ++occurrence)
+                    {
+                        const auto depth = ModulationTargets::depthTargetFor(source, target, occurrence);
+
+                        expect(ModulationTargets::depthBaseTargetOf(depth) == target);
+                        expect(ModulationTargets::depthSourceOf(depth) == source);
+                        expectEquals(ModulationTargets::depthOccurrenceOf(depth), occurrence);
+                        expect((int) depth <= ModulationTargets::largestDepthTargetNumber);
+                    }
+        }
+
         beginTest("every source id is distinct, and None is zero");
         {
             expectEquals((int) ModulationSourceId::None, 0);

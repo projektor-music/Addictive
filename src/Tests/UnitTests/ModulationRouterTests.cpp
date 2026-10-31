@@ -828,6 +828,40 @@ public:
             expectWithinAbsoluteError(fixture.read(target, 0), expected, 1.0e-3f);
         }
 
+        beginTest("a depth in the extended family resolves, and removing it restores the plain depth");
+        {
+            Fixture fixture;
+
+            FixedModulationSource last(false);
+            fixture.router.addSource(ModulationSourceId::Env8, last);
+
+            const auto target = ModTarget::Osc1_OutputVolume;
+            const auto range = fixture.rangeOf(target);
+            const float base = fixture.baseOf(target);
+            const auto depth = ModulationTargets::depthTargetFor(ModulationSourceId::Env8, target);
+
+            fixture.router.assign(ModulationSourceId::Env8, target, 0.5f, false);
+            last.setValue(0.2f);
+
+            fixture.router.assign(ModulationSourceId::AmpEnv, depth, -0.125f, false);
+            fixture.shared.setValue(1.0f);
+
+            fixture.block();
+
+            const auto expectedAt = [&](const float excursion)
+            {
+                return range.convertFrom0to1(juce::jlimit(0.0f, 1.0f, range.convertTo0to1(base) + excursion));
+            };
+
+            // A depth of a half, less a quarter from the depth target's -1..1 range.
+            expectWithinAbsoluteError(fixture.read(target, 0), expectedAt(0.05f), 1.0e-3f);
+
+            fixture.router.removeAssignment(fixture.router.findAssignment(ModulationSourceId::AmpEnv, depth));
+            fixture.block();
+
+            expectWithinAbsoluteError(fixture.read(target, 0), expectedAt(0.1f), 1.0e-3f);
+        }
+
         beginTest("removing an assignment removes the assignments onto its depth");
         {
             Fixture fixture;

@@ -297,6 +297,9 @@ public:
     /** How many instances of one effect type a patch may hold, which is also how many parameter sets that type pre-allocates. */
     static constexpr int effectInstanceCap = 8;
 
+    /** How many instances of one modulator type a patch can hold. */
+    static constexpr int modulatorInstanceCap = 8;
+
     /** How many cables one node may carry, which bounds the per-cable parameters a node pre-allocates. */
     static constexpr int effectCablesPerNode = 8;
 

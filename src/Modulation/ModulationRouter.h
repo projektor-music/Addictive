@@ -434,7 +434,7 @@ private:
     /** The index into depthBindingFor and depthBases of real `binding`'s depth for `source`'s `occurrence`-th assignment. */
     [[nodiscard]] static size_t depthSlotOf(size_t binding, int source, int occurrence) noexcept
     {
-        return binding * (size_t) ModulationTargets::depthSlotsPerTarget
+        return binding * (size_t) ModulationTargets::routerDepthSlotsPerTarget
              + (size_t) source * (size_t) ModulationTargets::maxAssignmentsPerPair + (size_t) occurrence;
     }
 
@@ -505,6 +505,10 @@ private:
     // The depth bindings with at least one live assignment, resolved before every other kind.
     std::vector<int> drivenDepthBindings;
 
+    // The depth slots and bindings the last rebuild wrote, because a full clear would cost every target on the audio thread.
+    std::vector<size_t> writtenDepthSlots;
+    std::vector<int> countedBindings;
+
     // Allocated in the CONSTRUCTOR rather than in prepare(), because a ModulatedRead points straight
     // into these: a consumer that resolved before the first prepare() would be left holding freed
     // memory by the resize. Their sizes are known from the binding table, which never changes.
@@ -540,7 +544,7 @@ private:
 
     // One slot per declared ModulationSourceId, None included, so an id indexes this directly and no
     // call site has to subtract one.
-    static constexpr int sourceSlotCount = 4;
+    static constexpr int sourceSlotCount = ModulationTargets::sourceIdCount;
 
     std::array<ModulationSource*, sourceSlotCount> sources {};
 
