@@ -581,7 +581,7 @@ private:
     /** The saw amplitude series the plugin's real harmonic defaults use, at test scale. */
     static float sawDefault(int element)
     {
-        return 0.67f / (float) (element + 1);
+        return DomainStateConfigs::standardSeriesGain / (float) (element + 1);
     }
 
     // Every scope, listed because nothing in the enum enumerates itself. An enumerator added

@@ -656,3 +656,6 @@ A panel's visibility pass once called setInterceptsMouseClicks(true, true) on ev
 
 ### 2026-10-31 · #mixer,tests · src/Mix/MixerEngine.h
 Tests hold AddictiveAudioProcessor on the stack, so a few hundred kilobytes of std::array in a member overflow it; bash reports that as exit 127 with no output, and PowerShell shows C00000FD.
+
+### 2026-10-31 · #dsp,level · src/Core/Parameters/DomainStateConfigs.h
+A default saw's peak is 1.852 x its series gain, because the alternating phases hold its crest factor there, so 0.54 sits at 0 dB.

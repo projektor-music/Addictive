@@ -221,11 +221,11 @@ public:
             expectEquals(nameOf(registry, watcher, volume, last),
                          "Harmonic " + juce::String(last + 1) + " Volume");
 
-            // 0.67 / 7, because the element named "Harmonic 7" is the one at index 6. That the
+            // 0.54 / 7, because the element named "Harmonic 7" is the one at index 6. That the
             // arithmetic uses the displayed number rather than the element's is the check worth
             // having, and these are the two strings the parameter suite used to assert.
-            expectEquals(textOf(registry, watcher, volume, 6), juce::String("0.096"));
-            expectEquals(textOf(registry, watcher, volume, 0), juce::String("0.670"));
+            expectEquals(textOf(registry, watcher, volume, 6), juce::String("0.077"));
+            expectEquals(textOf(registry, watcher, volume, 0), juce::String("0.540"));
         }
 
         beginTest("the phase array names and prints by the same rules as the volume array");

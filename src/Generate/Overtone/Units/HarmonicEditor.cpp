@@ -511,7 +511,7 @@ void HarmonicEditor::repositionViewport(const juce::Rectangle<int> viewportArea)
 float HarmonicEditor::calculateSlopedSliderValue(const double paramValue, const int harmonicIndex, const double slopeAmount,
                                                  const float snapAmount, const bool snapToHalf)
 {
-    const double defaultValue = 0.67 / (harmonicIndex + 1);
+    const double defaultValue = (double) DomainStateConfigs::standardSeriesGain / (harmonicIndex + 1);
     const double relative = (paramValue < defaultValue)
         ? 0.5 * (paramValue / defaultValue)
         : 0.5 + 0.5 * ((paramValue - defaultValue) / (1.0 - defaultValue));
@@ -526,7 +526,7 @@ float HarmonicEditor::calculateSlopedSliderValue(const double paramValue, const 
 float HarmonicEditor::calculateInverseSlopedSliderValue(const double sliderValue, const int harmonicIndex, const double slopeAmount,
                                                         const float snapAmount, const bool snapToHalf)
 {
-    const double defaultValue = 0.67 / (harmonicIndex + 1);
+    const double defaultValue = (double) DomainStateConfigs::standardSeriesGain / (harmonicIndex + 1);
     const double pivot = (1.0 - slopeAmount) * defaultValue + slopeAmount * 0.5;
     double tmp = sliderValue;
 

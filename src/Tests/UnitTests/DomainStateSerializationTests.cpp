@@ -458,7 +458,7 @@ private:
     /** A formula default, so a reset is distinguishable from a zero-fill in every assertion below. */
     static float arrayDefault(int element)
     {
-        return 0.67f / (float) (element + 1);
+        return DomainStateConfigs::standardSeriesGain / (float) (element + 1);
     }
 
     /** What a strided entry's (element, lane) holds in the round-trip tests. */

@@ -70,8 +70,8 @@
     becomes visible. Same name, same enum, two references, and neither is wrong for the other's job.
 
     **The reference is lower than the amplitudes alone suggest**, and a caller reasoning about what
-    will overflow needs to know why. The default saw's 512 partials sum to a peak of roughly 1.24,
-    not to the ~2.5 the 0.67/n series implies, because the alternating phase defaults exist
+    will overflow needs to know why. The default saw's 512 partials sum to a peak of roughly 1.0,
+    not to the ~2.0 the standard series implies, because the alternating phase defaults exist
     specifically to keep its crest factor low. A handful of near-aligned partials can therefore
     exceed it easily -- overflow in absolute mode is a normal sight, not an edge case.
 

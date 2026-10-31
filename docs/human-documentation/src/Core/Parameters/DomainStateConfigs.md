@@ -327,3 +327,5 @@ sorted, still flat and still neutral -- rather than a shape nobody drew.
 **`chainPhaseCyclesID` (2026-10-29).** One Bool per insert block, default off, so a remap's Phase Cycles choice is saved with the patch; it is domain state rather than a parameter because the developer settled that it is not modulatable.
 
 **2026-10-31:** Per-generator entries are declared in one loop, and `generator_roster` and `osc_amp_env` join them for the multi-generator design.
+
+The standard series gain moved from 0.67 to 0.54 because the default saw peaked at +1.85 dB, and the fixed trim on the output was rejected.

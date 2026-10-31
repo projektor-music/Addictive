@@ -78,7 +78,7 @@ public:
         How a value's default is produced, given its element index and its lane.
 
         A function rather than a stored constant because the defaults that matter here are formulas of
-        the index -- a saw's harmonic volumes are 0.67f / (element + 1), which as 512 authored numbers
+        the index -- a saw's harmonic volumes are standardSeriesGain / (element + 1), which as 512 authored numbers
         would be unreadable and unmaintainable. `lane` is always 0 for a stride-1 entry.
 
         Evaluated once per (element, lane) at registry construction and never again, so it may be as
@@ -321,10 +321,13 @@ public:
     */
     static inline juce::String harmonicVolumeID = "harmonic_volume";
 
+    /** The standard series' first harmonic; the default saw peaks at about full scale with it. */
+    static constexpr float standardSeriesGain = 0.54f;
+
     /**
         Harmonic `element`'s default volume, as a 0..1 gain. Element is 0-based.
 
-        The sawtooth the plugin must open on. 0.67 / (partial) is a musical choice rather than an
+        The sawtooth the plugin must open on. standardSeriesGain / (partial) is a musical choice rather than an
         arbitrary rolloff: it is the "standard series" the harmonic editor's slope control blends
         toward and that its 0.5 snap position snaps to, so changing it changes what "standard" means
         in more than one place.
@@ -347,7 +350,7 @@ public:
     {
         const juce::NormalisableRange<float> apvtsGrid(0.0f, 1.0f, 0.0000001f);
 
-        return apvtsGrid.snapToLegalValue(0.67f / (float) (element + 1));
+        return apvtsGrid.snapToLegalValue(standardSeriesGain / (float) (element + 1));
     }
 
     /**

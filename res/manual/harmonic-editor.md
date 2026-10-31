@@ -24,7 +24,7 @@ How loud each harmonic is.
 
 ### Expert
 
-From 0 to 1 per harmonic; the default gives harmonic n a level of 0.67 / n, which is a sawtooth. Silence every even harmonic for a hollow, square-like tone, or keep only a few low harmonics for an organ.
+From 0 to 1 per harmonic; the default gives harmonic n a level of 0.54 / n, which is a sawtooth. Silence every even harmonic for a hollow, square-like tone, or keep only a few low harmonics for an organ.
 
 ## Harmonic Phase {#harmonic_phase}
 

@@ -17,6 +17,62 @@
   <PARAM id="audioIn1_out1_c6" value="0.0"/>
   <PARAM id="audioIn1_out1_c7" value="0.0"/>
   <PARAM id="audioIn1_out1_c8" value="0.0"/>
+  <PARAM id="audioIn2_out1_c1" value="0.0"/>
+  <PARAM id="audioIn2_out1_c2" value="0.0"/>
+  <PARAM id="audioIn2_out1_c3" value="0.0"/>
+  <PARAM id="audioIn2_out1_c4" value="0.0"/>
+  <PARAM id="audioIn2_out1_c5" value="0.0"/>
+  <PARAM id="audioIn2_out1_c6" value="0.0"/>
+  <PARAM id="audioIn2_out1_c7" value="0.0"/>
+  <PARAM id="audioIn2_out1_c8" value="0.0"/>
+  <PARAM id="audioIn3_out1_c1" value="0.0"/>
+  <PARAM id="audioIn3_out1_c2" value="0.0"/>
+  <PARAM id="audioIn3_out1_c3" value="0.0"/>
+  <PARAM id="audioIn3_out1_c4" value="0.0"/>
+  <PARAM id="audioIn3_out1_c5" value="0.0"/>
+  <PARAM id="audioIn3_out1_c6" value="0.0"/>
+  <PARAM id="audioIn3_out1_c7" value="0.0"/>
+  <PARAM id="audioIn3_out1_c8" value="0.0"/>
+  <PARAM id="audioIn4_out1_c1" value="0.0"/>
+  <PARAM id="audioIn4_out1_c2" value="0.0"/>
+  <PARAM id="audioIn4_out1_c3" value="0.0"/>
+  <PARAM id="audioIn4_out1_c4" value="0.0"/>
+  <PARAM id="audioIn4_out1_c5" value="0.0"/>
+  <PARAM id="audioIn4_out1_c6" value="0.0"/>
+  <PARAM id="audioIn4_out1_c7" value="0.0"/>
+  <PARAM id="audioIn4_out1_c8" value="0.0"/>
+  <PARAM id="audioIn5_out1_c1" value="0.0"/>
+  <PARAM id="audioIn5_out1_c2" value="0.0"/>
+  <PARAM id="audioIn5_out1_c3" value="0.0"/>
+  <PARAM id="audioIn5_out1_c4" value="0.0"/>
+  <PARAM id="audioIn5_out1_c5" value="0.0"/>
+  <PARAM id="audioIn5_out1_c6" value="0.0"/>
+  <PARAM id="audioIn5_out1_c7" value="0.0"/>
+  <PARAM id="audioIn5_out1_c8" value="0.0"/>
+  <PARAM id="audioIn6_out1_c1" value="0.0"/>
+  <PARAM id="audioIn6_out1_c2" value="0.0"/>
+  <PARAM id="audioIn6_out1_c3" value="0.0"/>
+  <PARAM id="audioIn6_out1_c4" value="0.0"/>
+  <PARAM id="audioIn6_out1_c5" value="0.0"/>
+  <PARAM id="audioIn6_out1_c6" value="0.0"/>
+  <PARAM id="audioIn6_out1_c7" value="0.0"/>
+  <PARAM id="audioIn6_out1_c8" value="0.0"/>
+  <PARAM id="audioIn7_out1_c1" value="0.0"/>
+  <PARAM id="audioIn7_out1_c2" value="0.0"/>
+  <PARAM id="audioIn7_out1_c3" value="0.0"/>
+  <PARAM id="audioIn7_out1_c4" value="0.0"/>
+  <PARAM id="audioIn7_out1_c5" value="0.0"/>
+  <PARAM id="audioIn7_out1_c6" value="0.0"/>
+  <PARAM id="audioIn7_out1_c7" value="0.0"/>
+  <PARAM id="audioIn7_out1_c8" value="0.0"/>
+  <PARAM id="audioIn8_out1_c1" value="0.0"/>
+  <PARAM id="audioIn8_out1_c2" value="0.0"/>
+  <PARAM id="audioIn8_out1_c3" value="0.0"/>
+  <PARAM id="audioIn8_out1_c4" value="0.0"/>
+  <PARAM id="audioIn8_out1_c5" value="0.0"/>
+  <PARAM id="audioIn8_out1_c6" value="0.0"/>
+  <PARAM id="audioIn8_out1_c7" value="0.0"/>
+  <PARAM id="audioIn8_out1_c8" value="0.0"/>
   <PARAM id="audioOut1_in1_c1" value="0.0"/>
   <PARAM id="audioOut1_in1_c2" value="0.0"/>
   <PARAM id="audioOut1_in1_c3" value="0.0"/>
@@ -971,6 +1027,70 @@
   <PARAM id="dist8_postTilt" value="0.0"/>
   <PARAM id="dist8_preHighCut" value="20000.0"/>
   <PARAM id="dist8_preLowCut" value="20.0"/>
+  <PARAM id="env1Attack" value="2.0"/>
+  <PARAM id="env1AttackTension" value="0.5"/>
+  <PARAM id="env1Decay" value="500.0"/>
+  <PARAM id="env1DecayTension" value="0.5"/>
+  <PARAM id="env1Hold" value="0.0"/>
+  <PARAM id="env1Release" value="49.99999618530273"/>
+  <PARAM id="env1ReleaseTension" value="0.5"/>
+  <PARAM id="env1Sustain" value="0.0"/>
+  <PARAM id="env2Attack" value="2.0"/>
+  <PARAM id="env2AttackTension" value="0.5"/>
+  <PARAM id="env2Decay" value="500.0"/>
+  <PARAM id="env2DecayTension" value="0.5"/>
+  <PARAM id="env2Hold" value="0.0"/>
+  <PARAM id="env2Release" value="49.99999618530273"/>
+  <PARAM id="env2ReleaseTension" value="0.5"/>
+  <PARAM id="env2Sustain" value="0.0"/>
+  <PARAM id="env3Attack" value="2.0"/>
+  <PARAM id="env3AttackTension" value="0.5"/>
+  <PARAM id="env3Decay" value="500.0"/>
+  <PARAM id="env3DecayTension" value="0.5"/>
+  <PARAM id="env3Hold" value="0.0"/>
+  <PARAM id="env3Release" value="49.99999618530273"/>
+  <PARAM id="env3ReleaseTension" value="0.5"/>
+  <PARAM id="env3Sustain" value="0.0"/>
+  <PARAM id="env4Attack" value="2.0"/>
+  <PARAM id="env4AttackTension" value="0.5"/>
+  <PARAM id="env4Decay" value="500.0"/>
+  <PARAM id="env4DecayTension" value="0.5"/>
+  <PARAM id="env4Hold" value="0.0"/>
+  <PARAM id="env4Release" value="49.99999618530273"/>
+  <PARAM id="env4ReleaseTension" value="0.5"/>
+  <PARAM id="env4Sustain" value="0.0"/>
+  <PARAM id="env5Attack" value="2.0"/>
+  <PARAM id="env5AttackTension" value="0.5"/>
+  <PARAM id="env5Decay" value="500.0"/>
+  <PARAM id="env5DecayTension" value="0.5"/>
+  <PARAM id="env5Hold" value="0.0"/>
+  <PARAM id="env5Release" value="49.99999618530273"/>
+  <PARAM id="env5ReleaseTension" value="0.5"/>
+  <PARAM id="env5Sustain" value="0.0"/>
+  <PARAM id="env6Attack" value="2.0"/>
+  <PARAM id="env6AttackTension" value="0.5"/>
+  <PARAM id="env6Decay" value="500.0"/>
+  <PARAM id="env6DecayTension" value="0.5"/>
+  <PARAM id="env6Hold" value="0.0"/>
+  <PARAM id="env6Release" value="49.99999618530273"/>
+  <PARAM id="env6ReleaseTension" value="0.5"/>
+  <PARAM id="env6Sustain" value="0.0"/>
+  <PARAM id="env7Attack" value="2.0"/>
+  <PARAM id="env7AttackTension" value="0.5"/>
+  <PARAM id="env7Decay" value="500.0"/>
+  <PARAM id="env7DecayTension" value="0.5"/>
+  <PARAM id="env7Hold" value="0.0"/>
+  <PARAM id="env7Release" value="49.99999618530273"/>
+  <PARAM id="env7ReleaseTension" value="0.5"/>
+  <PARAM id="env7Sustain" value="0.0"/>
+  <PARAM id="env8Attack" value="2.0"/>
+  <PARAM id="env8AttackTension" value="0.5"/>
+  <PARAM id="env8Decay" value="500.0"/>
+  <PARAM id="env8DecayTension" value="0.5"/>
+  <PARAM id="env8Hold" value="0.0"/>
+  <PARAM id="env8Release" value="49.99999618530273"/>
+  <PARAM id="env8ReleaseTension" value="0.5"/>
+  <PARAM id="env8Sustain" value="0.0"/>
   <PARAM id="eq1_b1Freq" value="60.0"/>
   <PARAM id="eq1_b1Gain" value="0.0"/>
   <PARAM id="eq1_b1Q" value="0.7100000381469727"/>
@@ -1502,6 +1622,165 @@
   <PARAM id="frequencyOffset" value="0.0"/>
   <PARAM id="glideTime" value="0.0"/>
   <PARAM id="lfo1Rate" value="4.0"/>
+  <PARAM id="lfo2Rate" value="4.0"/>
+  <PARAM id="lfo3Rate" value="4.0"/>
+  <PARAM id="lfo4Rate" value="4.0"/>
+  <PARAM id="lfo5Rate" value="4.0"/>
+  <PARAM id="lfo6Rate" value="4.0"/>
+  <PARAM id="lfo7Rate" value="4.0"/>
+  <PARAM id="lfo8Rate" value="4.0"/>
+  <PARAM id="mix_ch1_pan" value="0.0"/>
+  <PARAM id="mix_ch1_volume" value="0.0"/>
+  <PARAM id="mix_ch1_width" value="100.0"/>
+  <PARAM id="mix_ch2_pan" value="0.0"/>
+  <PARAM id="mix_ch2_volume" value="0.0"/>
+  <PARAM id="mix_ch2_width" value="100.0"/>
+  <PARAM id="mix_ch3_pan" value="0.0"/>
+  <PARAM id="mix_ch3_volume" value="0.0"/>
+  <PARAM id="mix_ch3_width" value="100.0"/>
+  <PARAM id="mix_ch4_pan" value="0.0"/>
+  <PARAM id="mix_ch4_volume" value="0.0"/>
+  <PARAM id="mix_ch4_width" value="100.0"/>
+  <PARAM id="mix_ch5_pan" value="0.0"/>
+  <PARAM id="mix_ch5_volume" value="0.0"/>
+  <PARAM id="mix_ch5_width" value="100.0"/>
+  <PARAM id="mix_ch6_pan" value="0.0"/>
+  <PARAM id="mix_ch6_volume" value="0.0"/>
+  <PARAM id="mix_ch6_width" value="100.0"/>
+  <PARAM id="mix_ch7_pan" value="0.0"/>
+  <PARAM id="mix_ch7_volume" value="0.0"/>
+  <PARAM id="mix_ch7_width" value="100.0"/>
+  <PARAM id="mix_ch8_pan" value="0.0"/>
+  <PARAM id="mix_ch8_volume" value="0.0"/>
+  <PARAM id="mix_ch8_width" value="100.0"/>
+  <PARAM id="mix_mod_m1_m1" value="0.0"/>
+  <PARAM id="mix_mod_m1_m2" value="0.0"/>
+  <PARAM id="mix_mod_m1_m3" value="0.0"/>
+  <PARAM id="mix_mod_m1_m4" value="0.0"/>
+  <PARAM id="mix_mod_m1_m5" value="0.0"/>
+  <PARAM id="mix_mod_m1_m6" value="0.0"/>
+  <PARAM id="mix_mod_m1_m7" value="0.0"/>
+  <PARAM id="mix_mod_m1_m8" value="0.0"/>
+  <PARAM id="mix_mod_m2_m1" value="0.0"/>
+  <PARAM id="mix_mod_m2_m2" value="0.0"/>
+  <PARAM id="mix_mod_m2_m3" value="0.0"/>
+  <PARAM id="mix_mod_m2_m4" value="0.0"/>
+  <PARAM id="mix_mod_m2_m5" value="0.0"/>
+  <PARAM id="mix_mod_m2_m6" value="0.0"/>
+  <PARAM id="mix_mod_m2_m7" value="0.0"/>
+  <PARAM id="mix_mod_m2_m8" value="0.0"/>
+  <PARAM id="mix_mod_m3_m1" value="0.0"/>
+  <PARAM id="mix_mod_m3_m2" value="0.0"/>
+  <PARAM id="mix_mod_m3_m3" value="0.0"/>
+  <PARAM id="mix_mod_m3_m4" value="0.0"/>
+  <PARAM id="mix_mod_m3_m5" value="0.0"/>
+  <PARAM id="mix_mod_m3_m6" value="0.0"/>
+  <PARAM id="mix_mod_m3_m7" value="0.0"/>
+  <PARAM id="mix_mod_m3_m8" value="0.0"/>
+  <PARAM id="mix_mod_m4_m1" value="0.0"/>
+  <PARAM id="mix_mod_m4_m2" value="0.0"/>
+  <PARAM id="mix_mod_m4_m3" value="0.0"/>
+  <PARAM id="mix_mod_m4_m4" value="0.0"/>
+  <PARAM id="mix_mod_m4_m5" value="0.0"/>
+  <PARAM id="mix_mod_m4_m6" value="0.0"/>
+  <PARAM id="mix_mod_m4_m7" value="0.0"/>
+  <PARAM id="mix_mod_m4_m8" value="0.0"/>
+  <PARAM id="mix_mod_m5_m1" value="0.0"/>
+  <PARAM id="mix_mod_m5_m2" value="0.0"/>
+  <PARAM id="mix_mod_m5_m3" value="0.0"/>
+  <PARAM id="mix_mod_m5_m4" value="0.0"/>
+  <PARAM id="mix_mod_m5_m5" value="0.0"/>
+  <PARAM id="mix_mod_m5_m6" value="0.0"/>
+  <PARAM id="mix_mod_m5_m7" value="0.0"/>
+  <PARAM id="mix_mod_m5_m8" value="0.0"/>
+  <PARAM id="mix_mod_m6_m1" value="0.0"/>
+  <PARAM id="mix_mod_m6_m2" value="0.0"/>
+  <PARAM id="mix_mod_m6_m3" value="0.0"/>
+  <PARAM id="mix_mod_m6_m4" value="0.0"/>
+  <PARAM id="mix_mod_m6_m5" value="0.0"/>
+  <PARAM id="mix_mod_m6_m6" value="0.0"/>
+  <PARAM id="mix_mod_m6_m7" value="0.0"/>
+  <PARAM id="mix_mod_m6_m8" value="0.0"/>
+  <PARAM id="mix_mod_m7_m1" value="0.0"/>
+  <PARAM id="mix_mod_m7_m2" value="0.0"/>
+  <PARAM id="mix_mod_m7_m3" value="0.0"/>
+  <PARAM id="mix_mod_m7_m4" value="0.0"/>
+  <PARAM id="mix_mod_m7_m5" value="0.0"/>
+  <PARAM id="mix_mod_m7_m6" value="0.0"/>
+  <PARAM id="mix_mod_m7_m7" value="0.0"/>
+  <PARAM id="mix_mod_m7_m8" value="0.0"/>
+  <PARAM id="mix_mod_m8_m1" value="0.0"/>
+  <PARAM id="mix_mod_m8_m2" value="0.0"/>
+  <PARAM id="mix_mod_m8_m3" value="0.0"/>
+  <PARAM id="mix_mod_m8_m4" value="0.0"/>
+  <PARAM id="mix_mod_m8_m5" value="0.0"/>
+  <PARAM id="mix_mod_m8_m6" value="0.0"/>
+  <PARAM id="mix_mod_m8_m7" value="0.0"/>
+  <PARAM id="mix_mod_m8_m8" value="0.0"/>
+  <PARAM id="mix_send_m1_ch1" value="100.0"/>
+  <PARAM id="mix_send_m1_ch2" value="0.0"/>
+  <PARAM id="mix_send_m1_ch3" value="0.0"/>
+  <PARAM id="mix_send_m1_ch4" value="0.0"/>
+  <PARAM id="mix_send_m1_ch5" value="0.0"/>
+  <PARAM id="mix_send_m1_ch6" value="0.0"/>
+  <PARAM id="mix_send_m1_ch7" value="0.0"/>
+  <PARAM id="mix_send_m1_ch8" value="0.0"/>
+  <PARAM id="mix_send_m2_ch1" value="100.0"/>
+  <PARAM id="mix_send_m2_ch2" value="0.0"/>
+  <PARAM id="mix_send_m2_ch3" value="0.0"/>
+  <PARAM id="mix_send_m2_ch4" value="0.0"/>
+  <PARAM id="mix_send_m2_ch5" value="0.0"/>
+  <PARAM id="mix_send_m2_ch6" value="0.0"/>
+  <PARAM id="mix_send_m2_ch7" value="0.0"/>
+  <PARAM id="mix_send_m2_ch8" value="0.0"/>
+  <PARAM id="mix_send_m3_ch1" value="100.0"/>
+  <PARAM id="mix_send_m3_ch2" value="0.0"/>
+  <PARAM id="mix_send_m3_ch3" value="0.0"/>
+  <PARAM id="mix_send_m3_ch4" value="0.0"/>
+  <PARAM id="mix_send_m3_ch5" value="0.0"/>
+  <PARAM id="mix_send_m3_ch6" value="0.0"/>
+  <PARAM id="mix_send_m3_ch7" value="0.0"/>
+  <PARAM id="mix_send_m3_ch8" value="0.0"/>
+  <PARAM id="mix_send_m4_ch1" value="100.0"/>
+  <PARAM id="mix_send_m4_ch2" value="0.0"/>
+  <PARAM id="mix_send_m4_ch3" value="0.0"/>
+  <PARAM id="mix_send_m4_ch4" value="0.0"/>
+  <PARAM id="mix_send_m4_ch5" value="0.0"/>
+  <PARAM id="mix_send_m4_ch6" value="0.0"/>
+  <PARAM id="mix_send_m4_ch7" value="0.0"/>
+  <PARAM id="mix_send_m4_ch8" value="0.0"/>
+  <PARAM id="mix_send_m5_ch1" value="100.0"/>
+  <PARAM id="mix_send_m5_ch2" value="0.0"/>
+  <PARAM id="mix_send_m5_ch3" value="0.0"/>
+  <PARAM id="mix_send_m5_ch4" value="0.0"/>
+  <PARAM id="mix_send_m5_ch5" value="0.0"/>
+  <PARAM id="mix_send_m5_ch6" value="0.0"/>
+  <PARAM id="mix_send_m5_ch7" value="0.0"/>
+  <PARAM id="mix_send_m5_ch8" value="0.0"/>
+  <PARAM id="mix_send_m6_ch1" value="100.0"/>
+  <PARAM id="mix_send_m6_ch2" value="0.0"/>
+  <PARAM id="mix_send_m6_ch3" value="0.0"/>
+  <PARAM id="mix_send_m6_ch4" value="0.0"/>
+  <PARAM id="mix_send_m6_ch5" value="0.0"/>
+  <PARAM id="mix_send_m6_ch6" value="0.0"/>
+  <PARAM id="mix_send_m6_ch7" value="0.0"/>
+  <PARAM id="mix_send_m6_ch8" value="0.0"/>
+  <PARAM id="mix_send_m7_ch1" value="100.0"/>
+  <PARAM id="mix_send_m7_ch2" value="0.0"/>
+  <PARAM id="mix_send_m7_ch3" value="0.0"/>
+  <PARAM id="mix_send_m7_ch4" value="0.0"/>
+  <PARAM id="mix_send_m7_ch5" value="0.0"/>
+  <PARAM id="mix_send_m7_ch6" value="0.0"/>
+  <PARAM id="mix_send_m7_ch7" value="0.0"/>
+  <PARAM id="mix_send_m7_ch8" value="0.0"/>
+  <PARAM id="mix_send_m8_ch1" value="100.0"/>
+  <PARAM id="mix_send_m8_ch2" value="0.0"/>
+  <PARAM id="mix_send_m8_ch3" value="0.0"/>
+  <PARAM id="mix_send_m8_ch4" value="0.0"/>
+  <PARAM id="mix_send_m8_ch5" value="0.0"/>
+  <PARAM id="mix_send_m8_ch6" value="0.0"/>
+  <PARAM id="mix_send_m8_ch7" value="0.0"/>
+  <PARAM id="mix_send_m8_ch8" value="0.0"/>
   <PARAM id="modWheel" value="0.0"/>
   <PARAM id="octave" value="0.0"/>
   <PARAM id="osc1_basics_count" value="512.0"/>
@@ -1547,6 +1826,349 @@
   <PARAM id="osc1_ins5_p3" value="0.0"/>
   <PARAM id="osc1_ins5_p4" value="0.0"/>
   <PARAM id="osc1_ins5_p5" value="0.0"/>
+  <PARAM id="osc2_basics_count" value="512.0"/>
+  <PARAM id="osc2_basics_phase" value="0.0"/>
+  <PARAM id="osc2_basics_randomize" value="0.0"/>
+  <PARAM id="osc2_cent" value="0.0"/>
+  <PARAM id="osc2_coarsePitch" value="0.0"/>
+  <PARAM id="osc2_frequencyOffset" value="0.0"/>
+  <PARAM id="osc2_ins1_depthPhs" value="100.0"/>
+  <PARAM id="osc2_ins1_depthRat" value="100.0"/>
+  <PARAM id="osc2_ins1_depthVol" value="100.0"/>
+  <PARAM id="osc2_ins1_p1" value="0.0"/>
+  <PARAM id="osc2_ins1_p2" value="0.0"/>
+  <PARAM id="osc2_ins1_p3" value="0.0"/>
+  <PARAM id="osc2_ins1_p4" value="0.0"/>
+  <PARAM id="osc2_ins1_p5" value="0.0"/>
+  <PARAM id="osc2_ins2_depthPhs" value="100.0"/>
+  <PARAM id="osc2_ins2_depthRat" value="100.0"/>
+  <PARAM id="osc2_ins2_depthVol" value="100.0"/>
+  <PARAM id="osc2_ins2_p1" value="0.0"/>
+  <PARAM id="osc2_ins2_p2" value="0.0"/>
+  <PARAM id="osc2_ins2_p3" value="0.0"/>
+  <PARAM id="osc2_ins2_p4" value="0.0"/>
+  <PARAM id="osc2_ins2_p5" value="0.0"/>
+  <PARAM id="osc2_ins3_depthPhs" value="100.0"/>
+  <PARAM id="osc2_ins3_depthRat" value="100.0"/>
+  <PARAM id="osc2_ins3_depthVol" value="100.0"/>
+  <PARAM id="osc2_ins3_p1" value="0.0"/>
+  <PARAM id="osc2_ins3_p2" value="0.0"/>
+  <PARAM id="osc2_ins3_p3" value="0.0"/>
+  <PARAM id="osc2_ins3_p4" value="0.0"/>
+  <PARAM id="osc2_ins3_p5" value="0.0"/>
+  <PARAM id="osc2_ins4_depthPhs" value="100.0"/>
+  <PARAM id="osc2_ins4_depthRat" value="100.0"/>
+  <PARAM id="osc2_ins4_depthVol" value="100.0"/>
+  <PARAM id="osc2_ins4_p1" value="0.0"/>
+  <PARAM id="osc2_ins4_p2" value="0.0"/>
+  <PARAM id="osc2_ins4_p3" value="0.0"/>
+  <PARAM id="osc2_ins4_p4" value="0.0"/>
+  <PARAM id="osc2_ins4_p5" value="0.0"/>
+  <PARAM id="osc2_ins5_depthPhs" value="100.0"/>
+  <PARAM id="osc2_ins5_depthRat" value="100.0"/>
+  <PARAM id="osc2_ins5_depthVol" value="100.0"/>
+  <PARAM id="osc2_ins5_p1" value="0.0"/>
+  <PARAM id="osc2_ins5_p2" value="0.0"/>
+  <PARAM id="osc2_ins5_p3" value="0.0"/>
+  <PARAM id="osc2_ins5_p4" value="0.0"/>
+  <PARAM id="osc2_ins5_p5" value="0.0"/>
+  <PARAM id="osc2_octave" value="0.0"/>
+  <PARAM id="osc2_oscVolume" value="0.0"/>
+  <PARAM id="osc2_semitone" value="0.0"/>
+  <PARAM id="osc3_basics_count" value="512.0"/>
+  <PARAM id="osc3_basics_phase" value="0.0"/>
+  <PARAM id="osc3_basics_randomize" value="0.0"/>
+  <PARAM id="osc3_cent" value="0.0"/>
+  <PARAM id="osc3_coarsePitch" value="0.0"/>
+  <PARAM id="osc3_frequencyOffset" value="0.0"/>
+  <PARAM id="osc3_ins1_depthPhs" value="100.0"/>
+  <PARAM id="osc3_ins1_depthRat" value="100.0"/>
+  <PARAM id="osc3_ins1_depthVol" value="100.0"/>
+  <PARAM id="osc3_ins1_p1" value="0.0"/>
+  <PARAM id="osc3_ins1_p2" value="0.0"/>
+  <PARAM id="osc3_ins1_p3" value="0.0"/>
+  <PARAM id="osc3_ins1_p4" value="0.0"/>
+  <PARAM id="osc3_ins1_p5" value="0.0"/>
+  <PARAM id="osc3_ins2_depthPhs" value="100.0"/>
+  <PARAM id="osc3_ins2_depthRat" value="100.0"/>
+  <PARAM id="osc3_ins2_depthVol" value="100.0"/>
+  <PARAM id="osc3_ins2_p1" value="0.0"/>
+  <PARAM id="osc3_ins2_p2" value="0.0"/>
+  <PARAM id="osc3_ins2_p3" value="0.0"/>
+  <PARAM id="osc3_ins2_p4" value="0.0"/>
+  <PARAM id="osc3_ins2_p5" value="0.0"/>
+  <PARAM id="osc3_ins3_depthPhs" value="100.0"/>
+  <PARAM id="osc3_ins3_depthRat" value="100.0"/>
+  <PARAM id="osc3_ins3_depthVol" value="100.0"/>
+  <PARAM id="osc3_ins3_p1" value="0.0"/>
+  <PARAM id="osc3_ins3_p2" value="0.0"/>
+  <PARAM id="osc3_ins3_p3" value="0.0"/>
+  <PARAM id="osc3_ins3_p4" value="0.0"/>
+  <PARAM id="osc3_ins3_p5" value="0.0"/>
+  <PARAM id="osc3_ins4_depthPhs" value="100.0"/>
+  <PARAM id="osc3_ins4_depthRat" value="100.0"/>
+  <PARAM id="osc3_ins4_depthVol" value="100.0"/>
+  <PARAM id="osc3_ins4_p1" value="0.0"/>
+  <PARAM id="osc3_ins4_p2" value="0.0"/>
+  <PARAM id="osc3_ins4_p3" value="0.0"/>
+  <PARAM id="osc3_ins4_p4" value="0.0"/>
+  <PARAM id="osc3_ins4_p5" value="0.0"/>
+  <PARAM id="osc3_ins5_depthPhs" value="100.0"/>
+  <PARAM id="osc3_ins5_depthRat" value="100.0"/>
+  <PARAM id="osc3_ins5_depthVol" value="100.0"/>
+  <PARAM id="osc3_ins5_p1" value="0.0"/>
+  <PARAM id="osc3_ins5_p2" value="0.0"/>
+  <PARAM id="osc3_ins5_p3" value="0.0"/>
+  <PARAM id="osc3_ins5_p4" value="0.0"/>
+  <PARAM id="osc3_ins5_p5" value="0.0"/>
+  <PARAM id="osc3_octave" value="0.0"/>
+  <PARAM id="osc3_oscVolume" value="0.0"/>
+  <PARAM id="osc3_semitone" value="0.0"/>
+  <PARAM id="osc4_basics_count" value="512.0"/>
+  <PARAM id="osc4_basics_phase" value="0.0"/>
+  <PARAM id="osc4_basics_randomize" value="0.0"/>
+  <PARAM id="osc4_cent" value="0.0"/>
+  <PARAM id="osc4_coarsePitch" value="0.0"/>
+  <PARAM id="osc4_frequencyOffset" value="0.0"/>
+  <PARAM id="osc4_ins1_depthPhs" value="100.0"/>
+  <PARAM id="osc4_ins1_depthRat" value="100.0"/>
+  <PARAM id="osc4_ins1_depthVol" value="100.0"/>
+  <PARAM id="osc4_ins1_p1" value="0.0"/>
+  <PARAM id="osc4_ins1_p2" value="0.0"/>
+  <PARAM id="osc4_ins1_p3" value="0.0"/>
+  <PARAM id="osc4_ins1_p4" value="0.0"/>
+  <PARAM id="osc4_ins1_p5" value="0.0"/>
+  <PARAM id="osc4_ins2_depthPhs" value="100.0"/>
+  <PARAM id="osc4_ins2_depthRat" value="100.0"/>
+  <PARAM id="osc4_ins2_depthVol" value="100.0"/>
+  <PARAM id="osc4_ins2_p1" value="0.0"/>
+  <PARAM id="osc4_ins2_p2" value="0.0"/>
+  <PARAM id="osc4_ins2_p3" value="0.0"/>
+  <PARAM id="osc4_ins2_p4" value="0.0"/>
+  <PARAM id="osc4_ins2_p5" value="0.0"/>
+  <PARAM id="osc4_ins3_depthPhs" value="100.0"/>
+  <PARAM id="osc4_ins3_depthRat" value="100.0"/>
+  <PARAM id="osc4_ins3_depthVol" value="100.0"/>
+  <PARAM id="osc4_ins3_p1" value="0.0"/>
+  <PARAM id="osc4_ins3_p2" value="0.0"/>
+  <PARAM id="osc4_ins3_p3" value="0.0"/>
+  <PARAM id="osc4_ins3_p4" value="0.0"/>
+  <PARAM id="osc4_ins3_p5" value="0.0"/>
+  <PARAM id="osc4_ins4_depthPhs" value="100.0"/>
+  <PARAM id="osc4_ins4_depthRat" value="100.0"/>
+  <PARAM id="osc4_ins4_depthVol" value="100.0"/>
+  <PARAM id="osc4_ins4_p1" value="0.0"/>
+  <PARAM id="osc4_ins4_p2" value="0.0"/>
+  <PARAM id="osc4_ins4_p3" value="0.0"/>
+  <PARAM id="osc4_ins4_p4" value="0.0"/>
+  <PARAM id="osc4_ins4_p5" value="0.0"/>
+  <PARAM id="osc4_ins5_depthPhs" value="100.0"/>
+  <PARAM id="osc4_ins5_depthRat" value="100.0"/>
+  <PARAM id="osc4_ins5_depthVol" value="100.0"/>
+  <PARAM id="osc4_ins5_p1" value="0.0"/>
+  <PARAM id="osc4_ins5_p2" value="0.0"/>
+  <PARAM id="osc4_ins5_p3" value="0.0"/>
+  <PARAM id="osc4_ins5_p4" value="0.0"/>
+  <PARAM id="osc4_ins5_p5" value="0.0"/>
+  <PARAM id="osc4_octave" value="0.0"/>
+  <PARAM id="osc4_oscVolume" value="0.0"/>
+  <PARAM id="osc4_semitone" value="0.0"/>
+  <PARAM id="osc5_basics_count" value="512.0"/>
+  <PARAM id="osc5_basics_phase" value="0.0"/>
+  <PARAM id="osc5_basics_randomize" value="0.0"/>
+  <PARAM id="osc5_cent" value="0.0"/>
+  <PARAM id="osc5_coarsePitch" value="0.0"/>
+  <PARAM id="osc5_frequencyOffset" value="0.0"/>
+  <PARAM id="osc5_ins1_depthPhs" value="100.0"/>
+  <PARAM id="osc5_ins1_depthRat" value="100.0"/>
+  <PARAM id="osc5_ins1_depthVol" value="100.0"/>
+  <PARAM id="osc5_ins1_p1" value="0.0"/>
+  <PARAM id="osc5_ins1_p2" value="0.0"/>
+  <PARAM id="osc5_ins1_p3" value="0.0"/>
+  <PARAM id="osc5_ins1_p4" value="0.0"/>
+  <PARAM id="osc5_ins1_p5" value="0.0"/>
+  <PARAM id="osc5_ins2_depthPhs" value="100.0"/>
+  <PARAM id="osc5_ins2_depthRat" value="100.0"/>
+  <PARAM id="osc5_ins2_depthVol" value="100.0"/>
+  <PARAM id="osc5_ins2_p1" value="0.0"/>
+  <PARAM id="osc5_ins2_p2" value="0.0"/>
+  <PARAM id="osc5_ins2_p3" value="0.0"/>
+  <PARAM id="osc5_ins2_p4" value="0.0"/>
+  <PARAM id="osc5_ins2_p5" value="0.0"/>
+  <PARAM id="osc5_ins3_depthPhs" value="100.0"/>
+  <PARAM id="osc5_ins3_depthRat" value="100.0"/>
+  <PARAM id="osc5_ins3_depthVol" value="100.0"/>
+  <PARAM id="osc5_ins3_p1" value="0.0"/>
+  <PARAM id="osc5_ins3_p2" value="0.0"/>
+  <PARAM id="osc5_ins3_p3" value="0.0"/>
+  <PARAM id="osc5_ins3_p4" value="0.0"/>
+  <PARAM id="osc5_ins3_p5" value="0.0"/>
+  <PARAM id="osc5_ins4_depthPhs" value="100.0"/>
+  <PARAM id="osc5_ins4_depthRat" value="100.0"/>
+  <PARAM id="osc5_ins4_depthVol" value="100.0"/>
+  <PARAM id="osc5_ins4_p1" value="0.0"/>
+  <PARAM id="osc5_ins4_p2" value="0.0"/>
+  <PARAM id="osc5_ins4_p3" value="0.0"/>
+  <PARAM id="osc5_ins4_p4" value="0.0"/>
+  <PARAM id="osc5_ins4_p5" value="0.0"/>
+  <PARAM id="osc5_ins5_depthPhs" value="100.0"/>
+  <PARAM id="osc5_ins5_depthRat" value="100.0"/>
+  <PARAM id="osc5_ins5_depthVol" value="100.0"/>
+  <PARAM id="osc5_ins5_p1" value="0.0"/>
+  <PARAM id="osc5_ins5_p2" value="0.0"/>
+  <PARAM id="osc5_ins5_p3" value="0.0"/>
+  <PARAM id="osc5_ins5_p4" value="0.0"/>
+  <PARAM id="osc5_ins5_p5" value="0.0"/>
+  <PARAM id="osc5_octave" value="0.0"/>
+  <PARAM id="osc5_oscVolume" value="0.0"/>
+  <PARAM id="osc5_semitone" value="0.0"/>
+  <PARAM id="osc6_basics_count" value="512.0"/>
+  <PARAM id="osc6_basics_phase" value="0.0"/>
+  <PARAM id="osc6_basics_randomize" value="0.0"/>
+  <PARAM id="osc6_cent" value="0.0"/>
+  <PARAM id="osc6_coarsePitch" value="0.0"/>
+  <PARAM id="osc6_frequencyOffset" value="0.0"/>
+  <PARAM id="osc6_ins1_depthPhs" value="100.0"/>
+  <PARAM id="osc6_ins1_depthRat" value="100.0"/>
+  <PARAM id="osc6_ins1_depthVol" value="100.0"/>
+  <PARAM id="osc6_ins1_p1" value="0.0"/>
+  <PARAM id="osc6_ins1_p2" value="0.0"/>
+  <PARAM id="osc6_ins1_p3" value="0.0"/>
+  <PARAM id="osc6_ins1_p4" value="0.0"/>
+  <PARAM id="osc6_ins1_p5" value="0.0"/>
+  <PARAM id="osc6_ins2_depthPhs" value="100.0"/>
+  <PARAM id="osc6_ins2_depthRat" value="100.0"/>
+  <PARAM id="osc6_ins2_depthVol" value="100.0"/>
+  <PARAM id="osc6_ins2_p1" value="0.0"/>
+  <PARAM id="osc6_ins2_p2" value="0.0"/>
+  <PARAM id="osc6_ins2_p3" value="0.0"/>
+  <PARAM id="osc6_ins2_p4" value="0.0"/>
+  <PARAM id="osc6_ins2_p5" value="0.0"/>
+  <PARAM id="osc6_ins3_depthPhs" value="100.0"/>
+  <PARAM id="osc6_ins3_depthRat" value="100.0"/>
+  <PARAM id="osc6_ins3_depthVol" value="100.0"/>
+  <PARAM id="osc6_ins3_p1" value="0.0"/>
+  <PARAM id="osc6_ins3_p2" value="0.0"/>
+  <PARAM id="osc6_ins3_p3" value="0.0"/>
+  <PARAM id="osc6_ins3_p4" value="0.0"/>
+  <PARAM id="osc6_ins3_p5" value="0.0"/>
+  <PARAM id="osc6_ins4_depthPhs" value="100.0"/>
+  <PARAM id="osc6_ins4_depthRat" value="100.0"/>
+  <PARAM id="osc6_ins4_depthVol" value="100.0"/>
+  <PARAM id="osc6_ins4_p1" value="0.0"/>
+  <PARAM id="osc6_ins4_p2" value="0.0"/>
+  <PARAM id="osc6_ins4_p3" value="0.0"/>
+  <PARAM id="osc6_ins4_p4" value="0.0"/>
+  <PARAM id="osc6_ins4_p5" value="0.0"/>
+  <PARAM id="osc6_ins5_depthPhs" value="100.0"/>
+  <PARAM id="osc6_ins5_depthRat" value="100.0"/>
+  <PARAM id="osc6_ins5_depthVol" value="100.0"/>
+  <PARAM id="osc6_ins5_p1" value="0.0"/>
+  <PARAM id="osc6_ins5_p2" value="0.0"/>
+  <PARAM id="osc6_ins5_p3" value="0.0"/>
+  <PARAM id="osc6_ins5_p4" value="0.0"/>
+  <PARAM id="osc6_ins5_p5" value="0.0"/>
+  <PARAM id="osc6_octave" value="0.0"/>
+  <PARAM id="osc6_oscVolume" value="0.0"/>
+  <PARAM id="osc6_semitone" value="0.0"/>
+  <PARAM id="osc7_basics_count" value="512.0"/>
+  <PARAM id="osc7_basics_phase" value="0.0"/>
+  <PARAM id="osc7_basics_randomize" value="0.0"/>
+  <PARAM id="osc7_cent" value="0.0"/>
+  <PARAM id="osc7_coarsePitch" value="0.0"/>
+  <PARAM id="osc7_frequencyOffset" value="0.0"/>
+  <PARAM id="osc7_ins1_depthPhs" value="100.0"/>
+  <PARAM id="osc7_ins1_depthRat" value="100.0"/>
+  <PARAM id="osc7_ins1_depthVol" value="100.0"/>
+  <PARAM id="osc7_ins1_p1" value="0.0"/>
+  <PARAM id="osc7_ins1_p2" value="0.0"/>
+  <PARAM id="osc7_ins1_p3" value="0.0"/>
+  <PARAM id="osc7_ins1_p4" value="0.0"/>
+  <PARAM id="osc7_ins1_p5" value="0.0"/>
+  <PARAM id="osc7_ins2_depthPhs" value="100.0"/>
+  <PARAM id="osc7_ins2_depthRat" value="100.0"/>
+  <PARAM id="osc7_ins2_depthVol" value="100.0"/>
+  <PARAM id="osc7_ins2_p1" value="0.0"/>
+  <PARAM id="osc7_ins2_p2" value="0.0"/>
+  <PARAM id="osc7_ins2_p3" value="0.0"/>
+  <PARAM id="osc7_ins2_p4" value="0.0"/>
+  <PARAM id="osc7_ins2_p5" value="0.0"/>
+  <PARAM id="osc7_ins3_depthPhs" value="100.0"/>
+  <PARAM id="osc7_ins3_depthRat" value="100.0"/>
+  <PARAM id="osc7_ins3_depthVol" value="100.0"/>
+  <PARAM id="osc7_ins3_p1" value="0.0"/>
+  <PARAM id="osc7_ins3_p2" value="0.0"/>
+  <PARAM id="osc7_ins3_p3" value="0.0"/>
+  <PARAM id="osc7_ins3_p4" value="0.0"/>
+  <PARAM id="osc7_ins3_p5" value="0.0"/>
+  <PARAM id="osc7_ins4_depthPhs" value="100.0"/>
+  <PARAM id="osc7_ins4_depthRat" value="100.0"/>
+  <PARAM id="osc7_ins4_depthVol" value="100.0"/>
+  <PARAM id="osc7_ins4_p1" value="0.0"/>
+  <PARAM id="osc7_ins4_p2" value="0.0"/>
+  <PARAM id="osc7_ins4_p3" value="0.0"/>
+  <PARAM id="osc7_ins4_p4" value="0.0"/>
+  <PARAM id="osc7_ins4_p5" value="0.0"/>
+  <PARAM id="osc7_ins5_depthPhs" value="100.0"/>
+  <PARAM id="osc7_ins5_depthRat" value="100.0"/>
+  <PARAM id="osc7_ins5_depthVol" value="100.0"/>
+  <PARAM id="osc7_ins5_p1" value="0.0"/>
+  <PARAM id="osc7_ins5_p2" value="0.0"/>
+  <PARAM id="osc7_ins5_p3" value="0.0"/>
+  <PARAM id="osc7_ins5_p4" value="0.0"/>
+  <PARAM id="osc7_ins5_p5" value="0.0"/>
+  <PARAM id="osc7_octave" value="0.0"/>
+  <PARAM id="osc7_oscVolume" value="0.0"/>
+  <PARAM id="osc7_semitone" value="0.0"/>
+  <PARAM id="osc8_basics_count" value="512.0"/>
+  <PARAM id="osc8_basics_phase" value="0.0"/>
+  <PARAM id="osc8_basics_randomize" value="0.0"/>
+  <PARAM id="osc8_cent" value="0.0"/>
+  <PARAM id="osc8_coarsePitch" value="0.0"/>
+  <PARAM id="osc8_frequencyOffset" value="0.0"/>
+  <PARAM id="osc8_ins1_depthPhs" value="100.0"/>
+  <PARAM id="osc8_ins1_depthRat" value="100.0"/>
+  <PARAM id="osc8_ins1_depthVol" value="100.0"/>
+  <PARAM id="osc8_ins1_p1" value="0.0"/>
+  <PARAM id="osc8_ins1_p2" value="0.0"/>
+  <PARAM id="osc8_ins1_p3" value="0.0"/>
+  <PARAM id="osc8_ins1_p4" value="0.0"/>
+  <PARAM id="osc8_ins1_p5" value="0.0"/>
+  <PARAM id="osc8_ins2_depthPhs" value="100.0"/>
+  <PARAM id="osc8_ins2_depthRat" value="100.0"/>
+  <PARAM id="osc8_ins2_depthVol" value="100.0"/>
+  <PARAM id="osc8_ins2_p1" value="0.0"/>
+  <PARAM id="osc8_ins2_p2" value="0.0"/>
+  <PARAM id="osc8_ins2_p3" value="0.0"/>
+  <PARAM id="osc8_ins2_p4" value="0.0"/>
+  <PARAM id="osc8_ins2_p5" value="0.0"/>
+  <PARAM id="osc8_ins3_depthPhs" value="100.0"/>
+  <PARAM id="osc8_ins3_depthRat" value="100.0"/>
+  <PARAM id="osc8_ins3_depthVol" value="100.0"/>
+  <PARAM id="osc8_ins3_p1" value="0.0"/>
+  <PARAM id="osc8_ins3_p2" value="0.0"/>
+  <PARAM id="osc8_ins3_p3" value="0.0"/>
+  <PARAM id="osc8_ins3_p4" value="0.0"/>
+  <PARAM id="osc8_ins3_p5" value="0.0"/>
+  <PARAM id="osc8_ins4_depthPhs" value="100.0"/>
+  <PARAM id="osc8_ins4_depthRat" value="100.0"/>
+  <PARAM id="osc8_ins4_depthVol" value="100.0"/>
+  <PARAM id="osc8_ins4_p1" value="0.0"/>
+  <PARAM id="osc8_ins4_p2" value="0.0"/>
+  <PARAM id="osc8_ins4_p3" value="0.0"/>
+  <PARAM id="osc8_ins4_p4" value="0.0"/>
+  <PARAM id="osc8_ins4_p5" value="0.0"/>
+  <PARAM id="osc8_ins5_depthPhs" value="100.0"/>
+  <PARAM id="osc8_ins5_depthRat" value="100.0"/>
+  <PARAM id="osc8_ins5_depthVol" value="100.0"/>
+  <PARAM id="osc8_ins5_p1" value="0.0"/>
+  <PARAM id="osc8_ins5_p2" value="0.0"/>
+  <PARAM id="osc8_ins5_p3" value="0.0"/>
+  <PARAM id="osc8_ins5_p4" value="0.0"/>
+  <PARAM id="osc8_ins5_p5" value="0.0"/>
+  <PARAM id="osc8_octave" value="0.0"/>
+  <PARAM id="osc8_oscVolume" value="0.0"/>
+  <PARAM id="osc8_semitone" value="0.0"/>
   <PARAM id="oscVolume" value="0.0"/>
   <PARAM id="pitchBend" value="0.0"/>
   <PARAM id="reverb1_balance" value="50.0"/>
@@ -1839,13 +2461,7 @@
   <PARAM id="reverb8_width" value="100.0"/>
   <PARAM id="semitone" value="0.0"/>
   <DOMAINSTATE version="1">
-    <ENTRY id="osc_mute" value="0.0"/>
-    <ENTRY id="osc_polarity" value="0.0"/>
-    <ENTRY id="osc_hard_clip" value="0.0"/>
-    <ENTRY id="osc_soft_clip" value="0.0"/>
-    <ENTRY id="harmonic_volume" count="512" active="512" base64:data="2048.eT3J+7Qgq5yfwRlOeT3J9vzMI3yfwRdObW.w87Qgq1iS1gYOLcSh8H8d40icwRVOInwT87bAD0iazaSOeT3J8TjagziS1gQOk.GD8vzMIzCmtJPO2tW97DtntyCjwRNOst3173dFSyCZHsLOoW.w7z3P8xyTzaKOI1Pr77QgqxidRYJOE4Vn7HYzbxiS1gIOvcEk7TBbPxiA7xHOLcSh7vo2ExCmtJHOgjze7z9d4wyjvOGOgKpa7.wiowyVwRFOQa.X7z5hawS08bEOtmwT7rjGOwCZHsDOrX4Q7jdADwygUBDOXMTO7jgC5vShzaCOOR+L77aCwvS.93BOUU3J7DZ3nvidRYBOJb8H77fagvSGW7AOcEMG7f+lZvCg1gAO99kE7X5UTvi9bIAOk.GD7X9iNvCz6x.OkOuB7vzMIvylEd.Ol4cA73ZPDvCmtJ.OuTR.7DRR+uyfYw+NBtW96fjq1uyIvO+N2GT76DtntuSCRv9N68X567WFmuiwwR9NKWk36XlAfuSkC28Nst316H3WYuSZ8b8NObR063dFSuSsWD8N25wy6LuKMuCZHs7NYrVx6vhkGuynIW7N9U.w6vaRBuygUB7Neitu6L7P8tSWkt6ND5ft6Dle3tiGza6NmEWs67H8ytSa9I6NT0Pr6.unutCa935Nw6Mq6TUgqtSvvn5N0DNp6j3kmti4RY5NzIQo6nv0itSpfJ5N54Vn6zGPftChW74NtGem6zUzbtS+zt4N3uol6TxgYtCg1g4N9j1k6L0WVtSlYU4N6bEk6bCVStSYcI4NXTVj6TBbPtii983N58ni6jIoMtCO7x3NiY8h6T97Jty5Sn3NLcSh6DSWHtylEd3NIBqg6Hs2EtCxNT3NCEDg6fwcCtCmtJ3Nihdf67RIAtCZiA3NJgze63ry8sSVZw2N.ktd6H3d4sCyRf2Nw0pc67QS0syIvO2N4fob6bePwsiuv+1NgKpa63EVssy3Rv1NW7rZ6TpiosyNSg1N+kwY6vL4ksiwwR1NaH3X6rbUhsi0rD1N7b.X6.03dsyuB20NHVJW6z5hasyeyo0Nr5UV6PSSXsSZ8b0N5CiU6fiIUsSzdP0NEqwT6jqERsSsWD0NeoAT6bqGOsCuj3zNb3RS6bsNLsyOIszNUkkR6jwZIsyM.hzNCb4Q6z2qFsynIWzNkbNQ6TkADsiLmLzN7ljP6PeaAsygUBzNG66O6f.59rynT3yNrKTO6Ltb7rygjtyNElsN6PnC5rSLEkyNK1GN6H4s2rC8zayNWIiM6bVb0rCIxRyNOR+L6bJNyrSa9IyNfWbL6PUCwriHXAyNvK5K6v16trik83xNs0XK6Du2rryHxvxNUU3J6Pi1prSvvnxN6iXJ6TS3nrSG6fxNfg4I6T+7lri4RYxNVGaI6PmDkryuzQxNJb8H6LvNirSpfJxNPYfH6PZagrSoVCxNTEDH6H.qerSrV7wN6RnG6Tr7cryyf0wNyHMG6rdPbrS+ztwNOfxF67LmZryiQnwN7eXF6jl+XrCg1gwNe59E6bFZWrS2iawNS8kE6XG2UrSlYUwNpgME6ryUTrStWOwN2f0D6Ll1RryibIwNnAdD6DDYQrCxoCwNO8FD6Ln8Orys88vNYZvC6n2iNriBZ3vNYRZC6fxKMrSY6xvNOkDC6jy0KrCIksvN6RuB6LEgJry5SnvNvTZB6LBNIrCZIivNawEB6rO7GrylEdvN6nwA6jHrFry0FYvNR6cA6zrcErCxNTvNwgJA6ngPDrivaOvNXb2.67lDCrSwsJvNIqj.6v74ArSeFFvNuTR.6.9v.ryOjAvNcR..6feR+qSsJ5uNN6b+5XtD8qSVZwuNMG595.T55qyrvnuNBtW95.kw3qSdTfuNH8085DWq1qS89WuNezT85LpmzqyIvOuNGTz75rnkxqiZqGuNkNT75PHlvqiuv+tN4iz653HotqCx72tNdgU65L+rrqy3RvtN44155jVypqCsuntNk5X55.O7nqyNSgtNGV645zxFmqCd8YtNdLd45TLRkqiwwRtNGqA45j7fiqixrKtNKWk35fhvgqSJqDtNfqI35vyAfqSly8sNPMt25bvTdqyuB2sNQWS25fXobqilXvsNst3157q+ZqCK0osN9fd15vpWYqSFUisNFtD153TwWqyE+bsNDVq05vzKVqCbrVsN3XR05r0nTqiefPsNh14z5TrFSqC5WJsNlggz5nXkQqCBVDsNFZIz57kFPqi2Z9rN25wy5.onNqSZl3rNCoZy5vgKMqCT0xrNojCy5zEvKqijGsrNF6rx5TUVJqShfmrNYrVx5fZ8HqyM.hrNFq.x5XUkGqCPibrNO2pw5j6NFqynIWrNNdUw5fW4DqSu1QrNmR.w5zdkCqiLmLrN2gqv5vaRBqS.aGrNh9Vv5bN.AqygUBrNmnBv5bru+pCZS8qNHftu5L.f9pynT3qNdxZu5nIQ8pSkbyqNPRGu5rHC7pygjtqNc+yt5f805piKyoqND5ft5ncp4pSLEkqNGBNt5fye3piiZfqN+j6s5XIU2pyQyaqN3Gos5jJL1pSsRWqNmEWs5fAD0pCIxRqNvPEs5vi8ypi6TNqN5ayr5DF2xpSa9IqN4Ahr5.dwwpS6mEqNT0Pr5rqrvpiHXAqNI1+q5.unupCVH8pNZDuq5DnktpyP+3pNpRdq5zVispyK1zpNw6Mq5L6grpScvvpNRx8p5TUgqpC"/>
-    <ENTRY id="harmonic_phase" count="512" active="512" base64:data="2048.....+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+......"/>
-    <ENTRY id="harmonic_ratio" count="512" active="512" base64:data="2048....f+.....D...DP...f.A..fBD...LP...3.A...DD...QP...HAA..vDD...TP...TAA..fED...WP...fAA..HFD...YP...lAA..fFD..fZP...rAA..3FD...bP...xAA..PGD..fcP...3AA..nGD...eP...9AA...HD..PfP...BBA..LHD...gP...EBA..XHD..vgP...HBA..jHD..fhP...KBA..vHD..PiP...NBA..7HD...jP...QBA..HID..vjP...TBA..TID..fkP...WBA..fID..PlP...ZBA..rID...mP...cBA..3ID..vmP...fBA..BJD..PnP..fgBA..HJD..nnP...iBA..NJD...oP..fjBA..TJD..XoP...lBA..ZJD..voP..fmBA..fJD..HpP...oBA..lJD..fpP..fpBA..rJD..3pP...rBA..xJD..PqP..fsBA..3JD..nqP...uBA..9JD...rP..fvBA..DKD..XrP...xBA..JKD..vrP..fyBA..PKD..HsP...0BA..VKD..fsP..f1BA..bKD..3sP...3BA..hKD..PtP..f4BA..nKD..ntP...6BA..tKD...uP..f7BA..zKD..XuP...9BA..5KD..vuP..f+BA...LD..DvP..f.CA..CLD..PvP..PACA..FLD..bvP...BCA..ILD..nvP..vBCA..LLD..zvP..fCCA..OLD...wP..PDCA..RLD..LwP...ECA..ULD..XwP..vECA..XLD..jwP..fFCA..aLD..vwP..PGCA..dLD..7wP...HCA..gLD..HxP..vHCA..jLD..TxP..fICA..mLD..fxP..PJCA..pLD..rxP...KCA..sLD..3xP..vKCA..vLD..DyP..fLCA..yLD..PyP..PMCA..1LD..byP...NCA..4LD..nyP..vNCA..7LD..zyP..fOCA..+LD...zP..PPCA..BMD..LzP...QCA..EMD..XzP..vQCA..HMD..jzP..fRCA..KMD..vzP..PSCA..NMD..7zP...TCA..QMD..H0P..vTCA..TMD..T0P..fUCA..WMD..f0P..PVCA..ZMD..r0P...WCA..cMD..30P..vWCA..fMD..D1P..fXCA..iMD..P1P..PYCA..lMD..b1P...ZCA..oMD..n1P..vZCA..rMD..z1P..faCA..uMD...2P..PbCA..xMD..L2P...cCA..0MD..X2P..vcCA..3MD..j2P..fdCA..6MD..v2P..PeCA..9MD..72P...fCA.f.ND..D3P..XfCA..BND..J3P..vfCA.fCND..P3P..HgCA..END..V3P..fgCA.fFND..b3P..3gCA..HND..h3P..PhCA.fIND..n3P..nhCA..KND..t3P...iCA.fLND..z3P..XiCA..NND..53P..viCA.fOND...4P..HjCA..QND..F4P..fjCA.fRND..L4P..3jCA..TND..R4P..PkCA.fUND..X4P..nkCA..WND..d4P...lCA.fXND..j4P..XlCA..ZND..p4P..vlCA.faND..v4P..HmCA..cND..14P..fmCA.fdND..74P..3mCA..fND..B5P..PnCA.fgND..H5P..nnCA..iND..N5P...oCA.fjND..T5P..XoCA..lND..Z5P..voCA.fmND..f5P..HpCA..oND..l5P..fpCA.fpND..r5P..3pCA..rND..x5P..PqCA.fsND..35P..nqCA..uND..95P...rCA.fvND..D6P..XrCA..xND..J6P..vrCA.fyND..P6P..HsCA..0ND..V6P..fsCA.f1ND..b6P..3sCA..3ND..h6P..PtCA.f4ND..n6P..ntCA..6ND..t6P...uCA.f7ND..z6P..XuCA..9ND..56P..vuCA.f+ND...7P..HvCA..AOD..F7P..fvCA.fBOD..L7P..3vCA..DOD..R7P..PwCA.fEOD..X7P..nwCA..GOD..d7P...xCA.fHOD..j7P..XxCA..JOD..p7P..vxCA.fKOD..v7P..HyCA..MOD..17P..fyCA.fNOD..77P..3yCA..POD..B8P..PzCA.fQOD..H8P..nzCA..SOD..N8P...0CA.fTOD..T8P..X0CA..VOD..Z8P..v0CA.fWOD..f8P..H1CA..YOD..l8P..f1CA.fZOD..r8P..31CA..bOD..x8P..P2CA.fcOD..38P..n2CA..eOD..98P...3CA.ffOD..D9P..X3CA..hOD..J9P..v3CA.fiOD..P9P..H4CA..kOD..V9P..f4CA.flOD..b9P..34CA..nOD..h9P..P5CA.foOD..n9P..n5CA..qOD..t9P...6CA.frOD..z9P..X6CA..tOD..59P..v6CA.fuOD...+P..H7CA..wOD..F+P..f7CA.fxOD..L+P..37CA..zOD..R+P..P8CA.f0OD..X+P..n8CA..2OD..d+P...9CA.f3OD..j+P..X9CA..5OD..p+P..v9CA.f6OD..v+P..H+CA..8OD..1+P..f+CA.f9OD..7+P..3+CA...PD"/>
+    <ENTRY id="generator_roster" count="8" active="8" base64:data="32....f+......................................"/>
     <ENTRY id="osc_scale_key" value="0.0"/>
     <ENTRY id="osc_scale_type" value="0.0"/>
     <ENTRY id="osc_scale_mode" value="0.0"/>
@@ -1860,10 +2476,10 @@
     <ENTRY id="legato" value="0.0"/>
     <ENTRY id="glide_overlap" value="1.0"/>
     <ENTRY id="glide_scaled" value="0.0"/>
-    <ENTRY id="osc1_chain_occupant" count="5" active="5" base64:data="20............................"/>
-    <ENTRY id="osc1_chain_order" count="5" active="5" base64:data="20..........9C....P...P.A...BD"/>
-    <ENTRY id="osc1_chain_target_enable" count="5" active="5" base64:data="60....f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O"/>
     <ENTRY id="modAssignments" count="128" active="0" base64:data="2560......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................."/>
+    <ENTRY id="modStrips" count="128" active="0" base64:data="1536..........9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C..............9C....."/>
+    <ENTRY id="modWheelCurve" count="32" active="2" base64:data="384...............vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="modulatorOrder" count="17" active="0" base64:data="68............................................................................................"/>
     <ENTRY id="lfo1Curve" count="32" active="2" base64:data="384...............vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
     <ENTRY id="lfo1Timebase" value="0.0"/>
     <ENTRY id="lfo1Trigger" value="0.0"/>
@@ -1871,14 +2487,198 @@
     <ENTRY id="lfo1GridX" value="16.0"/>
     <ENTRY id="lfo1GridY" value="8.0"/>
     <ENTRY id="lfo1Snap" value="0.0"/>
-    <ENTRY id="modWheelCurve" count="32" active="2" base64:data="384...............vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="lfo2Curve" count="32" active="2" base64:data="384...............vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="lfo2Timebase" value="0.0"/>
+    <ENTRY id="lfo2Trigger" value="0.0"/>
+    <ENTRY id="lfo2Division" value="4.0"/>
+    <ENTRY id="lfo2GridX" value="16.0"/>
+    <ENTRY id="lfo2GridY" value="8.0"/>
+    <ENTRY id="lfo2Snap" value="0.0"/>
+    <ENTRY id="lfo3Curve" count="32" active="2" base64:data="384...............vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="lfo3Timebase" value="0.0"/>
+    <ENTRY id="lfo3Trigger" value="0.0"/>
+    <ENTRY id="lfo3Division" value="4.0"/>
+    <ENTRY id="lfo3GridX" value="16.0"/>
+    <ENTRY id="lfo3GridY" value="8.0"/>
+    <ENTRY id="lfo3Snap" value="0.0"/>
+    <ENTRY id="lfo4Curve" count="32" active="2" base64:data="384...............vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="lfo4Timebase" value="0.0"/>
+    <ENTRY id="lfo4Trigger" value="0.0"/>
+    <ENTRY id="lfo4Division" value="4.0"/>
+    <ENTRY id="lfo4GridX" value="16.0"/>
+    <ENTRY id="lfo4GridY" value="8.0"/>
+    <ENTRY id="lfo4Snap" value="0.0"/>
+    <ENTRY id="lfo5Curve" count="32" active="2" base64:data="384...............vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="lfo5Timebase" value="0.0"/>
+    <ENTRY id="lfo5Trigger" value="0.0"/>
+    <ENTRY id="lfo5Division" value="4.0"/>
+    <ENTRY id="lfo5GridX" value="16.0"/>
+    <ENTRY id="lfo5GridY" value="8.0"/>
+    <ENTRY id="lfo5Snap" value="0.0"/>
+    <ENTRY id="lfo6Curve" count="32" active="2" base64:data="384...............vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="lfo6Timebase" value="0.0"/>
+    <ENTRY id="lfo6Trigger" value="0.0"/>
+    <ENTRY id="lfo6Division" value="4.0"/>
+    <ENTRY id="lfo6GridX" value="16.0"/>
+    <ENTRY id="lfo6GridY" value="8.0"/>
+    <ENTRY id="lfo6Snap" value="0.0"/>
+    <ENTRY id="lfo7Curve" count="32" active="2" base64:data="384...............vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="lfo7Timebase" value="0.0"/>
+    <ENTRY id="lfo7Trigger" value="0.0"/>
+    <ENTRY id="lfo7Division" value="4.0"/>
+    <ENTRY id="lfo7GridX" value="16.0"/>
+    <ENTRY id="lfo7GridY" value="8.0"/>
+    <ENTRY id="lfo7Snap" value="0.0"/>
+    <ENTRY id="lfo8Curve" count="32" active="2" base64:data="384...............vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="lfo8Timebase" value="0.0"/>
+    <ENTRY id="lfo8Trigger" value="0.0"/>
+    <ENTRY id="lfo8Division" value="4.0"/>
+    <ENTRY id="lfo8GridX" value="16.0"/>
+    <ENTRY id="lfo8GridY" value="8.0"/>
+    <ENTRY id="lfo8Snap" value="0.0"/>
+    <ENTRY id="osc_mute" value="0.0"/>
+    <ENTRY id="osc_polarity" value="0.0"/>
+    <ENTRY id="osc_hard_clip" value="0.0"/>
+    <ENTRY id="osc_soft_clip" value="0.0"/>
+    <ENTRY id="osc_amp_env" value="1.0"/>
+    <ENTRY id="harmonic_volume" count="512" active="512" base64:data="2048.w0iB+DWOJ5C6QgiOw0iB9rwKc2C6QgaOYzem8DWOJ1CjBWWOa7RW8n3DI0C6QgSOFQhJ8rP+czSuzMQOw0iB8P6FBzCjBWOOdMM57rwKcyCylJMOkNQx7.YU.yC6QgKO7IOr7rBIpxiBWOJOKzem7.mhXxSuzMIOgLqi7DWOJxS8LXHOOugf7zCx7wCjBWGOw3wa7fxznwCKaKFOa7RW7vdxWwiklJEO8AbS771DIwioaRDOaUEP7jfO7vC6QgCOo6HM7vm7vvSH50BOqPhJ7Dn6lviBWOBODxMH7DT+cvCk2rAO6nHF73E8UvSuzMAOTnPD7DxrNvyCuw.Ow0iB7TPGHvS8LX.OUy.A777FBvyB4..O8fL+6XFN4uCjBW+NMTl76DiGuui9su9NTNM567TykuCKaK9N9s+26rwKcuSUzo8NWo706jDLUui.mJ8N8uBz6jNvMuCPis7NaOQx6nPzFuioaR7NWKmv6XbU.uCcD46NI3Cu6bnP5tC6Qg6Nhsls6jtiztip6J6N7IOr6DaLutSH505N0q7p6rBIptiwEh5NV3to6nrWktiBWO5NAXkn6PH2ftSuo84NVyem6r2kbtSJ2r4Ni4cl6XphXtCx7b4NJSek6LcrTtSuzM4Ntxij6fZBQtypa+3N1Jqi6jriMtyCuw3NcQ0h6vcOJtyspj3NZxAh63pDGtS8LX3NssPg6.TCDtyaRL3NOugf6nHJAtCn3.3NOmoe6b1w7siX8q2NlgSd6.hd2sCjBW2NH.Ac6XCYxsyF+B2NZ0wa6z+fssi9su1Nt5kZ6zqznsifMc1NO0bY6ThTjsSUZK1N7jVX6329esCxR50Na7RW6fryasyeyo0N8zQV6bkxWsCy5Y0NIASU6DR5Ssi.mJ0N8fVT6PMKPsSwz6zNR.bS6bFjLsiZhszN0kiR6r8DIsi6uezNJDsQ6DXsEsioaRzNlT3P6.fbBsiMhEzNFWEP6PvR+rSmC4yNQ9SO6LSO7ryK9ryNGJjN6vHR4rC6QgyN4y0M6H1Z1rCd6UyNo6HM6b.oyrCf7JyNmZcL6vm7vrypQ.yNHJyK6LQUtrC950xNcCJK6r7xqrSt1qxNBThJ6rzTory6DhxN.g6I6zt6lrSlkXxNg9UI6fZljriBWOxNZXwH6fsUhriPYFxNstMH6LWHfry4n8wNGHqG6XM+criTI0wN6cIG6H04arSJ2rwNZonF6vX2YrSFzjwNlpHF6.t3WrCx7bwNcgoE6L+7Ury3RUwNSGKE6DmDTrSuzMwN0hsD63JORrCUhFwNnlPD6npbPrypa+vNZYzC6XqrNrCvf3vNI6XC6Dn+Lri4uwvNJE9B6zEUKryaGqvNb2iB6jDsIryspjvNQKJB6nIGHryCXdvNENwA6ruiFrCyMXvNuqXA6z1BEry5KRvNpw.A6ToiCryaRLvNHYo.677FBrSUgFvNJhR.636q.rCn3.vNdY3+5DBl9qylv1uNTjL+5zX36qiX8quN1jg95XFN4qSkWguNfn285nJm1qCjBWuN0gN85TaDzqi85LuN1Pl75HMjwqSa8BuNi0965nUGuqypP4tN8OX653zsrqi9sutNmRx553pWpqisXltN8JM557ADnqifMctN+3n45H5xkqitOTtN2AE45.Ikiqy.bKtNa.h3573YgqSWxBtNqz+25n+QeqCxR5sNwCd25rwKcqCQ8wsNH6715zDHaqCK0osNvZb15.4FYqixygsNoh705PNHWqSd7YsNyRc05jDLUqi2KRsNNq9z5PlQSqCUkJsNedfz5.oYQqy1HCsNlrBz5zLjOqCFy6rN9hky57avMqiYmzrNmAIy5fV9KqiZhsrNF6rx5HxNJqyemlrNaOQx5bCfHqi6uerNl90w5fqzFqyaBYrNAVaw5PIJEqioaRrN35.w5XRgCqyj6KrN.Hmv5f75AqiMhErN9uMv5XbU.qiiO+qNxxzu5nmw9pSmC4qN.Cbu57SP8piX9xqNf6Cu530u6pS2+rqNaArt5PCQ5pirDmqNLhTt5TFy3pSlSgqNxc8s5bpW2pCfhaqNOzls5LD80pCd6UqNGXPs5XIjzpixWPqNzV5r5PDLypyz5JqN8hjr5bp0wpijjEqN7IOr5XFfvpypQ.qNvK5q5rMLupCHB6pNkMkq5T.5spyR40pNq2Pq5rnnrpyJ2vpNKu7p5vFXqpCC0qpNGznp5HPIppS+7lpN4SUp5PO6npy6DhpNEABp5.DtmpykScpNs6to5LjhlpSlkXpNuCbo5D5Wkpy85SpNnlIo5jENjpiBWOpN7V2n5zFEipSd1JpNpTkn5Xy8gpiPYFpNOsSn5rU2fpyY+ApNyEBn5nswepy4n8oNN4vm5T6rdpCGY4oNC5em5n9ncpiTI0oN45Nm5r2kbpSO.woNjV9l5XliapSJ2roNq+sl5zJhZpixznoNL1cl5jZhYpCaxjoNI5Ml5XphXpyv1foNfK9k5zuiWpyF6boNSptk5.qkVpCJFYoNfVek5zanUpiMQUoNtBPk5D3rTpS9hQoNwIAk5jdvSpSuzMoNPdxj5fv0Rpy1IJoNtxij5D36QpCUhFoNnTUj5X0BQpSJ9BoN7CGj5nxIPpCVc+nNq.4i5nkQOpCh76nN1Jqi5PNZNpiDe3nNahci5jriMpC9D0nNA5Oi5n.tLpCNtwnNAeBi5nT3KpyzZtnNcQ0h5XdCKpyaGqnNSQnh5vcOJpC"/>
+    <ENTRY id="harmonic_phase" count="512" active="512" base64:data="2048.....+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+......"/>
+    <ENTRY id="harmonic_ratio" count="512" active="512" base64:data="2048....f+.....D...DP...f.A..fBD...LP...3.A...DD...QP...HAA..vDD...TP...TAA..fED...WP...fAA..HFD...YP...lAA..fFD..fZP...rAA..3FD...bP...xAA..PGD..fcP...3AA..nGD...eP...9AA...HD..PfP...BBA..LHD...gP...EBA..XHD..vgP...HBA..jHD..fhP...KBA..vHD..PiP...NBA..7HD...jP...QBA..HID..vjP...TBA..TID..fkP...WBA..fID..PlP...ZBA..rID...mP...cBA..3ID..vmP...fBA..BJD..PnP..fgBA..HJD..nnP...iBA..NJD...oP..fjBA..TJD..XoP...lBA..ZJD..voP..fmBA..fJD..HpP...oBA..lJD..fpP..fpBA..rJD..3pP...rBA..xJD..PqP..fsBA..3JD..nqP...uBA..9JD...rP..fvBA..DKD..XrP...xBA..JKD..vrP..fyBA..PKD..HsP...0BA..VKD..fsP..f1BA..bKD..3sP...3BA..hKD..PtP..f4BA..nKD..ntP...6BA..tKD...uP..f7BA..zKD..XuP...9BA..5KD..vuP..f+BA...LD..DvP..f.CA..CLD..PvP..PACA..FLD..bvP...BCA..ILD..nvP..vBCA..LLD..zvP..fCCA..OLD...wP..PDCA..RLD..LwP...ECA..ULD..XwP..vECA..XLD..jwP..fFCA..aLD..vwP..PGCA..dLD..7wP...HCA..gLD..HxP..vHCA..jLD..TxP..fICA..mLD..fxP..PJCA..pLD..rxP...KCA..sLD..3xP..vKCA..vLD..DyP..fLCA..yLD..PyP..PMCA..1LD..byP...NCA..4LD..nyP..vNCA..7LD..zyP..fOCA..+LD...zP..PPCA..BMD..LzP...QCA..EMD..XzP..vQCA..HMD..jzP..fRCA..KMD..vzP..PSCA..NMD..7zP...TCA..QMD..H0P..vTCA..TMD..T0P..fUCA..WMD..f0P..PVCA..ZMD..r0P...WCA..cMD..30P..vWCA..fMD..D1P..fXCA..iMD..P1P..PYCA..lMD..b1P...ZCA..oMD..n1P..vZCA..rMD..z1P..faCA..uMD...2P..PbCA..xMD..L2P...cCA..0MD..X2P..vcCA..3MD..j2P..fdCA..6MD..v2P..PeCA..9MD..72P...fCA.f.ND..D3P..XfCA..BND..J3P..vfCA.fCND..P3P..HgCA..END..V3P..fgCA.fFND..b3P..3gCA..HND..h3P..PhCA.fIND..n3P..nhCA..KND..t3P...iCA.fLND..z3P..XiCA..NND..53P..viCA.fOND...4P..HjCA..QND..F4P..fjCA.fRND..L4P..3jCA..TND..R4P..PkCA.fUND..X4P..nkCA..WND..d4P...lCA.fXND..j4P..XlCA..ZND..p4P..vlCA.faND..v4P..HmCA..cND..14P..fmCA.fdND..74P..3mCA..fND..B5P..PnCA.fgND..H5P..nnCA..iND..N5P...oCA.fjND..T5P..XoCA..lND..Z5P..voCA.fmND..f5P..HpCA..oND..l5P..fpCA.fpND..r5P..3pCA..rND..x5P..PqCA.fsND..35P..nqCA..uND..95P...rCA.fvND..D6P..XrCA..xND..J6P..vrCA.fyND..P6P..HsCA..0ND..V6P..fsCA.f1ND..b6P..3sCA..3ND..h6P..PtCA.f4ND..n6P..ntCA..6ND..t6P...uCA.f7ND..z6P..XuCA..9ND..56P..vuCA.f+ND...7P..HvCA..AOD..F7P..fvCA.fBOD..L7P..3vCA..DOD..R7P..PwCA.fEOD..X7P..nwCA..GOD..d7P...xCA.fHOD..j7P..XxCA..JOD..p7P..vxCA.fKOD..v7P..HyCA..MOD..17P..fyCA.fNOD..77P..3yCA..POD..B8P..PzCA.fQOD..H8P..nzCA..SOD..N8P...0CA.fTOD..T8P..X0CA..VOD..Z8P..v0CA.fWOD..f8P..H1CA..YOD..l8P..f1CA.fZOD..r8P..31CA..bOD..x8P..P2CA.fcOD..38P..n2CA..eOD..98P...3CA.ffOD..D9P..X3CA..hOD..J9P..v3CA.fiOD..P9P..H4CA..kOD..V9P..f4CA.flOD..b9P..34CA..nOD..h9P..P5CA.foOD..n9P..n5CA..qOD..t9P...6CA.frOD..z9P..X6CA..tOD..59P..v6CA.fuOD...+P..H7CA..wOD..F+P..f7CA.fxOD..L+P..37CA..zOD..R+P..P8CA.f0OD..X+P..n8CA..2OD..d+P...9CA.f3OD..j+P..X9CA..5OD..p+P..v9CA.f6OD..v+P..H+CA..8OD..1+P..f+CA.f9OD..7+P..3+CA...PD"/>
+    <ENTRY id="osc1_chain_occupant" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc1_chain_order" count="5" active="5" base64:data="20..........9C....P...P.A...BD"/>
+    <ENTRY id="osc1_chain_target_enable" count="5" active="5" base64:data="60....f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O"/>
+    <ENTRY id="osc1_chain_phase_cycles" count="5" active="5" base64:data="20............................"/>
     <ENTRY id="osc1_ins1_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
     <ENTRY id="osc1_ins2_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
     <ENTRY id="osc1_ins3_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
     <ENTRY id="osc1_ins4_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
     <ENTRY id="osc1_ins5_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc2_osc_mute" value="0.0"/>
+    <ENTRY id="osc2_osc_polarity" value="0.0"/>
+    <ENTRY id="osc2_osc_hard_clip" value="0.0"/>
+    <ENTRY id="osc2_osc_soft_clip" value="0.0"/>
+    <ENTRY id="osc2_osc_amp_env" value="1.0"/>
+    <ENTRY id="osc2_harmonic_volume" count="512" active="512" base64:data="2048.w0iB+DWOJ5C6QgiOw0iB9rwKc2C6QgaOYzem8DWOJ1CjBWWOa7RW8n3DI0C6QgSOFQhJ8rP+czSuzMQOw0iB8P6FBzCjBWOOdMM57rwKcyCylJMOkNQx7.YU.yC6QgKO7IOr7rBIpxiBWOJOKzem7.mhXxSuzMIOgLqi7DWOJxS8LXHOOugf7zCx7wCjBWGOw3wa7fxznwCKaKFOa7RW7vdxWwiklJEO8AbS771DIwioaRDOaUEP7jfO7vC6QgCOo6HM7vm7vvSH50BOqPhJ7Dn6lviBWOBODxMH7DT+cvCk2rAO6nHF73E8UvSuzMAOTnPD7DxrNvyCuw.Ow0iB7TPGHvS8LX.OUy.A777FBvyB4..O8fL+6XFN4uCjBW+NMTl76DiGuui9su9NTNM567TykuCKaK9N9s+26rwKcuSUzo8NWo706jDLUui.mJ8N8uBz6jNvMuCPis7NaOQx6nPzFuioaR7NWKmv6XbU.uCcD46NI3Cu6bnP5tC6Qg6Nhsls6jtiztip6J6N7IOr6DaLutSH505N0q7p6rBIptiwEh5NV3to6nrWktiBWO5NAXkn6PH2ftSuo84NVyem6r2kbtSJ2r4Ni4cl6XphXtCx7b4NJSek6LcrTtSuzM4Ntxij6fZBQtypa+3N1Jqi6jriMtyCuw3NcQ0h6vcOJtyspj3NZxAh63pDGtS8LX3NssPg6.TCDtyaRL3NOugf6nHJAtCn3.3NOmoe6b1w7siX8q2NlgSd6.hd2sCjBW2NH.Ac6XCYxsyF+B2NZ0wa6z+fssi9su1Nt5kZ6zqznsifMc1NO0bY6ThTjsSUZK1N7jVX6329esCxR50Na7RW6fryasyeyo0N8zQV6bkxWsCy5Y0NIASU6DR5Ssi.mJ0N8fVT6PMKPsSwz6zNR.bS6bFjLsiZhszN0kiR6r8DIsi6uezNJDsQ6DXsEsioaRzNlT3P6.fbBsiMhEzNFWEP6PvR+rSmC4yNQ9SO6LSO7ryK9ryNGJjN6vHR4rC6QgyN4y0M6H1Z1rCd6UyNo6HM6b.oyrCf7JyNmZcL6vm7vrypQ.yNHJyK6LQUtrC950xNcCJK6r7xqrSt1qxNBThJ6rzTory6DhxN.g6I6zt6lrSlkXxNg9UI6fZljriBWOxNZXwH6fsUhriPYFxNstMH6LWHfry4n8wNGHqG6XM+criTI0wN6cIG6H04arSJ2rwNZonF6vX2YrSFzjwNlpHF6.t3WrCx7bwNcgoE6L+7Ury3RUwNSGKE6DmDTrSuzMwN0hsD63JORrCUhFwNnlPD6npbPrypa+vNZYzC6XqrNrCvf3vNI6XC6Dn+Lri4uwvNJE9B6zEUKryaGqvNb2iB6jDsIryspjvNQKJB6nIGHryCXdvNENwA6ruiFrCyMXvNuqXA6z1BEry5KRvNpw.A6ToiCryaRLvNHYo.677FBrSUgFvNJhR.636q.rCn3.vNdY3+5DBl9qylv1uNTjL+5zX36qiX8quN1jg95XFN4qSkWguNfn285nJm1qCjBWuN0gN85TaDzqi85LuN1Pl75HMjwqSa8BuNi0965nUGuqypP4tN8OX653zsrqi9sutNmRx553pWpqisXltN8JM557ADnqifMctN+3n45H5xkqitOTtN2AE45.Ikiqy.bKtNa.h3573YgqSWxBtNqz+25n+QeqCxR5sNwCd25rwKcqCQ8wsNH6715zDHaqCK0osNvZb15.4FYqixygsNoh705PNHWqSd7YsNyRc05jDLUqi2KRsNNq9z5PlQSqCUkJsNedfz5.oYQqy1HCsNlrBz5zLjOqCFy6rN9hky57avMqiYmzrNmAIy5fV9KqiZhsrNF6rx5HxNJqyemlrNaOQx5bCfHqi6uerNl90w5fqzFqyaBYrNAVaw5PIJEqioaRrN35.w5XRgCqyj6KrN.Hmv5f75AqiMhErN9uMv5XbU.qiiO+qNxxzu5nmw9pSmC4qN.Cbu57SP8piX9xqNf6Cu530u6pS2+rqNaArt5PCQ5pirDmqNLhTt5TFy3pSlSgqNxc8s5bpW2pCfhaqNOzls5LD80pCd6UqNGXPs5XIjzpixWPqNzV5r5PDLypyz5JqN8hjr5bp0wpijjEqN7IOr5XFfvpypQ.qNvK5q5rMLupCHB6pNkMkq5T.5spyR40pNq2Pq5rnnrpyJ2vpNKu7p5vFXqpCC0qpNGznp5HPIppS+7lpN4SUp5PO6npy6DhpNEABp5.DtmpykScpNs6to5LjhlpSlkXpNuCbo5D5Wkpy85SpNnlIo5jENjpiBWOpN7V2n5zFEipSd1JpNpTkn5Xy8gpiPYFpNOsSn5rU2fpyY+ApNyEBn5nswepy4n8oNN4vm5T6rdpCGY4oNC5em5n9ncpiTI0oN45Nm5r2kbpSO.woNjV9l5XliapSJ2roNq+sl5zJhZpixznoNL1cl5jZhYpCaxjoNI5Ml5XphXpyv1foNfK9k5zuiWpyF6boNSptk5.qkVpCJFYoNfVek5zanUpiMQUoNtBPk5D3rTpS9hQoNwIAk5jdvSpSuzMoNPdxj5fv0Rpy1IJoNtxij5D36QpCUhFoNnTUj5X0BQpSJ9BoN7CGj5nxIPpCVc+nNq.4i5nkQOpCh76nN1Jqi5PNZNpiDe3nNahci5jriMpC9D0nNA5Oi5n.tLpCNtwnNAeBi5nT3KpyzZtnNcQ0h5XdCKpyaGqnNSQnh5vcOJpC"/>
+    <ENTRY id="osc2_harmonic_phase" count="512" active="512" base64:data="2048.....+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+......"/>
+    <ENTRY id="osc2_harmonic_ratio" count="512" active="512" base64:data="2048....f+.....D...DP...f.A..fBD...LP...3.A...DD...QP...HAA..vDD...TP...TAA..fED...WP...fAA..HFD...YP...lAA..fFD..fZP...rAA..3FD...bP...xAA..PGD..fcP...3AA..nGD...eP...9AA...HD..PfP...BBA..LHD...gP...EBA..XHD..vgP...HBA..jHD..fhP...KBA..vHD..PiP...NBA..7HD...jP...QBA..HID..vjP...TBA..TID..fkP...WBA..fID..PlP...ZBA..rID...mP...cBA..3ID..vmP...fBA..BJD..PnP..fgBA..HJD..nnP...iBA..NJD...oP..fjBA..TJD..XoP...lBA..ZJD..voP..fmBA..fJD..HpP...oBA..lJD..fpP..fpBA..rJD..3pP...rBA..xJD..PqP..fsBA..3JD..nqP...uBA..9JD...rP..fvBA..DKD..XrP...xBA..JKD..vrP..fyBA..PKD..HsP...0BA..VKD..fsP..f1BA..bKD..3sP...3BA..hKD..PtP..f4BA..nKD..ntP...6BA..tKD...uP..f7BA..zKD..XuP...9BA..5KD..vuP..f+BA...LD..DvP..f.CA..CLD..PvP..PACA..FLD..bvP...BCA..ILD..nvP..vBCA..LLD..zvP..fCCA..OLD...wP..PDCA..RLD..LwP...ECA..ULD..XwP..vECA..XLD..jwP..fFCA..aLD..vwP..PGCA..dLD..7wP...HCA..gLD..HxP..vHCA..jLD..TxP..fICA..mLD..fxP..PJCA..pLD..rxP...KCA..sLD..3xP..vKCA..vLD..DyP..fLCA..yLD..PyP..PMCA..1LD..byP...NCA..4LD..nyP..vNCA..7LD..zyP..fOCA..+LD...zP..PPCA..BMD..LzP...QCA..EMD..XzP..vQCA..HMD..jzP..fRCA..KMD..vzP..PSCA..NMD..7zP...TCA..QMD..H0P..vTCA..TMD..T0P..fUCA..WMD..f0P..PVCA..ZMD..r0P...WCA..cMD..30P..vWCA..fMD..D1P..fXCA..iMD..P1P..PYCA..lMD..b1P...ZCA..oMD..n1P..vZCA..rMD..z1P..faCA..uMD...2P..PbCA..xMD..L2P...cCA..0MD..X2P..vcCA..3MD..j2P..fdCA..6MD..v2P..PeCA..9MD..72P...fCA.f.ND..D3P..XfCA..BND..J3P..vfCA.fCND..P3P..HgCA..END..V3P..fgCA.fFND..b3P..3gCA..HND..h3P..PhCA.fIND..n3P..nhCA..KND..t3P...iCA.fLND..z3P..XiCA..NND..53P..viCA.fOND...4P..HjCA..QND..F4P..fjCA.fRND..L4P..3jCA..TND..R4P..PkCA.fUND..X4P..nkCA..WND..d4P...lCA.fXND..j4P..XlCA..ZND..p4P..vlCA.faND..v4P..HmCA..cND..14P..fmCA.fdND..74P..3mCA..fND..B5P..PnCA.fgND..H5P..nnCA..iND..N5P...oCA.fjND..T5P..XoCA..lND..Z5P..voCA.fmND..f5P..HpCA..oND..l5P..fpCA.fpND..r5P..3pCA..rND..x5P..PqCA.fsND..35P..nqCA..uND..95P...rCA.fvND..D6P..XrCA..xND..J6P..vrCA.fyND..P6P..HsCA..0ND..V6P..fsCA.f1ND..b6P..3sCA..3ND..h6P..PtCA.f4ND..n6P..ntCA..6ND..t6P...uCA.f7ND..z6P..XuCA..9ND..56P..vuCA.f+ND...7P..HvCA..AOD..F7P..fvCA.fBOD..L7P..3vCA..DOD..R7P..PwCA.fEOD..X7P..nwCA..GOD..d7P...xCA.fHOD..j7P..XxCA..JOD..p7P..vxCA.fKOD..v7P..HyCA..MOD..17P..fyCA.fNOD..77P..3yCA..POD..B8P..PzCA.fQOD..H8P..nzCA..SOD..N8P...0CA.fTOD..T8P..X0CA..VOD..Z8P..v0CA.fWOD..f8P..H1CA..YOD..l8P..f1CA.fZOD..r8P..31CA..bOD..x8P..P2CA.fcOD..38P..n2CA..eOD..98P...3CA.ffOD..D9P..X3CA..hOD..J9P..v3CA.fiOD..P9P..H4CA..kOD..V9P..f4CA.flOD..b9P..34CA..nOD..h9P..P5CA.foOD..n9P..n5CA..qOD..t9P...6CA.frOD..z9P..X6CA..tOD..59P..v6CA.fuOD...+P..H7CA..wOD..F+P..f7CA.fxOD..L+P..37CA..zOD..R+P..P8CA.f0OD..X+P..n8CA..2OD..d+P...9CA.f3OD..j+P..X9CA..5OD..p+P..v9CA.f6OD..v+P..H+CA..8OD..1+P..f+CA.f9OD..7+P..3+CA...PD"/>
+    <ENTRY id="osc2_chain_occupant" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc2_chain_order" count="5" active="5" base64:data="20..........9C....P...P.A...BD"/>
+    <ENTRY id="osc2_chain_target_enable" count="5" active="5" base64:data="60....f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O"/>
+    <ENTRY id="osc2_chain_phase_cycles" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc2_ins1_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc2_ins2_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc2_ins3_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc2_ins4_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc2_ins5_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc3_osc_mute" value="0.0"/>
+    <ENTRY id="osc3_osc_polarity" value="0.0"/>
+    <ENTRY id="osc3_osc_hard_clip" value="0.0"/>
+    <ENTRY id="osc3_osc_soft_clip" value="0.0"/>
+    <ENTRY id="osc3_osc_amp_env" value="1.0"/>
+    <ENTRY id="osc3_harmonic_volume" count="512" active="512" base64:data="2048.w0iB+DWOJ5C6QgiOw0iB9rwKc2C6QgaOYzem8DWOJ1CjBWWOa7RW8n3DI0C6QgSOFQhJ8rP+czSuzMQOw0iB8P6FBzCjBWOOdMM57rwKcyCylJMOkNQx7.YU.yC6QgKO7IOr7rBIpxiBWOJOKzem7.mhXxSuzMIOgLqi7DWOJxS8LXHOOugf7zCx7wCjBWGOw3wa7fxznwCKaKFOa7RW7vdxWwiklJEO8AbS771DIwioaRDOaUEP7jfO7vC6QgCOo6HM7vm7vvSH50BOqPhJ7Dn6lviBWOBODxMH7DT+cvCk2rAO6nHF73E8UvSuzMAOTnPD7DxrNvyCuw.Ow0iB7TPGHvS8LX.OUy.A777FBvyB4..O8fL+6XFN4uCjBW+NMTl76DiGuui9su9NTNM567TykuCKaK9N9s+26rwKcuSUzo8NWo706jDLUui.mJ8N8uBz6jNvMuCPis7NaOQx6nPzFuioaR7NWKmv6XbU.uCcD46NI3Cu6bnP5tC6Qg6Nhsls6jtiztip6J6N7IOr6DaLutSH505N0q7p6rBIptiwEh5NV3to6nrWktiBWO5NAXkn6PH2ftSuo84NVyem6r2kbtSJ2r4Ni4cl6XphXtCx7b4NJSek6LcrTtSuzM4Ntxij6fZBQtypa+3N1Jqi6jriMtyCuw3NcQ0h6vcOJtyspj3NZxAh63pDGtS8LX3NssPg6.TCDtyaRL3NOugf6nHJAtCn3.3NOmoe6b1w7siX8q2NlgSd6.hd2sCjBW2NH.Ac6XCYxsyF+B2NZ0wa6z+fssi9su1Nt5kZ6zqznsifMc1NO0bY6ThTjsSUZK1N7jVX6329esCxR50Na7RW6fryasyeyo0N8zQV6bkxWsCy5Y0NIASU6DR5Ssi.mJ0N8fVT6PMKPsSwz6zNR.bS6bFjLsiZhszN0kiR6r8DIsi6uezNJDsQ6DXsEsioaRzNlT3P6.fbBsiMhEzNFWEP6PvR+rSmC4yNQ9SO6LSO7ryK9ryNGJjN6vHR4rC6QgyN4y0M6H1Z1rCd6UyNo6HM6b.oyrCf7JyNmZcL6vm7vrypQ.yNHJyK6LQUtrC950xNcCJK6r7xqrSt1qxNBThJ6rzTory6DhxN.g6I6zt6lrSlkXxNg9UI6fZljriBWOxNZXwH6fsUhriPYFxNstMH6LWHfry4n8wNGHqG6XM+criTI0wN6cIG6H04arSJ2rwNZonF6vX2YrSFzjwNlpHF6.t3WrCx7bwNcgoE6L+7Ury3RUwNSGKE6DmDTrSuzMwN0hsD63JORrCUhFwNnlPD6npbPrypa+vNZYzC6XqrNrCvf3vNI6XC6Dn+Lri4uwvNJE9B6zEUKryaGqvNb2iB6jDsIryspjvNQKJB6nIGHryCXdvNENwA6ruiFrCyMXvNuqXA6z1BEry5KRvNpw.A6ToiCryaRLvNHYo.677FBrSUgFvNJhR.636q.rCn3.vNdY3+5DBl9qylv1uNTjL+5zX36qiX8quN1jg95XFN4qSkWguNfn285nJm1qCjBWuN0gN85TaDzqi85LuN1Pl75HMjwqSa8BuNi0965nUGuqypP4tN8OX653zsrqi9sutNmRx553pWpqisXltN8JM557ADnqifMctN+3n45H5xkqitOTtN2AE45.Ikiqy.bKtNa.h3573YgqSWxBtNqz+25n+QeqCxR5sNwCd25rwKcqCQ8wsNH6715zDHaqCK0osNvZb15.4FYqixygsNoh705PNHWqSd7YsNyRc05jDLUqi2KRsNNq9z5PlQSqCUkJsNedfz5.oYQqy1HCsNlrBz5zLjOqCFy6rN9hky57avMqiYmzrNmAIy5fV9KqiZhsrNF6rx5HxNJqyemlrNaOQx5bCfHqi6uerNl90w5fqzFqyaBYrNAVaw5PIJEqioaRrN35.w5XRgCqyj6KrN.Hmv5f75AqiMhErN9uMv5XbU.qiiO+qNxxzu5nmw9pSmC4qN.Cbu57SP8piX9xqNf6Cu530u6pS2+rqNaArt5PCQ5pirDmqNLhTt5TFy3pSlSgqNxc8s5bpW2pCfhaqNOzls5LD80pCd6UqNGXPs5XIjzpixWPqNzV5r5PDLypyz5JqN8hjr5bp0wpijjEqN7IOr5XFfvpypQ.qNvK5q5rMLupCHB6pNkMkq5T.5spyR40pNq2Pq5rnnrpyJ2vpNKu7p5vFXqpCC0qpNGznp5HPIppS+7lpN4SUp5PO6npy6DhpNEABp5.DtmpykScpNs6to5LjhlpSlkXpNuCbo5D5Wkpy85SpNnlIo5jENjpiBWOpN7V2n5zFEipSd1JpNpTkn5Xy8gpiPYFpNOsSn5rU2fpyY+ApNyEBn5nswepy4n8oNN4vm5T6rdpCGY4oNC5em5n9ncpiTI0oN45Nm5r2kbpSO.woNjV9l5XliapSJ2roNq+sl5zJhZpixznoNL1cl5jZhYpCaxjoNI5Ml5XphXpyv1foNfK9k5zuiWpyF6boNSptk5.qkVpCJFYoNfVek5zanUpiMQUoNtBPk5D3rTpS9hQoNwIAk5jdvSpSuzMoNPdxj5fv0Rpy1IJoNtxij5D36QpCUhFoNnTUj5X0BQpSJ9BoN7CGj5nxIPpCVc+nNq.4i5nkQOpCh76nN1Jqi5PNZNpiDe3nNahci5jriMpC9D0nNA5Oi5n.tLpCNtwnNAeBi5nT3KpyzZtnNcQ0h5XdCKpyaGqnNSQnh5vcOJpC"/>
+    <ENTRY id="osc3_harmonic_phase" count="512" active="512" base64:data="2048.....+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+......"/>
+    <ENTRY id="osc3_harmonic_ratio" count="512" active="512" base64:data="2048....f+.....D...DP...f.A..fBD...LP...3.A...DD...QP...HAA..vDD...TP...TAA..fED...WP...fAA..HFD...YP...lAA..fFD..fZP...rAA..3FD...bP...xAA..PGD..fcP...3AA..nGD...eP...9AA...HD..PfP...BBA..LHD...gP...EBA..XHD..vgP...HBA..jHD..fhP...KBA..vHD..PiP...NBA..7HD...jP...QBA..HID..vjP...TBA..TID..fkP...WBA..fID..PlP...ZBA..rID...mP...cBA..3ID..vmP...fBA..BJD..PnP..fgBA..HJD..nnP...iBA..NJD...oP..fjBA..TJD..XoP...lBA..ZJD..voP..fmBA..fJD..HpP...oBA..lJD..fpP..fpBA..rJD..3pP...rBA..xJD..PqP..fsBA..3JD..nqP...uBA..9JD...rP..fvBA..DKD..XrP...xBA..JKD..vrP..fyBA..PKD..HsP...0BA..VKD..fsP..f1BA..bKD..3sP...3BA..hKD..PtP..f4BA..nKD..ntP...6BA..tKD...uP..f7BA..zKD..XuP...9BA..5KD..vuP..f+BA...LD..DvP..f.CA..CLD..PvP..PACA..FLD..bvP...BCA..ILD..nvP..vBCA..LLD..zvP..fCCA..OLD...wP..PDCA..RLD..LwP...ECA..ULD..XwP..vECA..XLD..jwP..fFCA..aLD..vwP..PGCA..dLD..7wP...HCA..gLD..HxP..vHCA..jLD..TxP..fICA..mLD..fxP..PJCA..pLD..rxP...KCA..sLD..3xP..vKCA..vLD..DyP..fLCA..yLD..PyP..PMCA..1LD..byP...NCA..4LD..nyP..vNCA..7LD..zyP..fOCA..+LD...zP..PPCA..BMD..LzP...QCA..EMD..XzP..vQCA..HMD..jzP..fRCA..KMD..vzP..PSCA..NMD..7zP...TCA..QMD..H0P..vTCA..TMD..T0P..fUCA..WMD..f0P..PVCA..ZMD..r0P...WCA..cMD..30P..vWCA..fMD..D1P..fXCA..iMD..P1P..PYCA..lMD..b1P...ZCA..oMD..n1P..vZCA..rMD..z1P..faCA..uMD...2P..PbCA..xMD..L2P...cCA..0MD..X2P..vcCA..3MD..j2P..fdCA..6MD..v2P..PeCA..9MD..72P...fCA.f.ND..D3P..XfCA..BND..J3P..vfCA.fCND..P3P..HgCA..END..V3P..fgCA.fFND..b3P..3gCA..HND..h3P..PhCA.fIND..n3P..nhCA..KND..t3P...iCA.fLND..z3P..XiCA..NND..53P..viCA.fOND...4P..HjCA..QND..F4P..fjCA.fRND..L4P..3jCA..TND..R4P..PkCA.fUND..X4P..nkCA..WND..d4P...lCA.fXND..j4P..XlCA..ZND..p4P..vlCA.faND..v4P..HmCA..cND..14P..fmCA.fdND..74P..3mCA..fND..B5P..PnCA.fgND..H5P..nnCA..iND..N5P...oCA.fjND..T5P..XoCA..lND..Z5P..voCA.fmND..f5P..HpCA..oND..l5P..fpCA.fpND..r5P..3pCA..rND..x5P..PqCA.fsND..35P..nqCA..uND..95P...rCA.fvND..D6P..XrCA..xND..J6P..vrCA.fyND..P6P..HsCA..0ND..V6P..fsCA.f1ND..b6P..3sCA..3ND..h6P..PtCA.f4ND..n6P..ntCA..6ND..t6P...uCA.f7ND..z6P..XuCA..9ND..56P..vuCA.f+ND...7P..HvCA..AOD..F7P..fvCA.fBOD..L7P..3vCA..DOD..R7P..PwCA.fEOD..X7P..nwCA..GOD..d7P...xCA.fHOD..j7P..XxCA..JOD..p7P..vxCA.fKOD..v7P..HyCA..MOD..17P..fyCA.fNOD..77P..3yCA..POD..B8P..PzCA.fQOD..H8P..nzCA..SOD..N8P...0CA.fTOD..T8P..X0CA..VOD..Z8P..v0CA.fWOD..f8P..H1CA..YOD..l8P..f1CA.fZOD..r8P..31CA..bOD..x8P..P2CA.fcOD..38P..n2CA..eOD..98P...3CA.ffOD..D9P..X3CA..hOD..J9P..v3CA.fiOD..P9P..H4CA..kOD..V9P..f4CA.flOD..b9P..34CA..nOD..h9P..P5CA.foOD..n9P..n5CA..qOD..t9P...6CA.frOD..z9P..X6CA..tOD..59P..v6CA.fuOD...+P..H7CA..wOD..F+P..f7CA.fxOD..L+P..37CA..zOD..R+P..P8CA.f0OD..X+P..n8CA..2OD..d+P...9CA.f3OD..j+P..X9CA..5OD..p+P..v9CA.f6OD..v+P..H+CA..8OD..1+P..f+CA.f9OD..7+P..3+CA...PD"/>
+    <ENTRY id="osc3_chain_occupant" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc3_chain_order" count="5" active="5" base64:data="20..........9C....P...P.A...BD"/>
+    <ENTRY id="osc3_chain_target_enable" count="5" active="5" base64:data="60....f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O"/>
+    <ENTRY id="osc3_chain_phase_cycles" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc3_ins1_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc3_ins2_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc3_ins3_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc3_ins4_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc3_ins5_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc4_osc_mute" value="0.0"/>
+    <ENTRY id="osc4_osc_polarity" value="0.0"/>
+    <ENTRY id="osc4_osc_hard_clip" value="0.0"/>
+    <ENTRY id="osc4_osc_soft_clip" value="0.0"/>
+    <ENTRY id="osc4_osc_amp_env" value="1.0"/>
+    <ENTRY id="osc4_harmonic_volume" count="512" active="512" base64:data="2048.w0iB+DWOJ5C6QgiOw0iB9rwKc2C6QgaOYzem8DWOJ1CjBWWOa7RW8n3DI0C6QgSOFQhJ8rP+czSuzMQOw0iB8P6FBzCjBWOOdMM57rwKcyCylJMOkNQx7.YU.yC6QgKO7IOr7rBIpxiBWOJOKzem7.mhXxSuzMIOgLqi7DWOJxS8LXHOOugf7zCx7wCjBWGOw3wa7fxznwCKaKFOa7RW7vdxWwiklJEO8AbS771DIwioaRDOaUEP7jfO7vC6QgCOo6HM7vm7vvSH50BOqPhJ7Dn6lviBWOBODxMH7DT+cvCk2rAO6nHF73E8UvSuzMAOTnPD7DxrNvyCuw.Ow0iB7TPGHvS8LX.OUy.A777FBvyB4..O8fL+6XFN4uCjBW+NMTl76DiGuui9su9NTNM567TykuCKaK9N9s+26rwKcuSUzo8NWo706jDLUui.mJ8N8uBz6jNvMuCPis7NaOQx6nPzFuioaR7NWKmv6XbU.uCcD46NI3Cu6bnP5tC6Qg6Nhsls6jtiztip6J6N7IOr6DaLutSH505N0q7p6rBIptiwEh5NV3to6nrWktiBWO5NAXkn6PH2ftSuo84NVyem6r2kbtSJ2r4Ni4cl6XphXtCx7b4NJSek6LcrTtSuzM4Ntxij6fZBQtypa+3N1Jqi6jriMtyCuw3NcQ0h6vcOJtyspj3NZxAh63pDGtS8LX3NssPg6.TCDtyaRL3NOugf6nHJAtCn3.3NOmoe6b1w7siX8q2NlgSd6.hd2sCjBW2NH.Ac6XCYxsyF+B2NZ0wa6z+fssi9su1Nt5kZ6zqznsifMc1NO0bY6ThTjsSUZK1N7jVX6329esCxR50Na7RW6fryasyeyo0N8zQV6bkxWsCy5Y0NIASU6DR5Ssi.mJ0N8fVT6PMKPsSwz6zNR.bS6bFjLsiZhszN0kiR6r8DIsi6uezNJDsQ6DXsEsioaRzNlT3P6.fbBsiMhEzNFWEP6PvR+rSmC4yNQ9SO6LSO7ryK9ryNGJjN6vHR4rC6QgyN4y0M6H1Z1rCd6UyNo6HM6b.oyrCf7JyNmZcL6vm7vrypQ.yNHJyK6LQUtrC950xNcCJK6r7xqrSt1qxNBThJ6rzTory6DhxN.g6I6zt6lrSlkXxNg9UI6fZljriBWOxNZXwH6fsUhriPYFxNstMH6LWHfry4n8wNGHqG6XM+criTI0wN6cIG6H04arSJ2rwNZonF6vX2YrSFzjwNlpHF6.t3WrCx7bwNcgoE6L+7Ury3RUwNSGKE6DmDTrSuzMwN0hsD63JORrCUhFwNnlPD6npbPrypa+vNZYzC6XqrNrCvf3vNI6XC6Dn+Lri4uwvNJE9B6zEUKryaGqvNb2iB6jDsIryspjvNQKJB6nIGHryCXdvNENwA6ruiFrCyMXvNuqXA6z1BEry5KRvNpw.A6ToiCryaRLvNHYo.677FBrSUgFvNJhR.636q.rCn3.vNdY3+5DBl9qylv1uNTjL+5zX36qiX8quN1jg95XFN4qSkWguNfn285nJm1qCjBWuN0gN85TaDzqi85LuN1Pl75HMjwqSa8BuNi0965nUGuqypP4tN8OX653zsrqi9sutNmRx553pWpqisXltN8JM557ADnqifMctN+3n45H5xkqitOTtN2AE45.Ikiqy.bKtNa.h3573YgqSWxBtNqz+25n+QeqCxR5sNwCd25rwKcqCQ8wsNH6715zDHaqCK0osNvZb15.4FYqixygsNoh705PNHWqSd7YsNyRc05jDLUqi2KRsNNq9z5PlQSqCUkJsNedfz5.oYQqy1HCsNlrBz5zLjOqCFy6rN9hky57avMqiYmzrNmAIy5fV9KqiZhsrNF6rx5HxNJqyemlrNaOQx5bCfHqi6uerNl90w5fqzFqyaBYrNAVaw5PIJEqioaRrN35.w5XRgCqyj6KrN.Hmv5f75AqiMhErN9uMv5XbU.qiiO+qNxxzu5nmw9pSmC4qN.Cbu57SP8piX9xqNf6Cu530u6pS2+rqNaArt5PCQ5pirDmqNLhTt5TFy3pSlSgqNxc8s5bpW2pCfhaqNOzls5LD80pCd6UqNGXPs5XIjzpixWPqNzV5r5PDLypyz5JqN8hjr5bp0wpijjEqN7IOr5XFfvpypQ.qNvK5q5rMLupCHB6pNkMkq5T.5spyR40pNq2Pq5rnnrpyJ2vpNKu7p5vFXqpCC0qpNGznp5HPIppS+7lpN4SUp5PO6npy6DhpNEABp5.DtmpykScpNs6to5LjhlpSlkXpNuCbo5D5Wkpy85SpNnlIo5jENjpiBWOpN7V2n5zFEipSd1JpNpTkn5Xy8gpiPYFpNOsSn5rU2fpyY+ApNyEBn5nswepy4n8oNN4vm5T6rdpCGY4oNC5em5n9ncpiTI0oN45Nm5r2kbpSO.woNjV9l5XliapSJ2roNq+sl5zJhZpixznoNL1cl5jZhYpCaxjoNI5Ml5XphXpyv1foNfK9k5zuiWpyF6boNSptk5.qkVpCJFYoNfVek5zanUpiMQUoNtBPk5D3rTpS9hQoNwIAk5jdvSpSuzMoNPdxj5fv0Rpy1IJoNtxij5D36QpCUhFoNnTUj5X0BQpSJ9BoN7CGj5nxIPpCVc+nNq.4i5nkQOpCh76nN1Jqi5PNZNpiDe3nNahci5jriMpC9D0nNA5Oi5n.tLpCNtwnNAeBi5nT3KpyzZtnNcQ0h5XdCKpyaGqnNSQnh5vcOJpC"/>
+    <ENTRY id="osc4_harmonic_phase" count="512" active="512" base64:data="2048.....+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+......"/>
+    <ENTRY id="osc4_harmonic_ratio" count="512" active="512" base64:data="2048....f+.....D...DP...f.A..fBD...LP...3.A...DD...QP...HAA..vDD...TP...TAA..fED...WP...fAA..HFD...YP...lAA..fFD..fZP...rAA..3FD...bP...xAA..PGD..fcP...3AA..nGD...eP...9AA...HD..PfP...BBA..LHD...gP...EBA..XHD..vgP...HBA..jHD..fhP...KBA..vHD..PiP...NBA..7HD...jP...QBA..HID..vjP...TBA..TID..fkP...WBA..fID..PlP...ZBA..rID...mP...cBA..3ID..vmP...fBA..BJD..PnP..fgBA..HJD..nnP...iBA..NJD...oP..fjBA..TJD..XoP...lBA..ZJD..voP..fmBA..fJD..HpP...oBA..lJD..fpP..fpBA..rJD..3pP...rBA..xJD..PqP..fsBA..3JD..nqP...uBA..9JD...rP..fvBA..DKD..XrP...xBA..JKD..vrP..fyBA..PKD..HsP...0BA..VKD..fsP..f1BA..bKD..3sP...3BA..hKD..PtP..f4BA..nKD..ntP...6BA..tKD...uP..f7BA..zKD..XuP...9BA..5KD..vuP..f+BA...LD..DvP..f.CA..CLD..PvP..PACA..FLD..bvP...BCA..ILD..nvP..vBCA..LLD..zvP..fCCA..OLD...wP..PDCA..RLD..LwP...ECA..ULD..XwP..vECA..XLD..jwP..fFCA..aLD..vwP..PGCA..dLD..7wP...HCA..gLD..HxP..vHCA..jLD..TxP..fICA..mLD..fxP..PJCA..pLD..rxP...KCA..sLD..3xP..vKCA..vLD..DyP..fLCA..yLD..PyP..PMCA..1LD..byP...NCA..4LD..nyP..vNCA..7LD..zyP..fOCA..+LD...zP..PPCA..BMD..LzP...QCA..EMD..XzP..vQCA..HMD..jzP..fRCA..KMD..vzP..PSCA..NMD..7zP...TCA..QMD..H0P..vTCA..TMD..T0P..fUCA..WMD..f0P..PVCA..ZMD..r0P...WCA..cMD..30P..vWCA..fMD..D1P..fXCA..iMD..P1P..PYCA..lMD..b1P...ZCA..oMD..n1P..vZCA..rMD..z1P..faCA..uMD...2P..PbCA..xMD..L2P...cCA..0MD..X2P..vcCA..3MD..j2P..fdCA..6MD..v2P..PeCA..9MD..72P...fCA.f.ND..D3P..XfCA..BND..J3P..vfCA.fCND..P3P..HgCA..END..V3P..fgCA.fFND..b3P..3gCA..HND..h3P..PhCA.fIND..n3P..nhCA..KND..t3P...iCA.fLND..z3P..XiCA..NND..53P..viCA.fOND...4P..HjCA..QND..F4P..fjCA.fRND..L4P..3jCA..TND..R4P..PkCA.fUND..X4P..nkCA..WND..d4P...lCA.fXND..j4P..XlCA..ZND..p4P..vlCA.faND..v4P..HmCA..cND..14P..fmCA.fdND..74P..3mCA..fND..B5P..PnCA.fgND..H5P..nnCA..iND..N5P...oCA.fjND..T5P..XoCA..lND..Z5P..voCA.fmND..f5P..HpCA..oND..l5P..fpCA.fpND..r5P..3pCA..rND..x5P..PqCA.fsND..35P..nqCA..uND..95P...rCA.fvND..D6P..XrCA..xND..J6P..vrCA.fyND..P6P..HsCA..0ND..V6P..fsCA.f1ND..b6P..3sCA..3ND..h6P..PtCA.f4ND..n6P..ntCA..6ND..t6P...uCA.f7ND..z6P..XuCA..9ND..56P..vuCA.f+ND...7P..HvCA..AOD..F7P..fvCA.fBOD..L7P..3vCA..DOD..R7P..PwCA.fEOD..X7P..nwCA..GOD..d7P...xCA.fHOD..j7P..XxCA..JOD..p7P..vxCA.fKOD..v7P..HyCA..MOD..17P..fyCA.fNOD..77P..3yCA..POD..B8P..PzCA.fQOD..H8P..nzCA..SOD..N8P...0CA.fTOD..T8P..X0CA..VOD..Z8P..v0CA.fWOD..f8P..H1CA..YOD..l8P..f1CA.fZOD..r8P..31CA..bOD..x8P..P2CA.fcOD..38P..n2CA..eOD..98P...3CA.ffOD..D9P..X3CA..hOD..J9P..v3CA.fiOD..P9P..H4CA..kOD..V9P..f4CA.flOD..b9P..34CA..nOD..h9P..P5CA.foOD..n9P..n5CA..qOD..t9P...6CA.frOD..z9P..X6CA..tOD..59P..v6CA.fuOD...+P..H7CA..wOD..F+P..f7CA.fxOD..L+P..37CA..zOD..R+P..P8CA.f0OD..X+P..n8CA..2OD..d+P...9CA.f3OD..j+P..X9CA..5OD..p+P..v9CA.f6OD..v+P..H+CA..8OD..1+P..f+CA.f9OD..7+P..3+CA...PD"/>
+    <ENTRY id="osc4_chain_occupant" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc4_chain_order" count="5" active="5" base64:data="20..........9C....P...P.A...BD"/>
+    <ENTRY id="osc4_chain_target_enable" count="5" active="5" base64:data="60....f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O"/>
+    <ENTRY id="osc4_chain_phase_cycles" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc4_ins1_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc4_ins2_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc4_ins3_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc4_ins4_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc4_ins5_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc5_osc_mute" value="0.0"/>
+    <ENTRY id="osc5_osc_polarity" value="0.0"/>
+    <ENTRY id="osc5_osc_hard_clip" value="0.0"/>
+    <ENTRY id="osc5_osc_soft_clip" value="0.0"/>
+    <ENTRY id="osc5_osc_amp_env" value="1.0"/>
+    <ENTRY id="osc5_harmonic_volume" count="512" active="512" base64:data="2048.w0iB+DWOJ5C6QgiOw0iB9rwKc2C6QgaOYzem8DWOJ1CjBWWOa7RW8n3DI0C6QgSOFQhJ8rP+czSuzMQOw0iB8P6FBzCjBWOOdMM57rwKcyCylJMOkNQx7.YU.yC6QgKO7IOr7rBIpxiBWOJOKzem7.mhXxSuzMIOgLqi7DWOJxS8LXHOOugf7zCx7wCjBWGOw3wa7fxznwCKaKFOa7RW7vdxWwiklJEO8AbS771DIwioaRDOaUEP7jfO7vC6QgCOo6HM7vm7vvSH50BOqPhJ7Dn6lviBWOBODxMH7DT+cvCk2rAO6nHF73E8UvSuzMAOTnPD7DxrNvyCuw.Ow0iB7TPGHvS8LX.OUy.A777FBvyB4..O8fL+6XFN4uCjBW+NMTl76DiGuui9su9NTNM567TykuCKaK9N9s+26rwKcuSUzo8NWo706jDLUui.mJ8N8uBz6jNvMuCPis7NaOQx6nPzFuioaR7NWKmv6XbU.uCcD46NI3Cu6bnP5tC6Qg6Nhsls6jtiztip6J6N7IOr6DaLutSH505N0q7p6rBIptiwEh5NV3to6nrWktiBWO5NAXkn6PH2ftSuo84NVyem6r2kbtSJ2r4Ni4cl6XphXtCx7b4NJSek6LcrTtSuzM4Ntxij6fZBQtypa+3N1Jqi6jriMtyCuw3NcQ0h6vcOJtyspj3NZxAh63pDGtS8LX3NssPg6.TCDtyaRL3NOugf6nHJAtCn3.3NOmoe6b1w7siX8q2NlgSd6.hd2sCjBW2NH.Ac6XCYxsyF+B2NZ0wa6z+fssi9su1Nt5kZ6zqznsifMc1NO0bY6ThTjsSUZK1N7jVX6329esCxR50Na7RW6fryasyeyo0N8zQV6bkxWsCy5Y0NIASU6DR5Ssi.mJ0N8fVT6PMKPsSwz6zNR.bS6bFjLsiZhszN0kiR6r8DIsi6uezNJDsQ6DXsEsioaRzNlT3P6.fbBsiMhEzNFWEP6PvR+rSmC4yNQ9SO6LSO7ryK9ryNGJjN6vHR4rC6QgyN4y0M6H1Z1rCd6UyNo6HM6b.oyrCf7JyNmZcL6vm7vrypQ.yNHJyK6LQUtrC950xNcCJK6r7xqrSt1qxNBThJ6rzTory6DhxN.g6I6zt6lrSlkXxNg9UI6fZljriBWOxNZXwH6fsUhriPYFxNstMH6LWHfry4n8wNGHqG6XM+criTI0wN6cIG6H04arSJ2rwNZonF6vX2YrSFzjwNlpHF6.t3WrCx7bwNcgoE6L+7Ury3RUwNSGKE6DmDTrSuzMwN0hsD63JORrCUhFwNnlPD6npbPrypa+vNZYzC6XqrNrCvf3vNI6XC6Dn+Lri4uwvNJE9B6zEUKryaGqvNb2iB6jDsIryspjvNQKJB6nIGHryCXdvNENwA6ruiFrCyMXvNuqXA6z1BEry5KRvNpw.A6ToiCryaRLvNHYo.677FBrSUgFvNJhR.636q.rCn3.vNdY3+5DBl9qylv1uNTjL+5zX36qiX8quN1jg95XFN4qSkWguNfn285nJm1qCjBWuN0gN85TaDzqi85LuN1Pl75HMjwqSa8BuNi0965nUGuqypP4tN8OX653zsrqi9sutNmRx553pWpqisXltN8JM557ADnqifMctN+3n45H5xkqitOTtN2AE45.Ikiqy.bKtNa.h3573YgqSWxBtNqz+25n+QeqCxR5sNwCd25rwKcqCQ8wsNH6715zDHaqCK0osNvZb15.4FYqixygsNoh705PNHWqSd7YsNyRc05jDLUqi2KRsNNq9z5PlQSqCUkJsNedfz5.oYQqy1HCsNlrBz5zLjOqCFy6rN9hky57avMqiYmzrNmAIy5fV9KqiZhsrNF6rx5HxNJqyemlrNaOQx5bCfHqi6uerNl90w5fqzFqyaBYrNAVaw5PIJEqioaRrN35.w5XRgCqyj6KrN.Hmv5f75AqiMhErN9uMv5XbU.qiiO+qNxxzu5nmw9pSmC4qN.Cbu57SP8piX9xqNf6Cu530u6pS2+rqNaArt5PCQ5pirDmqNLhTt5TFy3pSlSgqNxc8s5bpW2pCfhaqNOzls5LD80pCd6UqNGXPs5XIjzpixWPqNzV5r5PDLypyz5JqN8hjr5bp0wpijjEqN7IOr5XFfvpypQ.qNvK5q5rMLupCHB6pNkMkq5T.5spyR40pNq2Pq5rnnrpyJ2vpNKu7p5vFXqpCC0qpNGznp5HPIppS+7lpN4SUp5PO6npy6DhpNEABp5.DtmpykScpNs6to5LjhlpSlkXpNuCbo5D5Wkpy85SpNnlIo5jENjpiBWOpN7V2n5zFEipSd1JpNpTkn5Xy8gpiPYFpNOsSn5rU2fpyY+ApNyEBn5nswepy4n8oNN4vm5T6rdpCGY4oNC5em5n9ncpiTI0oN45Nm5r2kbpSO.woNjV9l5XliapSJ2roNq+sl5zJhZpixznoNL1cl5jZhYpCaxjoNI5Ml5XphXpyv1foNfK9k5zuiWpyF6boNSptk5.qkVpCJFYoNfVek5zanUpiMQUoNtBPk5D3rTpS9hQoNwIAk5jdvSpSuzMoNPdxj5fv0Rpy1IJoNtxij5D36QpCUhFoNnTUj5X0BQpSJ9BoN7CGj5nxIPpCVc+nNq.4i5nkQOpCh76nN1Jqi5PNZNpiDe3nNahci5jriMpC9D0nNA5Oi5n.tLpCNtwnNAeBi5nT3KpyzZtnNcQ0h5XdCKpyaGqnNSQnh5vcOJpC"/>
+    <ENTRY id="osc5_harmonic_phase" count="512" active="512" base64:data="2048.....+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+......"/>
+    <ENTRY id="osc5_harmonic_ratio" count="512" active="512" base64:data="2048....f+.....D...DP...f.A..fBD...LP...3.A...DD...QP...HAA..vDD...TP...TAA..fED...WP...fAA..HFD...YP...lAA..fFD..fZP...rAA..3FD...bP...xAA..PGD..fcP...3AA..nGD...eP...9AA...HD..PfP...BBA..LHD...gP...EBA..XHD..vgP...HBA..jHD..fhP...KBA..vHD..PiP...NBA..7HD...jP...QBA..HID..vjP...TBA..TID..fkP...WBA..fID..PlP...ZBA..rID...mP...cBA..3ID..vmP...fBA..BJD..PnP..fgBA..HJD..nnP...iBA..NJD...oP..fjBA..TJD..XoP...lBA..ZJD..voP..fmBA..fJD..HpP...oBA..lJD..fpP..fpBA..rJD..3pP...rBA..xJD..PqP..fsBA..3JD..nqP...uBA..9JD...rP..fvBA..DKD..XrP...xBA..JKD..vrP..fyBA..PKD..HsP...0BA..VKD..fsP..f1BA..bKD..3sP...3BA..hKD..PtP..f4BA..nKD..ntP...6BA..tKD...uP..f7BA..zKD..XuP...9BA..5KD..vuP..f+BA...LD..DvP..f.CA..CLD..PvP..PACA..FLD..bvP...BCA..ILD..nvP..vBCA..LLD..zvP..fCCA..OLD...wP..PDCA..RLD..LwP...ECA..ULD..XwP..vECA..XLD..jwP..fFCA..aLD..vwP..PGCA..dLD..7wP...HCA..gLD..HxP..vHCA..jLD..TxP..fICA..mLD..fxP..PJCA..pLD..rxP...KCA..sLD..3xP..vKCA..vLD..DyP..fLCA..yLD..PyP..PMCA..1LD..byP...NCA..4LD..nyP..vNCA..7LD..zyP..fOCA..+LD...zP..PPCA..BMD..LzP...QCA..EMD..XzP..vQCA..HMD..jzP..fRCA..KMD..vzP..PSCA..NMD..7zP...TCA..QMD..H0P..vTCA..TMD..T0P..fUCA..WMD..f0P..PVCA..ZMD..r0P...WCA..cMD..30P..vWCA..fMD..D1P..fXCA..iMD..P1P..PYCA..lMD..b1P...ZCA..oMD..n1P..vZCA..rMD..z1P..faCA..uMD...2P..PbCA..xMD..L2P...cCA..0MD..X2P..vcCA..3MD..j2P..fdCA..6MD..v2P..PeCA..9MD..72P...fCA.f.ND..D3P..XfCA..BND..J3P..vfCA.fCND..P3P..HgCA..END..V3P..fgCA.fFND..b3P..3gCA..HND..h3P..PhCA.fIND..n3P..nhCA..KND..t3P...iCA.fLND..z3P..XiCA..NND..53P..viCA.fOND...4P..HjCA..QND..F4P..fjCA.fRND..L4P..3jCA..TND..R4P..PkCA.fUND..X4P..nkCA..WND..d4P...lCA.fXND..j4P..XlCA..ZND..p4P..vlCA.faND..v4P..HmCA..cND..14P..fmCA.fdND..74P..3mCA..fND..B5P..PnCA.fgND..H5P..nnCA..iND..N5P...oCA.fjND..T5P..XoCA..lND..Z5P..voCA.fmND..f5P..HpCA..oND..l5P..fpCA.fpND..r5P..3pCA..rND..x5P..PqCA.fsND..35P..nqCA..uND..95P...rCA.fvND..D6P..XrCA..xND..J6P..vrCA.fyND..P6P..HsCA..0ND..V6P..fsCA.f1ND..b6P..3sCA..3ND..h6P..PtCA.f4ND..n6P..ntCA..6ND..t6P...uCA.f7ND..z6P..XuCA..9ND..56P..vuCA.f+ND...7P..HvCA..AOD..F7P..fvCA.fBOD..L7P..3vCA..DOD..R7P..PwCA.fEOD..X7P..nwCA..GOD..d7P...xCA.fHOD..j7P..XxCA..JOD..p7P..vxCA.fKOD..v7P..HyCA..MOD..17P..fyCA.fNOD..77P..3yCA..POD..B8P..PzCA.fQOD..H8P..nzCA..SOD..N8P...0CA.fTOD..T8P..X0CA..VOD..Z8P..v0CA.fWOD..f8P..H1CA..YOD..l8P..f1CA.fZOD..r8P..31CA..bOD..x8P..P2CA.fcOD..38P..n2CA..eOD..98P...3CA.ffOD..D9P..X3CA..hOD..J9P..v3CA.fiOD..P9P..H4CA..kOD..V9P..f4CA.flOD..b9P..34CA..nOD..h9P..P5CA.foOD..n9P..n5CA..qOD..t9P...6CA.frOD..z9P..X6CA..tOD..59P..v6CA.fuOD...+P..H7CA..wOD..F+P..f7CA.fxOD..L+P..37CA..zOD..R+P..P8CA.f0OD..X+P..n8CA..2OD..d+P...9CA.f3OD..j+P..X9CA..5OD..p+P..v9CA.f6OD..v+P..H+CA..8OD..1+P..f+CA.f9OD..7+P..3+CA...PD"/>
+    <ENTRY id="osc5_chain_occupant" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc5_chain_order" count="5" active="5" base64:data="20..........9C....P...P.A...BD"/>
+    <ENTRY id="osc5_chain_target_enable" count="5" active="5" base64:data="60....f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O"/>
+    <ENTRY id="osc5_chain_phase_cycles" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc5_ins1_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc5_ins2_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc5_ins3_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc5_ins4_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc5_ins5_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc6_osc_mute" value="0.0"/>
+    <ENTRY id="osc6_osc_polarity" value="0.0"/>
+    <ENTRY id="osc6_osc_hard_clip" value="0.0"/>
+    <ENTRY id="osc6_osc_soft_clip" value="0.0"/>
+    <ENTRY id="osc6_osc_amp_env" value="1.0"/>
+    <ENTRY id="osc6_harmonic_volume" count="512" active="512" base64:data="2048.w0iB+DWOJ5C6QgiOw0iB9rwKc2C6QgaOYzem8DWOJ1CjBWWOa7RW8n3DI0C6QgSOFQhJ8rP+czSuzMQOw0iB8P6FBzCjBWOOdMM57rwKcyCylJMOkNQx7.YU.yC6QgKO7IOr7rBIpxiBWOJOKzem7.mhXxSuzMIOgLqi7DWOJxS8LXHOOugf7zCx7wCjBWGOw3wa7fxznwCKaKFOa7RW7vdxWwiklJEO8AbS771DIwioaRDOaUEP7jfO7vC6QgCOo6HM7vm7vvSH50BOqPhJ7Dn6lviBWOBODxMH7DT+cvCk2rAO6nHF73E8UvSuzMAOTnPD7DxrNvyCuw.Ow0iB7TPGHvS8LX.OUy.A777FBvyB4..O8fL+6XFN4uCjBW+NMTl76DiGuui9su9NTNM567TykuCKaK9N9s+26rwKcuSUzo8NWo706jDLUui.mJ8N8uBz6jNvMuCPis7NaOQx6nPzFuioaR7NWKmv6XbU.uCcD46NI3Cu6bnP5tC6Qg6Nhsls6jtiztip6J6N7IOr6DaLutSH505N0q7p6rBIptiwEh5NV3to6nrWktiBWO5NAXkn6PH2ftSuo84NVyem6r2kbtSJ2r4Ni4cl6XphXtCx7b4NJSek6LcrTtSuzM4Ntxij6fZBQtypa+3N1Jqi6jriMtyCuw3NcQ0h6vcOJtyspj3NZxAh63pDGtS8LX3NssPg6.TCDtyaRL3NOugf6nHJAtCn3.3NOmoe6b1w7siX8q2NlgSd6.hd2sCjBW2NH.Ac6XCYxsyF+B2NZ0wa6z+fssi9su1Nt5kZ6zqznsifMc1NO0bY6ThTjsSUZK1N7jVX6329esCxR50Na7RW6fryasyeyo0N8zQV6bkxWsCy5Y0NIASU6DR5Ssi.mJ0N8fVT6PMKPsSwz6zNR.bS6bFjLsiZhszN0kiR6r8DIsi6uezNJDsQ6DXsEsioaRzNlT3P6.fbBsiMhEzNFWEP6PvR+rSmC4yNQ9SO6LSO7ryK9ryNGJjN6vHR4rC6QgyN4y0M6H1Z1rCd6UyNo6HM6b.oyrCf7JyNmZcL6vm7vrypQ.yNHJyK6LQUtrC950xNcCJK6r7xqrSt1qxNBThJ6rzTory6DhxN.g6I6zt6lrSlkXxNg9UI6fZljriBWOxNZXwH6fsUhriPYFxNstMH6LWHfry4n8wNGHqG6XM+criTI0wN6cIG6H04arSJ2rwNZonF6vX2YrSFzjwNlpHF6.t3WrCx7bwNcgoE6L+7Ury3RUwNSGKE6DmDTrSuzMwN0hsD63JORrCUhFwNnlPD6npbPrypa+vNZYzC6XqrNrCvf3vNI6XC6Dn+Lri4uwvNJE9B6zEUKryaGqvNb2iB6jDsIryspjvNQKJB6nIGHryCXdvNENwA6ruiFrCyMXvNuqXA6z1BEry5KRvNpw.A6ToiCryaRLvNHYo.677FBrSUgFvNJhR.636q.rCn3.vNdY3+5DBl9qylv1uNTjL+5zX36qiX8quN1jg95XFN4qSkWguNfn285nJm1qCjBWuN0gN85TaDzqi85LuN1Pl75HMjwqSa8BuNi0965nUGuqypP4tN8OX653zsrqi9sutNmRx553pWpqisXltN8JM557ADnqifMctN+3n45H5xkqitOTtN2AE45.Ikiqy.bKtNa.h3573YgqSWxBtNqz+25n+QeqCxR5sNwCd25rwKcqCQ8wsNH6715zDHaqCK0osNvZb15.4FYqixygsNoh705PNHWqSd7YsNyRc05jDLUqi2KRsNNq9z5PlQSqCUkJsNedfz5.oYQqy1HCsNlrBz5zLjOqCFy6rN9hky57avMqiYmzrNmAIy5fV9KqiZhsrNF6rx5HxNJqyemlrNaOQx5bCfHqi6uerNl90w5fqzFqyaBYrNAVaw5PIJEqioaRrN35.w5XRgCqyj6KrN.Hmv5f75AqiMhErN9uMv5XbU.qiiO+qNxxzu5nmw9pSmC4qN.Cbu57SP8piX9xqNf6Cu530u6pS2+rqNaArt5PCQ5pirDmqNLhTt5TFy3pSlSgqNxc8s5bpW2pCfhaqNOzls5LD80pCd6UqNGXPs5XIjzpixWPqNzV5r5PDLypyz5JqN8hjr5bp0wpijjEqN7IOr5XFfvpypQ.qNvK5q5rMLupCHB6pNkMkq5T.5spyR40pNq2Pq5rnnrpyJ2vpNKu7p5vFXqpCC0qpNGznp5HPIppS+7lpN4SUp5PO6npy6DhpNEABp5.DtmpykScpNs6to5LjhlpSlkXpNuCbo5D5Wkpy85SpNnlIo5jENjpiBWOpN7V2n5zFEipSd1JpNpTkn5Xy8gpiPYFpNOsSn5rU2fpyY+ApNyEBn5nswepy4n8oNN4vm5T6rdpCGY4oNC5em5n9ncpiTI0oN45Nm5r2kbpSO.woNjV9l5XliapSJ2roNq+sl5zJhZpixznoNL1cl5jZhYpCaxjoNI5Ml5XphXpyv1foNfK9k5zuiWpyF6boNSptk5.qkVpCJFYoNfVek5zanUpiMQUoNtBPk5D3rTpS9hQoNwIAk5jdvSpSuzMoNPdxj5fv0Rpy1IJoNtxij5D36QpCUhFoNnTUj5X0BQpSJ9BoN7CGj5nxIPpCVc+nNq.4i5nkQOpCh76nN1Jqi5PNZNpiDe3nNahci5jriMpC9D0nNA5Oi5n.tLpCNtwnNAeBi5nT3KpyzZtnNcQ0h5XdCKpyaGqnNSQnh5vcOJpC"/>
+    <ENTRY id="osc6_harmonic_phase" count="512" active="512" base64:data="2048.....+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+......"/>
+    <ENTRY id="osc6_harmonic_ratio" count="512" active="512" base64:data="2048....f+.....D...DP...f.A..fBD...LP...3.A...DD...QP...HAA..vDD...TP...TAA..fED...WP...fAA..HFD...YP...lAA..fFD..fZP...rAA..3FD...bP...xAA..PGD..fcP...3AA..nGD...eP...9AA...HD..PfP...BBA..LHD...gP...EBA..XHD..vgP...HBA..jHD..fhP...KBA..vHD..PiP...NBA..7HD...jP...QBA..HID..vjP...TBA..TID..fkP...WBA..fID..PlP...ZBA..rID...mP...cBA..3ID..vmP...fBA..BJD..PnP..fgBA..HJD..nnP...iBA..NJD...oP..fjBA..TJD..XoP...lBA..ZJD..voP..fmBA..fJD..HpP...oBA..lJD..fpP..fpBA..rJD..3pP...rBA..xJD..PqP..fsBA..3JD..nqP...uBA..9JD...rP..fvBA..DKD..XrP...xBA..JKD..vrP..fyBA..PKD..HsP...0BA..VKD..fsP..f1BA..bKD..3sP...3BA..hKD..PtP..f4BA..nKD..ntP...6BA..tKD...uP..f7BA..zKD..XuP...9BA..5KD..vuP..f+BA...LD..DvP..f.CA..CLD..PvP..PACA..FLD..bvP...BCA..ILD..nvP..vBCA..LLD..zvP..fCCA..OLD...wP..PDCA..RLD..LwP...ECA..ULD..XwP..vECA..XLD..jwP..fFCA..aLD..vwP..PGCA..dLD..7wP...HCA..gLD..HxP..vHCA..jLD..TxP..fICA..mLD..fxP..PJCA..pLD..rxP...KCA..sLD..3xP..vKCA..vLD..DyP..fLCA..yLD..PyP..PMCA..1LD..byP...NCA..4LD..nyP..vNCA..7LD..zyP..fOCA..+LD...zP..PPCA..BMD..LzP...QCA..EMD..XzP..vQCA..HMD..jzP..fRCA..KMD..vzP..PSCA..NMD..7zP...TCA..QMD..H0P..vTCA..TMD..T0P..fUCA..WMD..f0P..PVCA..ZMD..r0P...WCA..cMD..30P..vWCA..fMD..D1P..fXCA..iMD..P1P..PYCA..lMD..b1P...ZCA..oMD..n1P..vZCA..rMD..z1P..faCA..uMD...2P..PbCA..xMD..L2P...cCA..0MD..X2P..vcCA..3MD..j2P..fdCA..6MD..v2P..PeCA..9MD..72P...fCA.f.ND..D3P..XfCA..BND..J3P..vfCA.fCND..P3P..HgCA..END..V3P..fgCA.fFND..b3P..3gCA..HND..h3P..PhCA.fIND..n3P..nhCA..KND..t3P...iCA.fLND..z3P..XiCA..NND..53P..viCA.fOND...4P..HjCA..QND..F4P..fjCA.fRND..L4P..3jCA..TND..R4P..PkCA.fUND..X4P..nkCA..WND..d4P...lCA.fXND..j4P..XlCA..ZND..p4P..vlCA.faND..v4P..HmCA..cND..14P..fmCA.fdND..74P..3mCA..fND..B5P..PnCA.fgND..H5P..nnCA..iND..N5P...oCA.fjND..T5P..XoCA..lND..Z5P..voCA.fmND..f5P..HpCA..oND..l5P..fpCA.fpND..r5P..3pCA..rND..x5P..PqCA.fsND..35P..nqCA..uND..95P...rCA.fvND..D6P..XrCA..xND..J6P..vrCA.fyND..P6P..HsCA..0ND..V6P..fsCA.f1ND..b6P..3sCA..3ND..h6P..PtCA.f4ND..n6P..ntCA..6ND..t6P...uCA.f7ND..z6P..XuCA..9ND..56P..vuCA.f+ND...7P..HvCA..AOD..F7P..fvCA.fBOD..L7P..3vCA..DOD..R7P..PwCA.fEOD..X7P..nwCA..GOD..d7P...xCA.fHOD..j7P..XxCA..JOD..p7P..vxCA.fKOD..v7P..HyCA..MOD..17P..fyCA.fNOD..77P..3yCA..POD..B8P..PzCA.fQOD..H8P..nzCA..SOD..N8P...0CA.fTOD..T8P..X0CA..VOD..Z8P..v0CA.fWOD..f8P..H1CA..YOD..l8P..f1CA.fZOD..r8P..31CA..bOD..x8P..P2CA.fcOD..38P..n2CA..eOD..98P...3CA.ffOD..D9P..X3CA..hOD..J9P..v3CA.fiOD..P9P..H4CA..kOD..V9P..f4CA.flOD..b9P..34CA..nOD..h9P..P5CA.foOD..n9P..n5CA..qOD..t9P...6CA.frOD..z9P..X6CA..tOD..59P..v6CA.fuOD...+P..H7CA..wOD..F+P..f7CA.fxOD..L+P..37CA..zOD..R+P..P8CA.f0OD..X+P..n8CA..2OD..d+P...9CA.f3OD..j+P..X9CA..5OD..p+P..v9CA.f6OD..v+P..H+CA..8OD..1+P..f+CA.f9OD..7+P..3+CA...PD"/>
+    <ENTRY id="osc6_chain_occupant" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc6_chain_order" count="5" active="5" base64:data="20..........9C....P...P.A...BD"/>
+    <ENTRY id="osc6_chain_target_enable" count="5" active="5" base64:data="60....f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O"/>
+    <ENTRY id="osc6_chain_phase_cycles" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc6_ins1_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc6_ins2_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc6_ins3_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc6_ins4_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc6_ins5_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc7_osc_mute" value="0.0"/>
+    <ENTRY id="osc7_osc_polarity" value="0.0"/>
+    <ENTRY id="osc7_osc_hard_clip" value="0.0"/>
+    <ENTRY id="osc7_osc_soft_clip" value="0.0"/>
+    <ENTRY id="osc7_osc_amp_env" value="1.0"/>
+    <ENTRY id="osc7_harmonic_volume" count="512" active="512" base64:data="2048.w0iB+DWOJ5C6QgiOw0iB9rwKc2C6QgaOYzem8DWOJ1CjBWWOa7RW8n3DI0C6QgSOFQhJ8rP+czSuzMQOw0iB8P6FBzCjBWOOdMM57rwKcyCylJMOkNQx7.YU.yC6QgKO7IOr7rBIpxiBWOJOKzem7.mhXxSuzMIOgLqi7DWOJxS8LXHOOugf7zCx7wCjBWGOw3wa7fxznwCKaKFOa7RW7vdxWwiklJEO8AbS771DIwioaRDOaUEP7jfO7vC6QgCOo6HM7vm7vvSH50BOqPhJ7Dn6lviBWOBODxMH7DT+cvCk2rAO6nHF73E8UvSuzMAOTnPD7DxrNvyCuw.Ow0iB7TPGHvS8LX.OUy.A777FBvyB4..O8fL+6XFN4uCjBW+NMTl76DiGuui9su9NTNM567TykuCKaK9N9s+26rwKcuSUzo8NWo706jDLUui.mJ8N8uBz6jNvMuCPis7NaOQx6nPzFuioaR7NWKmv6XbU.uCcD46NI3Cu6bnP5tC6Qg6Nhsls6jtiztip6J6N7IOr6DaLutSH505N0q7p6rBIptiwEh5NV3to6nrWktiBWO5NAXkn6PH2ftSuo84NVyem6r2kbtSJ2r4Ni4cl6XphXtCx7b4NJSek6LcrTtSuzM4Ntxij6fZBQtypa+3N1Jqi6jriMtyCuw3NcQ0h6vcOJtyspj3NZxAh63pDGtS8LX3NssPg6.TCDtyaRL3NOugf6nHJAtCn3.3NOmoe6b1w7siX8q2NlgSd6.hd2sCjBW2NH.Ac6XCYxsyF+B2NZ0wa6z+fssi9su1Nt5kZ6zqznsifMc1NO0bY6ThTjsSUZK1N7jVX6329esCxR50Na7RW6fryasyeyo0N8zQV6bkxWsCy5Y0NIASU6DR5Ssi.mJ0N8fVT6PMKPsSwz6zNR.bS6bFjLsiZhszN0kiR6r8DIsi6uezNJDsQ6DXsEsioaRzNlT3P6.fbBsiMhEzNFWEP6PvR+rSmC4yNQ9SO6LSO7ryK9ryNGJjN6vHR4rC6QgyN4y0M6H1Z1rCd6UyNo6HM6b.oyrCf7JyNmZcL6vm7vrypQ.yNHJyK6LQUtrC950xNcCJK6r7xqrSt1qxNBThJ6rzTory6DhxN.g6I6zt6lrSlkXxNg9UI6fZljriBWOxNZXwH6fsUhriPYFxNstMH6LWHfry4n8wNGHqG6XM+criTI0wN6cIG6H04arSJ2rwNZonF6vX2YrSFzjwNlpHF6.t3WrCx7bwNcgoE6L+7Ury3RUwNSGKE6DmDTrSuzMwN0hsD63JORrCUhFwNnlPD6npbPrypa+vNZYzC6XqrNrCvf3vNI6XC6Dn+Lri4uwvNJE9B6zEUKryaGqvNb2iB6jDsIryspjvNQKJB6nIGHryCXdvNENwA6ruiFrCyMXvNuqXA6z1BEry5KRvNpw.A6ToiCryaRLvNHYo.677FBrSUgFvNJhR.636q.rCn3.vNdY3+5DBl9qylv1uNTjL+5zX36qiX8quN1jg95XFN4qSkWguNfn285nJm1qCjBWuN0gN85TaDzqi85LuN1Pl75HMjwqSa8BuNi0965nUGuqypP4tN8OX653zsrqi9sutNmRx553pWpqisXltN8JM557ADnqifMctN+3n45H5xkqitOTtN2AE45.Ikiqy.bKtNa.h3573YgqSWxBtNqz+25n+QeqCxR5sNwCd25rwKcqCQ8wsNH6715zDHaqCK0osNvZb15.4FYqixygsNoh705PNHWqSd7YsNyRc05jDLUqi2KRsNNq9z5PlQSqCUkJsNedfz5.oYQqy1HCsNlrBz5zLjOqCFy6rN9hky57avMqiYmzrNmAIy5fV9KqiZhsrNF6rx5HxNJqyemlrNaOQx5bCfHqi6uerNl90w5fqzFqyaBYrNAVaw5PIJEqioaRrN35.w5XRgCqyj6KrN.Hmv5f75AqiMhErN9uMv5XbU.qiiO+qNxxzu5nmw9pSmC4qN.Cbu57SP8piX9xqNf6Cu530u6pS2+rqNaArt5PCQ5pirDmqNLhTt5TFy3pSlSgqNxc8s5bpW2pCfhaqNOzls5LD80pCd6UqNGXPs5XIjzpixWPqNzV5r5PDLypyz5JqN8hjr5bp0wpijjEqN7IOr5XFfvpypQ.qNvK5q5rMLupCHB6pNkMkq5T.5spyR40pNq2Pq5rnnrpyJ2vpNKu7p5vFXqpCC0qpNGznp5HPIppS+7lpN4SUp5PO6npy6DhpNEABp5.DtmpykScpNs6to5LjhlpSlkXpNuCbo5D5Wkpy85SpNnlIo5jENjpiBWOpN7V2n5zFEipSd1JpNpTkn5Xy8gpiPYFpNOsSn5rU2fpyY+ApNyEBn5nswepy4n8oNN4vm5T6rdpCGY4oNC5em5n9ncpiTI0oN45Nm5r2kbpSO.woNjV9l5XliapSJ2roNq+sl5zJhZpixznoNL1cl5jZhYpCaxjoNI5Ml5XphXpyv1foNfK9k5zuiWpyF6boNSptk5.qkVpCJFYoNfVek5zanUpiMQUoNtBPk5D3rTpS9hQoNwIAk5jdvSpSuzMoNPdxj5fv0Rpy1IJoNtxij5D36QpCUhFoNnTUj5X0BQpSJ9BoN7CGj5nxIPpCVc+nNq.4i5nkQOpCh76nN1Jqi5PNZNpiDe3nNahci5jriMpC9D0nNA5Oi5n.tLpCNtwnNAeBi5nT3KpyzZtnNcQ0h5XdCKpyaGqnNSQnh5vcOJpC"/>
+    <ENTRY id="osc7_harmonic_phase" count="512" active="512" base64:data="2048.....+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+......"/>
+    <ENTRY id="osc7_harmonic_ratio" count="512" active="512" base64:data="2048....f+.....D...DP...f.A..fBD...LP...3.A...DD...QP...HAA..vDD...TP...TAA..fED...WP...fAA..HFD...YP...lAA..fFD..fZP...rAA..3FD...bP...xAA..PGD..fcP...3AA..nGD...eP...9AA...HD..PfP...BBA..LHD...gP...EBA..XHD..vgP...HBA..jHD..fhP...KBA..vHD..PiP...NBA..7HD...jP...QBA..HID..vjP...TBA..TID..fkP...WBA..fID..PlP...ZBA..rID...mP...cBA..3ID..vmP...fBA..BJD..PnP..fgBA..HJD..nnP...iBA..NJD...oP..fjBA..TJD..XoP...lBA..ZJD..voP..fmBA..fJD..HpP...oBA..lJD..fpP..fpBA..rJD..3pP...rBA..xJD..PqP..fsBA..3JD..nqP...uBA..9JD...rP..fvBA..DKD..XrP...xBA..JKD..vrP..fyBA..PKD..HsP...0BA..VKD..fsP..f1BA..bKD..3sP...3BA..hKD..PtP..f4BA..nKD..ntP...6BA..tKD...uP..f7BA..zKD..XuP...9BA..5KD..vuP..f+BA...LD..DvP..f.CA..CLD..PvP..PACA..FLD..bvP...BCA..ILD..nvP..vBCA..LLD..zvP..fCCA..OLD...wP..PDCA..RLD..LwP...ECA..ULD..XwP..vECA..XLD..jwP..fFCA..aLD..vwP..PGCA..dLD..7wP...HCA..gLD..HxP..vHCA..jLD..TxP..fICA..mLD..fxP..PJCA..pLD..rxP...KCA..sLD..3xP..vKCA..vLD..DyP..fLCA..yLD..PyP..PMCA..1LD..byP...NCA..4LD..nyP..vNCA..7LD..zyP..fOCA..+LD...zP..PPCA..BMD..LzP...QCA..EMD..XzP..vQCA..HMD..jzP..fRCA..KMD..vzP..PSCA..NMD..7zP...TCA..QMD..H0P..vTCA..TMD..T0P..fUCA..WMD..f0P..PVCA..ZMD..r0P...WCA..cMD..30P..vWCA..fMD..D1P..fXCA..iMD..P1P..PYCA..lMD..b1P...ZCA..oMD..n1P..vZCA..rMD..z1P..faCA..uMD...2P..PbCA..xMD..L2P...cCA..0MD..X2P..vcCA..3MD..j2P..fdCA..6MD..v2P..PeCA..9MD..72P...fCA.f.ND..D3P..XfCA..BND..J3P..vfCA.fCND..P3P..HgCA..END..V3P..fgCA.fFND..b3P..3gCA..HND..h3P..PhCA.fIND..n3P..nhCA..KND..t3P...iCA.fLND..z3P..XiCA..NND..53P..viCA.fOND...4P..HjCA..QND..F4P..fjCA.fRND..L4P..3jCA..TND..R4P..PkCA.fUND..X4P..nkCA..WND..d4P...lCA.fXND..j4P..XlCA..ZND..p4P..vlCA.faND..v4P..HmCA..cND..14P..fmCA.fdND..74P..3mCA..fND..B5P..PnCA.fgND..H5P..nnCA..iND..N5P...oCA.fjND..T5P..XoCA..lND..Z5P..voCA.fmND..f5P..HpCA..oND..l5P..fpCA.fpND..r5P..3pCA..rND..x5P..PqCA.fsND..35P..nqCA..uND..95P...rCA.fvND..D6P..XrCA..xND..J6P..vrCA.fyND..P6P..HsCA..0ND..V6P..fsCA.f1ND..b6P..3sCA..3ND..h6P..PtCA.f4ND..n6P..ntCA..6ND..t6P...uCA.f7ND..z6P..XuCA..9ND..56P..vuCA.f+ND...7P..HvCA..AOD..F7P..fvCA.fBOD..L7P..3vCA..DOD..R7P..PwCA.fEOD..X7P..nwCA..GOD..d7P...xCA.fHOD..j7P..XxCA..JOD..p7P..vxCA.fKOD..v7P..HyCA..MOD..17P..fyCA.fNOD..77P..3yCA..POD..B8P..PzCA.fQOD..H8P..nzCA..SOD..N8P...0CA.fTOD..T8P..X0CA..VOD..Z8P..v0CA.fWOD..f8P..H1CA..YOD..l8P..f1CA.fZOD..r8P..31CA..bOD..x8P..P2CA.fcOD..38P..n2CA..eOD..98P...3CA.ffOD..D9P..X3CA..hOD..J9P..v3CA.fiOD..P9P..H4CA..kOD..V9P..f4CA.flOD..b9P..34CA..nOD..h9P..P5CA.foOD..n9P..n5CA..qOD..t9P...6CA.frOD..z9P..X6CA..tOD..59P..v6CA.fuOD...+P..H7CA..wOD..F+P..f7CA.fxOD..L+P..37CA..zOD..R+P..P8CA.f0OD..X+P..n8CA..2OD..d+P...9CA.f3OD..j+P..X9CA..5OD..p+P..v9CA.f6OD..v+P..H+CA..8OD..1+P..f+CA.f9OD..7+P..3+CA...PD"/>
+    <ENTRY id="osc7_chain_occupant" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc7_chain_order" count="5" active="5" base64:data="20..........9C....P...P.A...BD"/>
+    <ENTRY id="osc7_chain_target_enable" count="5" active="5" base64:data="60....f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O"/>
+    <ENTRY id="osc7_chain_phase_cycles" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc7_ins1_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc7_ins2_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc7_ins3_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc7_ins4_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc7_ins5_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc8_osc_mute" value="0.0"/>
+    <ENTRY id="osc8_osc_polarity" value="0.0"/>
+    <ENTRY id="osc8_osc_hard_clip" value="0.0"/>
+    <ENTRY id="osc8_osc_soft_clip" value="0.0"/>
+    <ENTRY id="osc8_osc_amp_env" value="1.0"/>
+    <ENTRY id="osc8_harmonic_volume" count="512" active="512" base64:data="2048.w0iB+DWOJ5C6QgiOw0iB9rwKc2C6QgaOYzem8DWOJ1CjBWWOa7RW8n3DI0C6QgSOFQhJ8rP+czSuzMQOw0iB8P6FBzCjBWOOdMM57rwKcyCylJMOkNQx7.YU.yC6QgKO7IOr7rBIpxiBWOJOKzem7.mhXxSuzMIOgLqi7DWOJxS8LXHOOugf7zCx7wCjBWGOw3wa7fxznwCKaKFOa7RW7vdxWwiklJEO8AbS771DIwioaRDOaUEP7jfO7vC6QgCOo6HM7vm7vvSH50BOqPhJ7Dn6lviBWOBODxMH7DT+cvCk2rAO6nHF73E8UvSuzMAOTnPD7DxrNvyCuw.Ow0iB7TPGHvS8LX.OUy.A777FBvyB4..O8fL+6XFN4uCjBW+NMTl76DiGuui9su9NTNM567TykuCKaK9N9s+26rwKcuSUzo8NWo706jDLUui.mJ8N8uBz6jNvMuCPis7NaOQx6nPzFuioaR7NWKmv6XbU.uCcD46NI3Cu6bnP5tC6Qg6Nhsls6jtiztip6J6N7IOr6DaLutSH505N0q7p6rBIptiwEh5NV3to6nrWktiBWO5NAXkn6PH2ftSuo84NVyem6r2kbtSJ2r4Ni4cl6XphXtCx7b4NJSek6LcrTtSuzM4Ntxij6fZBQtypa+3N1Jqi6jriMtyCuw3NcQ0h6vcOJtyspj3NZxAh63pDGtS8LX3NssPg6.TCDtyaRL3NOugf6nHJAtCn3.3NOmoe6b1w7siX8q2NlgSd6.hd2sCjBW2NH.Ac6XCYxsyF+B2NZ0wa6z+fssi9su1Nt5kZ6zqznsifMc1NO0bY6ThTjsSUZK1N7jVX6329esCxR50Na7RW6fryasyeyo0N8zQV6bkxWsCy5Y0NIASU6DR5Ssi.mJ0N8fVT6PMKPsSwz6zNR.bS6bFjLsiZhszN0kiR6r8DIsi6uezNJDsQ6DXsEsioaRzNlT3P6.fbBsiMhEzNFWEP6PvR+rSmC4yNQ9SO6LSO7ryK9ryNGJjN6vHR4rC6QgyN4y0M6H1Z1rCd6UyNo6HM6b.oyrCf7JyNmZcL6vm7vrypQ.yNHJyK6LQUtrC950xNcCJK6r7xqrSt1qxNBThJ6rzTory6DhxN.g6I6zt6lrSlkXxNg9UI6fZljriBWOxNZXwH6fsUhriPYFxNstMH6LWHfry4n8wNGHqG6XM+criTI0wN6cIG6H04arSJ2rwNZonF6vX2YrSFzjwNlpHF6.t3WrCx7bwNcgoE6L+7Ury3RUwNSGKE6DmDTrSuzMwN0hsD63JORrCUhFwNnlPD6npbPrypa+vNZYzC6XqrNrCvf3vNI6XC6Dn+Lri4uwvNJE9B6zEUKryaGqvNb2iB6jDsIryspjvNQKJB6nIGHryCXdvNENwA6ruiFrCyMXvNuqXA6z1BEry5KRvNpw.A6ToiCryaRLvNHYo.677FBrSUgFvNJhR.636q.rCn3.vNdY3+5DBl9qylv1uNTjL+5zX36qiX8quN1jg95XFN4qSkWguNfn285nJm1qCjBWuN0gN85TaDzqi85LuN1Pl75HMjwqSa8BuNi0965nUGuqypP4tN8OX653zsrqi9sutNmRx553pWpqisXltN8JM557ADnqifMctN+3n45H5xkqitOTtN2AE45.Ikiqy.bKtNa.h3573YgqSWxBtNqz+25n+QeqCxR5sNwCd25rwKcqCQ8wsNH6715zDHaqCK0osNvZb15.4FYqixygsNoh705PNHWqSd7YsNyRc05jDLUqi2KRsNNq9z5PlQSqCUkJsNedfz5.oYQqy1HCsNlrBz5zLjOqCFy6rN9hky57avMqiYmzrNmAIy5fV9KqiZhsrNF6rx5HxNJqyemlrNaOQx5bCfHqi6uerNl90w5fqzFqyaBYrNAVaw5PIJEqioaRrN35.w5XRgCqyj6KrN.Hmv5f75AqiMhErN9uMv5XbU.qiiO+qNxxzu5nmw9pSmC4qN.Cbu57SP8piX9xqNf6Cu530u6pS2+rqNaArt5PCQ5pirDmqNLhTt5TFy3pSlSgqNxc8s5bpW2pCfhaqNOzls5LD80pCd6UqNGXPs5XIjzpixWPqNzV5r5PDLypyz5JqN8hjr5bp0wpijjEqN7IOr5XFfvpypQ.qNvK5q5rMLupCHB6pNkMkq5T.5spyR40pNq2Pq5rnnrpyJ2vpNKu7p5vFXqpCC0qpNGznp5HPIppS+7lpN4SUp5PO6npy6DhpNEABp5.DtmpykScpNs6to5LjhlpSlkXpNuCbo5D5Wkpy85SpNnlIo5jENjpiBWOpN7V2n5zFEipSd1JpNpTkn5Xy8gpiPYFpNOsSn5rU2fpyY+ApNyEBn5nswepy4n8oNN4vm5T6rdpCGY4oNC5em5n9ncpiTI0oN45Nm5r2kbpSO.woNjV9l5XliapSJ2roNq+sl5zJhZpixznoNL1cl5jZhYpCaxjoNI5Ml5XphXpyv1foNfK9k5zuiWpyF6boNSptk5.qkVpCJFYoNfVek5zanUpiMQUoNtBPk5D3rTpS9hQoNwIAk5jdvSpSuzMoNPdxj5fv0Rpy1IJoNtxij5D36QpCUhFoNnTUj5X0BQpSJ9BoN7CGj5nxIPpCVc+nNq.4i5nkQOpCh76nN1Jqi5PNZNpiDe3nNahci5jriMpC9D0nNA5Oi5n.tLpCNtwnNAeBi5nT3KpyzZtnNcQ0h5XdCKpyaGqnNSQnh5vcOJpC"/>
+    <ENTRY id="osc8_harmonic_phase" count="512" active="512" base64:data="2048.....+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+.........vO.........7C.........+......"/>
+    <ENTRY id="osc8_harmonic_ratio" count="512" active="512" base64:data="2048....f+.....D...DP...f.A..fBD...LP...3.A...DD...QP...HAA..vDD...TP...TAA..fED...WP...fAA..HFD...YP...lAA..fFD..fZP...rAA..3FD...bP...xAA..PGD..fcP...3AA..nGD...eP...9AA...HD..PfP...BBA..LHD...gP...EBA..XHD..vgP...HBA..jHD..fhP...KBA..vHD..PiP...NBA..7HD...jP...QBA..HID..vjP...TBA..TID..fkP...WBA..fID..PlP...ZBA..rID...mP...cBA..3ID..vmP...fBA..BJD..PnP..fgBA..HJD..nnP...iBA..NJD...oP..fjBA..TJD..XoP...lBA..ZJD..voP..fmBA..fJD..HpP...oBA..lJD..fpP..fpBA..rJD..3pP...rBA..xJD..PqP..fsBA..3JD..nqP...uBA..9JD...rP..fvBA..DKD..XrP...xBA..JKD..vrP..fyBA..PKD..HsP...0BA..VKD..fsP..f1BA..bKD..3sP...3BA..hKD..PtP..f4BA..nKD..ntP...6BA..tKD...uP..f7BA..zKD..XuP...9BA..5KD..vuP..f+BA...LD..DvP..f.CA..CLD..PvP..PACA..FLD..bvP...BCA..ILD..nvP..vBCA..LLD..zvP..fCCA..OLD...wP..PDCA..RLD..LwP...ECA..ULD..XwP..vECA..XLD..jwP..fFCA..aLD..vwP..PGCA..dLD..7wP...HCA..gLD..HxP..vHCA..jLD..TxP..fICA..mLD..fxP..PJCA..pLD..rxP...KCA..sLD..3xP..vKCA..vLD..DyP..fLCA..yLD..PyP..PMCA..1LD..byP...NCA..4LD..nyP..vNCA..7LD..zyP..fOCA..+LD...zP..PPCA..BMD..LzP...QCA..EMD..XzP..vQCA..HMD..jzP..fRCA..KMD..vzP..PSCA..NMD..7zP...TCA..QMD..H0P..vTCA..TMD..T0P..fUCA..WMD..f0P..PVCA..ZMD..r0P...WCA..cMD..30P..vWCA..fMD..D1P..fXCA..iMD..P1P..PYCA..lMD..b1P...ZCA..oMD..n1P..vZCA..rMD..z1P..faCA..uMD...2P..PbCA..xMD..L2P...cCA..0MD..X2P..vcCA..3MD..j2P..fdCA..6MD..v2P..PeCA..9MD..72P...fCA.f.ND..D3P..XfCA..BND..J3P..vfCA.fCND..P3P..HgCA..END..V3P..fgCA.fFND..b3P..3gCA..HND..h3P..PhCA.fIND..n3P..nhCA..KND..t3P...iCA.fLND..z3P..XiCA..NND..53P..viCA.fOND...4P..HjCA..QND..F4P..fjCA.fRND..L4P..3jCA..TND..R4P..PkCA.fUND..X4P..nkCA..WND..d4P...lCA.fXND..j4P..XlCA..ZND..p4P..vlCA.faND..v4P..HmCA..cND..14P..fmCA.fdND..74P..3mCA..fND..B5P..PnCA.fgND..H5P..nnCA..iND..N5P...oCA.fjND..T5P..XoCA..lND..Z5P..voCA.fmND..f5P..HpCA..oND..l5P..fpCA.fpND..r5P..3pCA..rND..x5P..PqCA.fsND..35P..nqCA..uND..95P...rCA.fvND..D6P..XrCA..xND..J6P..vrCA.fyND..P6P..HsCA..0ND..V6P..fsCA.f1ND..b6P..3sCA..3ND..h6P..PtCA.f4ND..n6P..ntCA..6ND..t6P...uCA.f7ND..z6P..XuCA..9ND..56P..vuCA.f+ND...7P..HvCA..AOD..F7P..fvCA.fBOD..L7P..3vCA..DOD..R7P..PwCA.fEOD..X7P..nwCA..GOD..d7P...xCA.fHOD..j7P..XxCA..JOD..p7P..vxCA.fKOD..v7P..HyCA..MOD..17P..fyCA.fNOD..77P..3yCA..POD..B8P..PzCA.fQOD..H8P..nzCA..SOD..N8P...0CA.fTOD..T8P..X0CA..VOD..Z8P..v0CA.fWOD..f8P..H1CA..YOD..l8P..f1CA.fZOD..r8P..31CA..bOD..x8P..P2CA.fcOD..38P..n2CA..eOD..98P...3CA.ffOD..D9P..X3CA..hOD..J9P..v3CA.fiOD..P9P..H4CA..kOD..V9P..f4CA.flOD..b9P..34CA..nOD..h9P..P5CA.foOD..n9P..n5CA..qOD..t9P...6CA.frOD..z9P..X6CA..tOD..59P..v6CA.fuOD...+P..H7CA..wOD..F+P..f7CA.fxOD..L+P..37CA..zOD..R+P..P8CA.f0OD..X+P..n8CA..2OD..d+P...9CA.f3OD..j+P..X9CA..5OD..p+P..v9CA.f6OD..v+P..H+CA..8OD..1+P..f+CA.f9OD..7+P..3+CA...PD"/>
+    <ENTRY id="osc8_chain_occupant" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc8_chain_order" count="5" active="5" base64:data="20..........9C....P...P.A...BD"/>
+    <ENTRY id="osc8_chain_target_enable" count="5" active="5" base64:data="60....f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O...f+....9C...3O"/>
+    <ENTRY id="osc8_chain_phase_cycles" count="5" active="5" base64:data="20............................"/>
+    <ENTRY id="osc8_ins1_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc8_ins2_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc8_ins3_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc8_ins4_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="osc8_ins5_curve" count="16" active="2" base64:data="192..........9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO...f+....9C...vO"/>
+    <ENTRY id="mix_generator_cables" count="8" active="8" base64:data="32....f+.....D...HP....AA...FD...fP...fBA...LD"/>
+    <ENTRY id="mix_cell_mode" count="64" active="64" base64:data="256......................................................................................................................................................................................................................................................................................................................................................."/>
+    <ENTRY id="mix_unison" count="64" active="64" base64:data="1024....f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA...9C...ZP........HID...3O...nAA.......fjP...f+...fFD........RBA"/>
+    <ENTRY id="mix_channel_mute" count="8" active="8" base64:data="32............................................"/>
+    <ENTRY id="mix_channel_solo" count="8" active="8" base64:data="32............................................"/>
     <ENTRY id="fx_occupied" count="65" active="65" base64:data="260....f+....9C...3O...f+....9C...3O...f+....9C...3O..............................................................................................................................................................................3O...................................................................................f+......................................"/>
-    <ENTRY id="fx_position" count="65" active="65" base64:data="520....bCC..CKL...2v..PjBC..vML..3iv...bCC..zFL...2v...H.A..vML..vcP...bCC..RID...2v..vlBA..vMD...Rv......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................"/>
+    <ENTRY id="fx_position" count="65" active="65" base64:data="520...fzCC..HLL..H8v...xBC..ROL...nv..fzCC..fGL..H8v....AA..ROL...iP..fzCC..fJD..H8v...5BA..ROD...Rv......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................"/>
     <ENTRY id="fx_bypass" count="65" active="65" base64:data="260............................................................................................................................................................................................................................................................................................................................................................"/>
     <ENTRY id="fx_mode" count="65" active="65" base64:data="260......................................................A....D....P.....A....D....P.....A....D................................................................................................................................................................................................................................................................"/>
     <ENTRY id="fx_option" count="65" active="65" base64:data="260...............................................................................................................................................................................................................................3O.........................................BD...HP...f.A...BD...HP...f.A...BD...HP..........................................."/>
@@ -1887,5 +2687,8 @@
     <ENTRY id="fx_cable_solo" count="520" active="520" base64:data="2080......................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................................."/>
     <ENTRY id="fx_eq_band" count="64" active="64" base64:data="1024....P.A...9C...................3O...................f+....................9C...................3O...................f+....................9C..............BD...3O..............DP...f+....................9C...................3O...................f+....................9C...................3O...................f+..............f.A...9C..............AD...3O...................f+....................9C...................3O...................f+....................9C...................3O..............HP...f+..............P.A...9C...................3O...................f+....................9C...................3O...................f+....................9C..............BD...3O..............DP...f+....................9C...................3O...................f+....................9C...................3O...................f+..............f.A...9C..............AD...3O...................f+....................9C...................3O...................f+....................9C...................3O..............HP...f+..............P.A...9C...................3O...................f+....................9C...................3O...................f+....................9C..............BD...3O..............DP...f+....................9C...................3O...................f+....................9C...................3O...................f+..............f.A...9C..........."/>
     <ENTRY id="fx_view" count="1" active="1" base64:data="12...............3O"/>
+    <ENTRY id="fx_dist_dc" count="8" active="8" base64:data="32....f+....9C...3O...f+....9C...3O...f+....9C"/>
+    <ENTRY id="fx_dist_pre_filter" count="8" active="8" base64:data="32....f+....9C...3O...f+....9C...3O...f+....9C"/>
+    <ENTRY id="fx_dist_post_filter" count="8" active="8" base64:data="32....f+....9C...3O...f+....9C...3O...f+....9C"/>
   </DOMAINSTATE>
 </PARAMETERS>

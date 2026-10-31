@@ -260,6 +260,15 @@ public:
             expectEquals(gains.back(), 0.0f);
         }
 
+        beginTest("one default voice at C2 peaks at full scale through the whole mixer path");
+        {
+            BankFixture fixture;
+            const float peak = peakOf(fixture.renderNote(20, 36));
+
+            expect(peak <= 1.001f, "peak " + juce::String(peak));
+            expect(peak > 0.97f, "peak " + juce::String(peak));
+        }
+
         beginTest("two generators with identical settings render exactly twice one");
         {
             BankFixture one;
