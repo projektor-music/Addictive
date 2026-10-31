@@ -59,15 +59,9 @@ public:
                                    A span rather than a millisecond-per-pixel on purpose: the latter
                                    depends on the widget's width, so it would silently change meaning
                                    when the card is resized.
-        @param zoomStepRatio       Multiplier applied to the visible span per wheel notch; Ctrl moves
-                                   it toward 1 for finer steps.
-        @param panStepFraction     How far Shift+wheel scrolls per notch, as a fraction of the
-                                   visible span. A fraction rather than a millisecond count so a
-                                   notch moves the same *visible distance* at every zoom level;
-                                   Ctrl divides it for finer steps.
         @param minEnvelopeWidthFraction How much of the time axis the envelope must still occupy at
-                                   the furthest zoom out, as a fraction, which is what bounds the
-                                   wheel.
+                                   the furthest zoom out, as a fraction, which is what sizes the
+                                   scrollbar's extent.
         @param fitButtonSize       Side length of the square fit-action button, in pixels.
         @param marginKey           Key for the graph's margin, or std::nullopt for none.
         @param paddingKey          Key for the graph's padding -- the inset between its border and
@@ -78,8 +72,8 @@ public:
                      ConfigKeys::StateColorType tensionHandleKey, ConfigKeys::ButtonIconType fitButtonKey,
                      float outlineWidth, float curveThickness, float curveFillOpacity,
                      float handleRadius, float tensionHandleRadius, float grabRadius, float minTensionStageWidth,
-                     int sustainPlateauWidth, float defaultVisibleMs, float zoomStepRatio,
-                     float panStepFraction, float minEnvelopeWidthFraction, int fitButtonSize,
+                     int sustainPlateauWidth, float defaultVisibleMs, float minEnvelopeWidthFraction,
+                     int fitButtonSize,
                      std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
                      std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
         : backgroundKey(backgroundKey), outlineKey(outlineKey), curveKey(curveKey),
@@ -88,7 +82,6 @@ public:
           handleRadius(handleRadius), tensionHandleRadius(tensionHandleRadius), grabRadius(grabRadius),
           minTensionStageWidth(minTensionStageWidth),
           sustainPlateauWidth(sustainPlateauWidth), defaultVisibleMs(defaultVisibleMs),
-          zoomStepRatio(zoomStepRatio), panStepFraction(panStepFraction),
           minEnvelopeWidthFraction(minEnvelopeWidthFraction), fitButtonSize(fitButtonSize),
           marginKey(marginKey), paddingKey(paddingKey)
     {
@@ -109,8 +102,6 @@ public:
     [[nodiscard]] float getMinTensionStageWidth() const { return minTensionStageWidth; }
     [[nodiscard]] int   getSustainPlateauWidth() const { return sustainPlateauWidth; }
     [[nodiscard]] float getDefaultVisibleMs()    const { return defaultVisibleMs; }
-    [[nodiscard]] float getZoomStepRatio()       const { return zoomStepRatio; }
-    [[nodiscard]] float getPanStepFraction()     const { return panStepFraction; }
     [[nodiscard]] float getMinEnvelopeWidthFraction() const { return minEnvelopeWidthFraction; }
     [[nodiscard]] int   getFitButtonSize()       const { return fitButtonSize; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
@@ -145,8 +136,6 @@ public:
             Fields::member("minTensionStageWidth", &AhdsrGraphConfig::minTensionStageWidth, FieldBounds::nonNegative()),
             Fields::member("sustainPlateauWidth", &AhdsrGraphConfig::sustainPlateauWidth, FieldBounds::nonNegative()),
             Fields::member("defaultVisibleMs", &AhdsrGraphConfig::defaultVisibleMs),
-            Fields::member("zoomStepRatio", &AhdsrGraphConfig::zoomStepRatio),
-            Fields::member("panStepFraction", &AhdsrGraphConfig::panStepFraction),
             Fields::member("minEnvelopeWidthFraction", &AhdsrGraphConfig::minEnvelopeWidthFraction, FieldBounds::nonNegative()),
             Fields::member("fitButtonSize", &AhdsrGraphConfig::fitButtonSize, FieldBounds::nonNegative()),
             Fields::member("marginKey", &AhdsrGraphConfig::marginKey),
@@ -172,8 +161,6 @@ private:
     float minTensionStageWidth;
     int   sustainPlateauWidth;
     float defaultVisibleMs;
-    float zoomStepRatio;
-    float panStepFraction;
     float minEnvelopeWidthFraction;
     int   fitButtonSize;
     std::optional<ConfigKeys::EdgeType> marginKey;

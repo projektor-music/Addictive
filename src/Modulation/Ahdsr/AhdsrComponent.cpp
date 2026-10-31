@@ -47,6 +47,7 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, const AhdsrBinding& bi
     // back, because setViewStart() and setView() are both deliberately silent.
     graph->onViewChanged = [this] { syncScrollBar(); };
     scrollBar->onViewStartChanged = [this](float startMs) { graph->setViewStart(startMs); };
+    scrollBar->onViewRangeChanged = [this](float startMs, float visibleMs) { graph->setViewRange(startMs, visibleMs); };
 
     addAndMakeVisible(scrollBar.get());
 

@@ -71,6 +71,27 @@ public:
     */
     std::function<void(float)> onViewStartChanged;
 
+    /** Fired while a zoom handle is dragged, with the new start and visible span; never with a config that has no handles. */
+    std::function<void(float, float)> onViewRangeChanged;
+
+    /** Replaces passing the wheel to the parent, for a bar laid out outside the area it scrolls. */
+    std::function<void(const juce::MouseEvent&, const juce::MouseWheelDetails&)> onWheelMoved;
+
+    /** A view's start and visible span, in the owner's units. */
+    struct View
+    {
+        float start = 0.0f;
+        float visible = 0.0f;
+    };
+
+    /**
+        The view after one thumb edge moves `deltaPx`, the opposite edge staying put.
+
+        The span changes in proportion to the thumb's drawn width, so the edge follows the pointer
+        exactly until the thumb reaches its floor and zooming continues as a ratio from there.
+    */
+    [[nodiscard]] static View zoomedView(bool leftEdge, View view, float extent, float thumbWidthPx, float deltaPx);
+
     /**
         Where the thumb sits inside `track`, for a given view.
 
@@ -89,15 +110,21 @@ public:
 
     void paint(juce::Graphics&) override;
 
-    /** Grabs the thumb, remembering where along it the press landed so it does not jump. */
+    /** Grabs a zoom handle or the thumb, remembering where along the thumb the press landed so it does not jump. */
     void mouseDown(const juce::MouseEvent& e) override;
 
-    /** Moves the view if the thumb was grabbed, reporting through onViewStartChanged. */
+    /** Moves the view if the thumb or a zoom handle was grabbed; Ctrl refines a handle. */
     void mouseDrag(const juce::MouseEvent& e) override;
 
     void mouseUp(const juce::MouseEvent& e) override;
     void mouseEnter(const juce::MouseEvent& e) override;
     void mouseExit(const juce::MouseEvent& e) override;
+
+    /** Shows the resize cursor over a zoom handle. */
+    void mouseMove(const juce::MouseEvent& e) override;
+
+    /** Hands the wheel to onWheelMoved, or to the parent when nothing is assigned. */
+    void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
 
     /** Forwards the config's fixed size, margin and padding. */
     [[nodiscard]] std::optional<int> getFixedWidth()  const override { return config.getFixedWidth();  }
@@ -106,11 +133,20 @@ public:
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
 
 private:
-    /** The strip the track is drawn in: full content width, barThickness tall, at the top. */
+    /** Which zoom handle a point is on or a drag holds. */
+    enum class ZoomEdge { None, Left, Right };
+
+    /** The strip the track is drawn in: full content width, barThickness tall, at the top, or centred when handles hang over it. */
     [[nodiscard]] juce::Rectangle<float> trackBounds() const;
 
     /** thumbFor() applied to this bar's own track and view. */
     [[nodiscard]] juce::Rectangle<float> thumbBounds() const;
+
+    /** The zoom handle under `x`, or None for a bar without handles. */
+    [[nodiscard]] ZoomEdge zoomEdgeAt(float x) const;
+
+    /** Applies a drag of the held zoom handle by the pointer's move since the last event. */
+    void dragZoomEdge(const juce::MouseEvent& e);
 
     /** How much of `extent` lies outside the window -- the distance the start can travel. */
     [[nodiscard]] float scrollableRange() const;
@@ -127,6 +163,11 @@ private:
     // the thumb by the pointer's displacement rather than centring it on the pointer, which would
     // make grabbing a thumb anywhere but its middle jump before it moved.
     std::optional<float> dragGrabOffsetPx;
+
+    ZoomEdge heldEdge = ZoomEdge::None;
+
+    // Where the last zoom drag event was, since a handle stops following the pointer at the thumb's floor.
+    float lastZoomDragX = 0.0f;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (ScrollBarHorizontalComponent)
 };

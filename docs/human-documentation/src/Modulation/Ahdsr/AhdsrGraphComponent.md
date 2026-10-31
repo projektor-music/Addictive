@@ -184,3 +184,7 @@ in stays unbounded, since there is no point at which more detail is meaningless.
 - The fit button carries a Title Case title, since it shows only an icon.
 
 **Handles at their true positions (2026-10-29).** Handles are drawn after the frame at their true points instead of being clamped right by their radius, a handle whose centre leaves the border box is neither drawn nor grabbable, and a tension handle hides while its stage is narrower than `minTensionStageWidth`, because the clamp put handles where the line is not and a steep stage stacked the bend handle on its boundaries.
+
+## Handles replace the wheel (2026-10-31)
+
+The developer removed wheel zoom and Shift+wheel pan from the envelope graph in favour of two zoom handles on its scrollbar, so the wheel over a card in the rack scrolls the rack.

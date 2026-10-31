@@ -18,6 +18,7 @@
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/Inserts/HarmonicInsertType.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
+#include "Graphics/Components/Interactive/ScrollBarHorizontalComponent.h"
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 #include "Modulation/Matrix/ModMatrixComponent.h"
 #include "Modulation/Matrix/ModMatrixStripComponent.h"
@@ -406,6 +407,66 @@ public:
 
             expect(fixture.state.getArmed() == ModulationSourceId::None,
                    "clicking the armed chip did not disarm");
+        }
+
+        beginTest("a wheel over a chip scrolls the assignment bar");
+        {
+            Fixture fixture;
+
+            ModulationBarComponent bar(ConfigKeys::ModulationBar, fixture.state);
+            bar.setSize(juce::jmax(40, bar.getRequiredWidth() / 2), 26);
+
+            expect(bar.getChipCount() > 1, "the test needs more chips than fit");
+
+            ViewportHorizontalComponent* row = nullptr;
+
+            for (auto* child : bar.getChildren())
+                if (auto* viewport = dynamic_cast<ViewportHorizontalComponent*>(child))
+                    row = viewport;
+
+            expect(row != nullptr, "the bar has no viewport");
+
+            if (row == nullptr || bar.getChipCount() == 0)
+                return;
+
+            auto& chip = bar.getChip(0);
+            const auto centre = chip.getLocalBounds().getCentre().toFloat();
+            const juce::MouseEvent event(juce::Desktop::getInstance().getMainMouseSource(), centre,
+                                         juce::ModifierKeys(), 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                                         &chip, &chip, juce::Time::getCurrentTime(), centre,
+                                         juce::Time::getCurrentTime(), 1, false);
+
+            juce::MouseWheelDetails wheel {};
+            wheel.deltaY = -1.0f;
+
+            chip.mouseWheelMove(event, wheel);
+
+            expect(row->getViewPositionX() > 0, "the wheel over a chip did not scroll the bar");
+        }
+
+        beginTest("a zoom handle follows the pointer and holds the opposite edge");
+        {
+            using Bar = ScrollBarHorizontalComponent;
+
+            // A 100px thumb showing 500 of 1000, so 1px is 5 units.
+            const auto right = Bar::zoomedView(false, { 200.0f, 500.0f }, 1000.0f, 100.0f, -20.0f);
+            expectWithinAbsoluteError(right.start, 200.0f, 1.0e-3f, "the right handle moved the start");
+            expectWithinAbsoluteError(right.visible, 400.0f, 1.0e-3f, "the right handle did not follow the pointer");
+
+            const auto left = Bar::zoomedView(true, { 200.0f, 500.0f }, 1000.0f, 100.0f, 20.0f);
+            expectWithinAbsoluteError(left.start + left.visible, 700.0f, 1.0e-3f, "the left handle moved the end");
+            expectWithinAbsoluteError(left.visible, 400.0f, 1.0e-3f, "the left handle did not follow the pointer");
+
+            const auto outRight = Bar::zoomedView(false, { 200.0f, 500.0f }, 1000.0f, 100.0f, 500.0f);
+            expectWithinAbsoluteError(outRight.visible, 800.0f, 1.0e-3f, "the right handle left the extent");
+
+            const auto outLeft = Bar::zoomedView(true, { 200.0f, 500.0f }, 1000.0f, 100.0f, -500.0f);
+            expectWithinAbsoluteError(outLeft.start, 0.0f, 1.0e-3f, "the left handle went before zero");
+            expectWithinAbsoluteError(outLeft.visible, 700.0f, 1.0e-3f, "the left handle moved the end at zero");
+
+            // At the thumb's floor the span keeps shrinking, which is how a deep zoom is reached.
+            const auto deep = Bar::zoomedView(false, { 0.0f, 10.0f }, 1000.0f, 18.0f, -9.0f);
+            expectWithinAbsoluteError(deep.visible, 5.0f, 1.0e-3f, "a floored thumb stopped zooming");
         }
 
         beginTest("a wheel over a card's name scrolls the Mod Matrix row");

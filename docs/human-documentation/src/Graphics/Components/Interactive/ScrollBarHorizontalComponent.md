@@ -70,3 +70,7 @@ A horizontal scrollbar over a **virtual** range — one whose content is drawn r
 - [`src/Modulation/Ahdsr/AhdsrComponent.cpp`](src/Modulation/Ahdsr/AhdsrComponent.cpp)
 - [`src/Modulation/Ahdsr/AhdsrGraphComponent.h`](src/Modulation/Ahdsr/AhdsrGraphComponent.h)
 - [`src/Tests/ScreenshotTestRunner.cpp`](src/Tests/ScreenshotTestRunner.cpp)
+
+## Zoom handles (2026-10-31)
+
+A config with a handle width gets a zoom handle at each end of the thumb, sizing the span in proportion to the thumb so a handle tracks the pointer and keeps zooming as a ratio at the thumb floor.

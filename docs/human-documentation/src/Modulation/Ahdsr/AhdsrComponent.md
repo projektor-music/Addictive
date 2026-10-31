@@ -99,3 +99,5 @@ Nothing could have caught it. Every screenshot entry renders one component in is
 
 - A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.
 - The level carries a Title Case title, which a screen reader announces as the group's name.
+
+The card wires the scrollbar's zoom handles to the graph's `setViewRange()` as a third one-directional wire, added 2026-10-31.

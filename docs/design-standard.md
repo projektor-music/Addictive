@@ -55,7 +55,8 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - A plotted line's stroke stays inside its plot's outline at both ends of its range.
 - No child extends past its parent at the minimum, default or maximum window size.
 - A menu or popup opens in the direction that has room, and always fully inside the window.
-- A scrollbar is an overlay and never takes layout width.
+- A scrollbar is an overlay and never takes layout width, except under the modulator rack, whose cards leave a reserved strip for it.
+- A horizontal row too short to spare a strip, such as the assignment bar, scrolls from the wheel with no bar.
 
 ## Interaction
 

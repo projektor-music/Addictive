@@ -52,7 +52,7 @@ void ModulatorRackComponent::resized()
         x = card.panel->getBoundsInParent().getRight() + Constants::modulatorRackInset;
     }
 
-    addCard->setBounds(x, inset, Constants::modulatorAddCardWidth, juce::jmax(0, getHeight() - 2 * inset));
+    addCard->setBounds(x, inset, Constants::modulatorAddCardWidth, juce::jmax(0, getHeight() - inset));
 }
 
 int ModulatorRackComponent::getRequiredWidth() const

@@ -17,6 +17,7 @@
 #include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/Interactive/ScrollBarHorizontalComponent.h"
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 #include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
@@ -250,6 +251,9 @@ private:
     */
     void layoutModulatorDock();
 
+    /** Mirrors the rack's viewport on its scrollbar, hiding the bar while the cards fit. */
+    void syncModulatorRackScrollBar();
+
     /**
         Lays out the tab area: the viewport, the panel inside it, and the generator inside that.
 
@@ -313,6 +317,9 @@ private:
 
     // Scrolls the row of cards sideways when it is wider than the rack.
     std::unique_ptr<ViewportHorizontalComponent> modulatorRackViewport;
+
+    // In the rack, below the viewport, so it stays put while the cards scroll.
+    std::unique_ptr<ScrollBarHorizontalComponent> modulatorRackScrollBar;
 
     // The anchor amplitude envelope, docked into modulatorPanel's left edge as its first real
     // child. Deliberately NOT through the planned two-tier modulator strip -- there is no compact

@@ -180,11 +180,11 @@ public:
             const int rackHeight = (dockHeight - Constants::modulatorRackBottomGap)
                                  - (cardTop - Constants::modulatorRackInset);
 
-            // The card is placed at the inset and the rack must leave that same inset below it, or
-            // the LFO's bottom edge sits off the envelope's with nothing on screen saying by how much.
-            expectEquals(rackHeight, cardHeight + 2 * Constants::modulatorRackInset,
-                         "the rack no longer clears the card by one inset at each end, so the two "
-                         "cards' top and bottom edges cannot be level");
+            // The card is placed at the inset and the strip must fill the rest exactly, or the LFO's
+            // bottom edge sits off the envelope's with nothing on screen saying by how much.
+            expectEquals(rackHeight, Constants::modulatorRackInset + cardHeight + Constants::modulatorRackScrollStrip,
+                         "the rack no longer holds the inset, the card and the scrollbar's strip, so "
+                         "the two cards' top and bottom edges cannot be level");
         }
 
         beginTest("the authored generator height clears its derived floor");

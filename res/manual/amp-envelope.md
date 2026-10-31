@@ -86,7 +86,7 @@ From 0.1 ms to 16 s, default 50 ms. Lengthen it for pads that fade after the key
 
 ### Beginner
 
-Drag the handles to change the stages directly; the wheel zooms and Shift with the wheel scrolls.
+Drag the handles to change the stages directly.
 
 ### Advanced
 
@@ -114,7 +114,7 @@ Press Fit after changing a long stage, so the short stages you were editing come
 
 ### Beginner
 
-Scrolls the graph along its time axis.
+Drag the bar to scroll the graph along its time axis, and drag the handle at either end of it to zoom.
 
 ### Advanced
 
@@ -122,4 +122,4 @@ Scrolls the graph along its time axis.
 
 ### Expert
 
-Scroll along a long envelope to reach its release while keeping a zoom that shows the short stages in detail.
+Scroll along a long envelope to reach its release while keeping a zoom that shows the short stages in detail, and hold Ctrl on a handle for a finer zoom.

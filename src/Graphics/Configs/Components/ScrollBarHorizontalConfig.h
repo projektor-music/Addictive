@@ -50,17 +50,20 @@ public:
         @param fixedHeight   Pixel height, same rule as fixedWidth.
         @param marginKey     Key for the bar's margin, or std::nullopt for none.
         @param paddingKey    Key for the bar's padding, or std::nullopt for none.
+        @param zoomHandleWidth Pixel width of the zoom handle at each end of the thumb, or 0 for a
+                             bar that only scrolls.
     */
     ScrollBarHorizontalConfig(ConfigKeys::StateColorType trackKey, ConfigKeys::StateColorType thumbKey,
                               float barThickness, float cornerRadius, float minThumbWidth,
                               std::optional<int> fixedWidth = std::nullopt,
                               std::optional<int> fixedHeight = std::nullopt,
                               std::optional<ConfigKeys::EdgeType> marginKey = std::nullopt,
-                              std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt)
+                              std::optional<ConfigKeys::EdgeType> paddingKey = std::nullopt,
+                              float zoomHandleWidth = 0.0f)
         : trackKey(trackKey), thumbKey(thumbKey),
           barThickness(barThickness), cornerRadius(cornerRadius), minThumbWidth(minThumbWidth),
           fixedWidth(fixedWidth), fixedHeight(fixedHeight),
-          marginKey(marginKey), paddingKey(paddingKey)
+          marginKey(marginKey), paddingKey(paddingKey), zoomHandleWidth(zoomHandleWidth)
     {
     }
 
@@ -73,6 +76,7 @@ public:
     [[nodiscard]] std::optional<int> getFixedHeight() const { return fixedHeight; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const { return marginKey; }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const { return paddingKey; }
+    [[nodiscard]] float getZoomHandleWidth() const { return zoomHandleWidth; }
 
     /**
         Field-by-field equality, so a whole config can be compared in one expression.
@@ -97,6 +101,7 @@ public:
             Fields::member("fixedHeight", &ScrollBarHorizontalConfig::fixedHeight, FieldBounds::nonNegative()),
             Fields::member("marginKey", &ScrollBarHorizontalConfig::marginKey),
             Fields::member("paddingKey", &ScrollBarHorizontalConfig::paddingKey),
+            Fields::member("zoomHandleWidth", &ScrollBarHorizontalConfig::zoomHandleWidth, FieldBounds::nonNegative()),
         };
 
         return table;
@@ -112,4 +117,5 @@ private:
     std::optional<int> fixedHeight;
     std::optional<ConfigKeys::EdgeType> marginKey;
     std::optional<ConfigKeys::EdgeType> paddingKey;
+    float zoomHandleWidth;
 };

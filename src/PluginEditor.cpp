@@ -92,9 +92,23 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
     modulatorRackViewport = std::make_unique<ViewportHorizontalComponent>(ConfigKeys::ModulatorRackViewportHorizontal);
 
-    // No bar at all: the standard keeps scrollbars out of layout, and the wheel is how the rack travels.
+    // JUCE's own bars stay off: the rack's bar sits in a strip of its own, outside the viewport.
     modulatorRackViewport->setScrollBarsShown(false, false, false, true);
     modulatorRack->addAndMakeVisible(modulatorRackViewport.get());
+
+    modulatorRackScrollBar = std::make_unique<ScrollBarHorizontalComponent>(ConfigKeys::ModulatorRackScrollBarHorizontal);
+    ManualAnchor::set(*modulatorRackScrollBar, ManualAnchors::modulation);
+    ManualAnchor::markChrome(*modulatorRackScrollBar);
+    modulatorRackScrollBar->onViewStartChanged = [this](const float start)
+    {
+        modulatorRackViewport->setViewPosition(juce::roundToInt(start), 0);
+    };
+    modulatorRackScrollBar->onWheelMoved = [this](const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel)
+    {
+        modulatorRackViewport->mouseWheelMove(event, wheel);
+    };
+    modulatorRack->addChildComponent(modulatorRackScrollBar.get());
+    modulatorRackViewport->onVisibleAreaChanged = [this] { syncModulatorRackScrollBar(); };
 
     // Before setSize() below, whose resized() lays it out.
     keyboardStrip = std::make_unique<KeyboardStripComponent>(ConfigKeys::KeyboardStrip, p.getKeyboardInput(),
@@ -536,17 +550,36 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     modulatorRack->setBounds(dock.withTop(cardTop - Constants::modulatorRackInset)
                                  .withBottom(modulatorPanel->getHeight() - Constants::modulatorRackBottomGap));
 
-    // The viewport sits inside the rack's outline, so scrolled cards never draw over it.
+    // The viewport sits inside the rack's outline, so scrolled cards never draw over it, and ends at
+    // the cards' bottom, so the strip below it stays clear for the scrollbar.
     const int outline = modulatorRack->getOutlineWidth();
-    modulatorRackViewport->setBounds(modulatorRack->getLocalBounds().reduced(outline));
-
-    // The same inset on both axes, measured from the rack's edge, and the rack's bottom gap is that
-    // inset too -- an equal gap on three sides is what lands the cards' top and bottom edges exactly
-    // on the envelope's.
     const int inset = Constants::modulatorRackInset - outline;
+    auto rackInside = modulatorRack->getLocalBounds().reduced(outline);
+    auto scrollStrip = rackInside.removeFromBottom(Constants::modulatorRackScrollStrip - outline);
+
+    modulatorRackViewport->setBounds(rackInside);
+
+    // One pixel off the cards, level with their row at both ends.
+    scrollStrip.removeFromTop(1);
+    modulatorRackScrollBar->setBounds(scrollStrip.reduced(inset, 0));
+
+    // The same inset on both axes, measured from the rack's edge, which lands the cards' top and
+    // bottom edges exactly on the envelope's.
     modulatorRackContent->setInset(inset);
     modulatorRackContent->setSize(juce::jmax(modulatorRackContent->getRequiredWidth(), modulatorRackViewport->getWidth()),
                                   modulatorRackViewport->getHeight());
+
+    syncModulatorRackScrollBar();
+}
+
+void AddictiveAudioProcessorEditor::syncModulatorRackScrollBar()
+{
+    const int contentWidth = modulatorRackContent->getWidth();
+    const int viewWidth = modulatorRackViewport->getWidth();
+
+    modulatorRackScrollBar->setVisible(contentWidth > viewWidth);
+    modulatorRackScrollBar->setView((float) modulatorRackViewport->getViewPositionX(), (float) viewWidth,
+                                    (float) contentWidth);
 }
 
 void AddictiveAudioProcessorEditor::relayoutWholeEditor()

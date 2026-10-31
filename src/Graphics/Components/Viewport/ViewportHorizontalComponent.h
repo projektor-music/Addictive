@@ -11,6 +11,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <functional>
 #include <optional>
 
 #include "Graphics/Configs/ConfigKeys.h"
@@ -64,6 +65,12 @@ public:
         is being viewed.
     */
     void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override;
+
+    /** Fired after the view moves, for a scrollbar outside the viewport; optional. */
+    std::function<void()> onVisibleAreaChanged;
+
+    /** Invokes onVisibleAreaChanged. */
+    void visibleAreaChanged(const juce::Rectangle<int>& newVisibleArea) override;
 
 private:
     const ViewportHorizontalConfig& config;

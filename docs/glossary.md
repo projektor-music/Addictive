@@ -534,7 +534,7 @@ An added per-voice AHDSR modulator, up to eight per patch, shaping whatever it i
 
 ### Visible span
 
-How much time the envelope graph's horizontal axis covers, in milliseconds — the field `visibleMs`, started from the config's `defaultVisibleMs` (2000 ms) and changed only by the wheel and by the **fit action**. It is the graph's entire axis model: there is one scale, `visibleMs / timeWidthPx`, and durations are always drawn to true relative size. A 2 ms attack really is drawn 250 times narrower than a 500 ms decay.
+How much time the envelope graph's horizontal axis covers, in milliseconds — the field `visibleMs`, started from the config's `defaultVisibleMs` (2000 ms) and changed only by the scrollbar's zoom handles and by the **fit action**. It is the graph's entire axis model: there is one scale, `visibleMs / timeWidthPx`, and durations are always drawn to true relative size. A 2 ms attack really is drawn 250 times narrower than a 500 ms decay.
 
 It is stored as a *time span* rather than as a millisecond-per-pixel on purpose. A ms-per-pixel depends on the widget's width, so a stored one silently changes meaning when the card is resized; a span does not.
 

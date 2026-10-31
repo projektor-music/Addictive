@@ -286,6 +286,7 @@ namespace ConfigKeys
     enum ScrollBarHorizontalType
     {
         AhdsrScrollBarHorizontal,       // The envelope graph's time-axis scrollbar, under the graph
+        ModulatorRackScrollBarHorizontal, // The modulator rack's scrollbar, in the strip under its cards
     };
 
     enum PanelType

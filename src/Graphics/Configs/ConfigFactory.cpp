@@ -955,7 +955,7 @@ ConfigFactory::ConfigFactory()
                          AhdsrGraph_Handle, AhdsrGraph_TensionHandle, AhdsrGraphButtonIcon,
                          1.0f, 2.0f, 0.18f,
                          4.0f, 3.0f, 9.0f, 5.0f,
-                         80, 2000.0f, 1.25f, 0.1f, 0.5f, 27,
+                         80, 2000.0f, 0.5f, 27,
                          std::nullopt, AhdsrGraph_Padding));
 
     // Every stroke and radius here is the envelope graph's own number, deliberately. The two are the
@@ -1104,11 +1104,17 @@ ConfigFactory::ConfigFactory()
 
     // 4px drawn inside a 10px component, and the gap between those two numbers is the design rather
     // than a leftover: the bar has to be unobtrusive under the graph and still land under a pointer.
-    // The 12px thumb floor is what keeps it grabbable at deep zoom, where its proportional width
-    // would otherwise fall below a pixel.
+    // The 18px thumb floor keeps both 6px zoom handles and a 6px thumb between them grabbable at deep
+    // zoom, where its proportional width would otherwise fall below a pixel.
     scrollBarHorizontalConfigs.emplace(AhdsrScrollBarHorizontal,
         ScrollBarHorizontalConfig(AhdsrScrollBarHorizontal_Track, AhdsrScrollBarHorizontal_Thumb,
-                                  4.0f, 2.0f, 12.0f));
+                                  4.0f, 2.0f, 18.0f,
+                                  std::nullopt, std::nullopt, std::nullopt, std::nullopt, 6.0f));
+
+    // Shares the envelope bar's colour roles and sizes, without handles: a rack only scrolls.
+    scrollBarHorizontalConfigs.emplace(ModulatorRackScrollBarHorizontal,
+        ScrollBarHorizontalConfig(AhdsrScrollBarHorizontal_Track, AhdsrScrollBarHorizontal_Thumb,
+                                  4.0f, 2.0f, 18.0f));
 
     // Margins ADD rather than collapse (settled 2026-07-30), so two adjacent siblings each contribute
     // one edge. The outline is drawn CENTRED on the border box, though, so half its width bleeds back

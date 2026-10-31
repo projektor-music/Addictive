@@ -78,7 +78,6 @@ public:
                                                   original.getTensionHandleRadius(), original.getGrabRadius(),
                                                   original.getMinTensionStageWidth(),
                                                   sustainPlateauWidth.value_or(0), original.getDefaultVisibleMs(),
-                                                  original.getZoomStepRatio(), original.getPanStepFraction(),
                                                   original.getMinEnvelopeWidthFraction(),
                                                   original.getFitButtonSize(),
                                                   original.getMarginKey(), original.getPaddingKey());
@@ -101,7 +100,8 @@ public:
                                                            original.getBarThickness(), original.getCornerRadius(),
                                                            original.getMinThumbWidth(),
                                                            fixedWidth, original.getFixedHeight(),
-                                                           original.getMarginKey(), original.getPaddingKey());
+                                                           original.getMarginKey(), original.getPaddingKey(),
+                                                           original.getZoomHandleWidth());
                       },
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }

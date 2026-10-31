@@ -76,3 +76,5 @@ Constructor parameters, in declaration order: `backgroundKey`, `outlineKey`, `cu
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 
 **`minTensionStageWidth` (2026-10-29).** 5 px, about 37 ms at the default zoom, inside the developer's chosen 30-40 ms for hiding a steep stage's tension handle.
+
+`zoomStepRatio` and `panStepFraction` left this config on 2026-10-31 with the graph's wheel gestures.

@@ -243,14 +243,17 @@ public:
     static constexpr int modulatorCardBottomGap = 10;
 
     /** Gap between the bottom of the modulator rack and the bottom of the dock, in pixels. */
-    static constexpr int modulatorRackBottomGap = 5;
+    static constexpr int modulatorRackBottomGap = 2;
+
+    /** The rack's strip for its scrollbar, from the cards' bottom to the rack's bottom edge, in pixels. */
+    static constexpr int modulatorRackScrollStrip = modulatorCardBottomGap - modulatorRackBottomGap;
 
     /**
         Gap between a rack card and the rack panel's border, in pixels.
 
-        One number rather than one per axis, because the LFO card reads as centred in the rack only
-        while its left, top and bottom gaps agree. The rack's RIGHT is deliberately not this: it is
-        the space the next modulator card will be tiled into, not a margin.
+        One number rather than one per axis, because the LFO card reads as placed in the rack only
+        while its left and top gaps agree. The rack's RIGHT is deliberately not this: it is the space
+        the next modulator card will be tiled into, and its bottom is the scrollbar's strip.
     */
     static constexpr int modulatorRackInset = 5;
 

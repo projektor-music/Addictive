@@ -28,3 +28,9 @@ void ViewportHorizontalComponent::mouseWheelMove(const juce::MouseEvent& event, 
         setViewPosition(newX, getViewPositionY());
     }
 }
+
+void ViewportHorizontalComponent::visibleAreaChanged(const juce::Rectangle<int>&)
+{
+    if (onVisibleAreaChanged != nullptr)
+        onVisibleAreaChanged();
+}

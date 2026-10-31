@@ -38,14 +38,11 @@
     is a real millisecond axis on each side of a fixed-width gap, at one shared scale.
 
     **That scale is authored, never auto-fitted.** The axis spans `visibleMs` of time, starting at
-    the config's default and changed only by the wheel or by the fit action. Durations are therefore
-    always drawn to true relative size: a 0.1 ms stage occupies a fraction of a pixel, which is what
-    the axis is for. Fit is a one-shot action rather than a mode, so nothing rescales on its own.
+    the config's default and changed only by the owner's scrollbar or by the fit action. Durations are
+    therefore always drawn to true relative size: a 0.1 ms stage occupies a fraction of a pixel, which
+    is what the axis is for. Fit is a one-shot action rather than a mode, so nothing rescales on its own.
 
-    **The wheel does two things, and Shift picks which.** Plain wheel zooms; Shift+wheel scrolls the
-    axis sideways. Zoom anchors at time zero while the view is still at the envelope's start, so the
-    attack stage cannot be zoomed off the left edge -- and anchors at the pointer once the user has
-    scrolled away from the start, where there is no start to hold on to. Ctrl refines either.
+    **The wheel is not handled here**, so over a card in the rack it scrolls the rack.
 
     **Vertical is linear amplitude, not decibels.** The anchor's sustain *parameter* is stored in dB,
     because that is the useful thing for a knob to control; the graph converts it to a linear gain
@@ -195,7 +192,8 @@ public:
     /**
         Everything an external scrollbar needs to draw itself, in milliseconds.
 
-        `extentMs` is the envelope's own total, **stretched to `startMs + visibleMs` whenever the
+        `extentMs` is the furthest zoom out -- the envelope at the config's minimum width fraction or
+        the default span, whichever is longer -- **stretched to `startMs + visibleMs` whenever the
         view has been scrolled or zoomed past the end**. That is what keeps the view still when a
         stage is shortened: a fixed extent would have to drag the view back inside it, yanking the
         picture out from under someone zoomed in on the release tail.
@@ -219,9 +217,12 @@ public:
     */
     void setViewStart(float startMs);
 
+    /** Sets the axis's start and span, for the scrollbar's zoom handles; as silent as setViewStart(). */
+    void setViewRange(float startMs, float newVisibleMs);
+
     /**
-        Fired after the graph itself moves the view -- the wheel, the fit action, or a parameter
-        change that resizes the envelope and so the extent.
+        Fired after the graph itself moves the view -- the fit action, or a parameter change that
+        resizes the envelope and so the extent.
 
         Optional; an empty std::function is checked before invoking. Owned by whoever assigns it,
         and the lambda must not outlive what it captures.
@@ -257,27 +258,6 @@ public:
 
     /** Closes whatever change gesture mouseDown() opened. */
     void mouseUp(const juce::MouseEvent& e) override;
-
-    /**
-        Zooms or, with Shift held, scrolls the time axis.
-
-        Zoom is bounded OUTWARD by the config's minimum envelope width fraction and unbounded inward:
-        past that bound the envelope is a sliver in the corner and every further notch changes nothing
-        visible.
-
-        Zoom scales `visibleMs` by the config's step ratio per notch. It anchors at **time zero**
-        while `viewStartMs` is zero, so the attack stage stays pinned to the left edge and cannot be
-        zoomed out of sight; once the user has scrolled away from the start it anchors at the
-        pointer instead, leaving the time under the cursor fixed.
-
-        Shift scrolls by the config's pan fraction of the visible span per notch, wheel-up moving
-        toward earlier times. Never scrolls before time zero.
-
-        Both modifiers are read live rather than from the event, so either engages and disengages
-        mid-gesture. Ctrl refines whichever gesture is active, per the plugin-wide finer-control
-        modifier -- which explicitly covers a non-parameter gesture such as a zoom or a pan.
-    */
-    void mouseWheelMove(const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel) override;
 
     /** Forwards the config's margin and padding keys. */
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const override { return config.getMarginKey();  }
@@ -351,8 +331,8 @@ private:
     void fitToEnvelope();
 
     /**
-        The x at which the time ruler begins, which is the plotting area's left edge except after a
-        zoom that anchored somewhere other than the envelope's start.
+        The x at which the time ruler begins, which is the plotting area's left edge until the view
+        leaves the envelope's start.
     */
     [[nodiscard]] float timeOriginX(juce::Rectangle<float> plot) const;
 
@@ -413,11 +393,10 @@ private:
 
     // How much time the axis spans. A span rather than a millisecond-per-pixel because the latter
     // depends on the widget's width, so a stored one would silently change meaning when the card is
-    // resized. Initialised from the config; changed only by the wheel and by the fit action.
+    // resized. Initialised from the config; changed only by the scrollbar and by the fit action.
     float visibleMs;
 
-    // The axis's left edge, in milliseconds along the (plateau-free) time ruler. Non-zero only
-    // after a zoom that anchored somewhere other than the start.
+    // The axis's left edge, in milliseconds along the (plateau-free) time ruler.
     float viewStartMs = 0.0f;
 
     Handle grabbed = Handle::None;

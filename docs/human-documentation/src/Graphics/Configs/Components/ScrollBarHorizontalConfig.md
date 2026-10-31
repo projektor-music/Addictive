@@ -49,3 +49,5 @@ Constructor parameters, in declaration order: `trackKey`, `thumbKey`, `barThickn
 - [`src/Graphics/Components/Interactive/ScrollBarHorizontalComponent.h`](src/Graphics/Components/Interactive/ScrollBarHorizontalComponent.h)
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
+
+`zoomHandleWidth` (2026-10-31) is 0 for a bar that only scrolls, which is what the modulator rack uses.
