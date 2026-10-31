@@ -207,3 +207,5 @@ The pop-out button draws Phosphor's arrow-square-out glyph, the common "open in 
 Every listed header is 20 px, the OvertoneGenerator's height, and every header button uses the close button's colours, 2 px outline and 4 px rounding under its own key.
 
 - 2026-10-23: `onInitPreset` is gone because the preset browser is now exposed and bound directly, and a leading accessory lets a window's content put a component in the title bar.
+
+The title divider is drawn only when bars follow it, so a header with a short title on a wider card has no stray line.

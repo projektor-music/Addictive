@@ -41,6 +41,11 @@ void DomainStateEditableParameter::setDisplayRange(const juce::Range<float> rang
         displayRange = range;
 }
 
+void DomainStateEditableParameter::setWholeNumbers(const bool wholeNumbers) noexcept
+{
+    stepsWhole = wholeNumbers;
+}
+
 DomainStateEditableParameter::~DomainStateEditableParameter()
 {
     // Only ever registered while a listener was, so unwatching unconditionally would remove nothing
@@ -64,7 +69,7 @@ juce::NormalisableRange<float> DomainStateEditableParameter::getNormalisableRang
 {
     const auto range = displayRange.value_or(registry.getRange(handle));
 
-    if (registry.getKind(handle) == DomainStateRegistry::Kind::Int)
+    if (stepsWhole || registry.getKind(handle) == DomainStateRegistry::Kind::Int)
         return { range.getStart(), range.getEnd(), 1.0f };
 
     return { range.getStart(), range.getEnd() };

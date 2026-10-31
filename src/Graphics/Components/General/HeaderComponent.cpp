@@ -166,8 +166,13 @@ juce::String HeaderComponent::titleText() const
 
 int HeaderComponent::getTitleBlockWidth() const
 {
+    return getTitleBlockWidthFor(titleText());
+}
+
+int HeaderComponent::getTitleBlockWidthFor(const juce::String& text) const
+{
     // paint()'s divider fills the one column at textTotal + 5, so it ends one pixel past it.
-    const int textWidth = (int) juce::TextLayout::getStringWidth(titleFont(), titleText());
+    const int textWidth = (int) juce::TextLayout::getStringWidth(titleFont(), text);
     return textWidth + config.getTextOffset() + 5 + 1;
 }
 
@@ -193,16 +198,19 @@ void HeaderComponent::paint (juce::Graphics& g)
     const int line = 1;
     g.fillRect(0, 0, getWidth(), line);
     g.fillRect(0, getHeight() - line, getWidth(), line);
-    g.fillRect(barrierX, 0, line, getHeight());
-
-    // Note that the floating branch below sets no colour of its own, so it draws in the outline
-    // colour just set here.
 
     // A header no wider than its title block, as Audio In's and Audio Out's are, has no room for bars.
     const int reserved = rightReservedWidth();
     const int barsRight = reserved > 0 ? getWidth() - reserved : getWidth() - 1;
 
     const bool roomForBars = barsRight - (barrierX + 1) > 1;
+
+    // Nothing to separate without bars, and on an endpoint card with a short title it would be a stray line short of the edge.
+    if (roomForBars)
+        g.fillRect(barrierX, 0, line, getHeight());
+
+    // Note that the floating branch below sets no colour of its own, so it draws in the outline
+    // colour just set here.
 
     if (roomForBars && floating)
     {

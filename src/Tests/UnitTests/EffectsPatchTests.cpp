@@ -210,6 +210,26 @@ public:
             expect(patch.isDcFilterOn(slot));
         }
 
+        beginTest("A distortion's Pre and Post Filter start on and reset to on");
+        {
+            AddictiveAudioProcessor processor;
+            auto& patch = processor.getEffectsPatch();
+
+            const int slot = patch.add(EffectType::Distortion, {});
+            expect(patch.isPreFilterOn(slot));
+            expect(patch.isPostFilterOn(slot));
+
+            patch.setPreFilterOn(slot, false);
+            patch.setPostFilterOn(slot, false);
+            expect(! patch.isPreFilterOn(slot));
+            expect(! patch.isPostFilterOn(slot));
+
+            patch.remove(slot);
+            expectEquals(patch.add(EffectType::Distortion, {}), slot);
+            expect(patch.isPreFilterOn(slot));
+            expect(patch.isPostFilterOn(slot));
+        }
+
         beginTest("A patch survives a serialization round trip");
         {
             AddictiveAudioProcessor original;

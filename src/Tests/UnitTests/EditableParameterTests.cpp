@@ -15,8 +15,11 @@
 #include "Core/Parameters/DomainStateEditableParameter.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
+#include "Core/Parameters/MixConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Graphics/Configs/ConfigFactory.h"
+#include "Mix/UI/MatrixCellComponent.h"
 #include "PluginProcessor.h"
 
 //==============================================================================
@@ -280,6 +283,42 @@ public:
                    "a volume write moved the phase entry's version");
             expectWithinAbsoluteError(registry.get(phase, 9),
                                       DomainStateConfigs::harmonicPhaseDefault(9), 1.0e-9f);
+        }
+
+        beginTest("a whole-number adapter over a Float entry steps by one and snaps its writes");
+        {
+            DomainStateRegistry registry;
+            DomainStateWatcher watcher { registry };
+
+            const auto unison = registry.resolve(MixConfigs::unisonID);
+            const auto top = (float) Constants::maxUnisonCount;
+
+            DomainStateEditableParameter editable(registry, watcher, unison, 0, "Count", ParameterFormats::Unit::Normalised,
+                                                  0, MixConfigs::unisonCountLane);
+            editable.setDisplayRange({ 1.0f, top });
+            editable.setWholeNumbers(true);
+
+            expectEquals(editable.getNormalisableRange().interval, 1.0f);
+
+            editable.setValueNotifyingHost((2.7f - 1.0f) / (top - 1.0f));
+
+            expect(juce::exactlyEqual(registry.get(unison, 0, MixConfigs::unisonCountLane), 3.0f));
+        }
+
+        beginTest("an output cell resets to level 0 on every channel");
+        {
+            AddictiveAudioProcessor processor;
+            auto& domainState = processor.getDomainStateRegistry();
+            DomainStateWatcher watcher { domainState };
+            const auto& config = ConfigFactory::getInstance().getMixMatrixConfig(ConfigKeys::MixMatrix);
+
+            for (int channel = 0; channel < Constants::outputBusCount; ++channel)
+            {
+                MatrixCellComponent cell(config, MatrixCellComponent::Kind::Output, 0, channel, processor.getParameterRegistry(),
+                                         domainState, watcher, nullptr);
+
+                expect(juce::exactlyEqual(cell.getResetDefault(), 0.5f), "channel " + juce::String(channel));
+            }
         }
     }
 

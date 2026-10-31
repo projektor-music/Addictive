@@ -43,3 +43,5 @@ Inputs and outputs draw in two greys and the hovered node in the accent, and the
 Audio In and Audio Out are their header's title block alone, its width measured from the title rather than authored, with their node at the vertical centre.
 
 Bypass is a square latching power button, still modulatable, and its width is the header's height rather than an authored number.
+
+Endpoint cards share the widest of the nine titles, because sizing from each title made Audio In 1 the narrowest card.

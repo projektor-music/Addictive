@@ -193,3 +193,31 @@ Removes the offset Bias leaves behind, which keeps the sound centred.
 ### Expert
 
 A 10 Hz high pass after the shaper; turn it off to keep Bias's offset in the sound.
+
+## Pre Filter {#dist.preFilter}
+
+### Beginner
+
+Turns Pre Low Cut and Pre High Cut on or off together, so the full signal can reach the shaper.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+Off, the two cuts leave the path, including the 20 Hz floor of Pre Low Cut.
+
+## Post Filter {#dist.postFilter}
+
+### Beginner
+
+Turns Post Low Cut and Post High Cut on or off together, so nothing trims the distorted sound.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+Off, the two cuts leave the path, including the 20 Hz floor of Post Low Cut.

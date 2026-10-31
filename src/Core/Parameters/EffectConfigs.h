@@ -279,6 +279,10 @@ public:
     static inline const juce::String viewID      { "fx_view" };
     /** Bool [distortion instanceCap], on by default. */
     static inline const juce::String distDcFilterID { "fx_dist_dc" };
+    /** Bool [distortion instanceCap], on by default. */
+    static inline const juce::String distPreFilterID { "fx_dist_pre_filter" };
+    /** Bool [distortion instanceCap], on by default. */
+    static inline const juce::String distPostFilterID { "fx_dist_post_filter" };
 
     static constexpr int cableLaneCount = 6;
     static constexpr int cableSourceSlotLane = 0, cableSourceNodeLane = 1, cableSourceCableLane = 2;
@@ -292,10 +296,10 @@ public:
     static constexpr float minZoom = 0.25f, maxZoom = 2.0f;
 
     /** Audio In's and Audio Out's default canvas positions. */
-    static constexpr float audioInDefaultX = -240.0f, audioOutDefaultX = 240.0f;
+    static constexpr float audioInDefaultX = -420.0f, audioOutDefaultX = 420.0f;
 
-    /** Canvas units between two stacked Audio Ins: a 20-tall face and a gap of 5, which fits the shortest canvas. */
-    static constexpr float audioInStackGap = 25.0f;
+    /** Canvas units between two stacked Audio Ins. */
+    static constexpr float audioInStackGap = 36.0f;
 
     /** Half a 20-tall face, so the stack and Audio Out centre on the canvas rather than hang below it. */
     static constexpr float audioFaceCentreY = -10.0f;
@@ -317,7 +321,7 @@ public:
         bool countsAsEdit = true;
     };
 
-    /** The eleven effects entries, in allocation order. */
+    /** The thirteen effects entries, in allocation order. */
     [[nodiscard]] static std::vector<EntrySpec> entrySpecs()
     {
         constexpr int boolKind = 0, intKind = 1, floatKind = 2;
@@ -373,7 +377,9 @@ public:
             { cableSoloID, boolKind,  cableSlotCount, 1, 0.0f, 1.0f, alwaysZero, -1 },
             { eqBandID,    intKind,   eqCap * eqBandCount, eqBandLaneCount, 0.0f, 63.0f, eqDefault, -1 },
             { viewID,      floatKind, 1, viewLaneCount, -positionLimit, positionLimit, viewDefault, -1, false },
-            { distDcFilterID, boolKind, distCap, 1, 0.0f, 1.0f, alwaysOne, -1 }
+            { distDcFilterID, boolKind, distCap, 1, 0.0f, 1.0f, alwaysOne, -1 },
+            { distPreFilterID, boolKind, distCap, 1, 0.0f, 1.0f, alwaysOne, -1 },
+            { distPostFilterID, boolKind, distCap, 1, 0.0f, 1.0f, alwaysOne, -1 }
         };
     }
 

@@ -149,6 +149,9 @@ public:
     /** The width from the left edge through the divider after the title, at the title's current text and font. */
     [[nodiscard]] int getTitleBlockWidth() const;
 
+    /** The title block's width for `text`, whatever the header currently shows. */
+    [[nodiscard]] int getTitleBlockWidthFor(const juce::String& text) const;
+
     /**
         Mirrors the owning panel's floating state so the decorative bars restyle, and repaints.
 

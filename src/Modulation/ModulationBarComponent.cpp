@@ -92,12 +92,8 @@ void ModulationBarComponent::resized()
     {
         const auto slot = row.removeFromLeft(config.getChipWidth());
 
-        // Through layoutRow() rather than setBounds(), because that call is the one place the
-        // editor-wide downscale step is applied -- a child positioned by hand silently opts out of
-        // GlobalScaleManager. One child per call, since each has its own slot rather than a share of
-        // a common one.
-        std::vector<LayoutParticipant*> chipRow { chip.get() };
-        layoutRow(chipRow, slot, juce::FlexBox::Direction::row, juce::FlexItem::AlignSelf::center);
+        // Placed by hand, out of GlobalScaleManager's downscale step, because the bar's height never scales and the row scrolls instead of shrinking.
+        chip->setBounds(slot.withSizeKeepingCentre(config.getChipWidth(), chip->getFixedHeight().value_or(slot.getHeight())));
 
         row.removeFromLeft(config.getChipGap());
     }

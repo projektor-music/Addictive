@@ -61,6 +61,10 @@ void DistortionEffect::prepareEffect(const double sampleRate, const int maximumB
 
     dcFilterValue = context.domainState.getRawPointer(context.domainState.resolve(EffectConfigs::distDcFilterID),
                                                       EffectConfigs::setOfSlot(getSlot()));
+    preFilterValue = context.domainState.getRawPointer(context.domainState.resolve(EffectConfigs::distPreFilterID),
+                                                       EffectConfigs::setOfSlot(getSlot()));
+    postFilterValue = context.domainState.getRawPointer(context.domainState.resolve(EffectConfigs::distPostFilterID),
+                                                        EffectConfigs::setOfSlot(getSlot()));
     dryDelay.reset();
 
     for (int channel = 0; channel < 2; ++channel)
@@ -139,6 +143,8 @@ void DistortionEffect::processEffect(juce::AudioBuffer<float>& buffer)
     const float targetMix = parameter(Mix) / 100.0f;
     const float targetOutputGain = juce::Decibels::decibelsToGain(parameter(Output));
     const bool dcFilterOn = dcFilterValue == nullptr || dcFilterValue->load(std::memory_order_relaxed) >= 0.5f;
+    const bool preFilterOn = preFilterValue == nullptr || preFilterValue->load(std::memory_order_relaxed) >= 0.5f;
+    const bool postFilterOn = postFilterValue == nullptr || postFilterValue->load(std::memory_order_relaxed) >= 0.5f;
 
     if (distortionMode == DistortionMode::Overdrive)
         for (auto& filter : toneFilter)
@@ -163,7 +169,8 @@ void DistortionEffect::processEffect(juce::AudioBuffer<float>& buffer)
             dryDelay.pushSample(channel, samples[sample]);
             dry[sample] = dryDelay.popSample(channel);
 
-            samples[sample] = (preHigh[ch].process(preLow[ch].process(samples[sample])) + bias) * driveGain;
+            const float input = preFilterOn ? preHigh[ch].process(preLow[ch].process(samples[sample])) : samples[sample];
+            samples[sample] = (input + bias) * driveGain;
         }
     }
 
@@ -189,7 +196,9 @@ void DistortionEffect::processEffect(juce::AudioBuffer<float>& buffer)
         for (int sample = 0; sample < numSamples; ++sample)
         {
             float wet = dcFilterOn ? dcBlocker[ch].process(samples[sample]).highPass : samples[sample];
-            wet = postHigh[ch].process(postLow[ch].process(wet));
+
+            if (postFilterOn)
+                wet = postHigh[ch].process(postLow[ch].process(wet));
 
             const auto split = tilt[ch].process(wet);
             wet = (tiltLow * split.lowPass + tiltHigh * split.highPass) * autoGain;

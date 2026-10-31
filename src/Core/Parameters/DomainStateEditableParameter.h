@@ -89,6 +89,9 @@ public:
     */
     void setDisplayRange(juce::Range<float> range);
 
+    /** Makes the range step by one and snaps written values, for an integer lane of a Float entry. */
+    void setWholeNumbers(bool wholeNumbers) noexcept;
+
     /**
         How a caller renders this adapter's value, taking it in the entry's own plain units.
 
@@ -127,7 +130,7 @@ public:
 
         Built per call from the registry's own bounds rather than stored: an entry declares min and
         max, not a mapping, and there is no range object here to hand out by reference. Linear, with an
-        interval of one for a Kind::Int entry and none otherwise.
+        interval of one for a Kind::Int entry or under setWholeNumbers(), and none otherwise.
     */
     [[nodiscard]] juce::NormalisableRange<float> getNormalisableRange() const override;
 
@@ -160,7 +163,8 @@ public:
         Writes `normalised` back through DomainStateRegistry::set(), the one write path.
 
         The registry clamps to the entry's range, so an out-of-range value is stored at the bound
-        rather than refused. A Kind::Int entry is snapped to a whole number first.
+        rather than refused. A Kind::Int entry or a setWholeNumbers() adapter is snapped to a whole
+        number first.
     */
     void setValueNotifyingHost(float normalised) override;
 
@@ -197,6 +201,8 @@ private:
     // Unset on every adapter whose entry declares a range its lane actually wants. See
     // setDisplayRange() for the one that does not.
     std::optional<juce::Range<float>> displayRange;
+
+    bool stepsWhole = false;
 
     juce::String name;
     ParameterFormats::Unit unit;

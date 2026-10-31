@@ -18,6 +18,7 @@
 #include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Managers/UserSettingsManager.h"
 #include "Core/Util/Constants.h"
+#include "Effects/Canvas/EffectsCanvasComponent.h"
 #include "Graphics/Components/Interactive/ButtonIconComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/TextBearing.h"
@@ -69,6 +70,12 @@ namespace
 
         return viewport != nullptr && viewport->getViewedComponent() != nullptr
                && viewport->getViewedComponent()->getParentComponent() == &component;
+    }
+
+    /** Whether `component` pans over a plane larger than itself, so its children are meant to leave its bounds. */
+    bool isPanSurface(const juce::Component& component)
+    {
+        return dynamic_cast<const EffectsCanvasComponent*>(&component) != nullptr;
     }
 
     /** The widest a run of `text` draws in `font`, measured by its glyphs' ink for an icon and by advance otherwise. */
@@ -177,7 +184,7 @@ private:
             // In the parent's coordinates, transform included, since layoutRow() shrinks a fixed-size child by transforming it.
             const auto placed = child->getBoundsInParent();
 
-            if (! isViewportContentHolder(parent) && ! parent.getLocalBounds().contains(placed))
+            if (! isViewportContentHolder(parent) && ! isPanSurface(parent) && ! parent.getLocalBounds().contains(placed))
                 report("inside its parent", *child, placed.toString() + " in " + parent.getLocalBounds().toString());
 
             if (auto* text = dynamic_cast<TextBearing*>(child))

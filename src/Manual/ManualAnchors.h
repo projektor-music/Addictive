@@ -231,6 +231,8 @@ namespace ManualAnchors
     inline const juce::String distOutput { "dist.output" };
     inline const juce::String distAutoGain { "dist.autoGain" };
     inline const juce::String distDcFilter { "dist.dcFilter" };
+    inline const juce::String distPreFilter { "dist.preFilter" };
+    inline const juce::String distPostFilter { "dist.postFilter" };
 
     inline const juce::String chorus { "chorus" };
     inline const juce::String chorusMode { "chorus.mode" };

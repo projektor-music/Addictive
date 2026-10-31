@@ -111,3 +111,5 @@ Each chip's bottom edge rises 3 px while its top stays, so the bar shows below e
 ## 2026-10-31: the bar follows the roster
 
 - Chips rebuild from the present list and scroll sideways, since 18 chips at 84 px exceed the dock.
+
+Chips are placed by hand rather than through `layoutRow()`, because the bar's height never scales and the row scrolls instead of shrinking.

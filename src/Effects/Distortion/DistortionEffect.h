@@ -32,7 +32,7 @@ protected:
     /** Builds the oversampler at UserSettingsManager's distortion factor, sizes the dry delay to its latency and resets every filter. */
     void prepareEffect(double sampleRate, int maximumBlockSize) override;
 
-    /** Pre-filters, bias then drive, the oversampled shaper, the DC blocker when DC Filter is on, post-filters, tilt, auto gain, mix and output. */
+    /** Pre-filters when Pre Filter is on, bias then drive, the oversampled shaper, the DC blocker when DC Filter is on, post-filters when Post Filter is on, tilt, auto gain, mix and output. */
     void processEffect(juce::AudioBuffer<float>& buffer) override;
 
     /** The oversampler's integer latency in samples. */
@@ -63,4 +63,8 @@ private:
     float lastMix = 1.0f, lastOutputGain = 1.0f;
     /** fx_dist_dc for this instance, resolved in prepareEffect(). */
     const std::atomic<float>* dcFilterValue = nullptr;
+    /** fx_dist_pre_filter for this instance, resolved in prepareEffect(). */
+    const std::atomic<float>* preFilterValue = nullptr;
+    /** fx_dist_post_filter for this instance, resolved in prepareEffect(). */
+    const std::atomic<float>* postFilterValue = nullptr;
 };

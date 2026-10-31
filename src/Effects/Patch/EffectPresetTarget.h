@@ -56,6 +56,8 @@ private:
     static inline const juce::Identifier modeProperty     { "mode" };
     static inline const juce::Identifier optionProperty   { "option" };
     static inline const juce::Identifier dcFilterProperty { "dcFilter" };
+    static inline const juce::Identifier preFilterProperty { "preFilter" };
+    static inline const juce::Identifier postFilterProperty { "postFilter" };
     static inline const juce::Identifier bandProperty     { "band" };
     static inline const juce::Identifier laneProperties[EffectConfigs::eqBandLaneCount] { "type", "slope", "placement", "enabled" };
 
@@ -64,5 +66,5 @@ private:
     DomainStateRegistry& domainState;
     const int slot;
     const EffectType type;
-    DomainStateRegistry::Handle modeHandle, optionHandle, eqBandHandle, dcFilterHandle;
+    DomainStateRegistry::Handle modeHandle, optionHandle, eqBandHandle, dcFilterHandle, preFilterHandle, postFilterHandle;
 };

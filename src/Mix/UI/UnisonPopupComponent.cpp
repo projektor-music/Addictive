@@ -28,13 +28,14 @@ namespace
         float minimum, maximum;
         ParameterFormats::Unit unit;
         int decimals;
+        bool wholeNumbers;
     };
 
     const std::array<Row, 4> rows {
-        Row { "Count",  MixConfigs::unisonCountLane,  1.0f, (float) Constants::maxUnisonCount, ParameterFormats::Unit::Normalised, 0 },
-        Row { "Detune", MixConfigs::unisonDetuneLane, 0.0f, MixConfigs::unisonDetuneMax,       ParameterFormats::Unit::Cents,      1 },
-        Row { "Blend",  MixConfigs::unisonBlendLane,  0.0f, MixConfigs::unisonBlendMax,        ParameterFormats::Unit::Percent,    1 },
-        Row { "Spread", MixConfigs::unisonSpreadLane, 0.0f, MixConfigs::unisonSpreadMax,       ParameterFormats::Unit::Percent,    1 },
+        Row { "Count",  MixConfigs::unisonCountLane,  1.0f, (float) Constants::maxUnisonCount, ParameterFormats::Unit::Normalised, 0, true },
+        Row { "Detune", MixConfigs::unisonDetuneLane, 0.0f, MixConfigs::unisonDetuneMax,       ParameterFormats::Unit::Cents,      1, false },
+        Row { "Blend",  MixConfigs::unisonBlendLane,  0.0f, MixConfigs::unisonBlendMax,        ParameterFormats::Unit::Percent,    1, false },
+        Row { "Spread", MixConfigs::unisonSpreadLane, 0.0f, MixConfigs::unisonSpreadMax,       ParameterFormats::Unit::Percent,    1, false },
     };
 }
 
@@ -56,6 +57,7 @@ UnisonPopupComponent::UnisonPopupComponent(const MixMatrixConfig& configToUse, c
         editables[index] = std::make_unique<DomainStateEditableParameter>(domainState, watcher, handle, cell, row.name,
                                                                           row.unit, row.decimals, row.lane);
         editables[index]->setDisplayRange({ row.minimum, row.maximum });
+        editables[index]->setWholeNumbers(row.wholeNumbers);
 
         labels[index] = std::make_unique<TextLabelStaticComponent>(config.getPopupLabelKey(), row.name);
         values[index] = std::make_unique<TextLabelDraggableComponent>(config.getPopupFieldKey(), *editables[index]);

@@ -138,3 +138,5 @@ refactor commit or a migration commit, never ambiguously both.
 ## Whole-number steps (2026-10-03)
 
 A `Kind::Int` entry gets an interval of one and every write is snapped to it, because the LFO's grid labels dragged through fractional values.
+
+`setWholeNumbers()` gives an integer lane of a Float entry, such as the unison count, the stepping a `Kind::Int` entry already has.

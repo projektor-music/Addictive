@@ -51,7 +51,7 @@ namespace
     }
 
     /** A bipolar value that catches on zero as a drag crosses it. */
-    class DetentParameter final : public ApvtsEditableParameter
+    class DetentParameter : public ApvtsEditableParameter
     {
     public:
         using ApvtsEditableParameter::ApvtsEditableParameter;
@@ -60,6 +60,15 @@ namespace
         {
             ApvtsEditableParameter::setValueNotifyingHost(std::abs(normalised - 0.5f) < zeroDetent ? 0.5f : normalised);
         }
+    };
+
+    /** A send level whose reset is level 0, while its declared default stays what a fresh patch needs. */
+    class OutputCellParameter final : public DetentParameter
+    {
+    public:
+        using DetentParameter::DetentParameter;
+
+        [[nodiscard]] float getDefaultValue() const override { return 0.5f; }
     };
 }
 
@@ -78,7 +87,11 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
 
     auto* parameter = registry.getAudioProcessorValueTreeState().getParameter(id);
 
-    editable = std::make_unique<DetentParameter>(*parameter);
+    if (modulates)
+        editable = std::make_unique<DetentParameter>(*parameter);
+    else
+        editable = std::make_unique<OutputCellParameter>(*parameter);
+
     amount = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(), *editable);
     ManualAnchor::set(*amount, anchor);
 
@@ -122,6 +135,11 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
 MatrixCellComponent::~MatrixCellComponent()
 {
     watcher.unwatchAll(this);
+}
+
+float MatrixCellComponent::getResetDefault() const
+{
+    return editable->getDefaultValue();
 }
 
 void MatrixCellComponent::refreshMode()

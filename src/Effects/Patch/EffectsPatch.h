@@ -135,6 +135,18 @@ public:
     /** Turns a distortion slot's DC Filter on or off; ignored for a non-distortion slot. */
     void setDcFilterOn(int slot, bool on);
 
+    /** Whether a distortion slot's pre cuts run; false for a non-distortion slot. */
+    [[nodiscard]] bool isPreFilterOn(int slot) const;
+
+    /** Turns a distortion slot's pre cuts on or off; ignored for a non-distortion slot. */
+    void setPreFilterOn(int slot, bool on);
+
+    /** Whether a distortion slot's post cuts run; false for a non-distortion slot. */
+    [[nodiscard]] bool isPostFilterOn(int slot) const;
+
+    /** Turns a distortion slot's post cuts on or off; ignored for a non-distortion slot. */
+    void setPostFilterOn(int slot, bool on);
+
     //==============================================================================
     // Cables.
 
@@ -216,7 +228,7 @@ private:
 
     DomainStateRegistry::Handle occupiedHandle, positionHandle, bypassHandle, modeHandle, optionHandle,
                                 cablesHandle, muteHandle, soloHandle, eqBandHandle, viewHandle,
-                                distDcFilterHandle;
+                                distDcFilterHandle, distPreFilterHandle, distPostFilterHandle;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EffectsPatch)
 };

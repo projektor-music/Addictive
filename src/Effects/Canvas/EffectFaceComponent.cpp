@@ -204,7 +204,15 @@ void EffectFaceComponent::resized()
 juce::Point<int> EffectFaceComponent::getFaceSize() const
 {
     if (const auto* strip = getHeader(); strip != nullptr && isEndpoint())
-        return { strip->getTitleBlockWidth(), strip->getHeaderHeight() };
+    {
+        // The widest of the nine, so one digit's width never makes one card narrower than the rest.
+        int width = strip->getTitleBlockWidthFor(EffectConfigs::instanceName(EffectConfigs::audioOutSlot()));
+
+        for (int bus = 0; bus < Constants::outputBusCount; ++bus)
+            width = juce::jmax(width, strip->getTitleBlockWidthFor(EffectConfigs::instanceName(EffectConfigs::audioInSlot(bus))));
+
+        return { width, strip->getHeaderHeight() };
+    }
 
     return { config.getFaceWidth(), config.getFaceHeight() };
 }

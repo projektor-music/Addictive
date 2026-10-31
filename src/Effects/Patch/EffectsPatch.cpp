@@ -40,7 +40,9 @@ EffectsPatch::EffectsPatch(DomainStateRegistry& domainStateToUse, ParameterRegis
       soloHandle(domainState.resolve(EffectConfigs::cableSoloID)),
       eqBandHandle(domainState.resolve(EffectConfigs::eqBandID)),
       viewHandle(domainState.resolve(EffectConfigs::viewID)),
-      distDcFilterHandle(domainState.resolve(EffectConfigs::distDcFilterID))
+      distDcFilterHandle(domainState.resolve(EffectConfigs::distDcFilterID)),
+      distPreFilterHandle(domainState.resolve(EffectConfigs::distPreFilterID)),
+      distPostFilterHandle(domainState.resolve(EffectConfigs::distPostFilterID))
 {
 }
 
@@ -107,7 +109,11 @@ int EffectsPatch::add(const EffectType type, const juce::Point<float> position)
                 restoreDefault(eqBandHandle, set * EffectConfigs::eqBandCount + band);
 
         if (type == EffectType::Distortion)
+        {
             restoreDefault(distDcFilterHandle, set);
+            restoreDefault(distPreFilterHandle, set);
+            restoreDefault(distPostFilterHandle, set);
+        }
 
         setPosition(slot, position);
         domainState.set(occupiedHandle, slot, 1.0f);
@@ -146,7 +152,11 @@ void EffectsPatch::remove(const int slot)
             restoreDefault(eqBandHandle, EffectConfigs::setOfSlot(slot) * EffectConfigs::eqBandCount + band);
 
     if (type == EffectType::Distortion)
+    {
         restoreDefault(distDcFilterHandle, EffectConfigs::setOfSlot(slot));
+        restoreDefault(distPreFilterHandle, EffectConfigs::setOfSlot(slot));
+        restoreDefault(distPostFilterHandle, EffectConfigs::setOfSlot(slot));
+    }
 
     domainState.set(occupiedHandle, slot, 0.0f);
 
@@ -267,6 +277,38 @@ void EffectsPatch::setDcFilterOn(const int slot, const bool on)
         return;
 
     domainState.set(distDcFilterHandle, EffectConfigs::setOfSlot(slot), on ? 1.0f : 0.0f);
+}
+
+bool EffectsPatch::isPreFilterOn(const int slot) const
+{
+    if (EffectConfigs::typeOfSlot(slot) != EffectType::Distortion)
+        return false;
+
+    return domainState.get(distPreFilterHandle, EffectConfigs::setOfSlot(slot)) > 0.5f;
+}
+
+void EffectsPatch::setPreFilterOn(const int slot, const bool on)
+{
+    if (EffectConfigs::typeOfSlot(slot) != EffectType::Distortion)
+        return;
+
+    domainState.set(distPreFilterHandle, EffectConfigs::setOfSlot(slot), on ? 1.0f : 0.0f);
+}
+
+bool EffectsPatch::isPostFilterOn(const int slot) const
+{
+    if (EffectConfigs::typeOfSlot(slot) != EffectType::Distortion)
+        return false;
+
+    return domainState.get(distPostFilterHandle, EffectConfigs::setOfSlot(slot)) > 0.5f;
+}
+
+void EffectsPatch::setPostFilterOn(const int slot, const bool on)
+{
+    if (EffectConfigs::typeOfSlot(slot) != EffectType::Distortion)
+        return;
+
+    domainState.set(distPostFilterHandle, EffectConfigs::setOfSlot(slot), on ? 1.0f : 0.0f);
 }
 
 //==============================================================================

@@ -114,11 +114,43 @@ public:
                 for (int sample = 0; sample < blockSize; ++sample)
                     expectWithinAbsoluteError(second.getSample(channel, sample), first.getSample(channel, sample), 1.0e-6f);
         }
+
+        beginTest("The distortion's filter toggles take its cuts out of the path");
+        {
+            AddictiveAudioProcessor processor;
+            auto& patch = processor.getEffectsPatch();
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            const int slot = patch.add(EffectType::Distortion, {});
+            patch.disconnect(0);
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { slot, 0 });
+            patch.connect({ slot, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+
+            patch.setMode(slot, (int) DistortionMode::HardClip);
+            patch.setDcFilterOn(slot, false);
+
+            for (const auto* key : { "drive", "character" })
+            {
+                auto* parameter = apvts.getParameter(EffectParameterSpecs::parameterId(slot, EffectParameterSpecs::indexOf(EffectType::Distortion, key)));
+                parameter->setValueNotifyingHost(parameter->convertTo0to1(0.0f));
+            }
+
+            const float filtered = renderSubSonicPeak(processor);
+
+            patch.setPreFilterOn(slot, false);
+            patch.setPostFilterOn(slot, false);
+
+            const float open = renderSubSonicPeak(processor);
+
+            expectWithinAbsoluteError(open, subSonicAmplitude, 0.01f);
+            expect(filtered < 0.5f * subSonicAmplitude, "both cuts on let the sub-sonic tone through");
+        }
     }
 
 private:
     static constexpr int blockSize = 32, blockCount = 64;
     static constexpr double sampleRate = 48000.0;
+    static constexpr float subSonicAmplitude = 0.25f;
 
     /** The input's value at absolute sample `index`: a 0.5-amplitude 1 kHz sine. */
     static float inputAt(const int index)
@@ -159,6 +191,35 @@ private:
         }
 
         return block;
+    }
+
+    /** Half a second of an 8 Hz sine through the engine, returning the peak over the second half. */
+    static float renderSubSonicPeak(AddictiveAudioProcessor& processor)
+    {
+        auto& engine = processor.getEffectsEngine();
+        engine.reconcileNow();
+        processor.prepareToPlay(sampleRate, blockSize);
+
+        const int blocks = (int) (0.5 * sampleRate) / blockSize;
+        juce::AudioBuffer<float> block(2 * Constants::outputBusCount, blockSize);
+        float peak = 0.0f;
+
+        for (int index = 0; index < blocks; ++index)
+        {
+            block.clear();
+
+            for (int channel = 0; channel < 2; ++channel)
+                for (int sample = 0; sample < blockSize; ++sample)
+                    block.setSample(channel, sample, subSonicAmplitude * (float) std::sin(juce::MathConstants<double>::twoPi * 8.0
+                                                                                          * (double) (index * blockSize + sample) / sampleRate));
+
+            engine.process(block);
+
+            if (index >= blocks / 2)
+                peak = juce::jmax(peak, block.getMagnitude(0, 0, blockSize));
+        }
+
+        return peak;
     }
 
     /** Audio In to an EQ to Audio Out, beside the default direct cable: cables 0 direct, 1 in, 2 out; every band starts off, so the EQ is an exact identity. */

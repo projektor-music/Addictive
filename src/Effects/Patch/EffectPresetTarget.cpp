@@ -33,7 +33,9 @@ EffectPresetTarget::EffectPresetTarget(EffectsPatch& patchToUse, ParameterRegist
       modeHandle(domainStateToUse.resolve(EffectConfigs::modeID)),
       optionHandle(domainStateToUse.resolve(EffectConfigs::optionID)),
       eqBandHandle(domainStateToUse.resolve(EffectConfigs::eqBandID)),
-      dcFilterHandle(domainStateToUse.resolve(EffectConfigs::distDcFilterID))
+      dcFilterHandle(domainStateToUse.resolve(EffectConfigs::distDcFilterID)),
+      preFilterHandle(domainStateToUse.resolve(EffectConfigs::distPreFilterID)),
+      postFilterHandle(domainStateToUse.resolve(EffectConfigs::distPostFilterID))
 {
 }
 
@@ -69,7 +71,11 @@ juce::ValueTree EffectPresetTarget::capture() const
     effect.setProperty(optionProperty, patch.getOption(slot), nullptr);
 
     if (type == EffectType::Distortion)
+    {
         effect.setProperty(dcFilterProperty, patch.isDcFilterOn(slot), nullptr);
+        effect.setProperty(preFilterProperty, patch.isPreFilterOn(slot), nullptr);
+        effect.setProperty(postFilterProperty, patch.isPostFilterOn(slot), nullptr);
+    }
 
     if (type == EffectType::Eq)
     {
@@ -124,7 +130,11 @@ void EffectPresetTarget::apply(const juce::ValueTree& state)
     patch.setOption(slot, intOr(effect, optionProperty, domainState.getDefault(optionHandle, slot)));
 
     if (type == EffectType::Distortion)
+    {
         patch.setDcFilterOn(slot, intOr(effect, dcFilterProperty, domainState.getDefault(dcFilterHandle, set)) != 0);
+        patch.setPreFilterOn(slot, intOr(effect, preFilterProperty, domainState.getDefault(preFilterHandle, set)) != 0);
+        patch.setPostFilterOn(slot, intOr(effect, postFilterProperty, domainState.getDefault(postFilterHandle, set)) != 0);
+    }
 
     if (type == EffectType::Eq)
     {
@@ -160,7 +170,11 @@ void EffectPresetTarget::readOwnedValues(std::vector<float>& out) const
     out.push_back((float) patch.getOption(slot));
 
     if (type == EffectType::Distortion)
+    {
         out.push_back(patch.isDcFilterOn(slot) ? 1.0f : 0.0f);
+        out.push_back(patch.isPreFilterOn(slot) ? 1.0f : 0.0f);
+        out.push_back(patch.isPostFilterOn(slot) ? 1.0f : 0.0f);
+    }
 
     if (type == EffectType::Eq)
         for (int band = 0; band < EffectConfigs::eqBandCount; ++band)
@@ -187,7 +201,8 @@ void EffectPresetTarget::readDefaultValues(std::vector<float>& out) const
     out.push_back(rounded(domainState.getDefault(optionHandle, slot)));
 
     if (type == EffectType::Distortion)
-        out.push_back(juce::roundToInt(domainState.getDefault(dcFilterHandle, set)) != 0 ? 1.0f : 0.0f);
+        for (const auto& handle : { dcFilterHandle, preFilterHandle, postFilterHandle })
+            out.push_back(juce::roundToInt(domainState.getDefault(handle, set)) != 0 ? 1.0f : 0.0f);
 
     if (type == EffectType::Eq)
         for (int band = 0; band < EffectConfigs::eqBandCount; ++band)

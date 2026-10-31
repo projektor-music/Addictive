@@ -69,6 +69,18 @@ DistortionEditorComponent::DistortionEditorComponent(const int slotToUse, Effect
     ManualAnchor::set(*dcFilterToggle, ManualAnchors::distDcFilter);
     addAndMakeVisible(dcFilterToggle.get());
 
+    preFilterToggle = std::make_unique<ButtonTextComponent>(ConfigKeys::EffectFaceBypassButton, "Pre Filter");
+    preFilterToggle->setToggleState(context.patch.isPreFilterOn(slot), juce::dontSendNotification);
+    preFilterToggle->onToggle = [this](const bool on) { context.patch.setPreFilterOn(slot, on); };
+    ManualAnchor::set(*preFilterToggle, ManualAnchors::distPreFilter);
+    addAndMakeVisible(preFilterToggle.get());
+
+    postFilterToggle = std::make_unique<ButtonTextComponent>(ConfigKeys::EffectFaceBypassButton, "Post Filter");
+    postFilterToggle->setToggleState(context.patch.isPostFilterOn(slot), juce::dontSendNotification);
+    postFilterToggle->onToggle = [this](const bool on) { context.patch.setPostFilterOn(slot, on); };
+    ManualAnchor::set(*postFilterToggle, ManualAnchors::distPostFilter);
+    addAndMakeVisible(postFilterToggle.get());
+
     curve = std::make_unique<DistortionVisualizerComponent>(ConfigFactory::getInstance().getEffectFaceConfig(ConfigKeys::EffectFace),
                                                             slot, context);
     addAndMakeVisible(curve.get());
@@ -88,8 +100,9 @@ DistortionEditorComponent::DistortionEditorComponent(const int slotToUse, Effect
     }
 
     context.watcher.watch(this, context.domainState.resolve(EffectConfigs::modeID), watchDivisor, [this] { refreshMenuFromState(); });
-    context.watcher.watch(this, context.domainState.resolve(EffectConfigs::distDcFilterID), watchDivisor,
-                          [this] { refreshMenuFromState(); });
+
+    for (const auto& id : { EffectConfigs::distDcFilterID, EffectConfigs::distPreFilterID, EffectConfigs::distPostFilterID })
+        context.watcher.watch(this, context.domainState.resolve(id), watchDivisor, [this] { refreshMenuFromState(); });
 }
 
 DistortionEditorComponent::~DistortionEditorComponent()
@@ -101,6 +114,8 @@ void DistortionEditorComponent::refreshMenuFromState()
 {
     modeMenu->setSelectedId(juce::String(context.patch.getMode(slot)));
     dcFilterToggle->setToggleState(context.patch.isDcFilterOn(slot), juce::dontSendNotification);
+    preFilterToggle->setToggleState(context.patch.isPreFilterOn(slot), juce::dontSendNotification);
+    postFilterToggle->setToggleState(context.patch.isPostFilterOn(slot), juce::dontSendNotification);
 }
 
 juce::Rectangle<int> DistortionEditorComponent::getPreferredBounds() const
@@ -116,7 +131,11 @@ void DistortionEditorComponent::resized()
     const auto menuBounds = menuRow.withSizeKeepingCentre(curveWidth, menuRowHeight);
     modeMenu->setBounds(menuBounds.reduced(2));
     dcFilterToggle->setBounds(juce::Rectangle<int>(menuBounds.getRight(), menuRow.getY(), dcToggleWidth, menuRowHeight).reduced(2));
-    curve->setBounds(area.removeFromTop(curveHeight).withSizeKeepingCentre(curveWidth, curveHeight));
+
+    const auto curveBounds = area.removeFromTop(curveHeight).withSizeKeepingCentre(curveWidth, curveHeight);
+    curve->setBounds(curveBounds);
+    preFilterToggle->setBounds(juce::Rectangle<int>(curveBounds.getX() - filterToggleWidth, curveBounds.getY(), filterToggleWidth, menuRowHeight).reduced(2));
+    postFilterToggle->setBounds(juce::Rectangle<int>(curveBounds.getRight(), curveBounds.getY(), filterToggleWidth, menuRowHeight).reduced(2));
 
     // Drive, Bias, Character and the pre cuts on the first row; the post cuts, tilt, mix, output and auto gain on the second.
     for (size_t index = 0; index < cells.size(); ++index)

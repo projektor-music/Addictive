@@ -33,3 +33,5 @@ The twelve-mode distortion processor.
 - [`src/Effects/Distortion/DistortionEffect.cpp`](src/Effects/Distortion/DistortionEffect.cpp)
 
 Bias is now added before Drive instead of after it, so its ±100 % moves the curve across the whole input at any drive, and the DC blocker runs only while the instance's DC Filter is on (TODO 2026-10-18).
+
+Pre Filter and Post Filter take their two cuts out of the path, since the cuts' 20 Hz floor otherwise always trims a sub-heavy patch.

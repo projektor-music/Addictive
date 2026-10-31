@@ -47,6 +47,9 @@ public:
     /** Opens the mode menu or the unison popup, for the keyboard's inward move. */
     void openSecondary();
 
+    /** The normalised value a double-click on the amount writes. */
+    [[nodiscard]] float getResetDefault() const;
+
     /** Called to open the unison popup, since the grid owns it. */
     std::function<void()> onOpenUnison;
 

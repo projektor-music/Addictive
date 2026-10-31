@@ -172,6 +172,8 @@ juce::StringArray ManualAnchors::all()
              distOutput,
              distAutoGain,
              distDcFilter,
+             distPreFilter,
+             distPostFilter,
              chorus,
              chorusMode,
              chorusVoices,
