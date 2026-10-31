@@ -112,6 +112,9 @@ public:
 
         /** `voice` moved to a new pitch without restarting. */
         virtual void voiceMoved(int voice) = 0;
+
+        /** `voice`'s envelope reached Idle, so it stopped sounding. */
+        virtual void voiceRetired(int /*voice*/) {}
     };
 
     /** Resolves every handle; all three references must outlive this. */

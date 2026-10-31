@@ -17,6 +17,7 @@
 
 #include "Core/Util/Constants.h"
 #include "Mix/UI/MatrixCellComponent.h"
+#include "Mix/UI/UnisonPopupComponent.h"
 
 //==============================================================================
 /** Rows M1 to M8 over sixteen columns, read as one grid. Message thread. */
@@ -28,8 +29,11 @@ public:
     MixMatrixComponent(ConfigKeys::MixMatrixType key, ParameterRegistry& registry, DomainStateRegistry& domainState,
                        DomainStateWatcher& watcher, ModulationUiState* modulation);
 
-    /** Stops the glow's timer. */
+    /** Stops the glow's timer and closes the popup. */
     ~MixMatrixComponent() override;
+
+    /** Closes the unison popup on a press outside it. */
+    void mouseDown(const juce::MouseEvent& event) override;
 
     /** Glows row `slot` for a second, for wayfinding from a slot click. */
     void glowRow(int slot);
@@ -45,6 +49,12 @@ private:
     /** Ends the glow. */
     void timerCallback() override;
 
+    /** Opens the unison popup for output cell `slot`, `channel`, in the direction with room. */
+    void openUnison(int slot, int channel);
+
+    /** Closes the unison popup. */
+    void closeUnison();
+
     /** One column's width. */
     [[nodiscard]] int columnWidth() const;
 
@@ -55,6 +65,10 @@ private:
 
     std::array<std::array<std::unique_ptr<MatrixCellComponent>, Constants::matrixSlotCount + Constants::outputBusCount>,
                Constants::matrixSlotCount> cells;
+
+    DomainStateRegistry& domainState;
+    DomainStateWatcher& watcher;
+    std::unique_ptr<UnisonPopupComponent> unisonPopup;
 
     int glowingRow = -1;
 

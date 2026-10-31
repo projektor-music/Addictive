@@ -543,11 +543,17 @@ namespace
 
 namespace
 {
-    /** A second generator an octave up on M2, heard only through its cells; `mix_rm` or `mix_am_feedback`. */
+    /** A second generator an octave up on M2, heard only through its cells, or M1 to channel 1 at a count; `mix_rm`, `mix_am_feedback` or `mix_unison_N`. */
     void applyMixRecipe(AddictiveAudioProcessor& processor, const juce::String& recipe)
     {
         auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
         auto& domainState = processor.getDomainStateRegistry();
+
+        if (recipe.startsWith("mix_unison_"))
+        {
+            domainState.set(domainState.resolve(MixConfigs::unisonID), 0, (float) recipe.getTrailingIntValue(), MixConfigs::unisonCountLane);
+            return;
+        }
 
         const auto setParameter = [&apvts](const juce::String& id, const float plainValue)
         {

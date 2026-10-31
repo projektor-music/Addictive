@@ -373,8 +373,20 @@ public:
     */
     void startVoice(int voice, float velocity);
 
-    /** Retunes `voice` after the pool moved it. */
+    /** Retunes `voice` and its copies after the pool moved it. */
     void moveVoice(int voice);
+
+    /** Starts a copy of `voice` for slot and channel `cell` at `detuneSemitones` and `phaseRotationCycles`; false when the pool is empty. */
+    bool startCopy(int voice, int cell, int copyIndex, double detuneSemitones, float phaseRotationCycles);
+
+    /** Frees every copy of `voice`. */
+    void releaseCopies(int voice);
+
+    /** Overwrites `output` with the copy's gained harmonic sum; false when that copy is not running. */
+    bool renderCopy(int voice, int cell, int copyIndex, const float* envelopeGains, double* output, int numSamples);
+
+    /** How many copies could not start this block, for the processor's log. */
+    [[nodiscard]] int getCopiesRefusedThisBlock() const noexcept { return copiesRefusedThisBlock; }
 
     /** Recooks when the chain changed; once per block, before any note event. */
     void beginBlock();
@@ -428,13 +440,22 @@ private:
         double frequency = 0.0;
 
         /**
-            This slot's position in the pool, which is the voice index the router knows it by.
+            The pool voice this state sounds, which is the voice index the router knows it by.
 
             Stored rather than derived from the slot's address, because startVoice() default-assigns over
             the slot and every read of it afterwards would otherwise have to know where the pool
-            begins. Set once per note-on and never stale, since the slot's position cannot move.
+            begins. A unison copy holds its owner's index, which is what lets it share every retune and cook.
         */
         int voiceIndex = 0;
+
+        /** A unison copy's offset from the tuned pitch, applied after any scale snap; 0 on a base voice. */
+        double unisonDetuneSemitones = 0.0;
+
+        /** A unison copy's start rotation in cycles, kept so a cook reaching it keeps it; 0 on a base voice. */
+        float unisonRotationCycles = 0.0f;
+
+        /** Where `copySlots` names this copy, or -1 on a base voice. */
+        int copyTableIndex = -1;
 
         /**
             The last output level this voice converted, in decibels, and the gain it converted to.
@@ -540,6 +561,21 @@ private:
         Allocates nothing; called on the audio thread from note-on and from every retune.
     */
     double computeTunedFrequency(double notePitch, int voice) const;
+
+    /** `note`'s tuned frequency with its unison detune, exactly computeTunedFrequency() at a detune of 0. */
+    [[nodiscard]] double tunedFrequencyOf(const VoiceHarmonics& note) const;
+
+    /** Fills a claimed `note` from the cook and tunes it; its voice index, copy fields and draw are already set. */
+    void initialiseNote(VoiceHarmonics& note);
+
+    /** Renders `note` through its gain stage into `output`. */
+    void renderNote(VoiceHarmonics& note, const float* envelopeGains, double* output, int numSamples);
+
+    /** Where `copySlots` keeps a copy. */
+    [[nodiscard]] static int copyTableIndexOf(int voice, int cell, int copyIndex) noexcept;
+
+    /** Empties the copy table and refills the free list. */
+    void resetCopies();
 
     /** The key, collection and rotation the three scale handles currently hold. Allocation-free. */
     [[nodiscard]] MusicalScale::Choice currentScaleChoice() const;
@@ -896,7 +932,14 @@ private:
     // Chosen once in prepareToPlay() from the CPU's features; SSE2 until then, which every x64 CPU runs.
     HarmonicKernels::Function harmonicKernel = HarmonicKernels::renderSse2;
 
+    // Base voices at their pool index, then the copies past them.
     std::vector<VoiceHarmonics> voiceHarmonics;
+
+    // The storage index of each running copy, -1 for none.
+    std::vector<int> copySlots;
+    std::vector<int> freeCopies;
+    int baseVoiceCount = 0;
+    int copiesRefusedThisBlock = 0;
 
     /**
         Publishes the rendered block for analyzers to read.

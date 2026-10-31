@@ -653,3 +653,6 @@ MSVC Debug gives every block-scoped local in one runTest() its own stack slot, s
 
 ### 2026-10-29 · #ui,mouse · src/Graphics/Components/General/PanelComponent.cpp
 A panel's visibility pass once called setInterceptsMouseClicks(true, true) on every visible child, which silently made mouse-transparent overlay children swallow every click after a resize.
+
+### 2026-10-31 · #mixer,tests · src/Mix/MixerEngine.h
+Tests hold AddictiveAudioProcessor on the stack, so a few hundred kilobytes of std::array in a member overflow it; bash reports that as exit 127 with no output, and PowerShell shows C00000FD.

@@ -21,6 +21,7 @@ juce::StringArray ManualAnchors::all()
              mixMatrix,
              mixStrip,
              mixSend,
+             mixUnison,
              mixModes,
              routingCables,
              routingSlot,

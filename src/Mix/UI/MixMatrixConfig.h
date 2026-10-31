@@ -26,6 +26,9 @@ public:
         @param labelKey         Key for row and column labels.
         @param modeMenuKey      Key for a modulation cell's mode menu.
         @param glowKey          Key for a row's wayfinding glow.
+        @param popupPanelKey    Key for the unison popup's panel.
+        @param popupLabelKey    Key for a unison popup row's label.
+        @param popupFieldKey    Key for a unison popup row's value.
         @param tintOpacity      Alpha of the two tints.
         @param glowOpacity      Alpha of the glow.
         @param leftGap          Pixels left of the row labels.
@@ -35,16 +38,30 @@ public:
         @param rowHeight        One row's height.
         @param rowGap           Pixels between two rows, and under the column labels.
         @param secondaryWidth   A cell's mode or count box width.
+        @param popupWidth       The unison popup's width.
+        @param popupHeight      The unison popup's height.
+        @param popupPadding     Pixels inside the popup's edge.
+        @param popupRowHeight   One popup row's height.
+        @param popupRowGap      Pixels between two popup rows.
+        @param popupLabelWidth  The popup's label column width.
+        @param popupLabelGap    Pixels between a popup label and its value.
     */
     MixMatrixConfig(ConfigKeys::TextLabelDraggableType fieldKey, ConfigKeys::ButtonTextType buttonKey,
                     ConfigKeys::StateColorType modTintKey, ConfigKeys::StateColorType outputTintKey,
                     ConfigKeys::StateColorType labelKey, ConfigKeys::MenuDropdownType modeMenuKey, ConfigKeys::StateColorType glowKey,
+                    ConfigKeys::PanelType popupPanelKey, ConfigKeys::TextLabelStaticType popupLabelKey,
+                    ConfigKeys::TextLabelDraggableType popupFieldKey,
                     float tintOpacity, float glowOpacity, int leftGap, int labelWidth, int rightGap,
-                    int headerHeight, int rowHeight, int rowGap, int secondaryWidth)
+                    int headerHeight, int rowHeight, int rowGap, int secondaryWidth,
+                    int popupWidth, int popupHeight, int popupPadding, int popupRowHeight, int popupRowGap,
+                    int popupLabelWidth, int popupLabelGap)
         : fieldKey(fieldKey), buttonKey(buttonKey), modTintKey(modTintKey), outputTintKey(outputTintKey),
-          labelKey(labelKey), glowKey(glowKey), modeMenuKey(modeMenuKey), tintOpacity(tintOpacity), glowOpacity(glowOpacity),
+          labelKey(labelKey), glowKey(glowKey), modeMenuKey(modeMenuKey),
+          popupPanelKey(popupPanelKey), popupLabelKey(popupLabelKey), popupFieldKey(popupFieldKey), tintOpacity(tintOpacity), glowOpacity(glowOpacity),
           leftGap(leftGap), labelWidth(labelWidth), rightGap(rightGap), headerHeight(headerHeight),
-          rowHeight(rowHeight), rowGap(rowGap), secondaryWidth(secondaryWidth)
+          rowHeight(rowHeight), rowGap(rowGap), secondaryWidth(secondaryWidth),
+          popupWidth(popupWidth), popupHeight(popupHeight), popupPadding(popupPadding), popupRowHeight(popupRowHeight),
+          popupRowGap(popupRowGap), popupLabelWidth(popupLabelWidth), popupLabelGap(popupLabelGap)
     {
     }
 
@@ -55,6 +72,9 @@ public:
     [[nodiscard]] ConfigKeys::StateColorType getLabelKey()         const { return labelKey; }
     [[nodiscard]] ConfigKeys::MenuDropdownType getModeMenuKey()    const { return modeMenuKey; }
     [[nodiscard]] ConfigKeys::StateColorType getGlowKey()          const { return glowKey; }
+    [[nodiscard]] ConfigKeys::PanelType getPopupPanelKey()              const { return popupPanelKey; }
+    [[nodiscard]] ConfigKeys::TextLabelStaticType getPopupLabelKey()    const { return popupLabelKey; }
+    [[nodiscard]] ConfigKeys::TextLabelDraggableType getPopupFieldKey() const { return popupFieldKey; }
     [[nodiscard]] float getTintOpacity() const { return tintOpacity; }
     [[nodiscard]] float getGlowOpacity() const { return glowOpacity; }
     [[nodiscard]] int getLeftGap()        const { return leftGap; }
@@ -64,6 +84,13 @@ public:
     [[nodiscard]] int getRowHeight()      const { return rowHeight; }
     [[nodiscard]] int getRowGap()         const { return rowGap; }
     [[nodiscard]] int getSecondaryWidth() const { return secondaryWidth; }
+    [[nodiscard]] int getPopupWidth()      const { return popupWidth; }
+    [[nodiscard]] int getPopupHeight()     const { return popupHeight; }
+    [[nodiscard]] int getPopupPadding()    const { return popupPadding; }
+    [[nodiscard]] int getPopupRowHeight()  const { return popupRowHeight; }
+    [[nodiscard]] int getPopupRowGap()     const { return popupRowGap; }
+    [[nodiscard]] int getPopupLabelWidth() const { return popupLabelWidth; }
+    [[nodiscard]] int getPopupLabelGap()   const { return popupLabelGap; }
 
     /** Field-by-field equality, so a whole config can be compared in one expression. */
     bool operator==(const MixMatrixConfig&) const = default;
@@ -88,6 +115,16 @@ public:
             Fields::member("rowHeight", &MixMatrixConfig::rowHeight),
             Fields::member("rowGap", &MixMatrixConfig::rowGap),
             Fields::member("secondaryWidth", &MixMatrixConfig::secondaryWidth),
+            Fields::member("popupPanelKey", &MixMatrixConfig::popupPanelKey),
+            Fields::member("popupLabelKey", &MixMatrixConfig::popupLabelKey),
+            Fields::member("popupFieldKey", &MixMatrixConfig::popupFieldKey),
+            Fields::member("popupWidth", &MixMatrixConfig::popupWidth),
+            Fields::member("popupHeight", &MixMatrixConfig::popupHeight),
+            Fields::member("popupPadding", &MixMatrixConfig::popupPadding),
+            Fields::member("popupRowHeight", &MixMatrixConfig::popupRowHeight),
+            Fields::member("popupRowGap", &MixMatrixConfig::popupRowGap),
+            Fields::member("popupLabelWidth", &MixMatrixConfig::popupLabelWidth),
+            Fields::member("popupLabelGap", &MixMatrixConfig::popupLabelGap),
         };
 
         return table;
@@ -98,6 +135,10 @@ private:
     ConfigKeys::ButtonTextType buttonKey;
     ConfigKeys::StateColorType modTintKey, outputTintKey, labelKey, glowKey;
     ConfigKeys::MenuDropdownType modeMenuKey;
+    ConfigKeys::PanelType popupPanelKey;
+    ConfigKeys::TextLabelStaticType popupLabelKey;
+    ConfigKeys::TextLabelDraggableType popupFieldKey;
     float tintOpacity, glowOpacity;
     int leftGap, labelWidth, rightGap, headerHeight, rowHeight, rowGap, secondaryWidth;
+    int popupWidth, popupHeight, popupPadding, popupRowHeight, popupRowGap, popupLabelWidth, popupLabelGap;
 };

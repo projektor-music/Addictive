@@ -239,6 +239,7 @@ Addictive/
 │   │   │   ├── MixTabComponent          # The tab's content, at one authored height
 │   │   │   ├── MixMatrixComponent       # Rows M1 to M8 over sixteen columns, with the wayfinding glow
 │   │   │   ├── MatrixCellComponent      # One grid cell: a mode and amount, or a level and unison count
+│   │   │   ├── UnisonPopupComponent     # An output cell's unison count, detune, blend and spread
 │   │   │   └── MixMatrixConfig          # Style and layout data for the grid and its cells
 │   │   ├── MixerEngine                  # The per-voice stage from generators through slots, AM and RM cells and sends to the eight stereo buses
 │   │   └── MixerTopology                # The evaluation order of the matrix slots and which edges are feedback

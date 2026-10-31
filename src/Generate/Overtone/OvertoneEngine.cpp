@@ -11,6 +11,7 @@
 #include "OvertoneEngine.h"
 
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/MixConfigs.h"
 
 #include <algorithm>
 #include <cmath>
@@ -122,10 +123,15 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
 {
     this->sampleRate = sampleRate;
     harmonicKernel = HarmonicKernels::select().render;
-    voiceHarmonics.assign(maxNotes, VoiceHarmonics{});
+    baseVoiceCount = maxNotes;
+    voiceHarmonics.assign((size_t) (maxNotes + Constants::unisonCopyPool), VoiceHarmonics{});
 
-    for (int voice = 0; voice < (int) voiceHarmonics.size(); ++voice)
+    for (int voice = 0; voice < baseVoiceCount; ++voice)
         voiceHarmonics[(size_t) voice].voiceIndex = voice;
+
+    copySlots.resize((size_t) maxNotes * MixConfigs::cellCount * Constants::maxUnisonCount);
+    freeCopies.reserve(Constants::unisonCopyPool);
+    resetCopies();
 
     // One channel, because the engine is mono by construction -- one value per sample that the
     // render duplicates across the buffer, so storing more would store the same
@@ -148,8 +154,24 @@ void OvertoneEngine::clear()
     for (int voice = 0; voice < (int) voiceHarmonics.size(); ++voice)
     {
         voiceHarmonics[(size_t) voice] = VoiceHarmonics{};
-        voiceHarmonics[(size_t) voice].voiceIndex = voice;
+        voiceHarmonics[(size_t) voice].voiceIndex = voice < baseVoiceCount ? voice : 0;
     }
+
+    resetCopies();
+}
+
+void OvertoneEngine::resetCopies()
+{
+    std::fill(copySlots.begin(), copySlots.end(), -1);
+    freeCopies.clear();
+
+    for (int slot = baseVoiceCount; slot < (int) voiceHarmonics.size(); ++slot)
+        freeCopies.push_back(slot);
+}
+
+int OvertoneEngine::copyTableIndexOf(const int voice, const int cell, const int copyIndex) noexcept
+{
+    return (voice * MixConfigs::cellCount + cell) * Constants::maxUnisonCount + copyIndex;
 }
 
 double OvertoneEngine::tunedSemitoneOffset(const double notePitch, const int octave, const int semitone,
@@ -225,6 +247,15 @@ double OvertoneEngine::computeTunedFrequency(double notePitch, int voice) const
     const double frequencyRatio = std::pow(2.0, totalSemitones / Constants::semitonesPerOctave);
 
     return baseFrequency * frequencyRatio;
+}
+
+double OvertoneEngine::tunedFrequencyOf(const VoiceHarmonics& note) const
+{
+    const double tuned = computeTunedFrequency(pool.voice(note.voiceIndex).pitch, note.voiceIndex);
+
+    return juce::exactlyEqual(note.unisonDetuneSemitones, 0.0)
+               ? tuned
+               : tuned * std::pow(2.0, note.unisonDetuneSemitones / Constants::semitonesPerOctave);
 }
 
 namespace
@@ -501,7 +532,7 @@ void OvertoneEngine::retuneNotesWhoseTuningMoved()
         if (! voice.isActive || ! note.isStarted)
             continue;
 
-        const double tuned = computeTunedFrequency(voice.pitch, note.voiceIndex);
+        const double tuned = tunedFrequencyOf(note);
 
         // Both halves, because the offset is not part of the tuned frequency: it is applied per
         // harmonic as an additive Hz shift, so a change to it moves the sound without moving this
@@ -518,8 +549,8 @@ void OvertoneEngine::retuneNotesWhoseTuningMoved()
 void OvertoneEngine::retuneAllActiveNotes()
 {
     for (auto& note : voiceHarmonics)
-        if (const auto& voice = pool.voice(note.voiceIndex); voice.isActive && note.isStarted)
-            retuneHarmonics(note, computeTunedFrequency(voice.pitch, note.voiceIndex));
+        if (pool.voice(note.voiceIndex).isActive && note.isStarted)
+            retuneHarmonics(note, tunedFrequencyOf(note));
 }
 
 float OvertoneEngine::wrappedPhaseCycles(const float cycles) noexcept
@@ -769,7 +800,7 @@ void OvertoneEngine::applyCookedArraysToActiveNotes()
         for (int h = 0; h < Constants::harmonicAmount; ++h)
         {
             note.volumes[h] = cookedVolumes[h];
-            note.phases[h]  = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll);
+            note.phases[h]  = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll + note.unisonRotationCycles);
             note.ratios[h]  = cookedRatios[h];
         }
 
@@ -781,12 +812,14 @@ void OvertoneEngine::applyCookedArraysToActiveNotes()
         // The ratios may have moved, so the coefficients have to be rebuilt even though the
         // fundamental has not. Passing the note's current frequency back in is what says "nothing
         // about the pitch changed, only what sits on top of it".
-        retuneHarmonics(note, computeTunedFrequency(voice.pitch, note.voiceIndex));
+        retuneHarmonics(note, tunedFrequencyOf(note));
     }
 }
 
 void OvertoneEngine::beginBlock()
 {
+    copiesRefusedThisBlock = 0;
+
     // Once per block, and deliberately NOT once per segment the way the tuning check is. The
     // cook touches 3 x Constants::harmonicAmount values and its push retunes every sounding voice,
     // which is far too much to consider at sample rate -- and it would buy nothing, because every
@@ -812,6 +845,68 @@ void OvertoneEngine::moveVoice(const int voice)
 {
     if (voiceHarmonics[(size_t) voice].isStarted)
         retuneHarmonics(voiceHarmonics[(size_t) voice], computeTunedFrequency(pool.voice(voice).pitch, voice));
+
+    for (int slot = baseVoiceCount; slot < (int) voiceHarmonics.size(); ++slot)
+        if (auto& note = voiceHarmonics[(size_t) slot]; note.isStarted && note.voiceIndex == voice)
+            retuneHarmonics(note, tunedFrequencyOf(note));
+}
+
+bool OvertoneEngine::startCopy(const int voice, const int cell, const int copyIndex, const double detuneSemitones,
+                               const float phaseRotationCycles)
+{
+    if (freeCopies.empty())
+    {
+        ++copiesRefusedThisBlock;
+        return false;
+    }
+
+    const int slot = freeCopies.back();
+    freeCopies.pop_back();
+
+    auto& note = voiceHarmonics[(size_t) slot];
+
+    note = VoiceHarmonics{};
+    note.voiceIndex = voice;
+    note.isStarted = true;
+    note.unisonDetuneSemitones = detuneSemitones;
+    note.unisonRotationCycles = phaseRotationCycles;
+    note.copyTableIndex = copyTableIndexOf(voice, cell, copyIndex);
+
+    // The owner's draw, so a copy adds no draw and a patch's later notes keep theirs.
+    note.randomUnit = voiceHarmonics[(size_t) voice].randomUnit;
+
+    copySlots[(size_t) note.copyTableIndex] = slot;
+    initialiseNote(note);
+
+    return true;
+}
+
+void OvertoneEngine::releaseCopies(const int voice)
+{
+    for (int slot = baseVoiceCount; slot < (int) voiceHarmonics.size(); ++slot)
+    {
+        auto& note = voiceHarmonics[(size_t) slot];
+
+        if (! note.isStarted || note.voiceIndex != voice)
+            continue;
+
+        copySlots[(size_t) note.copyTableIndex] = -1;
+        note.isStarted = false;
+        freeCopies.push_back(slot);
+    }
+}
+
+bool OvertoneEngine::renderCopy(const int voice, const int cell, const int copyIndex, const float* envelopeGains,
+                                double* output, const int numSamples)
+{
+    const int slot = copySlots[(size_t) copyTableIndexOf(voice, cell, copyIndex)];
+
+    if (slot < 0)
+        return false;
+
+    renderNote(voiceHarmonics[(size_t) slot], envelopeGains, output, numSamples);
+
+    return true;
 }
 
 void OvertoneEngine::publishTap(const float* samples, const int numSamples)
@@ -848,6 +943,11 @@ void OvertoneEngine::startVoice(const int voice, const float velocity)
     // what fails to rotate the waveform: it advances the fundamental by the whole roll and
     // progressively less of every partial above it.
     note.randomUnit = harmonicRandom.nextFloat();
+    initialiseNote(note);
+}
+
+void OvertoneEngine::initialiseNote(VoiceHarmonics& note)
+{
     note.phaseRoll  = phaseRollCycles(note.randomUnit,
                                       basicsParams.randomize.valueFor(ModulationRouter::voicelessIndex));
 
@@ -857,11 +957,11 @@ void OvertoneEngine::startVoice(const int voice, const float velocity)
         // already been applied, and what is left for this loop is the one thing that cannot be
         // shared, because it is different for every note by definition.
         note.volumes[h] = cookedVolumes[h];
-        note.phases[h]  = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll);
+        note.phases[h]  = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll + note.unisonRotationCycles);
         note.ratios[h]  = cookedRatios[h];
     }
 
-    const double fundamental = computeTunedFrequency(pool.voice(voice).pitch, voice);
+    const double fundamental = tunedFrequencyOf(note);
 
     // At note start only: a cook reaching a sounding voice moves its phases but never restarts its onsets.
     for (int h = 0; h < Constants::harmonicAmount; ++h)
@@ -892,6 +992,11 @@ void OvertoneEngine::renderVoice(const int voice, const float* envelopeGains, do
         return;
     }
 
+    renderNote(note, envelopeGains, output, numSamples);
+}
+
+void OvertoneEngine::renderNote(VoiceHarmonics& note, const float* envelopeGains, double* output, const int numSamples)
+{
     renderVoiceHarmonics(note, output, numSamples);
 
     // ==== THE PER-VOICE GAIN POINT ====

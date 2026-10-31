@@ -26,6 +26,20 @@ How much of a slot reaches a mixer channel.
 
 From -100 to 100, where a negative level inverts the slot. Every slot feeds channel 1 at 100 by default.
 
+## Unison {#mix.unison}
+
+### Beginner
+
+Stacks detuned copies of a slot on one mixer channel: click the count box to set how many, and how far apart they sit.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+A count of 2 to 8 renders that many copies of every generator on the slot, each detuned and panned by its place. Detune is the outermost copies' distance in cents, Blend from 0 to 100 fades the outer copies against the middle, and Spread sets how far they pan. Total power stays that of one voice, and a change reaches the next note. Each generator holds 64 copies.
+
 ## Modes {#mix.modes}
 
 ### Beginner

@@ -1056,7 +1056,16 @@ public:
         }
 
         const DefaultGenerator ownSlotCable = [](const int generator, int) { return (float) (1 << generator); };
-        const DefaultGenerator soloUnison = [](int, const int lane) { return lane == MixConfigs::unisonCountLane ? 1.0f : 0.0f; };
+        const DefaultGenerator soloUnison = [](int, const int lane)
+        {
+            switch (lane)
+            {
+                case MixConfigs::unisonCountLane:  return MixConfigs::unisonCountDefault;
+                case MixConfigs::unisonDetuneLane: return MixConfigs::unisonDetuneDefault;
+                case MixConfigs::unisonBlendLane:  return MixConfigs::unisonBlendDefault;
+                default:                           return MixConfigs::unisonSpreadDefault;
+            }
+        };
 
         declarations.push_back({ ParameterScope::Mix, MixConfigs::generatorCablesID, Kind::Int,
                                  Constants::generatorSlotCount, 1, 0.0f, 255.0f, ownSlotCable });

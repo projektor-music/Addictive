@@ -22,7 +22,9 @@
 
 MixerEngine::MixerEngine(DomainStateRegistry& domainStateReference, ModulationRouter& router)
     : cablesHandle(domainStateReference.resolve(MixConfigs::generatorCablesID)),
-      cellModesHandle(domainStateReference.resolve(MixConfigs::cellModeID)), domainState(domainStateReference)
+      cellModesHandle(domainStateReference.resolve(MixConfigs::cellModeID)),
+      unison((size_t) Constants::maxVoices), unisonHandle(domainStateReference.resolve(MixConfigs::unisonID)),
+      domainState(domainStateReference)
 {
     for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
         for (int channel = 0; channel < Constants::outputBusCount; ++channel)
@@ -83,14 +85,142 @@ void MixerEngine::beginSegment() noexcept
                                           channelSolo[channel].valueFor(ModulationRouter::voicelessIndex) >= 0.5f, anySolo);
 }
 
-void MixerEngine::beginVoice() noexcept
+void MixerEngine::beginVoice(const int voice) noexcept
 {
     slotsInUse = 0;
+    voiceChannels = 0;
+    voiceCopyChannels = 0;
+    resolveCells(voice);
+}
+
+float MixerEngine::unisonPosition(const int index, const int count) noexcept
+{
+    return count > 1 ? -1.0f + 2.0f * (float) index / (float) (count - 1) : 0.0f;
+}
+
+float MixerEngine::unisonGain(const float position, const float blendPercent, const int count) noexcept
+{
+    const float blend = count > 2 ? blendPercent / 100.0f : 0.0f;
+    float power = 0.0f;
+
+    for (int index = 0; index < count; ++index)
+    {
+        const float weight = 1.0f - blend * std::abs(unisonPosition(index, count));
+        power += weight * weight;
+    }
+
+    return (1.0f - blend * std::abs(position)) / std::sqrt(power);
+}
+
+bool MixerEngine::isCabledTo(const int generator, const int slot) const noexcept
+{
+    return (std::lround(domainState.get(cablesHandle, generator)) & (1 << slot)) != 0;
+}
+
+bool MixerEngine::rendersCell(const int voice, const int cell) const noexcept
+{
+    const int slot = cell / Constants::matrixSlotCount, channel = cell % Constants::matrixSlotCount;
+
+    return sounding[(size_t) channel] && ! juce::exactlyEqual(sendLevels[(size_t) slot][(size_t) channel].valueFor(voice), 0.0f);
+}
+
+void MixerEngine::beginCopy() noexcept
+{
+    copyInUse = false;
+}
+
+void MixerEngine::addCopy(const double* samples, const int numSamples) noexcept
+{
+    if (! copyInUse)
+    {
+        std::copy_n(samples, numSamples, copySum.begin());
+        copyInUse = true;
+        return;
+    }
+
+    for (int s = 0; s < numSamples; ++s)
+        copySum[(size_t) s] += samples[s];
+}
+
+void MixerEngine::finishCopy(const int voice, const int cell, const int copy, const int numSamples) noexcept
+{
+    if (! copyInUse)
+        return;
+
+    const int slot = cell / Constants::matrixSlotCount, channel = cell % Constants::matrixSlotCount;
+
+    // The same walk as the base render's, with every modulator read from that render.
+    for (int index = 0; index < liveCount; ++index)
+    {
+        const auto& liveCell = live[(size_t) index];
+
+        if (liveCell.destination != slot)
+            continue;
+
+        for (int s = 0; s < numSamples; ++s)
+        {
+            const double modulator = juce::jlimit(-modulatorLimit, modulatorLimit, modulatorFor(liveCell, voice, s));
+            auto& sample = copySum[(size_t) s];
+
+            sample = liveCell.ring ? ringModulated(sample, modulator, liveCell.depth)
+                                   : amplitudeModulated(sample, modulator, liveCell.depth);
+        }
+    }
+
+    auto& left = copyLeft[(size_t) channel];
+    auto& right = copyRight[(size_t) channel];
+
+    if ((voiceCopyChannels & (1 << channel)) == 0)
+    {
+        std::fill_n(left.begin(), numSamples, 0.0);
+        std::fill_n(right.begin(), numSamples, 0.0);
+        voiceCopyChannels |= 1 << channel;
+    }
+
+    const auto& place = unison[(size_t) voice].copies[(size_t) cell][(size_t) copy];
+    const double gain = (double) place.gain * (double) sendLevels[(size_t) slot][(size_t) channel].valueFor(voice) / 100.0;
+
+    for (int s = 0; s < numSamples; ++s)
+    {
+        const double sample = copySum[(size_t) s] * gain;
+
+        left[(size_t) s] += sample * (double) place.panLeft;
+        right[(size_t) s] += sample * (double) place.panRight;
+    }
 }
 
 void MixerEngine::resetVoice(const int voice) noexcept
 {
     histories[(size_t) voice] = {};
+
+    auto& latched = unison[(size_t) voice];
+    latched.cells = 0;
+
+    for (int cell = 0; cell < MixConfigs::cellCount; ++cell)
+    {
+        const int count = juce::jlimit(1, Constants::maxUnisonCount,
+                                       (int) std::lround(domainState.get(unisonHandle, cell, MixConfigs::unisonCountLane)));
+
+        latched.counts[(size_t) cell] = (juce::uint8) count;
+
+        if (count == 1)
+            continue;
+
+        latched.cells |= (juce::uint64) 1 << cell;
+
+        const float detune = domainState.get(unisonHandle, cell, MixConfigs::unisonDetuneLane);
+        const float blend = domainState.get(unisonHandle, cell, MixConfigs::unisonBlendLane);
+        const float spread = domainState.get(unisonHandle, cell, MixConfigs::unisonSpreadLane);
+
+        for (int copy = 0; copy < count; ++copy)
+        {
+            const float position = unisonPosition(copy, count);
+            const auto [panLeft, panRight] = balanceGains(unisonPan(position, spread));
+
+            latched.copies[(size_t) cell][(size_t) copy] = { (double) position * (double) detune / 100.0,
+                                                             unisonGain(position, blend, count), panLeft, panRight };
+        }
+    }
 }
 
 void MixerEngine::addGenerator(const int generator, const double* samples, const int numSamples) noexcept
@@ -165,7 +295,7 @@ double MixerEngine::modulatorFor(const LiveCell& cell, const int voice, const in
     return source[(size_t) s];
 }
 
-void MixerEngine::applyModulation(const int voice, const int numSamples) noexcept
+void MixerEngine::resolveCells(const int voice) noexcept
 {
     constexpr int slotCount = Constants::matrixSlotCount;
 
@@ -194,14 +324,36 @@ void MixerEngine::applyModulation(const int voice, const int numSamples) noexcep
 
         // Feedback that returns later starts from silence rather than from where it left off.
         if (edges == MixerTopology::Edges {})
-            resetVoice(voice);
+            histories[(size_t) voice] = {};
     }
+
+    const auto cells = unison[(size_t) voice].cells;
+    baseSlots = 0xff;
+
+    if (cells != 0)
+    {
+        for (int slot = 0; slot < slotCount; ++slot)
+        {
+            const int unisonChannels = (int) ((cells >> (slot * slotCount)) & 0xff);
+
+            if (unisonChannels == 0 || edges[(size_t) slot] != 0)
+                continue;
+
+            bool heard = false;
+
+            for (int channel = 0; channel < Constants::outputBusCount; ++channel)
+                heard = heard || ((unisonChannels & (1 << channel)) == 0
+                                  && ! juce::exactlyEqual(sendLevels[(size_t) slot][(size_t) channel].valueFor(voice), 0.0f));
+
+            if (! heard)
+                baseSlots &= ~(1 << slot);
+        }
+    }
+
+    liveCount = 0;
 
     if (edges == MixerTopology::Edges {})
         return;
-
-    std::array<LiveCell, MixConfigs::cellCount> live;
-    int liveCount = 0;
 
     for (const int destination : topology.result.order)
     {
@@ -220,6 +372,15 @@ void MixerEngine::applyModulation(const int voice, const int numSamples) noexcep
         }
     }
 
+}
+
+void MixerEngine::applyModulation(const int voice, const int numSamples) noexcept
+{
+    constexpr int slotCount = Constants::matrixSlotCount;
+
+    if (liveCount == 0)
+        return;
+
     // A slot with no generators is a silent modulator, not whatever the last voice left there.
     for (int slot = 0; slot < slotCount; ++slot)
         if ((slotsInUse & (1 << slot)) == 0)
@@ -237,23 +398,13 @@ void MixerEngine::applyModulation(const int voice, const int numSamples) noexcep
                                : amplitudeModulated(sample, modulator, cell.depth);
         }
     }
-
-    auto& history = histories[(size_t) voice];
-
-    for (int slot = 0; slot < slotCount; ++slot)
-    {
-        const auto& samples = slots[(size_t) slot];
-
-        history[(size_t) slot] = { samples[(size_t) numSamples - 1],
-                                   numSamples > 1 ? samples[(size_t) numSamples - 2] : history[(size_t) slot][0] };
-    }
 }
 
-void MixerEngine::finishVoice(const int voice, const int numSamples) noexcept
+void MixerEngine::sendVoice(const int voice, const int numSamples) noexcept
 {
     applyModulation(voice, numSamples);
 
-    int voiceChannels = 0;
+    const auto cells = unison[(size_t) voice].cells;
 
     for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
     {
@@ -264,7 +415,8 @@ void MixerEngine::finishVoice(const int voice, const int numSamples) noexcept
         {
             const float level = sendLevels[(size_t) slot][(size_t) channel].valueFor(voice);
 
-            if (juce::exactlyEqual(level, 0.0f) || ! sounding[(size_t) channel])
+            if (juce::exactlyEqual(level, 0.0f) || ! sounding[(size_t) channel]
+                || (cells & ((juce::uint64) 1 << (slot * Constants::matrixSlotCount + channel))) != 0)
                 continue;
 
             // A ratio rather than `sample * level / 100`, so a full send multiplies by exactly one and
@@ -282,10 +434,30 @@ void MixerEngine::finishVoice(const int voice, const int numSamples) noexcept
                 target[(size_t) s] += slots[(size_t) slot][(size_t) s] * gain;
         }
     }
+}
+
+void MixerEngine::finishVoice(const int voice, const int numSamples) noexcept
+{
+    // After the copies, so a feedback edge read them from where the last segment ended.
+    if (liveCount > 0)
+    {
+        auto& history = histories[(size_t) voice];
+
+        for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
+        {
+            const auto& samples = slots[(size_t) slot];
+
+            history[(size_t) slot] = { samples[(size_t) numSamples - 1],
+                                       numSamples > 1 ? samples[(size_t) numSamples - 2] : history[(size_t) slot][0] };
+        }
+    }
 
     for (int channel = 0; channel < Constants::outputBusCount; ++channel)
     {
-        if ((voiceChannels & (1 << channel)) == 0)
+        const bool hasSends = (voiceChannels & (1 << channel)) != 0;
+        const bool hasCopies = (voiceCopyChannels & (1 << channel)) != 0;
+
+        if (! hasSends && ! hasCopies)
             continue;
 
         if ((channelsInUse & (1 << channel)) == 0)
@@ -304,7 +476,7 @@ void MixerEngine::finishVoice(const int voice, const int numSamples) noexcept
         auto* rightOut = channelRight[(size_t) channel].data();
 
         // The neutral width as its own loop, since a mono voice at width 1 is the common case.
-        if (juce::exactlyEqual(width, 1.0))
+        if (juce::exactlyEqual(width, 1.0) && ! hasCopies)
         {
             for (int s = 0; s < numSamples; ++s)
             {
@@ -317,10 +489,19 @@ void MixerEngine::finishVoice(const int voice, const int numSamples) noexcept
             continue;
         }
 
+        if (! hasSends)
+            std::fill_n(voiceChannel[(size_t) channel].begin(), numSamples, 0.0);
+
+        if (! hasCopies)
+        {
+            std::fill_n(copyLeft[(size_t) channel].begin(), numSamples, 0.0);
+            std::fill_n(copyRight[(size_t) channel].begin(), numSamples, 0.0);
+        }
+
         for (int s = 0; s < numSamples; ++s)
         {
-            double left = voiceSamples[s] * gain;
-            double right = left;
+            double left = (voiceSamples[s] + copyLeft[(size_t) channel][(size_t) s]) * gain;
+            double right = (voiceSamples[s] + copyRight[(size_t) channel][(size_t) s]) * gain;
 
             applyWidth(left, right, width);
 

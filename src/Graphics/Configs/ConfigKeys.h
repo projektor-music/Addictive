@@ -315,6 +315,7 @@ namespace ConfigKeys
         WaveformDisplayPanel,           // The generator row's waveform display -- fully resizable, both axes flex
         EffectFacePanel,                // One effect instance on the canvas -- headered, fixed on both axes at the face size
         NodePopupPanel,                 // The hover panel listing one node's cables -- headerless
+        UnisonPopupPanel,               // The headerless panel a matrix output cell's unison opens in
     };
 
     //==============================================================================
@@ -726,6 +727,7 @@ namespace ConfigKeys
         HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase and randomization fields
         HarmonicGlobalsTextLabelDraggable_Count,// The locked slot's count field, whose 1..512 range needs a skewed drag
         MatrixCellField,                        // A matrix cell's value
+        UnisonPopupField,                       // A value in the unison popup
         OutputTextLabelDraggable,               // The oscillator output module's level readout, shown in decibels
         TuningTextLabelDraggable,               // Every tuning field but octave (semitone, cent, coarse pitch, frequency offset)
         TuningTextLabelDraggable_Octave,        // The octave field (coarser sensitivity)
@@ -753,6 +755,7 @@ namespace ConfigKeys
         WaveformDisplayTextLabelStatic,         // The Scale and Time captions in the waveform display's bar
         EffectFaceTextLabelStatic,              // The name under each effect face knob
         NodePopupTextLabelStatic,               // The node popup's cable labels
+        UnisonPopupLabel,               // A row label in the unison popup
         ModMatrixTextLabelStatic_Empty,         // The one line the Mod Matrix tab shows when nothing is modulated
         ModMatrixTextLabelStatic_Name,          // The name in a Mod Matrix strip's header
         ModMatrixTextLabelStatic_Amount,        // The label above a Mod Matrix card's amount field

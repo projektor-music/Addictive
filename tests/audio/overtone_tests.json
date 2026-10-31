@@ -99,6 +99,16 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/mix_am_feedback_2sec.wav"
+    },
+    {
+      "name": "M1 to channel 1, count 4",
+      "preset": "tests/presets/mix_unison_4.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/mix_unison_4_2sec.wav"
     }
   ]
 }

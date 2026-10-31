@@ -224,6 +224,7 @@ void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
     // Sub-blocks end on every modulation-chunk boundary, so the effects read each chunk's values and a
     // render does not depend on the host's buffer size.
     int stealsThisBlock = 0;
+    int copiesRefusedThisBlock = 0;
 
     for (int start = 0; start < buffer.getNumSamples();)
     {
@@ -239,6 +240,7 @@ void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
         generatorBank.processBlock(buses, subBlockMidi);
         stealsThisBlock += generatorBank.getPool().getStealCountThisBlock();
+        copiesRefusedThisBlock += generatorBank.getCopiesRefusedThisBlock();
         effectsEngine.process(buses);
 
         // A mono host takes the left channel.
@@ -250,6 +252,9 @@ void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
 
     if (stealsThisBlock > 0)
         logHistory.addFromAudioThread(LogLevel::Info, "Voice stolen ({0} this block)", stealsThisBlock);
+
+    if (copiesRefusedThisBlock > 0)
+        logHistory.addFromAudioThread(LogLevel::Info, "Unison copies refused ({0} this block)", copiesRefusedThisBlock);
 
     // The whole block is silenced, so no non-finite sample reaches the host.
     bool outputIsNonFinite = false;

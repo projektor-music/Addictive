@@ -13,9 +13,16 @@
 
 #include <algorithm>
 
+#include "Core/Parameters/MixConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
 //==============================================================================
+
+namespace
+{
+    /** How far each unison copy's start phase turns from the last, in cycles: the golden ratio, deterministic for null tests. */
+    constexpr float unisonRotationCycles = 0.618034f;
+}
 
 GeneratorBank::GeneratorBank(ParameterRegistry& registry, DomainStateRegistry& domainState, ModulationRouter& router,
                              GeneratorRoster& rosterToUse)
@@ -52,8 +59,91 @@ void GeneratorBank::voiceStarted(const int voice, const float velocity, int /*co
     mixer.resetVoice(voice);
 
     for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
-        if (held[(size_t) generator])
-            engines[(size_t) generator]->startVoice(voice, velocity);
+    {
+        if (! held[(size_t) generator])
+            continue;
+
+        engines[(size_t) generator]->releaseCopies(voice);
+        engines[(size_t) generator]->startVoice(voice, velocity);
+    }
+
+    const auto cells = mixer.unisonCells(voice);
+
+    if (cells == 0)
+        return;
+
+    for (int cell = 0; cell < MixConfigs::cellCount; ++cell)
+    {
+        if ((cells & ((juce::uint64) 1 << cell)) == 0)
+            continue;
+
+        for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+        {
+            if (! held[(size_t) generator] || ! mixer.isCabledTo(generator, cell / Constants::matrixSlotCount))
+                continue;
+
+            for (int copy = 0; copy < mixer.unisonCount(voice, cell); ++copy)
+                engines[(size_t) generator]->startCopy(voice, cell, copy, mixer.unisonDetuneSemitones(voice, cell, copy),
+                                                       (float) copy * unisonRotationCycles);
+        }
+    }
+}
+
+void GeneratorBank::voiceRetired(const int voice)
+{
+    for (auto& engine : engines)
+        engine->releaseCopies(voice);
+}
+
+int GeneratorBank::getCopiesRefusedThisBlock() const noexcept
+{
+    int refused = 0;
+
+    for (const auto& engine : engines)
+        refused += engine->getCopiesRefusedThisBlock();
+
+    return refused;
+}
+
+void GeneratorBank::renderCopies(const int voice, const int numSamples)
+{
+    const auto cells = mixer.unisonCells(voice);
+
+    if (cells == 0)
+        return;
+
+    for (int cell = 0; cell < MixConfigs::cellCount; ++cell)
+    {
+        if ((cells & ((juce::uint64) 1 << cell)) == 0 || ! mixer.rendersCell(voice, cell))
+            continue;
+
+        for (int copy = 0; copy < mixer.unisonCount(voice, cell); ++copy)
+        {
+            mixer.beginCopy();
+
+            for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+            {
+                if (! held[(size_t) generator] || ! mixer.isCabledTo(generator, cell / Constants::matrixSlotCount))
+                    continue;
+
+                auto& engine = *engines[(size_t) generator];
+
+                if (! engine.renderCopy(voice, cell, copy, envelopeGains.data(), voiceScratch.data(), numSamples))
+                    continue;
+
+                engine.applyOutputStage(voiceScratch.data(), numSamples);
+                mixer.addCopy(voiceScratch.data(), numSamples);
+
+                const double gain = (double) mixer.unisonCopyGain(voice, cell, copy);
+                auto& sum = generatorSums[(size_t) generator];
+
+                for (int s = 0; s < numSamples; ++s)
+                    sum[(size_t) s] += voiceScratch[(size_t) s] * gain;
+            }
+
+            mixer.finishCopy(voice, cell, copy, numSamples);
+        }
+    }
 }
 
 void GeneratorBank::voiceMoved(const int voice)
@@ -176,11 +266,11 @@ void GeneratorBank::renderSegment(juce::AudioBuffer<float>& buses, const int off
         // Envelope first, so a voice that reaches Idle mid-segment is silent from that sample on.
         pool.stepEnvelope(voice, envelopeGains.data(), numSamples);
 
-        mixer.beginVoice();
+        mixer.beginVoice(voice);
 
         for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
         {
-            if (! held[(size_t) generator] || ! mixer.isCabled(generator))
+            if (! held[(size_t) generator] || ! mixer.rendersBase(generator))
                 continue;
 
             auto& engine = *engines[(size_t) generator];
@@ -195,6 +285,8 @@ void GeneratorBank::renderSegment(juce::AudioBuffer<float>& buses, const int off
             mixer.addGenerator(generator, voiceScratch.data(), numSamples);
         }
 
+        mixer.sendVoice(voice, numSamples);
+        renderCopies(voice, numSamples);
         mixer.finishVoice(voice, numSamples);
     }
 

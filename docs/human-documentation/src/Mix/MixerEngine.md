@@ -11,3 +11,7 @@ Strips carry no EQ, as `docs/plugin-vision.md` §4.2 settles.
 ## AM and RM
 
 Slots multiply after their generators render, since generators are unaffected by AM and RM, in the order `MixerTopology` gives, as M4 in `docs/plugin-vision.md` §6.2 settles.
+
+## Unison
+
+A cell of count above 1 replaces its base send with copies, whose modulators read the base render, and a slot heard only through copies skips its base render.

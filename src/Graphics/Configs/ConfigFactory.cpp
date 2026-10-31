@@ -1870,6 +1870,12 @@ ConfigFactory::ConfigFactory()
                     InsertSlotPanel_OutlineAccent, InsertSlotPanel_Selected,
                     InsertSlotPanel_BackgroundHover, 1.0f,
                     std::nullopt, std::nullopt, InsertSlotComponent_Padding));
+    panelConfigs.emplace(UnisonPopupPanel,
+        PanelConfig(std::nullopt,
+                    InsertSlotPanel_Background, InsertSlotPanel_OutlineMain,
+                    InsertSlotPanel_OutlineAccent, InsertSlotPanel_Selected,
+                    InsertSlotPanel_BackgroundHover, 1.0f,
+                    std::nullopt, std::nullopt, InsertSlotComponent_Padding));
 
     // Headerless as of 2026-09-06, and 200 wide to match the TuningPanel directly above it -- the
     // same number, and that agreement is the whole reason it is fixed at all. The width is the
@@ -2056,6 +2062,10 @@ ConfigFactory::ConfigFactory()
         TextLabelDraggableConfig(MatrixCellField_Background, MatrixCellField_Outline, MatrixCellField_Text,
                                  FontManager::Mono, 10, 1.0f, 0.005f));
 
+    textLabelDraggableConfigs.emplace(UnisonPopupField,
+        TextLabelDraggableConfig(MatrixCellField_Background, MatrixCellField_Outline, MatrixCellField_Text,
+                                 FontManager::Mono, 11, 1.0f, 0.005f));
+
     textLabelDraggableConfigs.emplace(OutputTextLabelDraggable,
         TextLabelDraggableConfig(OutputTextLabelDraggable_Background, OutputTextLabelDraggable_Outline,
                                  OutputTextLabelDraggable_ValueDisplay, FontManager::Main, 14, 1.0f, 0.005f,
@@ -2113,6 +2123,11 @@ ConfigFactory::ConfigFactory()
 
     textLabelStaticConfigs.emplace(NodePopupTextLabelStatic,
         TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 12, false,
+                              juce::Justification::centredLeft, std::nullopt, std::nullopt,
+                              OutputTextLabelStatic_Margin));
+
+    textLabelStaticConfigs.emplace(UnisonPopupLabel,
+        TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 11, false,
                               juce::Justification::centredLeft, std::nullopt, std::nullopt,
                               OutputTextLabelStatic_Margin));
 
@@ -2379,7 +2394,8 @@ ConfigFactory::ConfigFactory()
 
     mixMatrixConfigs.emplace(MixMatrix,
         MixMatrixConfig(MatrixCellField, MatrixCellButton, MixMatrix_ModTint, MixMatrix_OutputTint, MixMatrix_Label,
-                        EffectsCanvasMenuDropdown, MixMatrix_Glow, 0.06f, 0.25f, 4, 36, 12, 16, 18, 1, 24));
+                        EffectsCanvasMenuDropdown, MixMatrix_Glow, UnisonPopupPanel, UnisonPopupLabel, UnisonPopupField,
+                        0.06f, 0.25f, 4, 36, 12, 16, 18, 1, 24, 150, 112, 4, 24, 2, 46, 6));
 
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,

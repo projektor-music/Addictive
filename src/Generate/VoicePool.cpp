@@ -191,6 +191,10 @@ void VoicePool::stepEnvelope(const int voice, float* gains, const int numSamples
         {
             std::fill(gains + s + 1, gains + numSamples, 0.0f);
             note.isActive = false;
+
+            if (listener != nullptr)
+                listener->voiceRetired(voice);
+
             return;
         }
     }

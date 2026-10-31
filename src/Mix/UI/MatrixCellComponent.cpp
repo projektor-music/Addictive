@@ -67,7 +67,8 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
                                          const int destination, ParameterRegistry& registry, DomainStateRegistry& domainStateToUse,
                                          DomainStateWatcher& watcherToUse, ModulationUiState* modulation)
     : config(configToUse), kind(kindToUse), cell(source * Constants::matrixSlotCount + destination),
-      domainState(domainStateToUse), watcher(watcherToUse), modeHandle(domainStateToUse.resolve(MixConfigs::cellModeID))
+      domainState(domainStateToUse), watcher(watcherToUse), modeHandle(domainStateToUse.resolve(MixConfigs::cellModeID)),
+      unisonHandle(domainStateToUse.resolve(MixConfigs::unisonID))
 {
     ManualAnchor::set(*this, ManualAnchors::mixMatrix);
 
@@ -96,7 +97,12 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
     }
     else
     {
-        secondary->setEnabled(false);
+        ManualAnchor::set(*secondary, ManualAnchors::mixUnison);
+
+        secondary->onClick = [this] { openSecondary(); };
+
+        refreshCount();
+        watcher.watch(this, unisonHandle, watchRateDivisor, [this] { refreshCount(); });
     }
 
     if (modulation != nullptr)
@@ -123,6 +129,11 @@ void MatrixCellComponent::refreshMode()
     secondary->setLabel(nameOf((ModulationMode) std::lround(domainState.get(modeHandle, cell))));
 }
 
+void MatrixCellComponent::refreshCount()
+{
+    secondary->setLabel("x" + juce::String(std::lround(domainState.get(unisonHandle, cell, MixConfigs::unisonCountLane))));
+}
+
 void MatrixCellComponent::paint(juce::Graphics&)
 {
 }
@@ -139,7 +150,12 @@ void MatrixCellComponent::resized()
 void MatrixCellComponent::openSecondary()
 {
     if (kind != Kind::Modulation)
+    {
+        if (onOpenUnison)
+            onOpenUnison();
+
         return;
+    }
 
     std::vector<MenuNode> nodes;
 

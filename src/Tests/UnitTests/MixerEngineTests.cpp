@@ -290,6 +290,82 @@ public:
             expectEquals(fixture.buses.getSample(0, 3), 0.25f);
         }
 
+        beginTest("unison positions are symmetric and evenly spaced");
+        {
+            for (int count = 2; count <= Constants::maxUnisonCount; ++count)
+            {
+                expectEquals(MixerEngine::unisonPosition(0, count), -1.0f);
+                expectEquals(MixerEngine::unisonPosition(count - 1, count), 1.0f);
+
+                for (int index = 0; index < count; ++index)
+                    expectWithinAbsoluteError(MixerEngine::unisonPosition(index, count),
+                                              -MixerEngine::unisonPosition(count - 1 - index, count), 1.0e-6f);
+            }
+        }
+
+        beginTest("a count of 1 is exactly the base voice");
+        {
+            expect(juce::exactlyEqual(MixerEngine::unisonPosition(0, 1), 0.0f));
+            expect(juce::exactlyEqual(MixerEngine::unisonGain(0.0f, 37.0f, 1), 1.0f));
+            expect(juce::exactlyEqual(MixerEngine::unisonPan(0.0f, 50.0f), 0.0f));
+        }
+
+        beginTest("copy powers sum to 1 for every count and blend");
+        {
+            for (int count = 1; count <= Constants::maxUnisonCount; ++count)
+            {
+                for (const float blend : { 0.0f, 40.0f, 100.0f })
+                {
+                    float power = 0.0f;
+
+                    for (int index = 0; index < count; ++index)
+                    {
+                        const float gain = MixerEngine::unisonGain(MixerEngine::unisonPosition(index, count), blend, count);
+                        power += gain * gain;
+                    }
+
+                    expectWithinAbsoluteError(power, 1.0f, 1.0e-5f);
+                }
+            }
+        }
+
+        beginTest("blend 100 silences the outermost copies");
+        {
+            for (int count = 3; count <= Constants::maxUnisonCount; ++count)
+                expect(juce::exactlyEqual(MixerEngine::unisonGain(1.0f, 100.0f, count), 0.0f));
+        }
+
+        beginTest("copies replace the cell's base send and pan by their place");
+        {
+            Fixture fixture;
+            auto& state = fixture.processor.getDomainStateRegistry();
+            const auto unison = state.resolve(MixConfigs::unisonID);
+
+            state.set(unison, 0, 2.0f, MixConfigs::unisonCountLane);
+            state.set(unison, 0, 100.0f, MixConfigs::unisonSpreadLane);
+            fixture.mixer.resetVoice(0);
+
+            std::array<double, chunk> samples {};
+            samples.fill(0.5);
+
+            fixture.mixer.beginSegment();
+            fixture.mixer.beginVoice(0);
+            expect(! fixture.mixer.rendersBase(0), "a slot heard only through copies rendered its base");
+            fixture.mixer.addGenerator(0, samples.data(), chunk);
+            fixture.mixer.sendVoice(0, chunk);
+
+            fixture.mixer.beginCopy();
+            fixture.mixer.addCopy(samples.data(), chunk);
+            fixture.mixer.finishCopy(0, 0, 0, chunk);
+            fixture.mixer.finishVoice(0, chunk);
+            fixture.mixer.writeSegment(fixture.buses, 0, chunk);
+
+            const float expected = 0.5f * MixerEngine::unisonGain(-1.0f, 0.0f, 2);
+
+            expectWithinAbsoluteError(fixture.buses.getSample(0, 3), expected, 1.0e-6f);
+            expect(juce::exactlyEqual(fixture.buses.getSample(1, 3), 0.0f));
+        }
+
         beginTest("voices sum in doubles until the bus");
         {
             Fixture fixture;
@@ -301,8 +377,9 @@ public:
             for (const double value : { large, tiny })
             {
                 samples.fill(value);
-                fixture.mixer.beginVoice();
+                fixture.mixer.beginVoice(0);
                 fixture.mixer.addGenerator(0, samples.data(), chunk);
+                fixture.mixer.sendVoice(0, chunk);
                 fixture.mixer.finishVoice(0, chunk);
             }
 
@@ -363,7 +440,7 @@ private:
         void renderSlots(const std::initializer_list<double> values)
         {
             mixer.beginSegment();
-            mixer.beginVoice();
+            mixer.beginVoice(0);
 
             int generator = 0;
 
@@ -374,6 +451,7 @@ private:
                 mixer.addGenerator(generator++, samples.data(), chunk);
             }
 
+            mixer.sendVoice(0, chunk);
             mixer.finishVoice(0, chunk);
             mixer.writeSegment(buses, 0, chunk);
         }
@@ -386,11 +464,12 @@ private:
                 samples[(size_t) s] = signal(s);
 
             mixer.beginSegment();
-            mixer.beginVoice();
+            mixer.beginVoice(0);
 
             for (const int generator : generators)
                 mixer.addGenerator(generator, samples.data(), chunk);
 
+            mixer.sendVoice(0, chunk);
             mixer.finishVoice(0, chunk);
             mixer.writeSegment(buses, 0, chunk);
         }

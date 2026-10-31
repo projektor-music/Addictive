@@ -52,6 +52,9 @@ public:
     /** The pool every generator renders against. */
     [[nodiscard]] VoicePool& getPool() noexcept { return pool; }
 
+    /** How many unison copies could not start this block, across every generator. */
+    [[nodiscard]] int getCopiesRefusedThisBlock() const noexcept;
+
     /** Generator `generator`'s output, 0-based; valid for as long as this bank is. */
     [[nodiscard]] const AudioTap& getOutputTap(int generator) const noexcept;
 
@@ -61,6 +64,12 @@ private:
 
     /** Retunes `voice` on every held generator. */
     void voiceMoved(int voice) override;
+
+    /** Frees `voice`'s unison copies on every generator. */
+    void voiceRetired(int voice) override;
+
+    /** Renders `voice`'s unison copies into the mixer, one cell at a time. */
+    void renderCopies(int voice, int numSamples);
 
     /** Renders one segment into the mixer, then writes it into `buses` from `offset`; every held generator's sum lands in `generatorSums`. */
     void renderSegment(juce::AudioBuffer<float>& buses, int offset, int numSamples);

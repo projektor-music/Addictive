@@ -39,7 +39,7 @@ namespace
 
 MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, ParameterRegistry& registry, DomainStateRegistry& domainState,
                                        DomainStateWatcher& watcher, ModulationUiState* modulation)
-    : config(ConfigFactory::getInstance().getMixMatrixConfig(key))
+    : config(ConfigFactory::getInstance().getMixMatrixConfig(key)), domainState(domainState), watcher(watcher)
 {
     ManualAnchor::set(*this, ManualAnchors::mixMatrix);
 
@@ -54,6 +54,10 @@ MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, Para
 
             auto cell = std::make_unique<MatrixCellComponent>(config, kind, row, destination, registry, domainState, watcher, modulation);
             addAndMakeVisible(cell.get());
+
+            if (! modulates)
+                cell->onOpenUnison = [this, row, destination] { openUnison(row, destination); };
+
             cells[(size_t) row][(size_t) column] = std::move(cell);
         }
     }
@@ -62,6 +66,47 @@ MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, Para
 MixMatrixComponent::~MixMatrixComponent()
 {
     stopTimer();
+    closeUnison();
+}
+
+void MixMatrixComponent::openUnison(const int slot, const int channel)
+{
+    closeUnison();
+
+    unisonPopup = std::make_unique<UnisonPopupComponent>(config, slot * Constants::matrixSlotCount + channel, domainState, watcher);
+    unisonPopup->onDismiss = [this]
+    {
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<MixMatrixComponent>(this)]
+        {
+            if (safe != nullptr)
+                safe->closeUnison();
+        });
+    };
+
+    const auto& cell = cells[(size_t) slot][(size_t) (Constants::matrixSlotCount + channel)];
+    const auto below = juce::Rectangle<int>(cell->getX(), cell->getBottom(), config.getPopupWidth(), config.getPopupHeight());
+    const auto above = below.withBottomY(cell->getY());
+
+    unisonPopup->setBounds((below.getBottom() <= getHeight() ? below : above).constrainedWithin(getLocalBounds()));
+    addAndMakeVisible(unisonPopup.get());
+    unisonPopup->toFront(true);
+
+    juce::Desktop::getInstance().addGlobalMouseListener(this);
+}
+
+void MixMatrixComponent::closeUnison()
+{
+    if (unisonPopup == nullptr)
+        return;
+
+    juce::Desktop::getInstance().removeGlobalMouseListener(this);
+    unisonPopup.reset();
+}
+
+void MixMatrixComponent::mouseDown(const juce::MouseEvent& event)
+{
+    if (unisonPopup != nullptr && ! unisonPopup->getScreenBounds().contains(event.getScreenPosition()))
+        closeUnison();
 }
 
 void MixMatrixComponent::glowRow(const int slot)

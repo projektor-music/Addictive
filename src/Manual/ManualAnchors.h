@@ -38,6 +38,9 @@ namespace ManualAnchors
     /** A matrix output cell's level. */
     inline const juce::String mixSend { "mix.send" };
 
+    /** A matrix output cell's unison. */
+    inline const juce::String mixUnison { "mix.unison" };
+
     /** A matrix modulation cell's mode. */
     inline const juce::String mixModes { "mix.modes" };
 

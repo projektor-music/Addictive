@@ -16,6 +16,7 @@
 #include <atomic>
 #include <cmath>
 #include <utility>
+#include <vector>
 
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Util/Constants.h"
@@ -42,16 +43,55 @@ public:
     /** Empties the channels and reads this segment's cables. */
     void beginSegment() noexcept;
 
-    /** Empties the slots for a voice. */
-    void beginVoice() noexcept;
+    /** Empties the slots for `voice` and resolves its live cells for this segment. */
+    void beginVoice(int voice) noexcept;
 
-    /** Zeroes what feedback edges remember of `voice`, as a note starts on it. */
+    /** Zeroes what feedback edges remember of `voice` and latches its cells' unison, as a note starts on it. */
     void resetVoice(int voice) noexcept;
+
+    /** One bit per cell, slot * 8 + channel: which of `voice`'s output cells run copies. */
+    [[nodiscard]] juce::uint64 unisonCells(int voice) const noexcept { return unison[(size_t) voice].cells; }
+
+    /** How many copies `voice` latched for `cell`. */
+    [[nodiscard]] int unisonCount(int voice, int cell) const noexcept { return unison[(size_t) voice].counts[(size_t) cell]; }
+
+    /** The detune `voice` latched for one copy of `cell`. */
+    [[nodiscard]] double unisonDetuneSemitones(int voice, int cell, int copy) const noexcept
+    {
+        return unison[(size_t) voice].copies[(size_t) cell][(size_t) copy].detuneSemitones;
+    }
+
+    /** The gain `voice` latched for one copy of `cell`. */
+    [[nodiscard]] float unisonCopyGain(int voice, int cell, int copy) const noexcept
+    {
+        return unison[(size_t) voice].copies[(size_t) cell][(size_t) copy].gain;
+    }
+
+    /** Whether `generator` is cabled to `slot` now, including before the first segment. */
+    [[nodiscard]] bool isCabledTo(int generator, int slot) const noexcept;
+
+    /** Whether `generator`'s base voice is heard this segment, through a cell of count 1 or a live modulator. */
+    [[nodiscard]] bool rendersBase(int generator) const noexcept { return (cables[(size_t) generator] & baseSlots) != 0; }
+
+    /** Whether a unison `cell` reaches a sounding channel this segment. */
+    [[nodiscard]] bool rendersCell(int voice, int cell) const noexcept;
+
+    /** Empties the slot sum of the next copy. */
+    void beginCopy() noexcept;
+
+    /** Adds one generator's rendered copy to the slot sum. */
+    void addCopy(const double* samples, int numSamples) noexcept;
+
+    /** Modulates the slot sum and adds it to `cell`'s channel at the copy's gain and pan. */
+    void finishCopy(int voice, int cell, int copy, int numSamples) noexcept;
 
     /** Adds `generator`'s mono `samples` into every slot its cables name. */
     void addGenerator(int generator, const double* samples, int numSamples) noexcept;
 
-    /** Multiplies the voice's slots by their AM and RM cells, then sends them through the cells into the channels. */
+    /** Multiplies the voice's slots by their AM and RM cells, then sends them through the cells of count 1. */
+    void sendVoice(int voice, int numSamples) noexcept;
+
+    /** Takes the voice's channels through gain, width and pan into the channel sums. */
     void finishVoice(int voice, int numSamples) noexcept;
 
     /** Writes the channels into `buses`, two channels per bus, from `offset`. */
@@ -73,6 +113,18 @@ public:
     [[nodiscard]] static bool channelSounds(const bool muted, const bool soloed, const bool anySolo) noexcept
     {
         return ! muted && (soloed || ! anySolo);
+    }
+
+    /** Copy `index` of `count`'s place in -1..1, evenly spaced; 0 for a count of 1. */
+    [[nodiscard]] static float unisonPosition(int index, int count) noexcept;
+
+    /** Copy `position`'s gain: its blend-weighted share, normalised so the copies' powers sum to 1; a count of 2 stays equal, having only outer copies. */
+    [[nodiscard]] static float unisonGain(float position, float blendPercent, int count) noexcept;
+
+    /** Copy `position`'s pan in -1..1 at `spreadPercent`. */
+    [[nodiscard]] static float unisonPan(const float position, const float spreadPercent) noexcept
+    {
+        return position * spreadPercent / 100.0f;
     }
 
     /** The largest magnitude a modulator reaches a cell with, since a generator's sum is unnormalised. */
@@ -120,11 +172,30 @@ private:
     /** A slot's last two samples at the end of a segment, the latest first. */
     using SlotHistory = std::array<double, 2>;
 
+    /** One copy's place, latched at voice start. */
+    struct UnisonCopy
+    {
+        double detuneSemitones = 0.0;
+        float gain = 1.0f, panLeft = 1.0f, panRight = 1.0f;
+    };
+
+    /** What a voice latched of the output cells at its start, so a change reaches the next note. */
+    struct VoiceUnison
+    {
+        juce::uint64 cells = 0;
+        std::array<juce::uint8, Constants::matrixSlotCount * Constants::matrixSlotCount> counts {};
+        std::array<std::array<UnisonCopy, Constants::maxUnisonCount>,
+                   Constants::matrixSlotCount * Constants::matrixSlotCount> copies {};
+    };
+
     /** A voice's level on a channel, from the strip's decibels, with one conversion kept per voice and channel. */
     [[nodiscard]] float gainFor(int voice, int channel) noexcept;
 
     /** The source sample `cell` reads at sample `s`. */
     [[nodiscard]] double modulatorFor(const LiveCell& cell, int voice, int s) const noexcept;
+
+    /** Reads which AM and RM cells are live for `voice`, ordering them and deciding which slots need a base render. */
+    void resolveCells(int voice) noexcept;
 
     /** Walks the voice's slots in topological order, multiplying each by its live AM and RM cells. */
     void applyModulation(int voice, int numSamples) noexcept;
@@ -144,13 +215,25 @@ private:
     std::array<bool, Constants::matrixSlotCount * Constants::matrixSlotCount> ringCells {};
     std::array<VoiceTopology, Constants::maxVoices> topologies {};
     std::array<std::array<SlotHistory, Constants::matrixSlotCount>, Constants::maxVoices> histories {};
+    std::array<LiveCell, Constants::matrixSlotCount * Constants::matrixSlotCount> live {};
+    // On the heap, since a processor is often held on a stack and these run to hundreds of kilobytes.
+    std::vector<VoiceUnison> unison;
+    Segment copySum {};
+    std::array<Segment, Constants::outputBusCount> copyLeft {}, copyRight {};
 
     // Which slots this voice and which channels this segment have written, so an empty one costs nothing.
     int slotsInUse = 0;
     int channelsInUse = 0;
     int modulatingCellCount = 0;
+    int liveCount = 0;
 
-    DomainStateRegistry::Handle cablesHandle, cellModesHandle;
+    // This voice's channels holding sends and copies, and the slots whose base render is heard.
+    int voiceChannels = 0;
+    int voiceCopyChannels = 0;
+    int baseSlots = 0xff;
+    bool copyInUse = false;
+
+    DomainStateRegistry::Handle cablesHandle, cellModesHandle, unisonHandle;
     DomainStateRegistry& domainState;
     double sampleRate = 44100.0;
 };

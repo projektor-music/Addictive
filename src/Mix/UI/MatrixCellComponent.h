@@ -12,6 +12,7 @@
 
 #include <JuceHeader.h>
 
+#include <functional>
 #include <memory>
 
 #include "Core/Parameters/ApvtsEditableParameter.h"
@@ -46,9 +47,15 @@ public:
     /** Opens the mode menu or the unison popup, for the keyboard's inward move. */
     void openSecondary();
 
+    /** Called to open the unison popup, since the grid owns it. */
+    std::function<void()> onOpenUnison;
+
 private:
     /** Puts the cell's mode on its mode box. */
     void refreshMode();
+
+    /** Puts the cell's unison count on its count box. */
+    void refreshCount();
 
     const MixMatrixConfig& config;
     Kind kind;
@@ -56,7 +63,7 @@ private:
 
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
-    DomainStateRegistry::Handle modeHandle;
+    DomainStateRegistry::Handle modeHandle, unisonHandle;
 
     std::unique_ptr<ApvtsEditableParameter> editable;
     std::unique_ptr<TextLabelDraggableComponent> amount;

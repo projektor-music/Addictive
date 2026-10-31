@@ -211,6 +211,25 @@
       "noteLengthMs": 0,
       "duration": 4.0,
       "sampleRate": 44100
+    },
+    {
+      "name": "8 voices of count 8",
+      "preset": "tests/presets/mix_unison_8.xml",
+      "settings": "tests/settings/default.json",
+      "notes": [
+        36,
+        38,
+        40,
+        41,
+        43,
+        45,
+        47,
+        48
+      ],
+      "noteIntervalMs": 0,
+      "noteLengthMs": 0,
+      "duration": 4.0,
+      "sampleRate": 44100
     }
   ]
 }

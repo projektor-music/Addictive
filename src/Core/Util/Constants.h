@@ -309,6 +309,12 @@ public:
     /** How many slots M1 to M8 the Mixer Matrix holds, one per generator. */
     static constexpr int matrixSlotCount = generatorSlotCount;
 
+    /** Extra harmonic states one generator holds, enough for eight voices of count 8. */
+    static constexpr int unisonCopyPool = 64;
+
+    /** The most copies one output cell can run. */
+    static constexpr int maxUnisonCount = 8;
+
     /** The width of the rack's '+' card. */
     static constexpr int modulatorAddCardWidth = 44;
 
