@@ -282,11 +282,13 @@ void InsertSlotComponent::rebuildFace()
 
         if (strip != nullptr)
         {
-            std::vector<juce::Component*> accessories { menuButton.get() };
+            std::vector<juce::Component*> accessories;
 
             // Only for an effect with an editor to open, so the header holds no button that does nothing.
             if (description.hasExpandedEditor && layer != nullptr)
                 accessories.push_back(popOutButton.get());
+
+            accessories.push_back(menuButton.get());
 
             strip->setAccessories(accessories, strip->getHeaderHeight());
         }

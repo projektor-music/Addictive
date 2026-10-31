@@ -26,6 +26,8 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - Controls sharing a row share one height, and controls of one kind in one group share one size.
 - Buttons placed side by side have the same size, shape and styling unless the difference carries meaning.
 - A fixed-size element is never placed in a slot smaller than itself.
+- Buttons in one header strip fill the same square with the same outline; only a glyph's size may differ.
+- Every control in the main header shares one height, outline width and gap with the tab buttons.
 - A toggle that switches one value sits directly left of that value and shares its outline.
 - A graph lines up with the controls stacked under it, edge for edge, with equal gaps above and below it.
 - Before choosing sizes, the fixed sizes along a row or column are summed against the space it gets, and a size is changed in the design when they do not fit.

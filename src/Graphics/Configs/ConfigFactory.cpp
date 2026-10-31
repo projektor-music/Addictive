@@ -1194,8 +1194,8 @@ ConfigFactory::ConfigFactory()
     // is presently one number.
     edgeConfigs.emplace(Panel_Padding, EdgeConfig(3, 0, 0, 0));
 
-    edgeConfigs.emplace(PresetBrowserButtonIcon_Margin, EdgeConfig(3, 0));
-    edgeConfigs.emplace(PresetBrowserMenuDropdown_Margin, EdgeConfig(3, 0));
+    edgeConfigs.emplace(PresetBrowserButtonIcon_Margin, EdgeConfig(1, 0));
+    edgeConfigs.emplace(PresetBrowserMenuDropdown_Margin, EdgeConfig(1, 0));
 
 
     // The tuning unit's three edge values, authored together because they only make sense together.
@@ -1257,7 +1257,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ConsoleTextEntry_Padding, EdgeConfig(1, 2, 1, 3));
     edgeConfigs.emplace(ConsoleTextTerminal_Padding, EdgeConfig(4));
     edgeConfigs.emplace(Manual_Padding, EdgeConfig(10));
-    edgeConfigs.emplace(ManualModeButtonIcon_Margin, EdgeConfig(3, 0));
+    edgeConfigs.emplace(ManualModeButtonIcon_Margin, EdgeConfig(1, 0));
     edgeConfigs.emplace(KeyboardStrip_Padding, EdgeConfig(4));
     edgeConfigs.emplace(BendRangeTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(VoiceToggleButton_Margin, EdgeConfig(2, 1));
@@ -1277,10 +1277,10 @@ ConfigFactory::ConfigFactory()
                          FontManager::Icon, 14, 1.0f, 3.0f,
                          std::nullopt, std::nullopt, VoiceToggleButton_Margin, true));
 
+    // The header button style, so the pop-out fills its square as the menu and close buttons do.
     buttonIconConfigs.emplace(InsertSlotButtonIcon,
-        ButtonIconConfig(InsertSlotButtonIcon_Background, InsertSlotButtonIcon_Outline, InsertSlotButtonIcon_Icon,
-                         FontManager::Icon, 12, 1.0f, 3.0f,
-                         std::nullopt, std::nullopt, InsertSlotButtonIcon_Margin));
+        ButtonIconConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Icon, 12, 1.0f, 0.0f));
 
     buttonIconConfigs.emplace(NodePopupButtonIcon,
         ButtonIconConfig(InsertSlotButtonIcon_Background, InsertSlotButtonIcon_Outline, InsertSlotButtonIcon_Icon,
@@ -1326,12 +1326,12 @@ ConfigFactory::ConfigFactory()
 
     buttonIconConfigs.emplace(PresetBrowserButtonIconMain,
         ButtonIconConfig(PresetBrowserButtonIcon_Background, PresetBrowserButtonIcon_Outline, PresetBrowserButtonIcon_Icon,
-                         FontManager::Icon, 14, 2.0f, 4.0f,
+                         FontManager::Icon, 14, 1.0f, 4.0f,
                          std::nullopt, std::nullopt, PresetBrowserButtonIcon_Margin));
 
     buttonIconConfigs.emplace(ManualModeButtonIcon,
         ButtonIconConfig(ManualModeButtonIcon_Background, ManualModeButtonIcon_Outline, ManualModeButtonIcon_Icon,
-                         FontManager::Icon, 14, 2.0f, 4.0f, std::nullopt, std::nullopt, ManualModeButtonIcon_Margin, true));
+                         FontManager::Icon, 14, 1.0f, 4.0f, std::nullopt, std::nullopt, ManualModeButtonIcon_Margin, true));
 
     buttonIconConfigs.emplace(WaveformDisplayButtonIcon,
         ButtonIconConfig(WaveformDisplayButtonIcon_Background, WaveformDisplayButtonIcon_Outline, WaveformDisplayButtonIcon_Icon,
@@ -1582,7 +1582,7 @@ ConfigFactory::ConfigFactory()
     menuDropdownConfigs.emplace(PresetBrowserMenuDropdownMain,
         MenuDropdownConfig(PresetBrowserMenuItem,
                             PresetBrowserMenu_Background, PresetBrowserMenu_Outline, PresetBrowserMenu_Text,
-                            FontManager::Main, 14, 2.0f, 4.0f,
+                            FontManager::Main, 14, 1.0f, 4.0f,
                             PresetBrowserMenuDropdown_ListBackground, PresetBrowserMenuDropdown_ListOutline,
                             6, 120, 320,
                             std::nullopt, std::nullopt, PresetBrowserMenuDropdown_Margin,

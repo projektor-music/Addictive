@@ -194,7 +194,7 @@ namespace ConfigKeys
         InsertSlotComponent_Padding,        // Inset between an insert slot's own border and its three columns
         InsertSlotButtonText_Margin,        // Spacing around each of an insert slot's three target toggles
         InsertSlotTextLabelDraggable_Margin,// Spacing around each of an insert slot's three depth fields
-        InsertSlotButtonIcon_Margin,        // Spacing around an insert slot's pop-out button
+        InsertSlotButtonIcon_Margin,        // Spacing around a node popup's icon buttons
         EffectsCanvasButtonIcon_Margin,     // Spacing around the canvas's Fit button
         EffectFaceTextLabelStatic_Margin,   // Spacing either side of an effect knob's name
         MenuStepperButtonIcon_Margin,       // Spacing around a menu stepper's arrows
@@ -420,9 +420,9 @@ namespace ConfigKeys
         InsertSlotTextLabelDraggable_ValueDisplay,     // Text color of an insert slot's three depth fields
         InsertSlot_Disabled,                           // Label color of a target the occupying effect cannot reach -- painted, since no widget has a disabled state
         InsertSlot_Dummy,                              // Color of the "+" an EMPTY insert slot draws
-        InsertSlotButtonIcon_Background,               // An insert slot's pop-out button fill color
-        InsertSlotButtonIcon_Outline,                  // An insert slot's pop-out button outline color
-        InsertSlotButtonIcon_Icon,                     // An insert slot's pop-out button glyph color
+        InsertSlotButtonIcon_Background,               // A node popup's icon button fill color
+        InsertSlotButtonIcon_Outline,                  // A node popup's icon button outline color
+        InsertSlotButtonIcon_Icon,                     // A node popup's icon button glyph color
         CurveEditor_Background,                        // A curve editor's plotting area fill color
         CurveEditor_Outline,                           // A curve editor's plotting area border color
         CurveEditor_Grid,                              // A curve editor's reference lines -- the remap's octave gridlines and its neutral-level line

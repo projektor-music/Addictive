@@ -112,3 +112,7 @@ The Scale and Time captions in the waveform display's bar.
 ## InsertSlotButtonIcon (2026-10-04)
 
 `InsertSlotButtonIcon` and its margin and three colour keys style the insert slot's pop-out button.
+
+## InsertSlotButtonIcon restyled (2026-10-31)
+
+`InsertSlotButtonIcon` now uses the header button keys; its old margin and colour keys remain for `NodePopupButtonIcon` alone.

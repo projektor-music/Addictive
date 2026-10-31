@@ -54,7 +54,7 @@
     slot has nothing else to click for the surrounding area to collide with.
 
     **The occupied face is three bands: header, preview, depth row.** The header carries the effect's
-    name, its slot menu, its pop-out and its remove button; the preview is the effect's own picture of
+    name, its pop-out, its slot menu and its remove button; the preview is the effect's own picture of
     what it is doing; the depth row is a toggle and a draggable amount per supported target, across the
     bottom. The preview absorbs every pixel of slack, because it is the only band whose usefulness
     grows with height.
