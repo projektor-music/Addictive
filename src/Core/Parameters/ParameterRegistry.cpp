@@ -255,31 +255,37 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     float coarsePitchDefault = ParameterConfigs::coarsePitchDefault;
     int frequencyOffsetDefault = ParameterConfigs::frequencyOffsetDefault;
 
-    auto octaveSelfRef = ParameterFormats::makeSelfRef();
-    push(ParameterScope::Oscillator1,
-         makeParameter<juce::AudioParameterInt>(octaveSelfRef, juce::ParameterID(octaveName), "Octave", octaveMin, octaveMax, octaveDefault,
-                                                ParameterFormats::integerUnit(octaveSelfRef, ParameterFormats::Unit::Octaves)));
-    auto semitoneSelfRef = ParameterFormats::makeSelfRef();
-    push(ParameterScope::Oscillator1,
-         makeParameter<juce::AudioParameterInt>(semitoneSelfRef, juce::ParameterID(semitoneName), "Semitone", semitoneMin, semitoneMax, semitoneDefault,
-                                                ParameterFormats::integerUnit(semitoneSelfRef, ParameterFormats::Unit::Semitones)));
-    auto centSelfRef = ParameterFormats::makeSelfRef();
-    push(ParameterScope::Oscillator1,
-         makeParameter<juce::AudioParameterInt>(centSelfRef, juce::ParameterID(centName), "Cent", centMin, centMax, centDefault,
-                                                ParameterFormats::integerUnit(centSelfRef, ParameterFormats::Unit::Cents)));
+    // Every generator's tuning, generator 1's under its frozen flat names.
+    for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+    {
+        const auto scope = oscillatorScope(generator);
 
-    // Built from an explicit NormalisableRange rather than the min/max/default AudioParameterFloat
-    // constructor, which is the one that supplies an interval of 0.01 of its own accord. The value is
-    // the same either way; stating it here is what stops it being a JUCE default nobody can see.
-    juce::NormalisableRange<float> coarsePitchRange(coarsePitchMin, coarsePitchMax, coarsePitchStep);
-    auto coarsePitchSelfRef = ParameterFormats::makeSelfRef();
-    push(ParameterScope::Oscillator1,
-         makeParameter<juce::AudioParameterFloat>(coarsePitchSelfRef, juce::ParameterID(coarsePitchName), "Coarse Pitch", coarsePitchRange, coarsePitchDefault,
-                                                  ParameterFormats::semitones(coarsePitchSelfRef, decimalsForStep(coarsePitchStep))));
-    auto frequencyOffsetSelfRef = ParameterFormats::makeSelfRef();
-    push(ParameterScope::Oscillator1,
-         makeParameter<juce::AudioParameterInt>(frequencyOffsetSelfRef, juce::ParameterID(frequencyOffsetName), "Frequency Offset", frequencyOffsetMin, frequencyOffsetMax, frequencyOffsetDefault,
-                                                ParameterFormats::integerUnit(frequencyOffsetSelfRef, ParameterFormats::Unit::Hertz)));
+        auto octaveSelfRef = ParameterFormats::makeSelfRef();
+        push(scope,
+             makeParameter<juce::AudioParameterInt>(octaveSelfRef, juce::ParameterID(ParameterConfigs::generatorID(generator, octaveName)), ParameterConfigs::generatorDisplayName(generator, "Octave"), octaveMin, octaveMax, octaveDefault,
+                                                    ParameterFormats::integerUnit(octaveSelfRef, ParameterFormats::Unit::Octaves)));
+        auto semitoneSelfRef = ParameterFormats::makeSelfRef();
+        push(scope,
+             makeParameter<juce::AudioParameterInt>(semitoneSelfRef, juce::ParameterID(ParameterConfigs::generatorID(generator, semitoneName)), ParameterConfigs::generatorDisplayName(generator, "Semitone"), semitoneMin, semitoneMax, semitoneDefault,
+                                                    ParameterFormats::integerUnit(semitoneSelfRef, ParameterFormats::Unit::Semitones)));
+        auto centSelfRef = ParameterFormats::makeSelfRef();
+        push(scope,
+             makeParameter<juce::AudioParameterInt>(centSelfRef, juce::ParameterID(ParameterConfigs::generatorID(generator, centName)), ParameterConfigs::generatorDisplayName(generator, "Cent"), centMin, centMax, centDefault,
+                                                    ParameterFormats::integerUnit(centSelfRef, ParameterFormats::Unit::Cents)));
+
+        // Built from an explicit NormalisableRange rather than the min/max/default AudioParameterFloat
+        // constructor, which is the one that supplies an interval of 0.01 of its own accord. The value is
+        // the same either way; stating it here is what stops it being a JUCE default nobody can see.
+        juce::NormalisableRange<float> coarsePitchRange(coarsePitchMin, coarsePitchMax, coarsePitchStep);
+        auto coarsePitchSelfRef = ParameterFormats::makeSelfRef();
+        push(scope,
+             makeParameter<juce::AudioParameterFloat>(coarsePitchSelfRef, juce::ParameterID(ParameterConfigs::generatorID(generator, coarsePitchName)), ParameterConfigs::generatorDisplayName(generator, "Coarse Pitch"), coarsePitchRange, coarsePitchDefault,
+                                                      ParameterFormats::semitones(coarsePitchSelfRef, decimalsForStep(coarsePitchStep))));
+        auto frequencyOffsetSelfRef = ParameterFormats::makeSelfRef();
+        push(scope,
+             makeParameter<juce::AudioParameterInt>(frequencyOffsetSelfRef, juce::ParameterID(ParameterConfigs::generatorID(generator, frequencyOffsetName)), ParameterConfigs::generatorDisplayName(generator, "Frequency Offset"), frequencyOffsetMin, frequencyOffsetMax, frequencyOffsetDefault,
+                                                    ParameterFormats::integerUnit(frequencyOffsetSelfRef, ParameterFormats::Unit::Hertz)));
+    }
 
     // The anchor amplitude envelope. Appended after the tuning group rather than slotted among it, so
     // the list keeps reflecting call order: pitch resolves what frequency a note plays at, then
@@ -412,32 +418,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     juce::String oscVolumeName = ParameterConfigs::oscVolumeID;
     juce::NormalisableRange<float> oscVolumeRange(ParameterConfigs::oscVolumeMinDb, ParameterConfigs::oscVolumeMaxDb, ParameterConfigs::oscVolumeStepDb);
     oscVolumeRange.setSkewForCentre(ParameterConfigs::oscVolumeCentreDb);
-    auto oscVolumeSelfRef = ParameterFormats::makeSelfRef();
-    push(ParameterScope::Oscillator1,
-         makeParameter<juce::AudioParameterFloat>(oscVolumeSelfRef, juce::ParameterID(oscVolumeName), "Output Volume", oscVolumeRange, ParameterConfigs::oscVolumeDefaultDb,
-                                                  ParameterFormats::decibels(oscVolumeSelfRef, decimalsForStep(ParameterConfigs::oscVolumeStepDb))));
-
-    // The harmonic chain's locked slot. Appended last for the same reason the envelope was appended
-    // after the tuning group: the list keeps reflecting call order, and position is not what
-    // identifies a parameter to a host.
     juce::NormalisableRange<float> basicsPhaseRange(ParameterConfigs::basicsPhaseMin, ParameterConfigs::basicsPhaseMax, ParameterConfigs::basicsPhaseStep);
-    auto basicsPhaseSelfRef = ParameterFormats::makeSelfRef();
-    push(ParameterScope::Oscillator1,
-         makeParameter<juce::AudioParameterFloat>(basicsPhaseSelfRef, juce::ParameterID(ParameterConfigs::basicsPhaseID), "Harmonic Phase", basicsPhaseRange, ParameterConfigs::basicsPhaseDefault,
-                                                  ParameterFormats::degrees(basicsPhaseSelfRef, decimalsForStep(ParameterConfigs::basicsPhaseStep))));
-
     juce::NormalisableRange<float> basicsRandomizeRange(ParameterConfigs::basicsRandomizeMin, ParameterConfigs::basicsRandomizeMax, ParameterConfigs::basicsRandomizeStep);
-    auto basicsRandomizeSelfRef = ParameterFormats::makeSelfRef();
-    push(ParameterScope::Oscillator1,
-         makeParameter<juce::AudioParameterFloat>(basicsRandomizeSelfRef, juce::ParameterID(ParameterConfigs::basicsRandomizeID), "Phase Randomization", basicsRandomizeRange, ParameterConfigs::basicsRandomizeDefault,
-                                                  ParameterFormats::percent(basicsRandomizeSelfRef, decimalsForStep(ParameterConfigs::basicsRandomizeStep))));
-
-    // Normalised, which here means "no suffix": a count of partials is a bare number, and the unit
-    // exists to say what a value is measured in rather than to decorate it.
-    auto basicsCountSelfRef = ParameterFormats::makeSelfRef();
-    push(ParameterScope::Oscillator1,
-         makeParameter<juce::AudioParameterInt>(basicsCountSelfRef, juce::ParameterID(ParameterConfigs::basicsCountID), "Harmonic Count", ParameterConfigs::basicsCountMin, ParameterConfigs::basicsCountMax, ParameterConfigs::basicsCountDefault,
-                                                ParameterFormats::integerUnit(basicsCountSelfRef, ParameterFormats::Unit::Normalised)));
 
     // The five insert blocks, eight parameters each. Appended last, and built in a loop where every
     // group above is written out by hand -- the difference is that these forty differ only by an
@@ -455,32 +437,62 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     juce::NormalisableRange<float> insertDepthRatioRange(ParameterConfigs::insertDepthMin, ParameterConfigs::insertDepthRatioMax, ParameterConfigs::insertDepthStep);
     juce::NormalisableRange<float> insertParamRange(ParameterConfigs::insertParamMin, ParameterConfigs::insertParamMax);
 
-    for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+    for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
     {
-        auto depthVolumeSelfRef = ParameterFormats::makeSelfRef();
-        push(ParameterScope::Oscillator1,
-             makeParameter<juce::AudioParameterFloat>(depthVolumeSelfRef, juce::ParameterID(ParameterConfigs::insertDepthVolumeID(block)), ParameterConfigs::insertDepthVolumeDisplayName(block), insertDepthVolumeRange, ParameterConfigs::insertDepthDefault,
-                                                      ParameterFormats::percent(depthVolumeSelfRef, 0)));
+        const auto scope = oscillatorScope(generator);
 
-        auto depthPhaseSelfRef = ParameterFormats::makeSelfRef();
-        push(ParameterScope::Oscillator1,
-             makeParameter<juce::AudioParameterFloat>(depthPhaseSelfRef, juce::ParameterID(ParameterConfigs::insertDepthPhaseID(block)), ParameterConfigs::insertDepthPhaseDisplayName(block), insertDepthPhaseRange, ParameterConfigs::insertDepthDefault,
-                                                      ParameterFormats::percent(depthPhaseSelfRef, 0)));
+        auto oscVolumeSelfRef = ParameterFormats::makeSelfRef();
+        push(scope,
+             makeParameter<juce::AudioParameterFloat>(oscVolumeSelfRef, juce::ParameterID(ParameterConfigs::generatorID(generator, oscVolumeName)), ParameterConfigs::generatorDisplayName(generator, "Output Volume"), oscVolumeRange, ParameterConfigs::oscVolumeDefaultDb,
+                                                      ParameterFormats::decibels(oscVolumeSelfRef, decimalsForStep(ParameterConfigs::oscVolumeStepDb))));
 
-        auto depthRatioSelfRef = ParameterFormats::makeSelfRef();
-        push(ParameterScope::Oscillator1,
-             makeParameter<juce::AudioParameterFloat>(depthRatioSelfRef, juce::ParameterID(ParameterConfigs::insertDepthRatioID(block)), ParameterConfigs::insertDepthRatioDisplayName(block), insertDepthRatioRange, ParameterConfigs::insertDepthDefault,
-                                                      ParameterFormats::percent(depthRatioSelfRef, 0)));
+        // The harmonic chain's locked slot. Appended last for the same reason the envelope was appended
+        // after the tuning group: the list keeps reflecting call order, and position is not what
+        // identifies a parameter to a host.
+        auto basicsPhaseSelfRef = ParameterFormats::makeSelfRef();
+        push(scope,
+             makeParameter<juce::AudioParameterFloat>(basicsPhaseSelfRef, juce::ParameterID(ParameterConfigs::generatorID(generator, ParameterConfigs::basicsPhaseID)), ParameterConfigs::generatorDisplayName(generator, "Harmonic Phase"), basicsPhaseRange, ParameterConfigs::basicsPhaseDefault,
+                                                      ParameterFormats::degrees(basicsPhaseSelfRef, decimalsForStep(ParameterConfigs::basicsPhaseStep))));
 
-        // Normalised, which here means "no suffix", because the block genuinely does not know what
-        // the value measures -- that is the occupying effect's to say, and it says it on its own
-        // editor rather than in the host's automation list.
-        for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
+        auto basicsRandomizeSelfRef = ParameterFormats::makeSelfRef();
+        push(scope,
+             makeParameter<juce::AudioParameterFloat>(basicsRandomizeSelfRef, juce::ParameterID(ParameterConfigs::generatorID(generator, ParameterConfigs::basicsRandomizeID)), ParameterConfigs::generatorDisplayName(generator, "Phase Randomization"), basicsRandomizeRange, ParameterConfigs::basicsRandomizeDefault,
+                                                      ParameterFormats::percent(basicsRandomizeSelfRef, decimalsForStep(ParameterConfigs::basicsRandomizeStep))));
+
+        // Normalised, which here means "no suffix": a count of partials is a bare number, and the unit
+        // exists to say what a value is measured in rather than to decorate it.
+        auto basicsCountSelfRef = ParameterFormats::makeSelfRef();
+        push(scope,
+             makeParameter<juce::AudioParameterInt>(basicsCountSelfRef, juce::ParameterID(ParameterConfigs::generatorID(generator, ParameterConfigs::basicsCountID)), ParameterConfigs::generatorDisplayName(generator, "Harmonic Count"), ParameterConfigs::basicsCountMin, ParameterConfigs::basicsCountMax, ParameterConfigs::basicsCountDefault,
+                                                    ParameterFormats::integerUnit(basicsCountSelfRef, ParameterFormats::Unit::Normalised)));
+
+        for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
         {
-            auto paramSelfRef = ParameterFormats::makeSelfRef();
-            push(ParameterScope::Oscillator1,
-                 makeParameter<juce::AudioParameterFloat>(paramSelfRef, juce::ParameterID(ParameterConfigs::insertParamID(block, index)), ParameterConfigs::insertParamDisplayName(block, index), insertParamRange, ParameterConfigs::insertParamDefault,
-                                                          ParameterFormats::normalised(paramSelfRef, ParameterConfigs::insertParamDecimals)));
+            auto depthVolumeSelfRef = ParameterFormats::makeSelfRef();
+            push(scope,
+                 makeParameter<juce::AudioParameterFloat>(depthVolumeSelfRef, juce::ParameterID(ParameterConfigs::insertDepthVolumeID(generator, block)), ParameterConfigs::generatorDisplayName(generator, ParameterConfigs::insertDepthVolumeDisplayName(block)), insertDepthVolumeRange, ParameterConfigs::insertDepthDefault,
+                                                          ParameterFormats::percent(depthVolumeSelfRef, 0)));
+
+            auto depthPhaseSelfRef = ParameterFormats::makeSelfRef();
+            push(scope,
+                 makeParameter<juce::AudioParameterFloat>(depthPhaseSelfRef, juce::ParameterID(ParameterConfigs::insertDepthPhaseID(generator, block)), ParameterConfigs::generatorDisplayName(generator, ParameterConfigs::insertDepthPhaseDisplayName(block)), insertDepthPhaseRange, ParameterConfigs::insertDepthDefault,
+                                                          ParameterFormats::percent(depthPhaseSelfRef, 0)));
+
+            auto depthRatioSelfRef = ParameterFormats::makeSelfRef();
+            push(scope,
+                 makeParameter<juce::AudioParameterFloat>(depthRatioSelfRef, juce::ParameterID(ParameterConfigs::insertDepthRatioID(generator, block)), ParameterConfigs::generatorDisplayName(generator, ParameterConfigs::insertDepthRatioDisplayName(block)), insertDepthRatioRange, ParameterConfigs::insertDepthDefault,
+                                                          ParameterFormats::percent(depthRatioSelfRef, 0)));
+
+            // Normalised, which here means "no suffix", because the block genuinely does not know what
+            // the value measures -- that is the occupying effect's to say, and it says it on its own
+            // editor rather than in the host's automation list.
+            for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
+            {
+                auto paramSelfRef = ParameterFormats::makeSelfRef();
+                push(scope,
+                     makeParameter<juce::AudioParameterFloat>(paramSelfRef, juce::ParameterID(ParameterConfigs::insertParamID(generator, block, index)), ParameterConfigs::generatorDisplayName(generator, ParameterConfigs::insertParamDisplayName(block, index)), insertParamRange, ParameterConfigs::insertParamDefault,
+                                                              ParameterFormats::normalised(paramSelfRef, ParameterConfigs::insertParamDecimals)));
+            }
         }
     }
 

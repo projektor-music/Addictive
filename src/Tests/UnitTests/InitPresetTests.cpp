@@ -457,10 +457,13 @@ private:
                  sessionKey };
     }
 
-    // The four scopes, listed because nothing in the enum enumerates itself. An enumerator added
+    // Every scope, listed because nothing in the enum enumerates itself. An enumerator added
     // without a line here makes the exhaustiveness case above test a partition it no longer covers.
     static constexpr ParameterScope allScopes[] { ParameterScope::Global,
-                                                  ParameterScope::Oscillator1,
+                                                  ParameterScope::Oscillator1, ParameterScope::Oscillator2,
+                                                  ParameterScope::Oscillator3, ParameterScope::Oscillator4,
+                                                  ParameterScope::Oscillator5, ParameterScope::Oscillator6,
+                                                  ParameterScope::Oscillator7, ParameterScope::Oscillator8,
                                                   ParameterScope::Modulation,
                                                   ParameterScope::Effects };
 

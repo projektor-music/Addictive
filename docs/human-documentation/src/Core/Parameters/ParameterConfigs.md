@@ -222,3 +222,5 @@ thread is nothing, where 512 built inside note-on was the 2026-08-19 allocation 
 - [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 - [`src/Graphics/Units/TuningComponent.h`](src/Graphics/Units/TuningComponent.h)
 - [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
+
+**2026-10-31:** `generatorID()` keeps generator 1's names frozen and derives the other seven, because a renamed parameter loses its saved automation.

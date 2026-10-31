@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include <array>
+
 //==============================================================================
 /**
     Which part of the plugin a parameter or a domain-state entry belongs to.
@@ -29,8 +31,8 @@
     same question as resetting it -- which values are the generator's -- so this is a foundation
     rather than a fix for one menu entry.
 
-    Extends to the eight oscillator slots by adding enumerators. Nothing derives an index from the
-    enum's value; the reset walk compares for equality, so the order is free to change.
+    Nothing derives an index from the enum's value; the reset walk compares for equality, so the
+    order is free to change.
 */
 enum class ParameterScope
 {
@@ -44,8 +46,9 @@ enum class ParameterScope
     */
     Global,
 
-    /** The overtone generator: its pitch, its harmonics, its chain, its output. */
+    /** One overtone generator: its pitch, its harmonics, its chain, its output. */
     Oscillator1,
+    Oscillator2, Oscillator3, Oscillator4, Oscillator5, Oscillator6, Oscillator7, Oscillator8,
 
     /**
         The modulation dock: the modulators themselves, and the wiring between them and everything
@@ -59,3 +62,13 @@ enum class ParameterScope
     /** The Effects tab: every effect instance, its cables, and the canvas view. */
     Effects
 };
+
+/** The scope of generator `generator`, 0-based. */
+[[nodiscard]] inline ParameterScope oscillatorScope(const int generator) noexcept
+{
+    constexpr std::array<ParameterScope, 8> scopes { ParameterScope::Oscillator1, ParameterScope::Oscillator2,
+                                                     ParameterScope::Oscillator3, ParameterScope::Oscillator4,
+                                                     ParameterScope::Oscillator5, ParameterScope::Oscillator6,
+                                                     ParameterScope::Oscillator7, ParameterScope::Oscillator8 };
+    return scopes[(size_t) generator];
+}

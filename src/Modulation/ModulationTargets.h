@@ -314,12 +314,60 @@ public:
     static_assert(EffectConfigs::maxOutputNodes == 1,
                   "the mute and solo offsets assume one output node");
 
-    /** The largest number this list can produce: the insert family's last or the effect family's last. */
-    static constexpr int largestTargetNumber = std::max(
-        (int) ModTarget::Osc1_InsertBase
-            + (ParameterConfigs::insertBlockCount - 1) * insertTargetStride
-            + insertParamTargetOffset + ParameterConfigs::insertParamCount - 1,
-        largestEffectTargetNumber);
+    //==============================================================================
+    // The generator family: generator 1 keeps its frozen numbers, and every number above it is that
+    // number moved up by whole strides.
+
+    /** Where generators 2 to 8 start: above every effect number, and below the mixer family. */
+    static constexpr int generatorTargetBase = 24576;
+
+    /** The stride between generators; generator 1's numbers end below it. */
+    static constexpr int generatorTargetStride = 256;
+
+    /** Generator 1's last number: its last block's last parameter. */
+    static constexpr int largestFirstGeneratorTargetNumber =
+        (int) ModTarget::Osc1_InsertBase + (ParameterConfigs::insertBlockCount - 1) * insertTargetStride
+        + insertParamTargetOffset + ParameterConfigs::insertParamCount - 1;
+
+    /** `target`, which is generator 1's, for `generator`, 0-based; generator 0 returns it unchanged. */
+    [[nodiscard]] static constexpr ModTarget generatorTarget(const int generator, const ModTarget target) noexcept
+    {
+        return generator == 0 ? target
+                              : (ModTarget) (generatorTargetBase + (generator - 1) * generatorTargetStride + (int) target);
+    }
+
+    /** The 0-based generator owning `target`, or -1 for a value no generator owns. */
+    [[nodiscard]] static constexpr int generatorOf(const ModTarget target) noexcept
+    {
+        const int number = (int) target;
+
+        if (number >= generatorTargetBase
+            && number < generatorTargetBase + (Constants::generatorSlotCount - 1) * generatorTargetStride)
+            return (number - generatorTargetBase) / generatorTargetStride + 1;
+
+        const bool isFirst = (number > (int) ModTarget::None && number < (int) ModTarget::AmpEnv_Attack)
+                             || (number >= (int) ModTarget::Osc1_InsertBase && number <= largestFirstGeneratorTargetNumber);
+
+        return isFirst ? 0 : -1;
+    }
+
+    /** Generator 1's number for `target`, which any generator may own. */
+    [[nodiscard]] static constexpr ModTarget firstGeneratorTargetOf(const ModTarget target) noexcept
+    {
+        return (int) target >= generatorTargetBase ? (ModTarget) (((int) target - generatorTargetBase) % generatorTargetStride)
+                                                   : target;
+    }
+
+    // An effect past the generator base would make its numbers read as a generator's.
+    static_assert(largestEffectTargetNumber < generatorTargetBase, "the effects have grown into the generator family's numbers");
+
+    // A number past the stride would land on the next generator's.
+    static_assert(largestFirstGeneratorTargetNumber < generatorTargetStride, "generator 1's numbers have outgrown the stride");
+
+    /** The largest number this list can produce: generator 8's last. */
+    static constexpr int largestTargetNumber = generatorTargetBase
+                                               + (Constants::generatorSlotCount - 2) * generatorTargetStride
+                                               + largestFirstGeneratorTargetNumber;
 
     /** Added to a target's number to name that target's Mod Matrix amount; above every real number, and frozen like them. */
     static constexpr int amountTargetOffset = 32768;

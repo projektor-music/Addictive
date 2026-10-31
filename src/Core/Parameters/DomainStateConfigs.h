@@ -14,6 +14,7 @@
 
 #include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/EffectConfigs.h"
+#include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Util/Constants.h"
 
@@ -44,8 +45,8 @@
     file, never the reverse. The registry aliases both back into its own scope, so a caller still
     spells them DomainStateRegistry::Kind and DomainStateRegistry::DefaultGenerator.
 
-    IDs are flat and carry no section prefix, so they are unique only as long as there is one
-    generator -- the same precedent, and the same eventual cost, as the automatable tier.
+    The original IDs are flat and carry no section prefix, so generators above the first are named
+    through generatorEntryID() -- the same precedent as the automatable tier.
 */
 class DomainStateConfigs
 {
@@ -181,6 +182,18 @@ public:
 
     /** The current layout version. See versionProperty for when this is bumped. */
     static constexpr int layoutVersion = 1;
+
+    /** `id` for generator `generator`, 0-based. @see ParameterConfigs::generatorID */
+    [[nodiscard]] static juce::String generatorEntryID(const int generator, const juce::String& id)
+    {
+        return ParameterConfigs::generatorID(generator, id);
+    }
+
+    /** Which generators the patch holds, one Bool per slot; only slot 0 starts held. */
+    static inline juce::String generatorRosterID = "generator_roster";
+
+    /** Whether the anchor amp envelope shapes this generator's output; true by default. */
+    static inline juce::String oscAmpEnvID = "osc_amp_env";
 
     /**
         The oscillator's output mute.
@@ -934,18 +947,12 @@ public:
         // The amount lane defaults to full, so a reset strip and a double-clicked amount field both read 100 %.
         const DefaultGenerator stripDefault = [](int, const int lane) { return lane == modStripAmountLane ? 1.0f : 0.0f; };
 
-        std::vector<EntryDeclaration> declarations {
-            { ParameterScope::Oscillator1, oscMuteID,     Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
-            { ParameterScope::Oscillator1, oscPolarityID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
-            { ParameterScope::Oscillator1, oscHardClipID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
-            { ParameterScope::Oscillator1, oscSoftClipID, Kind::Bool,  1, 1, 0.0f, 1.0f, alwaysFalse },
+        // Slot 0 alone, so a fresh patch holds the one generator it always has.
+        const DefaultGenerator firstSlotHeld = [](const int element, int) { return element == 0 ? 1.0f : 0.0f; };
 
-            { ParameterScope::Oscillator1, harmonicVolumeID, Kind::Float,
-              Constants::harmonicAmount, 1, 0.0f, 1.0f, sawSeries },
-            { ParameterScope::Oscillator1, harmonicPhaseID, Kind::Float,
-              Constants::harmonicAmount, 1, 0.0f, 1.0f, alternatingPhase },
-            { ParameterScope::Oscillator1, harmonicRatioID, Kind::Float,
-              Constants::harmonicAmount, 1, 0.0f, harmonicRatioMax, harmonicSeries },
+        std::vector<EntryDeclaration> declarations {
+            { ParameterScope::Global, generatorRosterID, Kind::Bool,
+              Constants::generatorSlotCount, 1, 0.0f, 1.0f, firstSlotHeld },
 
             { ParameterScope::Oscillator1, oscScaleKeyID, Kind::Enum,
               1, 1, 0.0f, (float) Constants::semitonesPerOctave - 1.0f, alwaysZero },
@@ -968,15 +975,6 @@ public:
             { ParameterScope::Global, legatoID,     Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse },
             { ParameterScope::Global, glideOverlapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysTrue },
             { ParameterScope::Global, glideScaledID,  Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse },
-
-            { ParameterScope::Oscillator1, chainOccupantID, Kind::Enum,
-              chainSlotCount, 1, 0.0f, chainOccupantMax, alwaysZero },
-            { ParameterScope::Oscillator1, chainOrderID, Kind::Int,
-              chainSlotCount, 1, 0.0f, (float) chainSlotCount - 1.0f, identityOrder },
-            { ParameterScope::Oscillator1, chainTargetEnableID, Kind::Bool,
-              chainSlotCount, chainTargetCount, 0.0f, 1.0f, alwaysTrue },
-            { ParameterScope::Oscillator1, chainPhaseCyclesID, Kind::Bool,
-              chainSlotCount, 1, 0.0f, 1.0f, alwaysZero },
 
             // One declared range covers all five lanes, which is why it is as wide as the largest
             // target number rather than as wide as any lane actually needs. The depth lane's real
@@ -1020,14 +1018,41 @@ public:
             declarations.push_back({ ParameterScope::Modulation, lfoSnapID(instance), Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse, -1, false });
         }
 
-        // Appended in a loop rather than written out five times, because the only thing that varies
-        // between them is the block number in the ID -- the same call the automatable tier's forty
-        // insert parameters make, and for the same reason: one loop cannot paste the wrong ID beside
-        // the wrong block.
-        for (int block = 0; block < chainSlotCount; ++block)
-            declarations.push_back({ ParameterScope::Oscillator1, insertCurveID(block), Kind::Float,
-                                     insertCurveMaxPoints, insertCurveLaneCount, 0.0f, 1.0f,
-                                     flatCurve, insertCurveDefaultPoints });
+        for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+        {
+            const auto scope = oscillatorScope(generator);
+
+            const auto declare = [&](const juce::String& id, const Kind kind, const int elementCount, const int stride,
+                                     const float rangeMax, const DefaultGenerator& defaultGenerator)
+            {
+                declarations.push_back({ scope, generatorEntryID(generator, id), kind, elementCount, stride,
+                                         0.0f, rangeMax, defaultGenerator });
+            };
+
+            declare(oscMuteID,     Kind::Bool, 1, 1, 1.0f, alwaysFalse);
+            declare(oscPolarityID, Kind::Bool, 1, 1, 1.0f, alwaysFalse);
+            declare(oscHardClipID, Kind::Bool, 1, 1, 1.0f, alwaysFalse);
+            declare(oscSoftClipID, Kind::Bool, 1, 1, 1.0f, alwaysFalse);
+            declare(oscAmpEnvID,   Kind::Bool, 1, 1, 1.0f, alwaysTrue);
+
+            declare(harmonicVolumeID, Kind::Float, Constants::harmonicAmount, 1, 1.0f, sawSeries);
+            declare(harmonicPhaseID,  Kind::Float, Constants::harmonicAmount, 1, 1.0f, alternatingPhase);
+            declare(harmonicRatioID,  Kind::Float, Constants::harmonicAmount, 1, harmonicRatioMax, harmonicSeries);
+
+            declare(chainOccupantID,     Kind::Enum, chainSlotCount, 1, chainOccupantMax, alwaysZero);
+            declare(chainOrderID,        Kind::Int,  chainSlotCount, 1, (float) chainSlotCount - 1.0f, identityOrder);
+            declare(chainTargetEnableID, Kind::Bool, chainSlotCount, chainTargetCount, 1.0f, alwaysTrue);
+            declare(chainPhaseCyclesID,  Kind::Bool, chainSlotCount, 1, 1.0f, alwaysZero);
+
+            // Appended in a loop rather than written out five times, because the only thing that varies
+            // between them is the block number in the ID -- the same call the automatable tier's forty
+            // insert parameters make, and for the same reason: one loop cannot paste the wrong ID beside
+            // the wrong block.
+            for (int block = 0; block < chainSlotCount; ++block)
+                declarations.push_back({ scope, generatorEntryID(generator, insertCurveID(block)), Kind::Float,
+                                         insertCurveMaxPoints, insertCurveLaneCount, 0.0f, 1.0f,
+                                         flatCurve, insertCurveDefaultPoints });
+        }
 
         for (const auto& spec : EffectConfigs::entrySpecs())
             declarations.push_back({ ParameterScope::Effects, spec.id, (Kind) spec.kind, spec.elementCount,

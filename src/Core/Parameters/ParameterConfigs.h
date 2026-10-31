@@ -41,13 +41,30 @@
     one, so renaming a parameter after a session has been saved repoints its automation lane at
     nothing. The index is therefore written before a second oscillator exists rather than added when
     one does. The flat names are not being migrated: they carry the same cost, and they already have
-    saved lanes pointing at them.
+    saved lanes pointing at them, so generator 1 keeps them and generatorID() names the rest.
 */
 class ParameterConfigs
 {
 public:
     /** Nothing to construct: this type is a named scope for shared declarations, not an object. */
     ParameterConfigs() = delete;
+
+    /** `id` for generator `generator`, 0-based: generator 0 keeps `id`; above it an osc1_ prefix is renumbered and any other id gains oscN_. */
+    [[nodiscard]] static juce::String generatorID(const int generator, const juce::String& id)
+    {
+        if (generator == 0)
+            return id;
+
+        const auto prefix = "osc" + juce::String(generator + 1) + "_";
+
+        return prefix + (id.startsWith("osc1_") ? id.substring(5) : id);
+    }
+
+    /** `name` for generator `generator`: unchanged for generator 0, "Osc N " + name above it. */
+    [[nodiscard]] static juce::String generatorDisplayName(const int generator, const juce::String& name)
+    {
+        return generator == 0 ? name : "Osc " + juce::String(generator + 1) + " " + name;
+    }
 
     /**
         Type name of the AudioProcessorValueTreeState's root node.
@@ -508,6 +525,24 @@ public:
         return insertBlockPrefix + juce::String(block + 1) + "_depthRat";
     }
 
+    /** insertDepthVolumeID() for generator `generator`, 0-based. */
+    static juce::String insertDepthVolumeID(const int generator, const int block)
+    {
+        return generatorID(generator, insertDepthVolumeID(block));
+    }
+
+    /** insertDepthPhaseID() for generator `generator`, 0-based. */
+    static juce::String insertDepthPhaseID(const int generator, const int block)
+    {
+        return generatorID(generator, insertDepthPhaseID(block));
+    }
+
+    /** insertDepthRatioID() for generator `generator`, 0-based. */
+    static juce::String insertDepthRatioID(const int generator, const int block)
+    {
+        return generatorID(generator, insertDepthRatioID(block));
+    }
+
     /**
         The ID of one of block `block`'s generic effect parameters. Both indices are 0-based.
 
@@ -522,6 +557,12 @@ public:
     static juce::String insertParamID(const int block, const int index)
     {
         return insertBlockPrefix + juce::String(block + 1) + "_p" + juce::String(index + 1);
+    }
+
+    /** insertParamID() for generator `generator`, 0-based. */
+    static juce::String insertParamID(const int generator, const int block, const int index)
+    {
+        return generatorID(generator, insertParamID(block, index));
     }
 
     /**

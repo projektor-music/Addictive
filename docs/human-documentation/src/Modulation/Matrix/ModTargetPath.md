@@ -16,3 +16,5 @@ One function decides where every modulation target sits, so the add-parameter me
 ## History & evolution
 
 - 2026-10-29: created from `ModMatrixTargetMenu`'s `sectionOf()` and `effectSlotOf()`, which it replaced.
+
+**2026-10-31:** Generator targets are routed through their generator-1 number and named "Overtone Generator N".

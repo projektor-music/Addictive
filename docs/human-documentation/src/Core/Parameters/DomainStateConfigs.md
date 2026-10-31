@@ -325,3 +325,5 @@ sorted, still flat and still neutral -- rather than a shape nobody drew.
 2026-10-24: `modStrips` holds each modulated target's Mod Matrix amount and bypass, because the developer wanted per-parameter state beside the assignments rather than derived from them.
 
 **`chainPhaseCyclesID` (2026-10-29).** One Bool per insert block, default off, so a remap's Phase Cycles choice is saved with the patch; it is domain state rather than a parameter because the developer settled that it is not modulatable.
+
+**2026-10-31:** Per-generator entries are declared in one loop, and `generator_roster` and `osc_amp_env` join them for the multi-generator design.

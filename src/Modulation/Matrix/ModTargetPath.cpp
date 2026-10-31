@@ -17,14 +17,11 @@
 
 namespace
 {
-    /** Where the amp envelope's numbers start, and so where the generator's end. */
+    /** Where the amp envelope's numbers start, and so where a generator's first run ends. */
     constexpr int ampEnvelopeBase = (int) ModTarget::AmpEnv_Attack;
 
     /** Where LFO 1's numbers start, and so where the envelope's end. */
     constexpr int lfoBase = (int) ModTarget::Lfo1_Rate;
-
-    /** The one generator the demo loads. */
-    const juce::String generatorName { "Overtone Generator 1" };
 }
 
 //==============================================================================
@@ -77,25 +74,30 @@ std::vector<ModTargetPath::Level> ModTargetPath::of(const ModTarget target, cons
                      + (occurrence > 0 ? " #" + juce::String(occurrence + 1) : juce::String()) } };
     }
 
-    const int number = (int) target;
     const auto name = state.getRouter().targetName(target);
 
-    if (number < ampEnvelopeBase)
-        return { { "Generate" }, { generatorName }, { name } };
+    if (const int generator = ModulationTargets::generatorOf(target); generator >= 0)
+    {
+        const int number = (int) ModulationTargets::firstGeneratorTargetOf(target);
+        const auto folder = "Overtone Generator " + juce::String(generator + 1);
+        const auto leaf = stripParent(name, "Osc " + juce::String(generator + 1));
+
+        if (number < ampEnvelopeBase)
+            return { { "Generate" }, { folder }, { leaf } };
+
+        const auto insert = "Insert " + juce::String((number - (int) ModTarget::Osc1_InsertBase)
+                                                     / ModulationTargets::insertTargetStride + 1);
+
+        return { { "Generate" }, { folder }, { "Inserts", false }, { insert }, { stripParent(leaf, insert) } };
+    }
+
+    const int number = (int) target;
 
     if (number < lfoBase)
         return { { "Modulation" }, { "Amp Envelope" }, { stripParent(name, "Amp Envelope") } };
 
     if (number < (int) ModTarget::Osc1_InsertBase)
         return { { "Modulation" }, { "LFO 1" }, { stripParent(name, "LFO 1") } };
-
-    if (number < ModulationTargets::envelopeTargetBase)
-    {
-        const auto insert = "Insert " + juce::String((number - (int) ModTarget::Osc1_InsertBase)
-                                                     / ModulationTargets::insertTargetStride + 1);
-
-        return { { "Generate" }, { generatorName }, { "Inserts", false }, { insert }, { stripParent(name, insert) } };
-    }
 
     if (number < ModulationTargets::lfoTargetBase)
     {

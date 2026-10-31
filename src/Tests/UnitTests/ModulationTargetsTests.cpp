@@ -78,13 +78,14 @@ public:
             expectEquals((int) ModulationTargets::insertParamTarget(2, 0), base + 3);
         }
 
-        beginTest("the largest number is the insert family's last or the effect family's last");
+        beginTest("the largest number is generator 8's last");
         {
             const auto largestInsert = ModulationTargets::insertParamTarget(ParameterConfigs::insertBlockCount - 1,
                                                                             ParameterConfigs::insertParamCount - 1);
 
             expectEquals(ModulationTargets::largestTargetNumber,
-                         std::max((int) largestInsert, ModulationTargets::largestEffectTargetNumber));
+                         (int) ModulationTargets::generatorTarget(Constants::generatorSlotCount - 1, largestInsert));
+            expect(ModulationTargets::largestEffectTargetNumber < ModulationTargets::largestTargetNumber);
 
             for (const int number : declaredNumbers())
                 expect(number <= ModulationTargets::largestTargetNumber,

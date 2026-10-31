@@ -303,6 +303,9 @@ public:
     /** How many instances of one modulator type a patch can hold. */
     static constexpr int modulatorInstanceCap = 8;
 
+    /** How many generators a patch can hold, which is also the matrix's slot count. */
+    static constexpr int generatorSlotCount = 8;
+
     /** The width of the rack's '+' card. */
     static constexpr int modulatorAddCardWidth = 44;
 

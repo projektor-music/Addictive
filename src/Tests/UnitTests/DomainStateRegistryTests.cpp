@@ -89,8 +89,15 @@ public:
             // Asked of the declaration itself rather than restated, so an entry added without a
             // line here fails this case instead of going unnoticed.
             expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(),
-                         96 + DomainStateConfigs::chainSlotCount,
+                         98 + DomainStateConfigs::chainSlotCount
+                             + (Constants::generatorSlotCount - 1) * (12 + DomainStateConfigs::chainSlotCount),
                          "an entry was added or removed without this case being updated");
+
+            expect(registry.resolve(DomainStateConfigs::generatorEntryID(2, DomainStateConfigs::oscMuteID)).isValid());
+            expectEquals(DomainStateConfigs::generatorEntryID(2, DomainStateConfigs::chainOrderID), juce::String("osc3_chain_order"));
+            expectEquals(registry.get(registry.resolve(DomainStateConfigs::generatorRosterID), 0), 1.0f);
+            expectEquals(registry.get(registry.resolve(DomainStateConfigs::generatorRosterID), 1), 0.0f);
+            expectEquals(registry.get(registry.resolve(DomainStateConfigs::generatorEntryID(7, DomainStateConfigs::oscAmpEnvID)), 0), 1.0f);
 
             expect(! registry.resolve("osc_mut").isValid(), "a near-miss ID must not resolve");
             expect(! registry.resolve("").isValid());
@@ -577,11 +584,14 @@ private:
         return 0.67f / (float) (element + 1);
     }
 
-    // The four scopes, listed because nothing in the enum enumerates itself. An enumerator added
+    // Every scope, listed because nothing in the enum enumerates itself. An enumerator added
     // without a line here makes the exhaustiveness case above test a partition it no longer covers,
-    // which is why that case reads this list rather than resetting four scopes by name.
+    // which is why that case reads this list rather than resetting the scopes by name.
     static constexpr ParameterScope allScopes[] { ParameterScope::Global,
-                                                  ParameterScope::Oscillator1,
+                                                  ParameterScope::Oscillator1, ParameterScope::Oscillator2,
+                                                  ParameterScope::Oscillator3, ParameterScope::Oscillator4,
+                                                  ParameterScope::Oscillator5, ParameterScope::Oscillator6,
+                                                  ParameterScope::Oscillator7, ParameterScope::Oscillator8,
                                                   ParameterScope::Modulation,
                                                   ParameterScope::Effects };
 

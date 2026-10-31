@@ -43,21 +43,35 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
 
     bindingIndexForTarget.assign((size_t) ModulationTargets::largestTargetNumber + 1, -1);
 
-    bindParameter(ModTarget::Osc1_Octave,          ParameterConfigs::octaveID);
-    bindParameter(ModTarget::Osc1_Semitone,        ParameterConfigs::semitoneID);
-    bindParameter(ModTarget::Osc1_Cent,            ParameterConfigs::centID);
-    bindParameter(ModTarget::Osc1_CoarsePitch,     ParameterConfigs::coarsePitchID);
-    bindParameter(ModTarget::Osc1_FrequencyOffset, ParameterConfigs::frequencyOffsetID);
+    for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+    {
+        const auto bindOwnParameter = [this, generator](const ModTarget target, const juce::String& id)
+        {
+            bindParameter(ModulationTargets::generatorTarget(generator, target), ParameterConfigs::generatorID(generator, id));
+        };
 
-    bindParameter(ModTarget::Osc1_HarmonicPhase,     ParameterConfigs::basicsPhaseID);
-    bindParameter(ModTarget::Osc1_HarmonicRandomize, ParameterConfigs::basicsRandomizeID);
-    bindParameter(ModTarget::Osc1_HarmonicCount,     ParameterConfigs::basicsCountID);
+        const auto bindOwnEntry = [this, generator](const ModTarget target, const juce::String& id, const juce::String& name)
+        {
+            bindEntry(ModulationTargets::generatorTarget(generator, target), DomainStateConfigs::generatorEntryID(generator, id),
+                      ParameterConfigs::generatorDisplayName(generator, name));
+        };
 
-    bindParameter(ModTarget::Osc1_OutputVolume, ParameterConfigs::oscVolumeID);
-    bindEntry(ModTarget::Osc1_OutputMute,     DomainStateConfigs::oscMuteID,     "Mute");
-    bindEntry(ModTarget::Osc1_OutputPolarity, DomainStateConfigs::oscPolarityID, "Invert");
-    bindEntry(ModTarget::Osc1_OutputHardClip, DomainStateConfigs::oscHardClipID, "Hard Clip");
-    bindEntry(ModTarget::Osc1_OutputSoftClip, DomainStateConfigs::oscSoftClipID, "Soft Clip");
+        bindOwnParameter(ModTarget::Osc1_Octave,          ParameterConfigs::octaveID);
+        bindOwnParameter(ModTarget::Osc1_Semitone,        ParameterConfigs::semitoneID);
+        bindOwnParameter(ModTarget::Osc1_Cent,            ParameterConfigs::centID);
+        bindOwnParameter(ModTarget::Osc1_CoarsePitch,     ParameterConfigs::coarsePitchID);
+        bindOwnParameter(ModTarget::Osc1_FrequencyOffset, ParameterConfigs::frequencyOffsetID);
+
+        bindOwnParameter(ModTarget::Osc1_HarmonicPhase,     ParameterConfigs::basicsPhaseID);
+        bindOwnParameter(ModTarget::Osc1_HarmonicRandomize, ParameterConfigs::basicsRandomizeID);
+        bindOwnParameter(ModTarget::Osc1_HarmonicCount,     ParameterConfigs::basicsCountID);
+
+        bindOwnParameter(ModTarget::Osc1_OutputVolume, ParameterConfigs::oscVolumeID);
+        bindOwnEntry(ModTarget::Osc1_OutputMute,     DomainStateConfigs::oscMuteID,     "Mute");
+        bindOwnEntry(ModTarget::Osc1_OutputPolarity, DomainStateConfigs::oscPolarityID, "Invert");
+        bindOwnEntry(ModTarget::Osc1_OutputHardClip, DomainStateConfigs::oscHardClipID, "Hard Clip");
+        bindOwnEntry(ModTarget::Osc1_OutputSoftClip, DomainStateConfigs::oscSoftClipID, "Soft Clip");
+    }
 
     bindParameter(ModTarget::AmpEnv_Attack,  ParameterConfigs::ampEnvAttackID);
     bindParameter(ModTarget::AmpEnv_Hold,    ParameterConfigs::ampEnvHoldID);
@@ -90,18 +104,21 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
         bindParameter(Targets::envelopeTarget(instance, Targets::envReleaseTensionOffset), ParameterConfigs::envReleaseTensionID(instance));
     }
 
-    for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+    for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
     {
-        bindParameter(ModulationTargets::insertDepthVolumeTarget(block),
-                      ParameterConfigs::insertDepthVolumeID(block));
-        bindParameter(ModulationTargets::insertDepthPhaseTarget(block),
-                      ParameterConfigs::insertDepthPhaseID(block));
-        bindParameter(ModulationTargets::insertDepthRatioTarget(block),
-                      ParameterConfigs::insertDepthRatioID(block));
+        for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+        {
+            bindParameter(ModulationTargets::generatorTarget(generator, ModulationTargets::insertDepthVolumeTarget(block)),
+                          ParameterConfigs::insertDepthVolumeID(generator, block));
+            bindParameter(ModulationTargets::generatorTarget(generator, ModulationTargets::insertDepthPhaseTarget(block)),
+                          ParameterConfigs::insertDepthPhaseID(generator, block));
+            bindParameter(ModulationTargets::generatorTarget(generator, ModulationTargets::insertDepthRatioTarget(block)),
+                          ParameterConfigs::insertDepthRatioID(generator, block));
 
-        for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
-            bindParameter(ModulationTargets::insertParamTarget(block, index),
-                          ParameterConfigs::insertParamID(block, index));
+            for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
+                bindParameter(ModulationTargets::generatorTarget(generator, ModulationTargets::insertParamTarget(block, index)),
+                              ParameterConfigs::insertParamID(generator, block, index));
+        }
     }
 
     for (int slot = 0; slot < EffectConfigs::slotCount; ++slot)

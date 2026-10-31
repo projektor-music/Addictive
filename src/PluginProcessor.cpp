@@ -27,6 +27,7 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
 #endif
     ), registry(*this, tempoSource), effectsPatch(domainState, registry), modulationRouter(registry, domainState),
       modulatorRoster(modulationRouter, registry, domainState),
+      generatorRoster(modulationRouter, registry, domainState),
       modWheelSource(registry, domainState),
       overtoneEngine(registry, domainState, modulationRouter),
       effectsEngine(effectsPatch, registry, domainState, modulationRouter, tempoSource, overtoneEngine.getLastTriggeredNote()),
@@ -377,6 +378,11 @@ TempoSource& AddictiveAudioProcessor::getTempoSource() noexcept
 ModulatorRoster& AddictiveAudioProcessor::getModulatorRoster() noexcept
 {
     return modulatorRoster;
+}
+
+GeneratorRoster& AddictiveAudioProcessor::getGeneratorRoster() noexcept
+{
+    return generatorRoster;
 }
 
 const LfoOscillator& AddictiveAudioProcessor::getLfoOscillator(const int instance) const noexcept

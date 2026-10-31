@@ -111,3 +111,5 @@ The file declares one enum and nothing else.
 - [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h)
 - [`src/Graphics/Units/PresetBrowserComponent.h`](src/Graphics/Units/PresetBrowserComponent.h)
 - [`src/Tests/UnitTests/InitPresetTests.cpp`](src/Tests/UnitTests/InitPresetTests.cpp)
+
+**2026-10-31:** Oscillator2 to Oscillator8 exist so each generator resets and saves on its own.

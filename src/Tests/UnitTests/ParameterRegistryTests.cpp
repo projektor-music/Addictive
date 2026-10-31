@@ -192,6 +192,40 @@ public:
             }
         }
 
+        beginTest("every generator has its own names, and generator 1 keeps the frozen ones");
+        {
+            expectEquals(ParameterConfigs::generatorID(0, ParameterConfigs::octaveID), juce::String("octave"));
+            expectEquals(ParameterConfigs::generatorID(2, ParameterConfigs::octaveID), juce::String("osc3_octave"));
+            expectEquals(ParameterConfigs::generatorID(2, ParameterConfigs::insertParamID(0, 0)), juce::String("osc3_ins1_p1"));
+            expectEquals(ParameterConfigs::insertParamID(2, 0, 0), juce::String("osc3_ins1_p1"));
+            expectEquals(ParameterConfigs::generatorDisplayName(2, "Octave"), juce::String("Osc 3 Octave"));
+            expectEquals(ParameterConfigs::generatorDisplayName(0, "Octave"), juce::String("Octave"));
+
+            AddictiveAudioProcessor processor;
+            auto& registry = processor.getParameterRegistry();
+
+            juce::StringArray ids;
+
+            for (auto* parameter : processor.getParameters())
+                if (auto* withID = dynamic_cast<juce::AudioProcessorParameterWithID*>(parameter))
+                    ids.add(withID->getParameterID());
+
+            const int total = ids.size();
+            ids.removeDuplicates(false);
+            expectEquals(ids.size(), total, "two parameters share an ID");
+
+            for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+            {
+                const auto scope = oscillatorScope(generator);
+
+                expect(registry.getScope(ParameterConfigs::generatorID(generator, ParameterConfigs::octaveID)) == scope);
+                expect(registry.getScope(ParameterConfigs::generatorID(generator, ParameterConfigs::oscVolumeID)) == scope);
+                expect(registry.getScope(ParameterConfigs::insertParamID(generator, 4, 4)) == scope);
+                expect(registry.getParameterIds(scope).size() == registry.getParameterIds(ParameterScope::Oscillator1).size(),
+                       "generator " + juce::String(generator + 1) + " does not hold a full set");
+            }
+        }
+
         beginTest("every effect instance owns its own parameters and cable gains");
         {
             AddictiveAudioProcessor processor;
@@ -279,10 +313,13 @@ public:
     }
 
 private:
-    // The four scopes, listed because nothing in the enum enumerates itself. An enumerator added
+    // Every scope, listed because nothing in the enum enumerates itself. An enumerator added
     // without a line here makes the exhaustiveness case above test a partition it no longer covers.
     static constexpr ParameterScope allScopes[] { ParameterScope::Global,
-                                                  ParameterScope::Oscillator1,
+                                                  ParameterScope::Oscillator1, ParameterScope::Oscillator2,
+                                                  ParameterScope::Oscillator3, ParameterScope::Oscillator4,
+                                                  ParameterScope::Oscillator5, ParameterScope::Oscillator6,
+                                                  ParameterScope::Oscillator7, ParameterScope::Oscillator8,
                                                   ParameterScope::Modulation,
                                                   ParameterScope::Effects };
 

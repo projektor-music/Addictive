@@ -398,6 +398,10 @@ The **main plugin** (Addictive) compiles in every section; a **derived plugin** 
 
 *(settled 2026-08-25, built 2026-08-27)* — Where the always-present amplitude envelope is wired **by default**: the **oscillator's own output volume**, not the mixer bus. Both are legal targets and the router is fully composable, so this is a question of default wiring rather than of capability. Two consequences follow. It makes the per-oscillator output module the envelope's permanent home, so the engine's per-voice gain point stopped being a temporary VCA and became the real thing in the right place — only its *wiring* is still provisional. And because an oscillator's level **is** its FM/PM modulation index once the mixer matrix exists, enveloping the volume also envelopes the index, so timbre evolves with the envelope. That is standard FM behaviour and usually wanted; the accepted cost is that an oscillator used purely as a modulator has its index enveloped by default, which occasionally is not. See `docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`.
 
+### Generator roster
+
+*(settled 2026-10-31)* — Which of the eight generator slots the patch holds, one Bool per slot in `generator_roster`, written only by `GeneratorRoster`.
+
 ### Matrix slot
 
 *(settled 2026-10-31)* — One of the eight fixed inputs M1 to M8 that generators cable into on the OSC tab, and a row of the Mixer Matrix.

@@ -20,6 +20,7 @@
 #include "Modulation/Lfo/LfoOscillator.h"
 #include "Modulation/ModWheel/ModWheelSource.h"
 #include "Modulation/ModulationRouter.h"
+#include "Generate/GeneratorRoster.h"
 #include "Modulation/ModulatorRoster.h"
 #include "Core/Timing/TempoSource.h"
 #include "Core/Util/Constants.h"
@@ -178,6 +179,9 @@ public:
     /** Which modulators the patch holds, for the rack and the surfaces following it. Valid for as long as this processor is. */
     [[nodiscard]] ModulatorRoster& getModulatorRoster() noexcept;
 
+    /** Which generators the patch holds. Valid for as long as this processor is. */
+    [[nodiscard]] GeneratorRoster& getGeneratorRoster() noexcept;
+
     /** The on-screen and computer-keyboard note input, for the keyboard strip. Valid for as long as this processor is. */
     [[nodiscard]] KeyboardInput& getKeyboardInput() noexcept;
 
@@ -232,6 +236,9 @@ private:
 
     // Directly below the router, which it writes through.
     ModulatorRoster modulatorRoster;
+
+    // Directly below the router, which it writes through.
+    GeneratorRoster generatorRoster;
 
     // Built in the constructor body, like envelopeSources below.
     std::array<std::unique_ptr<LfoOscillator>, Constants::modulatorInstanceCap> lfoOscillators;

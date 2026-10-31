@@ -297,6 +297,33 @@ public:
             }
         }
 
+        beginTest("every generator's targets resolve to its own values, and generatorOf inverts them");
+        {
+            Fixture fixture;
+
+            const auto target = ModulationTargets::generatorTarget(3, ModTarget::Osc1_OutputVolume);
+
+            expectEquals(fixture.router.targetName(target), juce::String("Osc 4 Output Volume"));
+            expectEquals(fixture.router.targetName(ModTarget::Osc1_OutputVolume), juce::String("Output Volume"));
+
+            for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+            {
+                for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
+                {
+                    const auto first = ModulationTargets::insertParamTarget(block, ParameterConfigs::insertParamCount - 1);
+                    const auto own = ModulationTargets::generatorTarget(generator, first);
+
+                    expectEquals(ModulationTargets::generatorOf(own), generator);
+                    expect(ModulationTargets::firstGeneratorTargetOf(own) == first);
+                    expect(fixture.router.readFor(own).base != nullptr, "an insert target is unbound");
+                }
+            }
+
+            expectEquals(ModulationTargets::generatorOf(ModTarget::None), -1);
+            expectEquals(ModulationTargets::generatorOf(ModTarget::AmpEnv_Attack), -1);
+            expectEquals(ModulationTargets::generatorOf(ModulationTargets::effectParamTarget(0, 0)), -1);
+        }
+
         beginTest("a unipolar assignment adds its depth of the range, and nothing at zero");
         {
             Fixture fixture;
