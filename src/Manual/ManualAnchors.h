@@ -32,6 +32,9 @@ namespace ManualAnchors
     /** The Mix tab's grid. */
     inline const juce::String mixMatrix { "mix.matrix" };
 
+    /** A mixer channel strip. */
+    inline const juce::String mixStrip { "mix.strip" };
+
     /** A matrix output cell's level. */
     inline const juce::String mixSend { "mix.send" };
 

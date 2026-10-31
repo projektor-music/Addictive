@@ -179,6 +179,9 @@ public:
     /** Which modulators the patch holds, for the rack and the surfaces following it. Valid for as long as this processor is. */
     [[nodiscard]] ModulatorRoster& getModulatorRoster() noexcept;
 
+    /** The generators and their mixer. Valid for as long as this processor is. */
+    [[nodiscard]] GeneratorBank& getGeneratorBank() noexcept;
+
     /** Which generators the patch holds. Valid for as long as this processor is. */
     [[nodiscard]] GeneratorRoster& getGeneratorRoster() noexcept;
 

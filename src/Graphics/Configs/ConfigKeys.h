@@ -138,6 +138,7 @@ namespace ConfigKeys
         ManualTooltipLinkButton,        // The manual tooltip's "Open in Manual" button
         EffectFaceBypassButton,         // An effect face's latching bypass toggle
         NodePopupToggleButton,          // Shared style for the node popup's mute and solo toggles
+        ChannelStripButton,             // A mixer channel's Mute and Solo
         MatrixCellButton,               // A matrix cell's mode or count box
         ConfirmPopupButton,             // Shared style for the confirm popup's confirm and Cancel buttons
     };
@@ -250,6 +251,8 @@ namespace ConfigKeys
     enum KnobType
     {
         AhdsrKnob,                      // Shared style for all five of the anchor amplitude envelope's stage knobs
+        ChannelStripKnob,               // A mixer channel's Volume and Width knobs
+        ChannelStripPanKnob,            // A mixer channel's centre-out Pan knob
         OutputKnob,                     // The oscillator output module's level knob
         EffectFaceKnob,                 // Shared style for an effect face's knobs
         NodePopupKnob,                  // Shared style for the node popup's per-cable gain knobs
@@ -576,6 +579,14 @@ namespace ConfigKeys
         OutputToggleButton_Background,                  // Shared fill color for the output module's mute and invert toggles -- its Select state is what a latched toggle paints
         OutputToggleButton_Outline,                     // Shared border color for the output module's two toggles
         OutputToggleButton_Text,                        // Shared label color for the output module's two toggles
+        ChannelStripKnob_Background,                  // A mixer knob's fill
+        ChannelStripKnob_Outline,                     // A mixer knob's outline
+        ChannelStripKnob_Value,                       // A mixer knob's arc
+        ChannelStripTitle_Text,                       // A mixer channel's title
+        ChannelStripLabel_Text,                       // A mixer knob's label
+        ChannelStrip_Background,                      // A mixer channel's fill
+        ChannelStrip_Outline,                         // A mixer channel's outline
+        ChannelStrip_Meter,                           // A mixer channel's level
         MatrixCellButton_Background,                  // A matrix cell's mode or count box fill
         MatrixCellButton_Outline,                     // A matrix cell's mode or count box outline
         MatrixCellButton_Text,                        // A matrix cell's mode or count box text
@@ -733,6 +744,8 @@ namespace ConfigKeys
         LfoTextLabelStatic,                     // Shared style for the labels naming the LFO card's three bottom controls
         MusicalScaleTextLabelStatic,            // The descriptor labels naming the scale unit's two menus
         VoiceTextLabelStatic,                   // The Voices and Glide captions
+        ChannelStripTitle,                      // A mixer channel's title
+        ChannelStripLabel,                      // A mixer knob's label
         OutputTextLabelStatic,                  // The label naming the oscillator output module's level knob
         ConfirmPopupTextLabelStatic_Message,    // The confirm popup's question
         ParameterPopupTextLabelStatic_Name,     // The parameter popup's title
@@ -817,6 +830,12 @@ namespace ConfigKeys
     enum ConfirmPopupType
     {
         ConfirmPopup,                   // The one confirmation box, raised before a destructive action
+    };
+
+    /** Which channel strip to draw. */
+    enum ChannelStripType
+    {
+        ChannelStrip,                   // One mixer channel
     };
 
     /** Which mixer matrix to draw. */

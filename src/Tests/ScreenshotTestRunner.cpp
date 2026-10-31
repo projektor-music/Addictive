@@ -170,8 +170,11 @@ void ScreenshotTestRunner::registerEntries()
 
     // The Mix tab at the reference width, where both the matrix's halves and its labels show.
     entries.push_back({ "MixTabComponent", "MixTab", 1300, 321,
-        [&registry]() -> std::unique_ptr<juce::Component>
-        { return std::make_unique<MixTabComponent>(ConfigKeys::MixMatrix, registry, nullptr); } });
+        [&registry, &domainState, &watcher]() -> std::unique_ptr<juce::Component>
+        {
+            return std::make_unique<MixTabComponent>(ConfigKeys::MixMatrix, ConfigKeys::ChannelStrip, registry, domainState,
+                                                     watcher, nullptr, nullptr);
+        } });
 
     // The Effects tab's canvas: a filter feeding a reverb and a compressor in parallel, the compressor's output muted, so
     // faces, both node kinds, a sounding and a silenced cable and the fan-out all show in one picture.

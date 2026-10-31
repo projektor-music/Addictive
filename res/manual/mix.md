@@ -39,3 +39,17 @@ How one slot shapes another: PM and FM bend its pitch, AM and RM move its level.
 ### Expert
 
 PM and FM move each partial by its own ratio, the same time shift a phase rotation is; AM and RM multiply the destination by the source.
+
+## Channel Strip {#mix.strip}
+
+### Beginner
+
+One mixer channel: its volume, pan, width, mute, solo and level meter.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+Volume runs from -60 to +6 dB, where -60 is silence. Width runs from 0, mono, to 200 and works per voice, so it only widens what unison has spread. Mute beats Solo, and several channels can be soloed at once.

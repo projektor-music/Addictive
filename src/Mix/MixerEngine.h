@@ -13,6 +13,8 @@
 #include <JuceHeader.h>
 
 #include <array>
+#include <atomic>
+#include <utility>
 
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Util/Constants.h"
@@ -48,7 +50,25 @@ public:
     void finishVoice(int voice, int numSamples) noexcept;
 
     /** Writes the channels into `buses`, two channels per bus, from `offset`. */
-    void writeSegment(juce::AudioBuffer<float>& buses, int offset, int numSamples) const noexcept;
+    void writeSegment(juce::AudioBuffer<float>& buses, int offset, int numSamples) noexcept;
+
+    /** Peak of channel `channel` since the last call; message thread. */
+    [[nodiscard]] float takePeak(int channel) noexcept;
+
+    /** The left and right gains of `pan`, -1..1: a balance law, exactly 1 at the centre. */
+    [[nodiscard]] static std::pair<float, float> balanceGains(const float pan) noexcept
+    {
+        return { juce::jmin(1.0f, 1.0f - pan), juce::jmin(1.0f, 1.0f + pan) };
+    }
+
+    /** Applies `width`, 0..2, to a stereo pair in place, mid and side, exactly unchanged at 1. */
+    static void applyWidth(double& left, double& right, double width) noexcept;
+
+    /** Whether channel `channel` sounds, given its mute, its solo and whether any solo is on. */
+    [[nodiscard]] static bool channelSounds(const bool muted, const bool soloed, const bool anySolo) noexcept
+    {
+        return ! muted && (soloed || ! anySolo);
+    }
 
     /** Whether `generator` has any cable, so an uncabled generator's render can be skipped. */
     [[nodiscard]] bool isCabled(int generator) const noexcept;
@@ -56,9 +76,18 @@ public:
 private:
     using Segment = std::array<double, Constants::modulationChunkSamples>;
 
+    /** A voice's level on a channel, from the strip's decibels, with one conversion kept per voice and channel. */
+    [[nodiscard]] float gainFor(int voice, int channel) noexcept;
+
     std::array<Segment, Constants::matrixSlotCount> slots {};
     std::array<Segment, Constants::outputBusCount> channelLeft {}, channelRight {};
     std::array<std::array<ModulatedRead, Constants::outputBusCount>, Constants::matrixSlotCount> sendLevels {};
+    std::array<ModulatedRead, Constants::outputBusCount> channelVolume {}, channelPan {}, channelWidth {}, channelMute {}, channelSolo {};
+    std::array<Segment, Constants::outputBusCount> voiceChannel {};
+    std::array<std::array<float, Constants::outputBusCount>, Constants::maxVoices> gainDb {};
+    std::array<std::array<float, Constants::outputBusCount>, Constants::maxVoices> gainValue {};
+    std::array<bool, Constants::outputBusCount> sounding {};
+    std::array<std::atomic<float>, Constants::outputBusCount> peaks {};
     std::array<juce::uint8, Constants::generatorSlotCount> cables {};
 
     // Which slots this voice and which channels this segment have written, so an empty one costs nothing.

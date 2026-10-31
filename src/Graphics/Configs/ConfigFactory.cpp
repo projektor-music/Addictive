@@ -806,6 +806,14 @@ ConfigFactory::ConfigFactory()
         StateColorConfig(ColorManager::Text_alt));
 
     // Black at the config's opacity rather than a palette fill, so the backdrop dims whatever skin is under it.
+    stateColorConfigs.emplace(ChannelStripKnob_Background, StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(ChannelStripKnob_Outline, StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(ChannelStripKnob_Value, StateColorConfig(ColorManager::Color_1));
+    stateColorConfigs.emplace(ChannelStripTitle_Text, StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(ChannelStripLabel_Text, StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(ChannelStrip_Background, StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(ChannelStrip_Outline, StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(ChannelStrip_Meter, StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(MatrixCellButton_Background, StateColorConfig(ColorManager::Background_2));
     stateColorConfigs.emplace(MatrixCellButton_Outline, StateColorConfig(ColorManager::Foreground_2));
     stateColorConfigs.emplace(MatrixCellButton_Text, StateColorConfig(ColorManager::Text_alt));
@@ -1091,6 +1099,14 @@ ConfigFactory::ConfigFactory()
     // the divergence the duplicated numbers were kept separate for. 60 rather than 44 because the
     // knob is the module's primary control and read too small beside its three stacked rows -- and
     // it is what the module's controlWidth is set to line those rows up with.
+    knobConfigs.emplace(ChannelStripKnob,
+        KnobConfig(ChannelStripKnob_Background, ChannelStripKnob_Outline, ChannelStripKnob_Value, 1.0f, 3.0f,
+                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, false, false, 150, 40, 40));
+
+    knobConfigs.emplace(ChannelStripPanKnob,
+        KnobConfig(ChannelStripKnob_Background, ChannelStripKnob_Outline, ChannelStripKnob_Value, 1.0f, 3.0f,
+                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, true, false, 150, 40, 40));
+
     knobConfigs.emplace(OutputKnob,
         KnobConfig(OutputKnob_Background, OutputKnob_Outline, OutputKnob_ValueDisplay,
                    1.0f, 3.0f,
@@ -1459,6 +1475,10 @@ ConfigFactory::ConfigFactory()
 
     // The popup's mute and solo latch in the insert slot's former toggle style.
     // Square and small, because a cell is a control inside a grid rather than a free-standing button.
+    buttonTextConfigs.emplace(ChannelStripButton,
+        ButtonTextConfig(OutputToggleButton_Background, OutputToggleButton_Outline, OutputToggleButton_Text,
+                         FontManager::Small, 10, 1.0f, 0.0f, true));
+
     buttonTextConfigs.emplace(MatrixCellButton,
         ButtonTextConfig(MatrixCellButton_Background, MatrixCellButton_Outline, MatrixCellButton_Text,
                          FontManager::Mono, 10, 1.0f, 0.0f));
@@ -2075,6 +2095,12 @@ ConfigFactory::ConfigFactory()
                               juce::Justification::centred, std::nullopt, std::nullopt,
                               CurveEditorTextLabelStatic_Margin));
 
+    textLabelStaticConfigs.emplace(ChannelStripTitle,
+        TextLabelStaticConfig(ChannelStripTitle_Text, FontManager::Small, 11, false, juce::Justification::centredLeft));
+
+    textLabelStaticConfigs.emplace(ChannelStripLabel,
+        TextLabelStaticConfig(ChannelStripLabel_Text, FontManager::Small, 10, false, juce::Justification::centred));
+
     textLabelStaticConfigs.emplace(OutputTextLabelStatic,
         TextLabelStaticConfig(OutputTextLabelStatic_Text, FontManager::Small, 12, false,
                               juce::Justification::centred, std::nullopt, std::nullopt,
@@ -2346,6 +2372,12 @@ ConfigFactory::ConfigFactory()
     // Node 10, bridge 44, dots 6, slot 32 and gap 2 fill the 94 right of the generators; eight 24-tall
     // slots with 8 between them are 276 of the 321-tall tab.
     // 16 + 1 + 8 rows of 18 with 1 between are 168 of the 321-tall tab, and the rest is the channel strips'.
+    // 16 + 40 + 12 + 14 + 20 and the gaps are 116 of a 141-tall strip, and the remainder falls under the title.
+    channelStripConfigs.emplace(ChannelStrip,
+        ChannelStripConfig(ChannelStripKnob, ChannelStripPanKnob, MatrixCellField, ChannelStripTitle, ChannelStripLabel,
+                           ChannelStripButton, ChannelStrip_Background, ChannelStrip_Outline, ChannelStrip_Meter,
+                           4, 44, 40, 12, 14, 20, 16, 2, 6, 2, 4, 12));
+
     mixMatrixConfigs.emplace(MixMatrix,
         MixMatrixConfig(MatrixCellField, MatrixCellButton, MixMatrix_ModTint, MixMatrix_OutputTint, MixMatrix_Label,
                         MixMatrix_Dim, MixMatrix_Glow, 0.06f, 0.25f, 4, 36, 12, 16, 18, 1, 24));
@@ -2438,6 +2470,11 @@ const ModulationChipConfig& ConfigFactory::getModulationChipConfig(ConfigKeys::M
 const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key)
 {
     return ahdsrGraphConfigs.at(key);
+}
+
+const ChannelStripConfig& ConfigFactory::getChannelStripConfig(ConfigKeys::ChannelStripType key)
+{
+    return channelStripConfigs.at(key);
 }
 
 const MixMatrixConfig& ConfigFactory::getMixMatrixConfig(ConfigKeys::MixMatrixType key)
@@ -2718,6 +2755,11 @@ void ConfigFactory::setModulationChipConfig(ConfigKeys::ModulationChipType key, 
 void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config)
 {
     ahdsrGraphConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setChannelStripConfig(ConfigKeys::ChannelStripType key, const ChannelStripConfig& config)
+{
+    channelStripConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setMixMatrixConfig(ConfigKeys::MixMatrixType key, const MixMatrixConfig& config)

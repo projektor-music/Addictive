@@ -12,8 +12,11 @@
 
 #include <JuceHeader.h>
 
+#include <array>
+#include <functional>
 #include <memory>
 
+#include "Mix/UI/ChannelStripComponent.h"
 #include "Mix/UI/MixMatrixComponent.h"
 
 //==============================================================================
@@ -21,8 +24,10 @@
 class MixTabComponent final : public BaseComponent
 {
 public:
-    /** Every reference must outlive this. */
-    MixTabComponent(ConfigKeys::MixMatrixType matrixKey, ParameterRegistry& registry, ModulationUiState* modulation);
+    /** `peakOf` reads a channel's level, and every reference must outlive this. */
+    MixTabComponent(ConfigKeys::MixMatrixType matrixKey, ConfigKeys::ChannelStripType stripKey, ParameterRegistry& registry,
+                    DomainStateRegistry& domainState, DomainStateWatcher& watcher, ModulationUiState* modulation,
+                    std::function<float(int channel)> peakOf);
 
     /** The tab's authored height, below which its viewport scrolls. */
     static constexpr int authoredHeight = 321;
@@ -34,7 +39,9 @@ public:
     void resized() override;
 
 private:
+    const ChannelStripConfig& stripConfig;
     std::unique_ptr<MixMatrixComponent> matrix;
+    std::array<std::unique_ptr<ChannelStripComponent>, Constants::outputBusCount> strips;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(MixTabComponent)
 };

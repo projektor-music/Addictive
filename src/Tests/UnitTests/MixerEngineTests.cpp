@@ -126,6 +126,56 @@ public:
             expect(roster.getCables().slotsOf(1) == std::vector<int> { 1 });
         }
 
+        beginTest("centre pan is exactly unity and a full pan empties one side");
+        {
+            expect(MixerEngine::balanceGains(0.0f) == std::pair { 1.0f, 1.0f });
+            expect(MixerEngine::balanceGains(1.0f) == std::pair { 0.0f, 1.0f });
+            expect(MixerEngine::balanceGains(-1.0f) == std::pair { 1.0f, 0.0f });
+        }
+
+        beginTest("width 1 leaves samples bit-identical and width 0 sums to mono");
+        {
+            double left = 0.3, right = -0.1;
+            MixerEngine::applyWidth(left, right, 1.0);
+
+            expect(juce::exactlyEqual(left, 0.3) && juce::exactlyEqual(right, -0.1));
+
+            MixerEngine::applyWidth(left, right, 0.0);
+
+            expect(juce::exactlyEqual(left, right));
+            expectWithinAbsoluteError(left, 0.1, 1.0e-12);
+        }
+
+        beginTest("two solos both sound and others stop; mute beats solo");
+        {
+            expect(MixerEngine::channelSounds(false, true, true));
+            expect(! MixerEngine::channelSounds(false, false, true));
+            expect(MixerEngine::channelSounds(false, false, false));
+            expect(! MixerEngine::channelSounds(true, true, true));
+        }
+
+        beginTest("a muted channel is silent and 0 dB stays bit-identical");
+        {
+            Fixture fixture;
+            auto& state = fixture.processor.getDomainStateRegistry();
+
+            fixture.render({ 0 });
+            expect(juce::exactlyEqual(fixture.buses.getSample(0, 7), (float) signal(7)));
+
+            state.set(state.resolve(MixConfigs::channelMuteID), 0, 1.0f);
+            fixture.render({ 0 });
+            expect(fixture.buses.getMagnitude(0, chunk) == 0.0f);
+        }
+
+        beginTest("the peak is taken once");
+        {
+            Fixture fixture;
+            fixture.render({ 0 });
+
+            expect(fixture.mixer.takePeak(0) > 0.1f);
+            expect(juce::exactlyEqual(fixture.mixer.takePeak(0), 0.0f));
+        }
+
         beginTest("voices sum in doubles until the bus");
         {
             Fixture fixture;

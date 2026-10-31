@@ -45,6 +45,7 @@
 #include "Graphics/Configs/Units/OutputSectionConfig.h"
 #include "Generate/GeneratorListConfig.h"
 #include "Generate/Routing/RoutingStripConfig.h"
+#include "Mix/UI/ChannelStripConfig.h"
 #include "Mix/UI/MixMatrixConfig.h"
 #include "Graphics/Configs/Units/ConfirmPopupConfig.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
@@ -110,6 +111,9 @@ public:
     [[nodiscard]] const AhdsrConfig&               getAhdsrConfig(ConfigKeys::AhdsrType key);
     /** The AhdsrGraphConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const AhdsrGraphConfig&          getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key);
+    /** The ChannelStripConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const ChannelStripConfig&        getChannelStripConfig(ConfigKeys::ChannelStripType key);
+
     /** The MixMatrixConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const MixMatrixConfig&           getMixMatrixConfig(ConfigKeys::MixMatrixType key);
 
@@ -236,6 +240,9 @@ public:
     void setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig& config);
     /** Registers or replaces `key`'s AhdsrGraphConfig. Existing references to it see the new value. */
     void setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config);
+    /** Registers or replaces `key`'s ChannelStripConfig. Existing references to it see the new value. */
+    void setChannelStripConfig(ConfigKeys::ChannelStripType key, const ChannelStripConfig& config);
+
     /** Registers or replaces `key`'s MixMatrixConfig. Existing references to it see the new value. */
     void setMixMatrixConfig(ConfigKeys::MixMatrixType key, const MixMatrixConfig& config);
 
@@ -374,6 +381,7 @@ private:
     std::map<ConfigKeys::GeneratorListType,       GeneratorListConfig>       generatorListConfigs;
     std::map<ConfigKeys::RoutingStripType,        RoutingStripConfig>        routingStripConfigs;
     std::map<ConfigKeys::MixMatrixType,           MixMatrixConfig>           mixMatrixConfigs;
+    std::map<ConfigKeys::ChannelStripType,        ChannelStripConfig>        channelStripConfigs;
     std::map<ConfigKeys::GeneratorAddSlotType,    GeneratorAddSlotConfig>    generatorAddSlotConfigs;
     std::map<ConfigKeys::ConsoleType,             ConsoleConfig>             consoleConfigs;
     std::map<ConfigKeys::KeyboardStripType,       KeyboardStripConfig>       keyboardStripConfigs;

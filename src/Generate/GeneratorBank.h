@@ -46,6 +46,9 @@ public:
     /** Overwrites `buses`, two channels per output bus, with the held generators' mix and consumes `midi`. */
     void processBlock(juce::AudioBuffer<float>& buses, juce::MidiBuffer& midi);
 
+    /** The stage from generators to buses, whose peaks the strips read. */
+    [[nodiscard]] MixerEngine& getMixer() noexcept { return mixer; }
+
     /** The pool every generator renders against. */
     [[nodiscard]] VoicePool& getPool() noexcept { return pool; }
 

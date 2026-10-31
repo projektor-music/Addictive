@@ -19,6 +19,7 @@ juce::StringArray ManualAnchors::all()
              generatorAdd,
              generatorRemove,
              mixMatrix,
+             mixStrip,
              mixSend,
              mixModes,
              routingCables,

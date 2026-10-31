@@ -387,6 +387,11 @@ ModulatorRoster& AddictiveAudioProcessor::getModulatorRoster() noexcept
     return modulatorRoster;
 }
 
+GeneratorBank& AddictiveAudioProcessor::getGeneratorBank() noexcept
+{
+    return generatorBank;
+}
+
 GeneratorRoster& AddictiveAudioProcessor::getGeneratorRoster() noexcept
 {
     return generatorRoster;

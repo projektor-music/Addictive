@@ -234,6 +234,8 @@ Addictive/
 │   │
 │   ├── Mix/                             # The Mix tab's section folder
 │   │   ├── UI/                          # The Mix tab
+│   │   │   ├── ChannelStripComponent    # One mixer channel's controls and meter
+│   │   │   ├── ChannelStripConfig       # Its style and layout data
 │   │   │   ├── MixTabComponent          # The tab's content, at one authored height
 │   │   │   ├── MixMatrixComponent       # Rows M1 to M8 over sixteen columns, with the wayfinding glow
 │   │   │   ├── MatrixCellComponent      # One grid cell: a mode and amount, or a level and unison count

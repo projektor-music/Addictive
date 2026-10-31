@@ -205,7 +205,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         mixTab->getMatrix().glowRow(slot);
     };
 
-    mixTab = std::make_unique<MixTabComponent>(ConfigKeys::MixMatrix, p.getParameterRegistry(), modulationUiState.get());
+    mixTab = std::make_unique<MixTabComponent>(ConfigKeys::MixMatrix, ConfigKeys::ChannelStrip, p.getParameterRegistry(),
+                                               p.getDomainStateRegistry(), domainStateWatcher, modulationUiState.get(),
+                                               [&p](const int channel) { return p.getGeneratorBank().getMixer().takePeak(channel); });
     mixViewport = std::make_unique<ViewportVerticalComponent>(ConfigKeys::TabAreaViewportVertical);
 
     // Not owning, for the reason generateViewport isn't.
