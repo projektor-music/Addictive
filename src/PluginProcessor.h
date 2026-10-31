@@ -208,7 +208,10 @@ public:
     [[nodiscard]] juce::StringArray& getConsoleCommandHistory() noexcept;
 
 private:
+    /** Starts the generator on pool voice `voice`. */
     void voiceStarted(int voice, float velocity, int continueFromVoice) override;
+
+    /** Retunes the generator after the pool moved `voice`. */
     void voiceMoved(int voice) override;
 
     /** Overwrites `buffer` with the generator's output and consumes `midiMessages`. */
