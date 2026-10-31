@@ -331,7 +331,7 @@ Python 3, run as `python scripts/<name>.py` from the project root.
 | [`build_common.py`](scripts/build_common.py) | Shared helper — the two build folders, and configure/build at below-normal priority on all but two threads. |
 | [`launch_host_debug.py`](scripts/launch_host_debug.py) | Builds `Addictive_VST3` (Debug) and opens AudioPluginHost with it loaded. |
 | [`launch_standalone_debug.py`](scripts/launch_standalone_debug.py) | Builds and launches `Addictive_Standalone` (Debug). |
-| [`build_release_vst3.py`](scripts/build_release_vst3.py) | Release build of `Addictive_VST3`. |
+| [`build_release_vst3.py`](scripts/build_release_vst3.py) | Release build of `Addictive_VST3`, with the bundle placed alone in `VST3 Release/`. |
 | [`run_pluginval.py`](scripts/run_pluginval.py) | Release build, then `pluginval` at strictness 5. Needs `pluginval` on PATH. |
 | [`build_debug_tests.py`](scripts/build_debug_tests.py) | Shared helper — builds `Addictive_Tests` (Debug, always reconfigured) and locates the exe. |
 | [`run_unit_tests.py`](scripts/run_unit_tests.py) | Runs the `juce::UnitTest` suites. `--filter <exact suite name>`. |

@@ -1,15 +1,26 @@
 """
-Builds Addictive_VST3 (Release) and reports the output path.
+Builds Addictive_VST3 (Release) and places the bundle alone in 'VST3 Release'.
 """
 
-from build_common import RELEASE_BUILD_DIR, build
+import shutil
+
+from build_common import PROJECT_ROOT, RELEASE_BUILD_DIR, build
+
+DEPLOY_DIR = PROJECT_ROOT / 'VST3 Release'
 
 
 def main():
     print('Building Addictive_VST3 (Release)...')
     build(RELEASE_BUILD_DIR, 'Addictive_VST3', 'Release')
 
-    vst_path = RELEASE_BUILD_DIR / 'Addictive_artefacts' / 'Release' / 'VST3' / 'Addictive.vst3'
+    built_path = RELEASE_BUILD_DIR / 'Addictive_artefacts' / 'Release' / 'VST3' / 'Addictive.vst3'
+    vst_path = DEPLOY_DIR / 'Addictive.vst3'
+
+    # Emptied first, so the folder only ever holds the bundle this build produced.
+    if DEPLOY_DIR.exists():
+        shutil.rmtree(DEPLOY_DIR)
+
+    shutil.copytree(built_path, vst_path)
     print(f'\nDone: {vst_path}')
 
 
