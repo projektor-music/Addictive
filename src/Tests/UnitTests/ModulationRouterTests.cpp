@@ -163,6 +163,26 @@ public:
             expectEquals(source.valueFor(2), source.valueFor(1));
         }
 
+        beginTest("an LFO past the first reads its own rate and runs at it");
+        {
+            RealSourceFixture fixture;
+            auto& apvts = fixture.processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            auto* parameter = apvts.getParameter(ParameterConfigs::lfoRateID(2));
+            parameter->setValueNotifyingHost(parameter->convertTo0to1(7.0f));
+
+            const auto read = fixture.router.readFor(ModulationTargets::lfoTarget(2, ModulationTargets::lfoRateOffset));
+            expectWithinAbsoluteError(read.valueFor(0), 7.0f, 0.01f);
+
+            LfoOscillator third(fixture.router, fixture.processor.getDomainStateRegistry(), 2);
+            third.prepare(sampleRate);
+
+            third.advance(Constants::modulationChunkSamples, {});
+            fixture.lfo.advance(Constants::modulationChunkSamples, {});
+
+            expect(third.getPhase(0) > fixture.lfo.getPhase(0), "two LFOs at different rates reached one phase");
+        }
+
         beginTest("the amp envelope drives an assignment");
         {
             // The reported bug: the amp envelope's chip could be assigned, but nothing it drove moved,

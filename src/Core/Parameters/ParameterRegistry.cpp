@@ -356,13 +356,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
     // The drawable LFO's free rate. Skewed the same way the two decibel levels are, and for the same
     // reason: half the control should land on the value the parameter spends most of its life at,
     // which for a rate is a moderate wobble rather than the middle of 0.01 and 40.
-    juce::String lfo1RateName = ParameterConfigs::lfo1RateID;
     juce::NormalisableRange<float> lfo1RateRange(ParameterConfigs::lfo1RateMinHz, ParameterConfigs::lfo1RateMaxHz, ParameterConfigs::lfo1RateStepHz);
     lfo1RateRange.setSkewForCentre(ParameterConfigs::lfo1RateCentreHz);
-    auto lfo1RateSelfRef = ParameterFormats::makeSelfRef();
-    push(ParameterScope::Modulation,
-         makeParameter<juce::AudioParameterFloat>(lfo1RateSelfRef, juce::ParameterID(lfo1RateName), "Rate", lfo1RateRange, ParameterConfigs::lfo1RateDefaultHz,
-                                                  ParameterFormats::hertz(lfo1RateSelfRef, decimalsForStep(ParameterConfigs::lfo1RateStepHz))));
+
+    for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
+    {
+        auto lfoRateSelfRef = ParameterFormats::makeSelfRef();
+        push(ParameterScope::Modulation,
+             makeParameter<juce::AudioParameterFloat>(lfoRateSelfRef, juce::ParameterID(ParameterConfigs::lfoRateID(instance)), "LFO " + juce::String(instance + 1) + " Rate", lfo1RateRange, ParameterConfigs::lfo1RateDefaultHz,
+                                                      ParameterFormats::hertz(lfoRateSelfRef, decimalsForStep(ParameterConfigs::lfo1RateStepHz))));
+    }
 
     // The added envelopes share the anchor's times and tensions, and differ in reading sustain as a percentage.
     juce::NormalisableRange<float> envSustainRange(ParameterConfigs::envSustainMinPercent, ParameterConfigs::envSustainMaxPercent, ParameterConfigs::envSustainStepPercent);

@@ -65,8 +65,13 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
     bindParameter(ModTarget::AmpEnv_DecayTension,   ParameterConfigs::ampEnvDecayTensionID);
     bindParameter(ModTarget::AmpEnv_ReleaseTension, ParameterConfigs::ampEnvReleaseTensionID);
 
-    bindParameter(ModTarget::Lfo1_Rate, ParameterConfigs::lfo1RateID);
-    bindEntry(ModTarget::Lfo1_Timebase, DomainStateConfigs::lfo1TimebaseID, "LFO 1 Timebase");
+    for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
+    {
+        bindParameter(ModulationTargets::lfoTarget(instance, ModulationTargets::lfoRateOffset),
+                      ParameterConfigs::lfoRateID(instance));
+        bindEntry(ModulationTargets::lfoTarget(instance, ModulationTargets::lfoTimebaseOffset),
+                  DomainStateConfigs::lfoTimebaseID(instance), "LFO " + juce::String(instance + 1) + " Timebase");
+    }
 
     for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
     {

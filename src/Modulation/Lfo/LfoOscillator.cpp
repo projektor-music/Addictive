@@ -37,15 +37,15 @@ namespace
 
 //==============================================================================
 
-LfoOscillator::LfoOscillator(ModulationRouter& router, DomainStateRegistry& domainStateReference)
+LfoOscillator::LfoOscillator(ModulationRouter& router, DomainStateRegistry& domainStateReference, const int instance)
     : domainState(domainStateReference)
 {
-    rateRead = router.readFor(ModTarget::Lfo1_Rate);
-    timebaseRead = router.readFor(ModTarget::Lfo1_Timebase);
+    rateRead = router.readFor(ModulationTargets::lfoTarget(instance, ModulationTargets::lfoRateOffset));
+    timebaseRead = router.readFor(ModulationTargets::lfoTarget(instance, ModulationTargets::lfoTimebaseOffset));
 
-    curveEntry    = domainState.resolve(DomainStateConfigs::lfo1CurveID);
-    triggerEntry  = domainState.resolve(DomainStateConfigs::lfo1TriggerID);
-    divisionEntry = domainState.resolve(DomainStateConfigs::lfo1DivisionID);
+    curveEntry    = domainState.resolve(DomainStateConfigs::lfoCurveID(instance));
+    triggerEntry  = domainState.resolve(DomainStateConfigs::lfoTriggerID(instance));
+    divisionEntry = domainState.resolve(DomainStateConfigs::lfoDivisionID(instance));
 
     // Loaded here as well as on every version change, so a source asked for a value before its first
     // advance() answers the drawn curve rather than DrawableCurve's own flat default.

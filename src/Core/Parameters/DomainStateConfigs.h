@@ -707,6 +707,21 @@ public:
     /** Whether a drag in the LFO's curve editor lands on that grid. */
     static inline juce::String lfo1SnapID = "lfo1Snap";
 
+    /** LFO `instance`'s ID for `name`, 0-based. */
+    static juce::String lfoEntryID(const int instance, const char* name)
+    {
+        return "lfo" + juce::String(instance + 1) + name;
+    }
+
+    /** LFO `instance`'s entry IDs, 0-based, so instance 0 is the lfo1 ID above. */
+    static juce::String lfoCurveID(const int instance)    { return lfoEntryID(instance, "Curve"); }
+    static juce::String lfoTimebaseID(const int instance) { return lfoEntryID(instance, "Timebase"); }
+    static juce::String lfoTriggerID(const int instance)  { return lfoEntryID(instance, "Trigger"); }
+    static juce::String lfoDivisionID(const int instance) { return lfoEntryID(instance, "Division"); }
+    static juce::String lfoGridXID(const int instance)    { return lfoEntryID(instance, "GridX"); }
+    static juce::String lfoGridYID(const int instance)    { return lfoEntryID(instance, "GridY"); }
+    static juce::String lfoSnapID(const int instance)     { return lfoEntryID(instance, "Snap"); }
+
     /** The mod wheel's remap curve: wheel position in, modulation out, as (point, lane) like the LFO's. */
     static inline juce::String modWheelCurveID = "modWheelCurve";
 
@@ -976,23 +991,26 @@ public:
               Constants::maxModulationAssignments, modStripLaneCount,
               -modAssignmentLaneMax, modAssignmentLaneMax, stripDefault, 0 },
 
-            { ParameterScope::Modulation, lfo1CurveID, Kind::Float,
-              lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints },
-
-            { ParameterScope::Modulation, lfo1TimebaseID, Kind::Enum, 1, 1, 0.0f, lfo1TimebaseMax, alwaysZero },
-            { ParameterScope::Modulation, lfo1TriggerID,  Kind::Enum, 1, 1, 0.0f, lfo1TriggerMax,  alwaysZero },
-            { ParameterScope::Modulation, lfo1DivisionID, Kind::Enum, 1, 1, 0.0f, lfo1DivisionMax, defaultDivision },
-
-            { ParameterScope::Modulation, lfo1GridXID, Kind::Int,
-              1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridX, -1, false },
-            { ParameterScope::Modulation, lfo1GridYID, Kind::Int,
-              1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridY, -1, false },
-
-            { ParameterScope::Modulation, lfo1SnapID, Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse, -1, false },
-
             { ParameterScope::Modulation, modWheelCurveID, Kind::Float,
               lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints }
         };
+
+        for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
+        {
+            declarations.push_back({ ParameterScope::Modulation, lfoCurveID(instance), Kind::Float,
+                                     lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints });
+
+            declarations.push_back({ ParameterScope::Modulation, lfoTimebaseID(instance), Kind::Enum, 1, 1, 0.0f, lfo1TimebaseMax, alwaysZero });
+            declarations.push_back({ ParameterScope::Modulation, lfoTriggerID(instance),  Kind::Enum, 1, 1, 0.0f, lfo1TriggerMax,  alwaysZero });
+            declarations.push_back({ ParameterScope::Modulation, lfoDivisionID(instance), Kind::Enum, 1, 1, 0.0f, lfo1DivisionMax, defaultDivision });
+
+            declarations.push_back({ ParameterScope::Modulation, lfoGridXID(instance), Kind::Int,
+                                     1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridX, -1, false });
+            declarations.push_back({ ParameterScope::Modulation, lfoGridYID(instance), Kind::Int,
+                                     1, 1, (float) lfo1GridMin, (float) lfo1GridMax, defaultGridY, -1, false });
+
+            declarations.push_back({ ParameterScope::Modulation, lfoSnapID(instance), Kind::Bool, 1, 1, 0.0f, 1.0f, alwaysFalse, -1, false });
+        }
 
         // Appended in a loop rather than written out five times, because the only thing that varies
         // between them is the block number in the ID -- the same call the automatable tier's forty

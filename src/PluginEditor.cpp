@@ -156,7 +156,7 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
                                                  modulationUiState.get());
 
     // After the rack, which is its parent, and after the floating layer, which its pop-out opens in.
-    lfoCard = std::make_unique<LfoComponent>(ConfigKeys::Lfo, p.getParameterRegistry(),
+    lfoCard = std::make_unique<LfoComponent>(ConfigKeys::Lfo, 0, p.getParameterRegistry(),
                                              p.getDomainStateRegistry(), domainStateWatcher,
                                              *floatingLayer, modulationUiState.get());
 

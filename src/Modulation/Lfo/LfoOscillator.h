@@ -63,8 +63,9 @@ public:
         @param router      supplies the rate and timebase reads, so both can themselves be modulated.
                            Must have finished binding, which it has by the end of its constructor.
         @param domainState holds the curve, the trigger and the division. Must outlive this.
+        @param instance    which LFO this is, 0-based.
     */
-    LfoOscillator(ModulationRouter& router, DomainStateRegistry& domainState);
+    LfoOscillator(ModulationRouter& router, DomainStateRegistry& domainState, int instance = 0);
 
     /** Stores the sample rate and returns every phase to zero. */
     void prepare(double sampleRate) override;

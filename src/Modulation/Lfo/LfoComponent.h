@@ -65,12 +65,13 @@ public:
         Builds the editor, the control row and the pop-out button.
 
         @param key           which Lfo style to draw with.
+        @param instance      which LFO this card edits, 0-based.
         @param registry      supplies the rate parameter. Not retained beyond construction.
         @param domainState   holds the curve, the grid and the three settings. Must outlive this.
         @param watcher       polls the entries so an edit elsewhere redraws. Must outlive this.
         @param floatingLayer where the pop-out opens. Must outlive this.
     */
-    LfoComponent(ConfigKeys::LfoType key, ParameterRegistry& registry,
+    LfoComponent(ConfigKeys::LfoType key, int instance, ParameterRegistry& registry,
                  DomainStateRegistry& domainState, DomainStateWatcher& watcher,
                  FloatingLayerComponent& floatingLayer, ModulationUiState* modulation = nullptr);
 
@@ -90,6 +91,9 @@ public:
     [[nodiscard]] std::optional<int> getFixedHeight() const override { return config.getFixedHeight(); }
 
 private:
+    /** What the header, the navigation title and the pop-out call this LFO. */
+    [[nodiscard]] juce::String displayName() const;
+
     /** Opens the pop-out, or brings the open one forward. What the pop-out button fires. */
     void togglePopOut();
 
@@ -105,6 +109,8 @@ private:
     // Held by reference so a later style edit is tracked rather than snapshotted, the same way every
     // other configured component holds its config.
     const LfoConfig& config;
+
+    const int instance;
 
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;

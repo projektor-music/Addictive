@@ -63,12 +63,13 @@ namespace
 
 //==============================================================================
 
-LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& registry,
+LfoComponent::LfoComponent(const ConfigKeys::LfoType key, const int instanceNumber, ParameterRegistry& registry,
                            DomainStateRegistry& domainStateReference, DomainStateWatcher& watcherReference,
                            FloatingLayerComponent& floatingLayerReference,
                            ModulationUiState* modulationState)
     : PanelComponent(ConfigFactory::getInstance().getLfoConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getLfoConfig(key)),
+      instance(instanceNumber),
       domainState(domainStateReference),
       watcher(watcherReference),
       floatingLayer(floatingLayerReference),
@@ -78,15 +79,15 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
 
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
-    setTitle("LFO");
+    setTitle(displayName());
 
-    curveEntry    = domainState.resolve(DomainStateConfigs::lfo1CurveID);
-    timebaseEntry = domainState.resolve(DomainStateConfigs::lfo1TimebaseID);
-    triggerEntry  = domainState.resolve(DomainStateConfigs::lfo1TriggerID);
-    divisionEntry = domainState.resolve(DomainStateConfigs::lfo1DivisionID);
-    gridXEntry    = domainState.resolve(DomainStateConfigs::lfo1GridXID);
-    gridYEntry    = domainState.resolve(DomainStateConfigs::lfo1GridYID);
-    snapEntry     = domainState.resolve(DomainStateConfigs::lfo1SnapID);
+    curveEntry    = domainState.resolve(DomainStateConfigs::lfoCurveID(instance));
+    timebaseEntry = domainState.resolve(DomainStateConfigs::lfoTimebaseID(instance));
+    triggerEntry  = domainState.resolve(DomainStateConfigs::lfoTriggerID(instance));
+    divisionEntry = domainState.resolve(DomainStateConfigs::lfoDivisionID(instance));
+    gridXEntry    = domainState.resolve(DomainStateConfigs::lfoGridXID(instance));
+    gridYEntry    = domainState.resolve(DomainStateConfigs::lfoGridYID(instance));
+    snapEntry     = domainState.resolve(DomainStateConfigs::lfoSnapID(instance));
 
     // A grid binding rather than std::nullopt, which is what gives this editor its control strip and
     // its snapping. The strip's own two fields and its toggle are built by the editor from the keys
@@ -119,7 +120,7 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
 
     // Both adapters are built once and kept, so a timebase switch rebuilds only the widget over them.
     if (auto* parameter = registry.getAudioProcessorValueTreeState()
-                                  .getParameter(ParameterConfigs::lfo1RateID))
+                                  .getParameter(ParameterConfigs::lfoRateID(instance)))
         rateEditable = std::make_unique<ApvtsEditableParameter>(*parameter);
 
     divisionEditable = std::make_unique<DomainStateEditableParameter>(
@@ -137,6 +138,7 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
 
     if (auto* strip = getHeader())
     {
+        strip->setTitle(displayName());
         strip->onPopOut = [this] { togglePopOut(); };
 
         if (auto* popOut = strip->getPopOutButton())
@@ -168,6 +170,11 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, ParameterRegistry& reg
     // Last in the constructor body, and never from a base: a virtual call during base construction
     // would dispatch to the base's fixed-size getters rather than this class's.
     applyFixedSizeFromConfig();
+}
+
+juce::String LfoComponent::displayName() const
+{
+    return "LFO " + juce::String(instance + 1);
 }
 
 LfoComponent::~LfoComponent()
@@ -224,10 +231,10 @@ void LfoComponent::refreshRateBinding()
     rateField = std::make_unique<TextLabelDraggableComponent>(config.getRateFieldKey(), *editable);
 
     // Wired here rather than once at construction, because the widget is rebuilt on every crossing
-    // of the Hertz boundary. The TARGET is the same either way: Lfo1_Rate names the LFO's rate, and
-    // which of the two adapters is behind the field is a display choice rather than a different value.
+    // of the Hertz boundary. The TARGET is the same either way: it names the LFO's rate, and which of
+    // the two adapters is behind the field is a display choice rather than a different value.
     if (modulation != nullptr)
-        rateField->wireModulation(*modulation, ModTarget::Lfo1_Rate);
+        rateField->wireModulation(*modulation, ModulationTargets::lfoTarget(instance, ModulationTargets::lfoRateOffset));
 
     addAndMakeVisible(rateField.get());
 
@@ -259,14 +266,7 @@ void LfoComponent::togglePopOut()
     auto popOut = std::make_unique<CurveEditorComponent>(config.getEditorKey(), domainState, watcher,
                                                          curveEntry, grid);
 
-    // The title comes from the card's own header config rather than from a second constant, so the
-    // window and the card cannot end up naming the LFO two different things.
-    const auto& panelConfig = ConfigFactory::getInstance().getPanelConfig(config.getPanelKey());
-    const auto title = panelConfig.hasHeader()
-        ? ConfigFactory::getInstance().getHeaderConfig(panelConfig.getHeaderKey()).getName()
-        : juce::String();
-
-    const auto id = floatingLayer.open(std::move(popOut), title, this);
+    const auto id = floatingLayer.open(std::move(popOut), displayName(), this);
 
     // A key press opened it, so the selection follows into the window.
     if (Navigable::isKeyboardActivationInProgress())

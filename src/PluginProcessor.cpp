@@ -26,7 +26,6 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
         .withOutput("Output", juce::AudioChannelSet::stereo(), true)
 #endif
     ), registry(*this, tempoSource), effectsPatch(domainState, registry), modulationRouter(registry, domainState),
-      lfoOscillator(modulationRouter, domainState),
       modWheelSource(registry, domainState),
       overtoneEngine(registry, domainState, modulationRouter),
       effectsEngine(effectsPatch, registry, domainState, modulationRouter, tempoSource, overtoneEngine.getLastTriggeredNote()),
@@ -35,7 +34,12 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
 {
     // Registered here rather than in the router's own constructor, because the router holds sources
     // by reference and owns none of them -- which is what lets a test drive it with fakes.
-    modulationRouter.addSource(ModulationSourceId::Lfo1, lfoOscillator);
+    for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
+    {
+        lfoOscillators[(size_t) instance] = std::make_unique<LfoOscillator>(modulationRouter, domainState, instance);
+        modulationRouter.addSource(ModulationTargets::lfoSource(instance), *lfoOscillators[(size_t) instance]);
+    }
+
     modulationRouter.addSource(ModulationSourceId::ModWheel, modWheelSource);
     modulationRouter.addSource(ModulationSourceId::AmpEnv, overtoneEngine.getAmpEnvelopeSource());
 
@@ -368,9 +372,9 @@ TempoSource& AddictiveAudioProcessor::getTempoSource() noexcept
     return tempoSource;
 }
 
-const LfoOscillator& AddictiveAudioProcessor::getLfoOscillator() const noexcept
+const LfoOscillator& AddictiveAudioProcessor::getLfoOscillator(const int instance) const noexcept
 {
-    return lfoOscillator;
+    return *lfoOscillators[(size_t) instance];
 }
 
 void AddictiveAudioProcessor::applyHostWheels(const juce::MidiBuffer& midi)

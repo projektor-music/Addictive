@@ -327,6 +327,13 @@ public:
         as a tone -- past that is the oscillator's job, not a modulator's.
     */
     static inline juce::String lfo1RateID = "lfo1Rate";
+
+    /** LFO `instance`'s rate ID, 0-based, so instance 0 is lfo1RateID. */
+    static juce::String lfoRateID(const int instance)
+    {
+        return "lfo" + juce::String(instance + 1) + "Rate";
+    }
+
     static inline float lfo1RateMinHz     = 0.01f;
     static inline float lfo1RateMaxHz     = 40.0f;
     static inline float lfo1RateDefaultHz = 4.0f;

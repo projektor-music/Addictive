@@ -172,7 +172,7 @@ public:
         must not be able to drive it, since the render is its only writer. Valid for as long as this
         processor is.
     */
-    [[nodiscard]] const LfoOscillator& getLfoOscillator() const noexcept;
+    [[nodiscard]] const LfoOscillator& getLfoOscillator(int instance = 0) const noexcept;
 
     /** The on-screen and computer-keyboard note input, for the keyboard strip. Valid for as long as this processor is. */
     [[nodiscard]] KeyboardInput& getKeyboardInput() noexcept;
@@ -229,7 +229,8 @@ private:
     // Below the router in the declaration order only because it is registered WITH the router rather
     // than resolved against it; it resolves against the two registries above, exactly as the router
     // does, so those two are what its position is load-bearing against.
-    LfoOscillator lfoOscillator;
+    // Built in the constructor body, like envelopeSources below.
+    std::array<std::unique_ptr<LfoOscillator>, Constants::modulatorInstanceCap> lfoOscillators;
 
     // Registered with the router beside the LFO, and resolved against both registries the same way.
     ModWheelSource modWheelSource;

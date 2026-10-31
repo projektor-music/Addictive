@@ -198,6 +198,21 @@ public:
         return (ModulationSourceId) ((int) ModulationSourceId::Env1 + instance);
     }
 
+    /** Where LFO 2 onward's numbers start; LFO 1 keeps its frozen block-5 pair. */
+    static constexpr int lfoTargetBase = 4096;
+
+    /** The stride between two LFOs. */
+    static constexpr int lfoTargetStride = 16;
+
+    enum LfoTargetOffset { lfoRateOffset = 0, lfoTimebaseOffset };
+
+    /** LFO `instance`'s value at `offset`: Lfo1_Rate + offset for instance 0, computed above that. */
+    [[nodiscard]] static constexpr ModTarget lfoTarget(const int instance, const int offset) noexcept
+    {
+        return instance == 0 ? (ModTarget) ((int) ModTarget::Lfo1_Rate + offset)
+                             : (ModTarget) (lfoTargetBase + (instance - 1) * lfoTargetStride + offset);
+    }
+
     /** LFO `instance`'s source id. @param instance 0-based. */
     [[nodiscard]] static constexpr ModulationSourceId lfoSource(const int instance) noexcept
     {
@@ -356,9 +371,13 @@ public:
     static_assert(depthTargetOffset + largestTargetNumber * depthSlotsPerTarget + depthSlotsPerTarget - 1 < extendedDepthOffset,
                   "the classic depth numbers have grown into the extended family");
 
-    // An envelope past the effect base would make its numbers read as an effect's.
-    static_assert(envelopeTargetBase + Constants::modulatorInstanceCap * envelopeTargetStride - 1 < effectTargetBase,
-                  "the envelopes have grown into the effect targets' numbers");
+    // An envelope past the LFO base would make its numbers read as an LFO's.
+    static_assert(envelopeTargetBase + Constants::modulatorInstanceCap * envelopeTargetStride - 1 < lfoTargetBase,
+                  "the envelopes have grown into the LFO targets' numbers");
+
+    // An LFO past the effect base would make its numbers read as an effect's.
+    static_assert(lfoTargetBase + (Constants::modulatorInstanceCap - 1) * lfoTargetStride - 1 < effectTargetBase,
+                  "the LFOs have grown into the effect targets' numbers");
 
     /** The largest depth number: the largest real target's last extended source's last occurrence. */
     static constexpr int largestDepthTargetNumber =
