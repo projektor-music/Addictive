@@ -104,3 +104,4 @@ module 32–34; the anchor envelope's eight parameters 48–55; LFO 1's two 64�
 
 - New source ids got a second depth-number family above `extendedDepthOffset`, because widening `depthSourceStride` would have moved every saved depth number.
 - The envelopes own a block at `envelopeTargetBase`, computed like the insert blocks, with a doubled stride for room.
+- LFO 2 onward own a block at `lfoTargetBase`, because LFO 1's frozen pair has no room for siblings.

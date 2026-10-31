@@ -897,6 +897,10 @@ curve on.
   the same rule from the other side: it divides an axis into **equal** steps, so a section whose axis is
   not evenly divisible — the remap's logarithmic harmonic axis — simply passes no grid.
 
+### A modulator is added and removed only through ModulatorRoster (settled 2026-10-31)
+
+`ModulatorRoster` is the one writer of the order entry, so its reset and assignment cleanup cannot be skipped.
+
 ### Modulation resolves at read, never by writing a value back (settled 2026-09-13, built the same day)
 
 **In force now.** Two rules, both about where a modulated number is allowed to exist.

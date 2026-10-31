@@ -107,3 +107,7 @@ Exhaustive.
 Since 2026-10-18 a rounded background bar fills the padded row, 4 px below the strip's top and 4 px above its bottom (2026-10-17 question round).
 
 Each chip's bottom edge rises 3 px while its top stays, so the bar shows below every chip and in the gaps (TODO 2026-10-17, later testing).
+
+## 2026-10-31: the bar follows the roster
+
+- Chips rebuild from the present list and scroll sideways, since 18 chips at 84 px exceed the dock.
