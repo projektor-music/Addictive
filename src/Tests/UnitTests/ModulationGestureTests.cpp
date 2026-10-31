@@ -22,7 +22,10 @@
 #include "Modulation/Matrix/ModMatrixComponent.h"
 #include "Modulation/Matrix/ModMatrixStripComponent.h"
 #include "Modulation/Modulatable.h"
+#include "Graphics/Components/General/FloatingLayerComponent.h"
+#include "Graphics/Components/General/HeaderComponent.h"
 #include "Modulation/ModulationBarComponent.h"
+#include "Modulation/ModulatorRackComponent.h"
 #include "Modulation/ModulationChipComponent.h"
 #include "Modulation/ModulationRouter.h"
 #include "Modulation/ModulationTargets.h"
@@ -313,6 +316,51 @@ public:
             expect(fixture.state.getArmed() == ModulationSourceId::Lfo1, "an unrelated removal disarmed");
         }
 
+        beginTest("the rack follows the roster, and closing a card with assignments asks first");
+        {
+            Fixture fixture;
+            auto& roster = fixture.processor.getModulatorRoster();
+
+            fixture.state.setRoster(&roster);
+
+            FloatingLayerComponent layer;
+            juce::Component host;
+
+            ModulatorRackComponent rack(roster, fixture.processor.getParameterRegistry(),
+                                        fixture.processor.getDomainStateRegistry(), fixture.watcher, layer, fixture.state);
+            host.addChildComponent(rack);
+
+            const int emptyWidth = rack.getRequiredWidth();
+
+            int changes = 0;
+            rack.onRosterChanged = [&changes] { ++changes; };
+
+            const auto envelope = roster.add(ModulatorRoster::Type::Envelope);
+            const auto lfo = roster.add(ModulatorRoster::Type::Lfo);
+            rack.sync();
+
+            expect(rack.findCard(envelope) != nullptr, "sync() built no card");
+            expect(rack.findCard(lfo) != nullptr, "sync() built no card");
+            expect(rack.findCard(envelope)->getX() < rack.findCard(lfo)->getX(), "cards are not in creation order");
+            expect(rack.getRequiredWidth() > emptyWidth);
+            expectEquals(changes, 1);
+
+            rack.sync();
+            expectEquals(changes, 1, "a sync with nothing to do fired");
+
+            fixture.router.assign(lfo, ModTarget::Osc1_Cent, 0.5f, false);
+            rack.findCard(lfo)->getHeader()->onClose();
+            expect(roster.contains(lfo), "a close with assignments removed without asking");
+
+            rack.findCard(envelope)->getHeader()->onClose();
+            expect(! roster.contains(envelope), "a close with no assignments asked");
+
+            fixture.state.arm(envelope);
+            rack.sync();
+            expect(rack.findCard(envelope) == nullptr, "sync() kept a removed card");
+            expect(fixture.state.getArmed() == ModulationSourceId::None, "a destroyed card's modulator stayed armed");
+        }
+
         beginTest("the bar's rebuild follows the roster");
         {
             Fixture fixture;
@@ -435,6 +483,9 @@ public:
             processor.getDomainStateRegistry().set(
                 processor.getDomainStateRegistry().resolve(DomainStateConfigs::chainOccupantID),
                 occupiedBlock, (float) (int) HarmonicInsertTypeInfo::Type::Remap);
+
+            // An LFO added for the same reason: Init's rack holds no card to find.
+            processor.getModulatorRoster().add(ModulatorRoster::Type::Lfo);
 
             AddictiveAudioProcessorEditor editor(processor);
 

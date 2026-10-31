@@ -345,6 +345,12 @@ private:
 
         {
             AddictiveAudioProcessor processor;
+
+            // One card of each type, so every card is in the live tree.
+            processor.getModulatorRoster().add(ModulatorRoster::Type::Lfo);
+            processor.getModulatorRoster().add(ModulatorRoster::Type::Envelope);
+            processor.getModulatorRoster().add(ModulatorRoster::Type::ModWheel);
+
             AddictiveAudioProcessorEditor editor(processor);
             check(processor, editor);
         }

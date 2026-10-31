@@ -506,10 +506,14 @@ void InsertSlotComponent::paint(juce::Graphics& g)
 
 void InsertSlotComponent::paintDummy(juce::Graphics& g) const
 {
+    paintDummySquare(g, getDummyBounds(), config);
+}
+
+void InsertSlotComponent::paintDummySquare(juce::Graphics& g, const juce::Rectangle<int> square,
+                                           const InsertSlotConfig& config)
+{
     const auto& dummy = ConfigFactory::getInstance().getStateColorConfig(config.getDummyKey());
     g.setColour(ColorManager::getInstance().get(dummy.getBase()));
-
-    const auto square = getDummyBounds();
 
     g.drawRect(square, 1);
 

@@ -48,10 +48,10 @@ public:
     /**
         Resolves `key`'s config and builds one chip per present modulator.
 
-        @param key   which bar style to draw with.
-        @param state the editor's modulation state. Held by reference; must outlive this component.
+        @param key        which bar style to draw with.
+        @param stateToUse the editor's modulation state. Held by reference; must outlive this component.
     */
-    ModulationBarComponent(ConfigKeys::ModulationBarType key, ModulationUiState& state);
+    ModulationBarComponent(ConfigKeys::ModulationBarType key, ModulationUiState& stateToUse);
 
     ~ModulationBarComponent() override;
 

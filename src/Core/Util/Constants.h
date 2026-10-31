@@ -300,6 +300,9 @@ public:
     /** How many instances of one modulator type a patch can hold. */
     static constexpr int modulatorInstanceCap = 8;
 
+    /** The width of the rack's '+' card. */
+    static constexpr int modulatorAddCardWidth = 44;
+
     /** How many cables one node may carry, which bounds the per-cable parameters a node pre-allocates. */
     static constexpr int effectCablesPerNode = 8;
 

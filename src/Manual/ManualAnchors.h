@@ -89,6 +89,7 @@ namespace ManualAnchors
 
     inline const juce::String modulation { "modulation" };
     inline const juce::String modulationChip { "modulation.chip" };
+    inline const juce::String modulatorAdd { "modulation.add" };
 
     inline const juce::String ampEnv { "ampEnv" };
     inline const juce::String ampEnvGraph { "ampEnv.graph" };

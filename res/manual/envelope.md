@@ -2,7 +2,7 @@
 
 ### Beginner
 
-Shapes any parameter over the life of a note, without touching the note's volume.
+Shapes any parameter over the life of a note, without touching the note's volume. Press its X to remove it.
 
 ### Advanced
 

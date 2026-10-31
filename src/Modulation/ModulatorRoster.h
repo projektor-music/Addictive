@@ -33,6 +33,7 @@ class ModulatorRoster
 public:
     enum class Type { Lfo, Envelope, ModWheel };
 
+    /** Resolves the order entry; all three references must outlive this. */
     ModulatorRoster(ModulationRouter& router, ParameterRegistry& registry, DomainStateRegistry& domainState);
 
     /** The modulators held, in creation order. */

@@ -83,15 +83,14 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     // Before every component that takes it, which is all but the tab buttons and the preset browser.
     modulationUiState = std::make_unique<ModulationUiState>(p.getModulationRouter(), domainStateWatcher);
+    modulationUiState->setRoster(&p.getModulatorRoster());
 
     modulationBar = std::make_unique<ModulationBarComponent>(ConfigKeys::ModulationBar, *modulationUiState);
 
     modulatorPanel = std::make_unique<PanelComponent>(ConfigKeys::ModulationPanel);
     ManualAnchor::set(*modulatorPanel, ManualAnchors::modulation);
     modulatorRack  = std::make_unique<PanelComponent>(ConfigKeys::ModulatorRackPanel);
-    modulatorRackContent = std::make_unique<juce::Component>();
     modulatorRackViewport = std::make_unique<ViewportHorizontalComponent>(ConfigKeys::ModulatorRackViewportHorizontal);
-    modulatorRackViewport->setViewedComponent(modulatorRackContent.get(), false);
 
     // No bar at all: the standard keeps scrollbars out of layout, and the wheel is how the rack travels.
     modulatorRackViewport->setScrollBarsShown(false, false, false, true);
@@ -113,6 +112,25 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // buttons, whose lambdas capture it. Added to the editor last (further down) so it sits in front
     // of every panel.
     floatingLayer = std::make_unique<FloatingLayerComponent>();
+
+    modulatorRackContent = std::make_unique<ModulatorRackComponent>(p.getModulatorRoster(), p.getParameterRegistry(),
+                                                                    p.getDomainStateRegistry(), domainStateWatcher,
+                                                                    *floatingLayer, *modulationUiState);
+    modulatorRackViewport->setViewedComponent(modulatorRackContent.get(), false);
+
+    modulatorRackContent->onRosterChanged = [this]
+    {
+        modulationBar->rebuild();
+        layoutModulatorDock();
+    };
+
+    modulatorRackContent->onCardAdded = [this](const ModulationSourceId source)
+    {
+        if (const auto* card = modulatorRackContent->findCard(source))
+            modulatorRackViewport->setViewPosition(juce::jmax(0, card->getBoundsInParent().getRight()
+                                                                     + Constants::modulatorRackInset
+                                                                     - modulatorRackViewport->getWidth()), 0);
+    };
 
     effectUiContext = std::make_unique<EffectUiContext>(EffectUiContext { p.getParameterRegistry(), p.getDomainStateRegistry(),
                                                                           domainStateWatcher, p.getEffectsPatch(),
@@ -154,17 +172,6 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, AhdsrBinding::ampEnvelope(), p.getParameterRegistry(),
                                                  modulationUiState.get());
-
-    // After the rack, which is its parent, and after the floating layer, which its pop-out opens in.
-    lfoCard = std::make_unique<LfoComponent>(ConfigKeys::Lfo, 0, p.getParameterRegistry(),
-                                             p.getDomainStateRegistry(), domainStateWatcher,
-                                             *floatingLayer, modulationUiState.get());
-
-    modWheelCard = std::make_unique<ModWheelComponent>(ConfigKeys::ModWheel, p.getParameterRegistry(),
-                                                       p.getDomainStateRegistry(), domainStateWatcher);
-
-    envelopeCard = std::make_unique<AhdsrComponent>(ConfigKeys::Envelope, AhdsrBinding::envelope(0), p.getParameterRegistry(),
-                                                    modulationUiState.get());
 
     generateTabButton =std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Generate");
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Mix");
@@ -281,15 +288,6 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     ahdsrCard.get()->setVisible(true);
     modulatorPanel->addChildComponent(ahdsrCard.get());
-
-    lfoCard.get()->setVisible(true);
-    modulatorRackContent->addChildComponent(lfoCard.get());
-
-    modWheelCard->setVisible(true);
-    modulatorRackContent->addChildComponent(modWheelCard.get());
-
-    envelopeCard->setVisible(true);
-    modulatorRackContent->addChildComponent(envelopeCard.get());
 
     generateTabButton.get()->setVisible(true);
     mixTabButton.get()->setVisible(true);
@@ -543,16 +541,11 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     modulatorRackViewport->setBounds(modulatorRack->getLocalBounds().reduced(outline));
 
     // The same inset on both axes, measured from the rack's edge, and the rack's bottom gap is that
-    // inset too -- an equal gap on three sides is what lands the LFO's top and bottom edges exactly
+    // inset too -- an equal gap on three sides is what lands the cards' top and bottom edges exactly
     // on the envelope's.
     const int inset = Constants::modulatorRackInset - outline;
-    lfoCard->setTopLeftPosition(inset, inset);
-    modWheelCard->setTopLeftPosition(lfoCard->getRight() + Constants::modulatorRackInset, inset);
-    envelopeCard->setTopLeftPosition(modWheelCard->getRight() + Constants::modulatorRackInset, inset);
-
-    // The row's own width plus the inset after its last card, so scrolling to the end mirrors the start.
-    const int rowWidth = envelopeCard->getBoundsInParent().getRight() + inset;
-    modulatorRackContent->setSize(juce::jmax(rowWidth, modulatorRackViewport->getWidth()),
+    modulatorRackContent->setInset(inset);
+    modulatorRackContent->setSize(juce::jmax(modulatorRackContent->getRequiredWidth(), modulatorRackViewport->getWidth()),
                                   modulatorRackViewport->getHeight());
 }
 

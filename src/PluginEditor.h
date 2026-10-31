@@ -41,6 +41,7 @@
 #include "Modulation/ModWheel/ModWheelComponent.h"
 #include "Modulation/Modulatable.h"
 #include "Modulation/ModulationBarComponent.h"
+#include "Modulation/ModulatorRackComponent.h"
 #include "Modulation/ModulationUiState.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Canvas/EffectsCanvasComponent.h"
@@ -310,8 +311,7 @@ private:
     // Where every modulator other than the anchor envelope spawns.
     std::unique_ptr<PanelComponent>  modulatorRack;
 
-    // The row of cards inside the rack's outline, scrolled sideways when it is wider than the rack.
-    std::unique_ptr<juce::Component> modulatorRackContent;
+    // Scrolls the row of cards sideways when it is wider than the rack.
     std::unique_ptr<ViewportHorizontalComponent> modulatorRackViewport;
 
     // The anchor amplitude envelope, docked into modulatorPanel's left edge as its first real
@@ -329,17 +329,14 @@ private:
     */
     std::unique_ptr<FloatingLayerComponent> floatingLayer;
 
-    // The rack's cards. Parented to the rack's scrolled content rather than to the panel, unlike the
-    // anchor card beside it, because the rack is what scrolls them.
+    // The row of cards inside the rack's outline.
     //
-    // Declared AFTER the layer, and that is load-bearing rather than arbitrary: it closes its
+    // Declared AFTER the layer, and that is load-bearing rather than arbitrary: an LFO card closes its
     // pop-out from its own destructor, and members are destroyed in reverse declaration order -- so
-    // a card declared above the layer would reach into one already gone. It does not contradict the
+    // a rack declared above the layer would reach into one already gone. It does not contradict the
     // layer's own "declared last" note, which is about the editor's OWN children; this one belongs
     // to the rack.
-    std::unique_ptr<LfoComponent>    lfoCard;
-    std::unique_ptr<ModWheelComponent> modWheelCard;
-    std::unique_ptr<AhdsrComponent> envelopeCard;
+    std::unique_ptr<ModulatorRackComponent> modulatorRackContent;
 
     std::unique_ptr<ButtonTextComponent> generateTabButton;
     std::unique_ptr<ButtonTextComponent> mixTabButton;

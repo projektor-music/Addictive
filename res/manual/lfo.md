@@ -2,7 +2,7 @@
 
 ### Beginner
 
-A low-frequency oscillator that repeats a curve you draw, for movement over time.
+A low-frequency oscillator that repeats a curve you draw, for movement over time. Press its X to remove it.
 
 ### Advanced
 

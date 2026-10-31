@@ -2,7 +2,7 @@
 
 ### Beginner
 
-The mod wheel as a modulator: its curve turns the wheel's position into the amount it modulates.
+The mod wheel as a modulator: its curve turns the wheel's position into the amount it modulates. Press its X to remove it.
 
 ### Advanced
 

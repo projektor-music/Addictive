@@ -12,6 +12,20 @@ A control's own value draws in grey; the focused modulator's range shows over it
 
 Modulation is added on top of a control's value as it is read and never written back, so removing an assignment restores the sound exactly; up to 128 assignments exist at once. Set each control where the sound should rest first, then add modulation around that point.
 
+## Add Modulator {#modulation.add}
+
+### Beginner
+
+Click the + at the end of the rack to add an LFO, an Envelope or the Mod Wheel to the patch.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+A patch holds up to eight LFOs, eight Envelopes and one Mod Wheel; a type at its limit shows dimmed. A new modulator takes the lowest free number and starts from its defaults, and a modulator not in the patch costs no processing.
+
 ## Modulator Chip {#modulation.chip}
 
 ### Beginner

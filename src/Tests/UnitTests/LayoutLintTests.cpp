@@ -114,6 +114,11 @@ public:
         {
             AddictiveAudioProcessor processor;
 
+            // One card of each type, so the rack has everything to lay out.
+            processor.getModulatorRoster().add(ModulatorRoster::Type::Lfo);
+            processor.getModulatorRoster().add(ModulatorRoster::Type::Envelope);
+            processor.getModulatorRoster().add(ModulatorRoster::Type::ModWheel);
+
             // Two cards, so the Assign tab has something to lay out.
             processor.getModulationRouter().assign(ModulationSourceId::AmpEnv, ModTarget::Osc1_OutputVolume, 0.5f, false);
             processor.getModulationRouter().assign(ModulationSourceId::Lfo1, ModTarget::Osc1_Cent, 0.3f, true);

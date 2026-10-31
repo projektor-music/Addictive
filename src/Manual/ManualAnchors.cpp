@@ -63,6 +63,7 @@ juce::StringArray ManualAnchors::all()
              remap,
              modulation,
              modulationChip,
+             modulatorAdd,
              ampEnv,
              ampEnvGraph,
              ampEnvFit,

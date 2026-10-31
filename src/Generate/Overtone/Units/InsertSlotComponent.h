@@ -136,6 +136,9 @@ public:
     /** Opens the picker when empty; an occupied slot does nothing, since its pop-out button opens the editor. */
     bool activate() override;
 
+    /** Draws the empty state's square and "+" in `square`, for any surface that adds something. */
+    static void paintDummySquare(juce::Graphics& g, juce::Rectangle<int> square, const InsertSlotConfig& config);
+
     /** Opens the move menu, as a right click on the header does. */
     bool activateAlternative() override;
 

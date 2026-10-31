@@ -1481,17 +1481,17 @@ ConfigFactory::ConfigFactory()
 
     // The LFO card's strip, with its pop-out button.
     headerConfigs.emplace(LfoHeader,
-        HeaderConfig(std::nullopt, std::nullopt, std::nullopt, PopOutButton,
+        HeaderConfig(CloseButton, std::nullopt, std::nullopt, PopOutButton,
                      "LFO 1", LfoHeader_Text, LfoHeader_OutlineMain,
                      ModulatorAccent_Lfo, false, 1.0f, 5, 20));
 
     headerConfigs.emplace(ModWheelHeader,
-        HeaderConfig(std::nullopt, std::nullopt, std::nullopt, std::nullopt,
+        HeaderConfig(CloseButton, std::nullopt, std::nullopt, std::nullopt,
                      "Mod Wheel", LfoHeader_Text, LfoHeader_OutlineMain,
                      ModulatorAccent_ModWheel, false, 1.0f, 5, 20));
 
     headerConfigs.emplace(EnvelopeHeader,
-        HeaderConfig(std::nullopt, std::nullopt, std::nullopt, std::nullopt,
+        HeaderConfig(CloseButton, std::nullopt, std::nullopt, std::nullopt,
                      "Env", LfoHeader_Text, LfoHeader_OutlineMain,
                      ModulatorAccent_AmpEnv, false, 1.0f, 5, 20));
 

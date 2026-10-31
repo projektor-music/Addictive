@@ -207,18 +207,18 @@ public:
     */
     [[nodiscard]] int getContentTop() const;
 
-protected:
-    const PanelConfig& config;
-
     /**
         This panel's header strip, or nullptr when its config declares none.
 
-        A read-only accessor rather than protected ownership: a subclass may need to restyle its own
-        header at runtime -- an insert slot retitles its header to whatever effect occupies it, and
-        rewires the close button to empty the slot rather than delete the panel -- but nothing but
-        this class may create, destroy or reposition it.
+        A read-only accessor rather than protected ownership: an owner may need to restyle a header at
+        runtime -- an insert slot retitles its header to whatever effect occupies it, and rewires the
+        close button to empty the slot rather than delete the panel -- but nothing but this class may
+        create, destroy or reposition it.
     */
     [[nodiscard]] HeaderComponent* getHeader() const noexcept { return header.get(); }
+
+protected:
+    const PanelConfig& config;
 
 private:
 

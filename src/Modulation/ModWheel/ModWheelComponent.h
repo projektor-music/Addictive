@@ -29,7 +29,7 @@
 /**
     The mod wheel's card in the modulator rack: a header and the remap graph, with a marker following the wheel.
 
-    Always present, like the anchor envelope. Polls the wheel parameter, so the marker follows the strip,
+    Polls the wheel parameter, so the marker follows the strip,
     host automation and a hardware wheel alike.
 */
 class ModWheelComponent  : public PanelComponent,
