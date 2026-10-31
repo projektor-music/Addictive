@@ -933,6 +933,13 @@ ConfigFactory::ConfigFactory()
                     0.62f, 14, 18, 10,
                     357, 204, AhdsrCard_Padding));
 
+    ahdsrConfigs.emplace(Envelope,
+        AhdsrConfig(EnvelopePanel, AhdsrGraph, AhdsrKnob,
+                    AhdsrTextLabelDraggable, AhdsrTextLabelDraggable_Sustain, AhdsrTextLabelStatic,
+                    AhdsrScrollBarHorizontal,
+                    0.57f, 14, 18, 10,
+                    357, 204, EnvelopeCard_Padding));
+
     // Most numbers here are still first drafts for the interface-approval gate rather than settled
     // values. The two describing the horizontal axis are the ones worth understanding, and they are
     // in different units. 80px of sustain plateau is a width with no duration behind it, since
@@ -1139,6 +1146,7 @@ ConfigFactory::ConfigFactory()
     edgeConfigs.emplace(ModulationChip_Margin, EdgeConfig(0));
     // The card's sides keep their inset and its vertical bands give theirs to the graph.
     edgeConfigs.emplace(LfoCard_Padding, EdgeConfig(4, 8, 4, 8));
+    edgeConfigs.emplace(EnvelopeCard_Padding, EdgeConfig(4));
     edgeConfigs.emplace(LfoTextLabelDraggable_Margin, EdgeConfig(2));
     edgeConfigs.emplace(LfoMenuDropdown_Margin, EdgeConfig(2));
     edgeConfigs.emplace(AhdsrKnob_Margin, EdgeConfig(2));
@@ -1482,6 +1490,11 @@ ConfigFactory::ConfigFactory()
                      "Mod Wheel", LfoHeader_Text, LfoHeader_OutlineMain,
                      ModulatorAccent_ModWheel, false, 1.0f, 5, 20));
 
+    headerConfigs.emplace(EnvelopeHeader,
+        HeaderConfig(std::nullopt, std::nullopt, std::nullopt, std::nullopt,
+                     "Env", LfoHeader_Text, LfoHeader_OutlineMain,
+                     ModulatorAccent_AmpEnv, false, 1.0f, 5, 20));
+
     headerConfigs.emplace(ModulationHeader,
         HeaderConfig(std::nullopt, MinimizeButton, PresetBrowserComponent, std::nullopt,
                      "Modulation", ModulationHeader_Text, ModulationHeader_OutlineMain, ModulationHeader_OutlineAccent,
@@ -1769,6 +1782,12 @@ ConfigFactory::ConfigFactory()
                     LfoPanel_Background, LfoPanel_OutlineMain, LfoPanel_OutlineAccent,
                     LfoPanel_Selected, LfoPanel_BackgroundHover, 1.0f,
                     204, 204, LfoCard_Padding));
+
+    panelConfigs.emplace(EnvelopePanel,
+        PanelConfig(EnvelopeHeader,
+                    LfoPanel_Background, LfoPanel_OutlineMain, LfoPanel_OutlineAccent,
+                    LfoPanel_Selected, LfoPanel_BackgroundHover, 1.0f,
+                    357, 204, EnvelopeCard_Padding));
 
     panelConfigs.emplace(ModulatorRackPanel,
         PanelConfig(std::nullopt,

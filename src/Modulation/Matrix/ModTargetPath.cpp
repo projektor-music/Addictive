@@ -89,12 +89,20 @@ std::vector<ModTargetPath::Level> ModTargetPath::of(const ModTarget target, cons
     if (number < (int) ModTarget::Osc1_InsertBase)
         return { { "Modulation" }, { "LFO 1" }, { stripParent(name, "LFO 1") } };
 
-    if (number < ModulationTargets::effectTargetBase)
+    if (number < ModulationTargets::envelopeTargetBase)
     {
         const auto insert = "Insert " + juce::String((number - (int) ModTarget::Osc1_InsertBase)
                                                      / ModulationTargets::insertTargetStride + 1);
 
         return { { "Generate" }, { generatorName }, { "Inserts", false }, { insert }, { stripParent(name, insert) } };
+    }
+
+    if (number < ModulationTargets::effectTargetBase)
+    {
+        const auto env = "Env " + juce::String((number - ModulationTargets::envelopeTargetBase)
+                                               / ModulationTargets::envelopeTargetStride + 1);
+
+        return { { "Modulation" }, { env }, { stripParent(name, env) } };
     }
 
     for (const auto& cable : cables)

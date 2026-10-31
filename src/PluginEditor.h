@@ -339,6 +339,7 @@ private:
     // to the rack.
     std::unique_ptr<LfoComponent>    lfoCard;
     std::unique_ptr<ModWheelComponent> modWheelCard;
+    std::unique_ptr<AhdsrComponent> envelopeCard;
 
     std::unique_ptr<ButtonTextComponent> generateTabButton;
     std::unique_ptr<ButtonTextComponent> mixTabButton;

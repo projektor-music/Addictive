@@ -80,6 +80,7 @@ namespace ConfigKeys
     enum AhdsrType
     {
         Ahdsr,                          // The anchor amplitude envelope card in the modulator panel
+        Envelope,                       // An added envelope's card in the modulator rack
     };
 
     enum AhdsrGraphType
@@ -173,6 +174,7 @@ namespace ConfigKeys
         ModulationChip_Margin,              // Spacing around each chip, which is what keeps two neighbours from touching
         ModulationChipMenuItem_Padding,     // Left inset of a chip menu row's label text from its own edge
         LfoCard_Padding,                    // Inset between the LFO card's border and its editor/control-row split
+        EnvelopeCard_Padding,               // Inset between an added envelope card's border and its graph/knob-row split
         LfoTextLabelStatic_Margin,          // Spacing around each of the LFO card's three descriptor labels
         LfoTextLabelDraggable_Margin,       // Spacing around the LFO card's rate field
         LfoMenuDropdown_Margin,             // Spacing around each of the LFO card's two setting dropdowns
@@ -238,6 +240,7 @@ namespace ConfigKeys
         InsertSlotHeader,               // An insert slot's title strip -- the effect's name, its remove button and its pop-out button
         LfoHeader,                      // The LFO card's own title strip, which names the modulator
         ModWheelHeader,                 // The mod wheel card's title strip
+        EnvelopeHeader,                 // An added envelope card's title strip
         ModulationHeader,               // The header for the modulation panel
         OscillatorHeader,               // The header for the overtone (oscillator) panel
         EffectFaceHeader,               // An effect face's title strip -- name, bypass, pop-out and remove
@@ -294,6 +297,7 @@ namespace ConfigKeys
         InsertSlotPanel,                // One of the chain's five insert slots -- headered, and fixed on neither axis, for the same reason the locked slot is not
         HarmonicGlobalsPanel,           // The harmonic chain's locked slot -- headered, and fixed on neither axis, because the strip derives every slot's size
         LfoPanel,                       // The drawable LFO's card in the modulator rack -- headered, and fixed on both axes
+        EnvelopePanel,                  // An added envelope's card in the modulator rack -- headered, and fixed on both axes
         ModWheelPanel,                  // The mod wheel's card in the modulator rack -- headered, and fixed on both axes
         MainPanel,                      // The root container panel that hosts everything
         ModulationPanel,                // The bottom modulation panel

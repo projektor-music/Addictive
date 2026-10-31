@@ -25,6 +25,7 @@
     - reverb.md
   - modulation.md
     - amp-envelope.md
+    - envelope.md
     - lfo.md
     - mod-wheel.md
     - mod-matrix.md

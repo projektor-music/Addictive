@@ -163,7 +163,10 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     modWheelCard = std::make_unique<ModWheelComponent>(ConfigKeys::ModWheel, p.getParameterRegistry(),
                                                        p.getDomainStateRegistry(), domainStateWatcher);
 
-    generateTabButton = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Generate");
+    envelopeCard = std::make_unique<AhdsrComponent>(ConfigKeys::Envelope, AhdsrBinding::envelope(0), p.getParameterRegistry(),
+                                                    modulationUiState.get());
+
+    generateTabButton =std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Generate");
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Mix");
     effectTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Effect");
     matrixTabButton   = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Assign");
@@ -284,6 +287,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     modWheelCard->setVisible(true);
     modulatorRackContent->addChildComponent(modWheelCard.get());
+
+    envelopeCard->setVisible(true);
+    modulatorRackContent->addChildComponent(envelopeCard.get());
 
     generateTabButton.get()->setVisible(true);
     mixTabButton.get()->setVisible(true);
@@ -537,9 +543,10 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     const int inset = Constants::modulatorRackInset - outline;
     lfoCard->setTopLeftPosition(inset, inset);
     modWheelCard->setTopLeftPosition(lfoCard->getRight() + Constants::modulatorRackInset, inset);
+    envelopeCard->setTopLeftPosition(modWheelCard->getRight() + Constants::modulatorRackInset, inset);
 
     // The row's own width plus the inset after its last card, so scrolling to the end mirrors the start.
-    const int rowWidth = modWheelCard->getBoundsInParent().getRight() + inset;
+    const int rowWidth = envelopeCard->getBoundsInParent().getRight() + inset;
     modulatorRackContent->setSize(juce::jmax(rowWidth, modulatorRackViewport->getWidth()),
                                   modulatorRackViewport->getHeight());
 }

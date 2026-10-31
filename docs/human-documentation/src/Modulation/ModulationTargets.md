@@ -99,3 +99,8 @@ module 32–34; the anchor envelope's eight parameters 48–55; LFO 1's two 64�
 2026-10-24: every target has an amount target at `X + amountTargetOffset`, because the developer wanted a Mod Matrix strip's amount to be modulatable and frozen numbers are what an assignment stores.
 
 **Depth targets numbered by occurrence (2026-10-29).** A depth number now encodes (target, modulator, occurrence) with `maxAssignmentsPerPair` = 4 copies per pair, because the developer wants one copy's range modulatable through its depth by another modulator; saved depth assignments renumber, which the presets-may-break convention allows.
+
+## 2026-10-31: the modulator pools
+
+- New source ids got a second depth-number family above `extendedDepthOffset`, because widening `depthSourceStride` would have moved every saved depth number.
+- The envelopes own a block at `envelopeTargetBase`, computed like the insert blocks, with a doubled stride for room.

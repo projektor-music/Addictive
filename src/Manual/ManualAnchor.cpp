@@ -18,6 +18,17 @@
 namespace
 {
     const juce::Identifier chromeProperty { "manualChrome" };
+
+    /** `storageId` as a modulator's first instance's, because every instance reads one manual entry. */
+    juce::String firstInstanceOf(const juce::String& storageId)
+    {
+        const auto type = storageId.substring(0, 3);
+
+        if ((type == "lfo" || type == "env") && juce::CharacterFunctions::isDigit(storageId[3]))
+            return type + "1" + storageId.substring(4);
+
+        return storageId;
+    }
 }
 
 void ManualAnchor::set(juce::Component& component, const juce::String& anchor)
@@ -32,7 +43,7 @@ juce::String ManualAnchor::of(juce::Component& component)
 
     if (auto* editable = dynamic_cast<ParameterEditable*>(&component))
         if (const auto* parameter = editable->getEditableParameter())
-            return parameter->getStorageId();
+            return firstInstanceOf(parameter->getStorageId());
 
     return {};
 }

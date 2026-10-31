@@ -526,7 +526,11 @@ The split is deliberate rather than drift — a tension is what you adjust, a sh
 
 ### Anchor AHDSR
 
-The always-present, per-voice amplitude envelope every note passes through — "global" in identity only; it *is* the per-voice VCA. Fixed in place: it cannot be deleted or reordered like a modulator card, which is why it is rendered in the modulator panel's own chrome colour rather than in a modulator type-colour. Because its limitations become the instrument's limitations, it carries five stages including Hold rather than the usual four. Its parameters are prefixed `ampEnv`, which distinguishes it from the generic AHDSR modulators that will be slot-numbered when they arrive.
+The always-present, per-voice amplitude envelope every note passes through — "global" in identity only; it *is* the per-voice VCA. Fixed in place: it cannot be deleted or reordered like a modulator card, which is why it is rendered in the modulator panel's own chrome colour rather than in a modulator type-colour. Because its limitations become the instrument's limitations, it carries five stages including Hold rather than the usual four. Its parameters are prefixed `ampEnv`, which distinguishes it from the added envelopes, numbered `env1` to `env8`.
+
+### Envelope (modulator)
+
+An added per-voice AHDSR modulator, up to eight per patch, shaping whatever it is assigned to and never the note's volume unless assigned there; its sustain is a percentage defaulting to 0, where the Anchor AHDSR's is decibels. See `docs/plugin-vision.md` §4.5 "Dynamic modulators".
 
 ### Visible span
 

@@ -43,6 +43,7 @@ const std::vector<ModulationUiState::SourceDescription>& ModulationUiState::getS
     static const std::vector<SourceDescription> sources {
         { ModulationSourceId::AmpEnv, "Amp Env", ConfigKeys::ModulatorAccent_AmpEnv },
         { ModulationSourceId::Lfo1,   "LFO 1",   ConfigKeys::ModulatorAccent_Lfo },
+        { ModulationSourceId::Env1,   "Env 1",   ConfigKeys::ModulatorAccent_AmpEnv },
         { ModulationSourceId::ModWheel, "Mod Wheel", ConfigKeys::ModulatorAccent_ModWheel }
     };
 
