@@ -62,6 +62,9 @@ struct MenuNode
     /** Whether this leaf draws a checkbox in front of its label, and its state; std::nullopt draws none. */
     std::optional<bool> checked;
 
+    /** Whether this entry can be chosen; a disabled one draws dimmed and ignores the pointer and the keyboard. */
+    bool enabled = true;
+
     /** Whether this entry opens a submenu rather than being selectable. */
     [[nodiscard]] bool isFolder() const { return ! children.empty(); }
 };

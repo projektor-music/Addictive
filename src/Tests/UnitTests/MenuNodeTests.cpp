@@ -8,7 +8,9 @@
 
 #include <JuceHeader.h>
 
+#include "Graphics/Components/Interactive/MenuListComponent.h"
 #include "Graphics/Components/Interactive/MenuNode.h"
+#include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Units/MenuStepperComponent.h"
 
 //==============================================================================
@@ -29,6 +31,22 @@ public:
 
     void runTest() override
     {
+        beginTest("a disabled leaf cannot be chosen from the keyboard");
+        {
+            auto& factory = ConfigFactory::getInstance();
+            MenuListComponent list(factory.getMenuDropdownConfig(factory.getInsertSlotConfig(ConfigKeys::InsertSlotComponent).getPickerKey()));
+
+            MenuNode disabled { "Off", "off", {} };
+            disabled.enabled = false;
+
+            int dispatched = 0;
+            list.setNodes({ disabled }, [&dispatched](const juce::String&, bool) { ++dispatched; });
+            list.moveHighlight(1);
+
+            expect(! list.chooseHighlighted());
+            expectEquals(dispatched, 0);
+        }
+
         beginTest("children alone decide whether an entry is a folder");
         {
             const MenuNode leaf { "Init", "init", {} };

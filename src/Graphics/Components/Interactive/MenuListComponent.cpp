@@ -17,6 +17,14 @@
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
+
+namespace
+{
+    /** How strongly a row that cannot be chosen draws. */
+    constexpr float disabledRowAlpha = 0.4f;
+}
+
+//==============================================================================
 // OutsideClickWatcher
 
 MenuListComponent::OutsideClickWatcher::OutsideClickWatcher(MenuListComponent& owner)
@@ -144,6 +152,8 @@ void MenuListComponent::setNodes(const std::vector<MenuNode>& newNodes,
             // is resolved at click time rather than captured, because a list's parent is set after
             // construction and a captured root would be stale for any list built before parenting.
             row->onClick = [this, id, keepOpen]() { rootList().dispatchLeaf(id, keepOpen); };
+            row->setEnabled(node.enabled);
+            row->setAlpha(node.enabled ? 1.0f : disabledRowAlpha);
 
             // A leaf has no submenu of its own, so pointing at one means the pointer has left every
             // folder -- and a chain left open under it claims rows the pointer is nowhere near.
@@ -462,6 +472,10 @@ bool MenuListComponent::chooseHighlighted()
         return false;
 
     const auto& node = nodes[(size_t) highlightedRow];
+
+    if (! node.enabled)
+        return false;
+
     rootList().dispatchLeaf(node.id, node.keepOpenOnSelect);
     return true;
 }
