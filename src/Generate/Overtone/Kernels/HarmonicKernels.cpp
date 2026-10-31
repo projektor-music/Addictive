@@ -21,4 +21,9 @@ namespace HarmonicKernels
 
         return { renderSse2, "SSE2" };
     }
+
+    ModulatedFunction selectModulated() noexcept
+    {
+        return juce::SystemStats::hasAVX2() && juce::SystemStats::hasFMA3() ? renderModulatedAvx2 : renderModulatedSse2;
+    }
 }

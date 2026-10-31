@@ -109,6 +109,26 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/mix_unison_4_2sec.wav"
+    },
+    {
+      "name": "PM M2 into M1",
+      "preset": "tests/presets/mix_pm.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/mix_pm_2sec.wav"
+    },
+    {
+      "name": "FM M2 into M1",
+      "preset": "tests/presets/mix_fm.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/mix_fm_2sec.wav"
     }
   ]
 }

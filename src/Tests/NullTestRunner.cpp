@@ -543,7 +543,7 @@ namespace
 
 namespace
 {
-    /** A second generator an octave up on M2, heard only through its cells, or M1 to channel 1 at a count; `mix_rm`, `mix_am_feedback` or `mix_unison_N`. */
+    /** A second generator an octave up on M2, heard only through its cells, or M1 to channel 1 at a count; `mix_rm`, `mix_am_feedback`, `mix_pm`, `mix_fm`, `mix_phase_bench` or `mix_unison_N`. */
     void applyMixRecipe(AddictiveAudioProcessor& processor, const juce::String& recipe)
     {
         auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
@@ -569,12 +569,28 @@ namespace
 
         processor.getGeneratorRoster().add(GeneratorRoster::Type::Overtone);
 
+        if (recipe == "mix_phase_bench")
+        {
+            processor.getGeneratorRoster().add(GeneratorRoster::Type::Overtone);
+            processor.getGeneratorRoster().add(GeneratorRoster::Type::Overtone);
+
+            setParameter(MixConfigs::sendLevelID(1, 0), 0.0f);
+            setParameter(MixConfigs::sendLevelID(3, 0), 0.0f);
+            setCell(1, 0, ModulationMode::PM, 50.0f);
+            setCell(3, 2, ModulationMode::FM, 50.0f);
+            return;
+        }
+
         setParameter(ParameterConfigs::generatorID(1, ParameterConfigs::octaveID), 1.0f);
         setParameter(MixConfigs::sendLevelID(1, 0), 0.0f);
 
         if (recipe == "mix_rm")
         {
             setCell(1, 0, ModulationMode::RM, 100.0f);
+        }
+        else if (recipe == "mix_pm" || recipe == "mix_fm")
+        {
+            setCell(1, 0, recipe == "mix_pm" ? ModulationMode::PM : ModulationMode::FM, 50.0f);
         }
         else
         {

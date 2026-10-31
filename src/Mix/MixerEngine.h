@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "Core/Parameters/DomainStateRegistry.h"
+#include "Core/Parameters/MixConfigs.h"
 #include "Core/Util/Constants.h"
 
 #include "Mix/MixerTopology.h"
@@ -43,8 +44,38 @@ public:
     /** Empties the channels and reads this segment's cables. */
     void beginSegment() noexcept;
 
-    /** Empties the slots for `voice` and resolves its live cells for this segment. */
-    void beginVoice(int voice) noexcept;
+    /** Empties the slots for `voice`, at `fundamentalHz`, and resolves its live cells for this segment. */
+    void beginVoice(int voice, double fundamentalHz = 440.0) noexcept;
+
+    /** Whether a PM or FM cell is live this voice, so its slots must render in `slotOrder()`. */
+    [[nodiscard]] bool hasPhaseCells() const noexcept { return phaseCount > 0; }
+
+    /** This voice's slots, sources before destinations. */
+    [[nodiscard]] const std::array<int, Constants::matrixSlotCount>& slotOrder(int voice) const noexcept
+    {
+        return topologies[(size_t) voice].result.order;
+    }
+
+    /** Zeroes every slot before a slot-order walk, so one with no generators modulates as silence. */
+    void beginSlotWalk(int numSamples) noexcept;
+
+    /** Whether `slot` is heard through a cell of count 1 or a live modulator. */
+    [[nodiscard]] bool slotIsHeard(int slot) const noexcept { return (baseSlots & (1 << slot)) != 0; }
+
+    /** Computes `slot`'s phase offset from the slots walked so far; the buffer, or nullptr when no PM or FM cell into it is live. */
+    [[nodiscard]] const double* beginSlot(int voice, int slot, int numSamples) noexcept;
+
+    /** Adds rendered `samples` into `slot` of a slot-order walk. */
+    void addToSlot(int slot, const double* samples, int numSamples) noexcept;
+
+    /** Multiplies `slot` by its live AM and RM cells, once its generators have rendered. */
+    void finishSlot(int voice, int slot, int numSamples) noexcept;
+
+    /** The offset `beginSlot()` left for `slot`, for its unison copies. */
+    [[nodiscard]] const double* slotOffset(int slot) const noexcept
+    {
+        return (offsetSlots & (1 << slot)) != 0 ? slotOffsets[(size_t) slot].data() : nullptr;
+    }
 
     /** Zeroes what feedback edges remember of `voice` and latches its cells' unison, as a note starts on it. */
     void resetVoice(int voice) noexcept;
@@ -127,6 +158,22 @@ public:
         return position * spreadPercent / 100.0f;
     }
 
+    /** The depth of a full PM cell, in radians at the fundamental. */
+    static constexpr double pmIndexAtFull = 5.0;
+
+    /** One sample's phase offset in cycles from PM source `modulator` at `depth`, -1..1. */
+    [[nodiscard]] static double pmOffsetCycles(const double modulator, const double depth) noexcept
+    {
+        return modulator * depth * pmIndexAtFull / juce::MathConstants<double>::twoPi;
+    }
+
+    /** One sample's phase advance in cycles from FM source `modulator`: a full cell deviates by the note's own fundamental. */
+    [[nodiscard]] static double fmAdvanceCycles(const double modulator, const double depth, const double fundamentalHz,
+                                                const double sampleRate) noexcept
+    {
+        return modulator * depth * fundamentalHz / sampleRate;
+    }
+
     /** The largest magnitude a modulator reaches a cell with, since a generator's sum is unnormalised. */
     static constexpr double modulatorLimit = 8.0;
 
@@ -151,15 +198,15 @@ private:
     using Segment = std::array<double, Constants::modulationChunkSamples>;
 
     /** Where a modulation cell's source sample comes from. */
-    enum class SourceRead : juce::uint8 { Current, Previous, SelfAverage };
+    enum class SourceRead : juce::uint8 { Current, Previous, SelfAverage, HeldPrevious, HeldAverage };
 
-    /** One live AM or RM cell, as the sample walk reads it. */
+    /** One live cell, as the sample walk reads it. */
     struct LiveCell
     {
         double depth = 0.0;
         int source = 0, destination = 0;
         SourceRead read = SourceRead::Current;
-        bool ring = false;
+        ModulationMode mode = ModulationMode::AM;
     };
 
     /** The topology a voice last ran, kept so it recomputes only when its live edges change. */
@@ -194,6 +241,9 @@ private:
     /** The source sample `cell` reads at sample `s`. */
     [[nodiscard]] double modulatorFor(const LiveCell& cell, int voice, int s) const noexcept;
 
+    /** `sample` through AM or RM `cell`. */
+    [[nodiscard]] double modulated(const LiveCell& cell, double sample, int voice, int s) const noexcept;
+
     /** Reads which AM and RM cells are live for `voice`, ordering them and deciding which slots need a base render. */
     void resolveCells(int voice) noexcept;
 
@@ -211,11 +261,12 @@ private:
     std::array<std::atomic<float>, Constants::outputBusCount> peaks {};
     std::array<juce::uint8, Constants::generatorSlotCount> cables {};
     std::array<std::array<ModulatedRead, Constants::matrixSlotCount>, Constants::matrixSlotCount> modAmounts {};
-    std::array<juce::uint8, Constants::matrixSlotCount * Constants::matrixSlotCount> modulatingCells {};
-    std::array<bool, Constants::matrixSlotCount * Constants::matrixSlotCount> ringCells {};
+    std::array<ModulationMode, Constants::matrixSlotCount * Constants::matrixSlotCount> cellModes {};
     std::array<VoiceTopology, Constants::maxVoices> topologies {};
     std::array<std::array<SlotHistory, Constants::matrixSlotCount>, Constants::maxVoices> histories {};
-    std::array<LiveCell, Constants::matrixSlotCount * Constants::matrixSlotCount> live {};
+    std::array<LiveCell, Constants::matrixSlotCount * Constants::matrixSlotCount> live {}, phaseCells {};
+    std::array<Segment, Constants::matrixSlotCount> slotOffsets {};
+    std::array<std::array<double, Constants::matrixSlotCount>, Constants::maxVoices> fmIntegrals {};
     // On the heap, since a processor is often held on a stack and these run to hundreds of kilobytes.
     std::vector<VoiceUnison> unison;
     Segment copySum {};
@@ -224,8 +275,10 @@ private:
     // Which slots this voice and which channels this segment have written, so an empty one costs nothing.
     int slotsInUse = 0;
     int channelsInUse = 0;
-    int modulatingCellCount = 0;
     int liveCount = 0;
+    int phaseCount = 0;
+    int offsetSlots = 0;
+    double voiceFundamentalHz = 440.0;
 
     // This voice's channels holding sends and copies, and the slots whose base render is heard.
     int voiceChannels = 0;

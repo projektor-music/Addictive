@@ -39,6 +39,17 @@ namespace HarmonicKernels
                               double* output,
                               int numSamples) noexcept;
 
+    /**
+        One voice's sum with every harmonic's phase offset per sample.
+
+        Each sample, harmonic h outputs volumes[h] * sin(2 pi * (phases[h] + ratios[h] * phaseOffset[n])), then
+        phases[h] += increments[h]; `phases` is wrapped to 0..1 on the way in and left wherever it stepped to.
+        Sine is a polynomial accurate to -100 dB; output agrees across CPUs to rounding.
+        The limits are `Function`'s, and |phases[h] + ratios[h] * phaseOffset[n]| stays below 2^31.
+    */
+    using ModulatedFunction = void (*)(const float* volumes, const float* ratios, const double* increments, double* phases,
+                                       int harmonicCount, const double* phaseOffset, double* output, int numSamples) noexcept;
+
     /** Two harmonics per register. Runs on every x64 CPU. */
     void renderSse2(const double* coefficients, double* lastSamples, double* secondLastSamples,
                     const float* volumes, int harmonicCount, double* output, int numSamples) noexcept;
@@ -46,6 +57,17 @@ namespace HarmonicKernels
     /** Four harmonics per register, with fused multiply-add. Calling it on a CPU without AVX2 and FMA3 crashes. */
     void renderAvx2Fma(const double* coefficients, double* lastSamples, double* secondLastSamples,
                        const float* volumes, int harmonicCount, double* output, int numSamples) noexcept;
+
+    /** ModulatedFunction at two harmonics per register. */
+    void renderModulatedSse2(const float* volumes, const float* ratios, const double* increments, double* phases,
+                             int harmonicCount, const double* phaseOffset, double* output, int numSamples) noexcept;
+
+    /** ModulatedFunction at four harmonics per register. Calling it on a CPU without AVX2 and FMA3 crashes. */
+    void renderModulatedAvx2(const float* volumes, const float* ratios, const double* increments, double* phases,
+                             int harmonicCount, const double* phaseOffset, double* output, int numSamples) noexcept;
+
+    /** renderModulatedAvx2 when the CPU has both AVX2 and FMA3, otherwise renderModulatedSse2. */
+    [[nodiscard]] ModulatedFunction selectModulated() noexcept;
 
     /** A kernel and its display name. */
     struct Selection

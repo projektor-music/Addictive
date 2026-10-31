@@ -9,6 +9,7 @@
 #include <JuceHeader.h>
 
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Parameters/MixConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Generate/GeneratorBank.h"
@@ -42,6 +43,46 @@ public:
             expect(roster.getHeld() == std::vector<int> { 0, 2 }, "a generator keeps its slot number");
             expect(roster.isHeldAudio(2) && ! roster.isHeldAudio(1));
             expectEquals(roster.add(GeneratorRoster::Type::Overtone), 1);
+        }
+
+        beginTest("a PM cell from a silent slot nulls against the plain render, across entering and leaving it");
+        {
+            const auto setPm = [](BankFixture& fixture, const float percent)
+            {
+                auto& state = fixture.processor.getDomainStateRegistry();
+                auto* parameter = fixture.processor.getParameterRegistry().getAudioProcessorValueTreeState()
+                                      .getParameter(MixConfigs::modAmountID(3, 0));
+
+                state.set(state.resolve(MixConfigs::cellModeID), 3 * Constants::matrixSlotCount + 0, (float) (int) ModulationMode::PM);
+                parameter->setValueNotifyingHost(parameter->convertTo0to1(percent));
+            };
+
+            BankFixture plain, walked;
+
+            auto expected = plain.renderNote(4);
+            auto actual = walked.renderNote(4);
+
+            for (const float percent : { 100.0f, 0.0f, 100.0f, 0.0f })
+            {
+                setPm(walked, percent);
+
+                const auto nextExpected = plain.renderBlocks(4);
+                const auto nextActual = walked.renderBlocks(4);
+
+                expected.insert(expected.end(), nextExpected.begin(), nextExpected.end());
+                actual.insert(actual.end(), nextActual.begin(), nextActual.end());
+            }
+
+            float peak = 0.0f, worst = 0.0f;
+
+            for (size_t s = 0; s < expected.size(); ++s)
+            {
+                peak = juce::jmax(peak, std::abs(expected[s]));
+                worst = juce::jmax(worst, std::abs(expected[s] - actual[s]));
+            }
+
+            expectGreaterThan(peak, 0.01f);
+            expectLessThan(worst / peak, 1.0e-3f);
         }
 
         beginTest("the cap refuses a ninth");

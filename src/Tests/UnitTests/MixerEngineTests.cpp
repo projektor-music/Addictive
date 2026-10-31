@@ -242,19 +242,60 @@ public:
             expect(juce::exactlyEqual(MixerEngine::amplitudeModulated(0.3, 0.5, -1.0), MixerEngine::amplitudeModulated(0.3, -0.5, 1.0)));
         }
 
-        beginTest("a cell at zero amount or in PM leaves the render bit-identical");
+        beginTest("a cell at zero amount leaves the voice on the plain path and bit-identical");
         {
             Fixture fixture;
             fixture.useSlots(2);
-            fixture.setCell(1, 0, ModulationMode::RM, 0.0f);
-            fixture.renderSlots({ 0.5, 0.25 });
 
-            expectEquals(fixture.buses.getSample(0, 3), 0.5f);
+            for (const auto mode : { ModulationMode::RM, ModulationMode::PM, ModulationMode::FM })
+            {
+                fixture.setCell(1, 0, mode, 0.0f);
+                fixture.renderSlots({ 0.5, 0.25 });
 
-            fixture.setCell(1, 0, ModulationMode::PM, 100.0f);
-            fixture.renderSlots({ 0.5, 0.25 });
+                expect(! fixture.mixer.hasPhaseCells());
+                expectEquals(fixture.buses.getSample(0, 3), 0.5f);
+            }
+        }
 
-            expectEquals(fixture.buses.getSample(0, 3), 0.5f);
+        beginTest("PM offsets scale to the index and FM advances by the fundamental");
+        {
+            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 1.0), 5.0 / juce::MathConstants<double>::twoPi, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::fmAdvanceCycles(1.0, 1.0, 441.0, 44100.0), 0.01, 1.0e-12);
+        }
+
+        beginTest("a slot walk orders sources first, and FM's integral grows and resets at voice start");
+        {
+            Fixture fixture;
+            fixture.useSlots(2);
+            fixture.setCell(1, 0, ModulationMode::FM, 100.0f);
+
+            std::array<double, chunk> samples {};
+            samples.fill(1.0);
+
+            const auto walk = [&]
+            {
+                fixture.mixer.beginSegment();
+                fixture.mixer.beginVoice(0, 441.0);
+                expect(fixture.mixer.hasPhaseCells());
+
+                const auto& order = fixture.mixer.slotOrder(0);
+                expectEquals(order[0], 1);
+
+                fixture.mixer.beginSlotWalk(chunk);
+                expect(fixture.mixer.beginSlot(0, 1, chunk) == nullptr);
+                fixture.mixer.addToSlot(1, samples.data(), chunk);
+
+                return fixture.mixer.beginSlot(0, 0, chunk)[chunk - 1];
+            };
+
+            const double target = 0.01 * chunk;
+
+            expectWithinAbsoluteError(walk(), target, 1.0e-9);
+            expectWithinAbsoluteError(walk(), 2.0 * target, 1.0e-9);
+
+            fixture.mixer.resetVoice(0);
+
+            expectWithinAbsoluteError(walk(), target, 1.0e-9);
         }
 
         beginTest("a source reads its own already-modulated output");

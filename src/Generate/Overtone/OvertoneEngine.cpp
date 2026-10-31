@@ -123,6 +123,7 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
 {
     this->sampleRate = sampleRate;
     harmonicKernel = HarmonicKernels::select().render;
+    modulatedKernel = HarmonicKernels::selectModulated();
     baseVoiceCount = maxNotes;
     voiceHarmonics.assign((size_t) (maxNotes + Constants::unisonCopyPool), VoiceHarmonics{});
 
@@ -897,14 +898,14 @@ void OvertoneEngine::releaseCopies(const int voice)
 }
 
 bool OvertoneEngine::renderCopy(const int voice, const int cell, const int copyIndex, const float* envelopeGains,
-                                double* output, const int numSamples)
+                                const double* phaseOffset, double* output, const int numSamples)
 {
     const int slot = copySlots[(size_t) copyTableIndexOf(voice, cell, copyIndex)];
 
     if (slot < 0)
         return false;
 
-    renderNote(voiceHarmonics[(size_t) slot], envelopeGains, output, numSamples);
+    renderNote(voiceHarmonics[(size_t) slot], envelopeGains, phaseOffset, output, numSamples, true);
 
     return true;
 }
@@ -984,6 +985,12 @@ int OvertoneEngine::onsetSamplesFor(const float onsetCycles, const double harmon
 
 void OvertoneEngine::renderVoice(const int voice, const float* envelopeGains, double* output, const int numSamples)
 {
+    renderVoice(voice, envelopeGains, nullptr, output, numSamples);
+}
+
+void OvertoneEngine::renderVoice(const int voice, const float* envelopeGains, const double* phaseOffset, double* output,
+                                 const int numSamples, const bool advances)
+{
     auto& note = voiceHarmonics[(size_t) voice];
 
     if (! note.isStarted)
@@ -992,12 +999,29 @@ void OvertoneEngine::renderVoice(const int voice, const float* envelopeGains, do
         return;
     }
 
-    renderNote(note, envelopeGains, output, numSamples);
+    renderNote(note, envelopeGains, phaseOffset, output, numSamples, advances);
 }
 
-void OvertoneEngine::renderNote(VoiceHarmonics& note, const float* envelopeGains, double* output, const int numSamples)
+void OvertoneEngine::renderNote(VoiceHarmonics& note, const float* envelopeGains, const double* phaseOffset, double* output,
+                                const int numSamples, const bool advances)
 {
-    renderVoiceHarmonics(note, output, numSamples);
+    if (phaseOffset != nullptr)
+    {
+        renderModulatedHarmonics(note, phaseOffset, output, numSamples, advances);
+        note.modulatedLastSegment = true;
+    }
+    else
+    {
+        // The recurrence stood still meanwhile, while the accumulators kept the voice's whole path.
+        if (note.modulatedLastSegment)
+        {
+            note.phasesNeedReseed = true;
+            retuneHarmonics(note, note.frequency);
+            note.modulatedLastSegment = false;
+        }
+
+        renderVoiceHarmonics(note, output, numSamples);
+    }
 
     // ==== THE PER-VOICE GAIN POINT ====
     // The anchor amplitude envelope applies here, per voice, because this IS the oscillator's
@@ -1033,7 +1057,38 @@ void OvertoneEngine::renderNote(VoiceHarmonics& note, const float* envelopeGains
         output[s] = output[s] * (followsAnchor ? (double) envelopeGains[s] : 1.0) * (double) note.volumeGain;
     // ==== END PER-VOICE GAIN POINT ====
 
-    note.samplesSinceLastRetune += (std::uint64_t) numSamples;
+    if (advances)
+        note.samplesSinceLastRetune += (std::uint64_t) numSamples;
+}
+
+void OvertoneEngine::renderModulatedHarmonics(VoiceHarmonics& note, const double* phaseOffset, double* output,
+                                              const int numSamples, const bool advances)
+{
+    const double offsetRatio = offsetAsRatio(note.frequencyOffsetAtLastRetune, note.frequency);
+
+    // A later render of this segment starts where the first did.
+    const double elapsed = (double) note.samplesSinceLastRetune + 1.0 - (advances ? 0.0 : (double) numSamples);
+    constexpr double cyclesPerRadian = 1.0 / juce::MathConstants<double>::twoPi;
+
+    bool stillPending = false;
+
+    for (int h = 0; h < note.activeHarmonicCount; ++h)
+    {
+        const bool waiting = note.onsetSamplesRemaining[h] > 0;
+        const double increment = note.frequency * (note.ratios[h] + offsetFor(h, offsetRatio, note.fundamentalLockedAtLastRetune)) / sampleRate;
+
+        note.gatedVolumes[h] = waiting || ! note.harmonicIsAudible[h] ? 0.0f : note.volumes[h];
+        modulatedIncrements[h] = increment;
+        modulatedPhases[h] = (double) note.phases[h] + note.phaseAccumulator[h] * cyclesPerRadian + increment * elapsed;
+
+        note.onsetSamplesRemaining[h] = juce::jmax(0, note.onsetSamplesRemaining[h] - numSamples);
+        stillPending = stillPending || note.onsetSamplesRemaining[h] > 0;
+    }
+
+    note.onsetPending = stillPending;
+
+    modulatedKernel(note.gatedVolumes.data(), note.ratios.data(), modulatedIncrements.data(), modulatedPhases.data(),
+                    note.activeHarmonicCount, phaseOffset, output, numSamples);
 }
 
 void OvertoneEngine::applyOutputStage(double* output, const int numSamples) const noexcept

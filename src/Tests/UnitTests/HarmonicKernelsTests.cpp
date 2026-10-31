@@ -98,6 +98,55 @@ class HarmonicKernelsTests : public juce::UnitTest
 public:
     HarmonicKernelsTests() : juce::UnitTest("Harmonic kernels", "Generate") {}
 
+    /** Every harmonic count around the register widths, against std::sin to -100 dB, a ratio of 3 moving three times one of 1, and phases stepped by the segment. */
+    void checkModulated(HarmonicKernels::ModulatedFunction render)
+    {
+        constexpr int width = 16, length = 32;
+        const double limit = std::pow(10.0, -100.0 / 20.0);
+
+        auto random = getRandom();
+
+        for (int count : { 1, 2, 3, 4, 5, 7, 8, 9, 16 })
+        {
+            std::array<float, width> volumes {}, ratios {};
+            std::array<double, width> increments {}, phases {}, expected {};
+            std::array<double, length> offset {}, output {};
+
+            for (int h = 0; h < count; ++h)
+            {
+                volumes[(size_t) h] = 1.0f / (float) count;
+                ratios[(size_t) h] = (float) (h + 1);
+                increments[(size_t) h] = 0.01 * (h + 1);
+                phases[(size_t) h] = random.nextDouble();
+                expected[(size_t) h] = phases[(size_t) h];
+            }
+
+            for (auto& value : offset)
+                value = random.nextDouble() * 4.0 - 2.0;
+
+            render(volumes.data(), ratios.data(), increments.data(), phases.data(), count, offset.data(), output.data(), length);
+
+            double worst = 0.0;
+
+            for (int s = 0; s < length; ++s)
+            {
+                double sum = 0.0;
+
+                for (int h = 0; h < count; ++h)
+                    sum += (double) volumes[(size_t) h]
+                           * std::sin(juce::MathConstants<double>::twoPi
+                                      * (expected[(size_t) h] + increments[(size_t) h] * s + (double) ratios[(size_t) h] * offset[(size_t) s]));
+
+                worst = juce::jmax(worst, std::abs(sum - output[(size_t) s]));
+            }
+
+            expectLessThan(worst, limit);
+
+            for (int h = 0; h < count; ++h)
+                expectWithinAbsoluteError(phases[(size_t) h], expected[(size_t) h] + increments[(size_t) h] * length, 1.0e-9);
+        }
+    }
+
     void runTest() override
     {
         beginTest("SSE2 matches the scalar reference");
@@ -108,6 +157,54 @@ public:
             checkAgainstReference(HarmonicKernels::renderAvx2Fma);
         else
             logMessage("AVX2+FMA not available on this CPU; skipped");
+
+        beginTest("SSE2's modulated kernel matches direct sines");
+        checkModulated(HarmonicKernels::renderModulatedSse2);
+
+        beginTest("AVX2's modulated kernel matches direct sines");
+        if (cpuHasAvx2Fma())
+            checkModulated(HarmonicKernels::renderModulatedAvx2);
+        else
+            logMessage("AVX2+FMA not available on this CPU; skipped");
+
+        beginTest("a sine at PM gives the Bessel sidebands of index 5");
+        {
+            const auto render = HarmonicKernels::selectModulated();
+
+            constexpr int blocks = 3000, length = 32;
+            constexpr double carrier = 0.05, modulator = 0.005;
+
+            const float volume = 1.0f, ratio = 1.0f;
+            const double increment = carrier;
+            double phase = 0.0;
+
+            std::array<double, length> offset {}, output {};
+            double carrierRe = 0.0, carrierIm = 0.0, sideRe = 0.0, sideIm = 0.0;
+
+            for (int block = 0; block < blocks; ++block)
+            {
+                for (int s = 0; s < length; ++s)
+                    offset[(size_t) s] = 5.0 / juce::MathConstants<double>::twoPi
+                                         * std::sin(juce::MathConstants<double>::twoPi * modulator * (block * length + s));
+
+                render(&volume, &ratio, &increment, &phase, 1, offset.data(), output.data(), length);
+
+                for (int s = 0; s < length; ++s)
+                {
+                    const double n = juce::MathConstants<double>::twoPi * (block * length + s);
+
+                    carrierRe += output[(size_t) s] * std::cos(n * carrier);
+                    carrierIm += output[(size_t) s] * std::sin(n * carrier);
+                    sideRe += output[(size_t) s] * std::cos(n * (carrier + modulator));
+                    sideIm += output[(size_t) s] * std::sin(n * (carrier + modulator));
+                }
+            }
+
+            // J1(5) / J0(5) in decibels.
+            const double measured = 20.0 * std::log10(std::hypot(sideRe, sideIm) / std::hypot(carrierRe, carrierIm));
+
+            expectWithinAbsoluteError(measured, 20.0 * std::log10(0.3275791 / 0.1775968), 0.5);
+        }
 
         beginTest("select() picks AVX2+FMA exactly when the CPU has both");
         {

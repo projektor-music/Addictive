@@ -15,3 +15,7 @@ Slots multiply after their generators render, since generators are unaffected by
 ## Unison
 
 A cell of count above 1 replaces its base send with copies, whose modulators read the base render, and a slot heard only through copies skips its base render.
+
+## PM and FM
+
+A voice with a live PM or FM cell renders slot by slot in topological order, since a destination's generators need their modulator first, and a voice without one keeps the whole-voice path.

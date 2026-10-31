@@ -68,6 +68,12 @@ private:
     /** Frees `voice`'s unison copies on every generator. */
     void voiceRetired(int voice) override;
 
+    /** Renders `voice`'s generators into the mixer, each once. */
+    void renderBases(int voice, int numSamples);
+
+    /** Renders `voice`'s slots sources first, since a PM or FM cell needs its modulator before its destination renders. */
+    void renderSlotsInOrder(int voice, int numSamples);
+
     /** Renders `voice`'s unison copies into the mixer, one cell at a time. */
     void renderCopies(int voice, int numSamples);
 
@@ -88,6 +94,7 @@ private:
     // Scratch for one segment.
     std::array<std::array<double, Constants::modulationChunkSamples>, Constants::generatorSlotCount> generatorSums {};
     std::array<double, Constants::modulationChunkSamples> voiceScratch {};
+    std::array<std::array<double, Constants::modulationChunkSamples>, Constants::generatorSlotCount> baseRenders {};
     std::array<float, Constants::modulationChunkSamples> envelopeGains {};
     std::array<float, Constants::modulationChunkSamples> tapScratch {};
 

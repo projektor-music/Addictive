@@ -35,7 +35,7 @@ namespace
     constexpr int watchRateDivisor = 4;
 
     /** The modes a cell's menu offers, in the order the mode enum keeps. */
-    constexpr std::array runningModes { ModulationMode::AM, ModulationMode::RM };
+    constexpr std::array runningModes { ModulationMode::PM, ModulationMode::FM, ModulationMode::AM, ModulationMode::RM };
 
     juce::String nameOf(const ModulationMode mode)
     {

@@ -382,8 +382,8 @@ public:
     /** Frees every copy of `voice`. */
     void releaseCopies(int voice);
 
-    /** Overwrites `output` with the copy's gained harmonic sum; false when that copy is not running. */
-    bool renderCopy(int voice, int cell, int copyIndex, const float* envelopeGains, double* output, int numSamples);
+    /** Overwrites `output` with the copy's gained harmonic sum, `phaseOffset` as in renderVoice(); false when that copy is not running. */
+    bool renderCopy(int voice, int cell, int copyIndex, const float* envelopeGains, const double* phaseOffset, double* output, int numSamples);
 
     /** How many copies could not start this block, for the processor's log. */
     [[nodiscard]] int getCopiesRefusedThisBlock() const noexcept { return copiesRefusedThisBlock; }
@@ -402,6 +402,14 @@ public:
         read happen once here rather than once per sample.
     */
     void renderVoice(int voice, const float* envelopeGains, double* output, int numSamples);
+
+    /**
+        As renderVoice(), with `phaseOffset` in cycles of the fundamental per sample; nullptr renders by recurrence.
+
+        A voice re-rendered within one segment, at another offset, passes `advances` false on every render but the first.
+    */
+    void renderVoice(int voice, const float* envelopeGains, const double* phaseOffset, double* output, int numSamples,
+                     bool advances = true);
 
     /** Applies mute, polarity and clip to `output` in place, one sample set per voice. */
     void applyOutputStage(double* output, int numSamples) const noexcept;
@@ -456,6 +464,9 @@ private:
 
         /** Where `copySlots` names this copy, or -1 on a base voice. */
         int copyTableIndex = -1;
+
+        /** Whether the last render took the modulated kernel, so the recurrence has to restart from the accumulators. */
+        bool modulatedLastSegment = false;
 
         /**
             The last output level this voice converted, in decibels, and the gain it converted to.
@@ -568,8 +579,12 @@ private:
     /** Fills a claimed `note` from the cook and tunes it; its voice index, copy fields and draw are already set. */
     void initialiseNote(VoiceHarmonics& note);
 
-    /** Renders `note` through its gain stage into `output`. */
-    void renderNote(VoiceHarmonics& note, const float* envelopeGains, double* output, int numSamples);
+    /** Renders `note` through its gain stage into `output`; `phaseOffset` as in renderVoice(). */
+    void renderNote(VoiceHarmonics& note, const float* envelopeGains, const double* phaseOffset, double* output,
+                    int numSamples, bool advances);
+
+    /** Renders `note` through the modulated kernel from its phase accumulators, which hold its unmodulated path. */
+    void renderModulatedHarmonics(VoiceHarmonics& note, const double* phaseOffset, double* output, int numSamples, bool advances);
 
     /** Where `copySlots` keeps a copy. */
     [[nodiscard]] static int copyTableIndexOf(int voice, int cell, int copyIndex) noexcept;
@@ -931,6 +946,11 @@ private:
 
     // Chosen once in prepareToPlay() from the CPU's features; SSE2 until then, which every x64 CPU runs.
     HarmonicKernels::Function harmonicKernel = HarmonicKernels::renderSse2;
+
+    // Scratch for one modulated render.
+    std::array<double, Constants::harmonicAmount> modulatedPhases {};
+    std::array<double, Constants::harmonicAmount> modulatedIncrements {};
+    HarmonicKernels::ModulatedFunction modulatedKernel = HarmonicKernels::renderModulatedSse2;
 
     // Base voices at their pool index, then the copies past them.
     std::vector<VoiceHarmonics> voiceHarmonics;

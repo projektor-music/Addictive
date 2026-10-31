@@ -12,6 +12,7 @@
 #include "GeneratorBank.h"
 
 #include <algorithm>
+#include <cmath>
 
 #include "Core/Parameters/MixConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
@@ -105,6 +106,70 @@ int GeneratorBank::getCopiesRefusedThisBlock() const noexcept
     return refused;
 }
 
+void GeneratorBank::renderBases(const int voice, const int numSamples)
+{
+    for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+    {
+        if (! held[(size_t) generator] || ! mixer.rendersBase(generator))
+            continue;
+
+        auto& engine = *engines[(size_t) generator];
+        auto& sum = generatorSums[(size_t) generator];
+
+        engine.renderVoice(voice, envelopeGains.data(), voiceScratch.data(), numSamples);
+        engine.applyOutputStage(voiceScratch.data(), numSamples);
+
+        for (int s = 0; s < numSamples; ++s)
+            sum[(size_t) s] += voiceScratch[(size_t) s];
+
+        mixer.addGenerator(generator, voiceScratch.data(), numSamples);
+    }
+}
+
+void GeneratorBank::renderSlotsInOrder(const int voice, const int numSamples)
+{
+    // Which generators rendered unmodulated, and which rendered at all, this voice.
+    int plainRenders = 0, advanced = 0;
+
+    mixer.beginSlotWalk(numSamples);
+
+    for (const int slot : mixer.slotOrder(voice))
+    {
+        const double* const offset = mixer.beginSlot(voice, slot, numSamples);
+
+        if (mixer.slotIsHeard(slot))
+        {
+            for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+            {
+                if (! held[(size_t) generator] || ! mixer.isCabledTo(generator, slot))
+                    continue;
+
+                auto& engine = *engines[(size_t) generator];
+                auto& render = offset == nullptr ? baseRenders[(size_t) generator] : voiceScratch;
+                const int bit = 1 << generator;
+
+                // One render per distinct offset, and the unmodulated offset is shared by every slot.
+                if (offset != nullptr || (plainRenders & bit) == 0)
+                {
+                    engine.renderVoice(voice, envelopeGains.data(), offset, render.data(), numSamples, (advanced & bit) == 0);
+                    engine.applyOutputStage(render.data(), numSamples);
+
+                    if ((advanced & bit) == 0)
+                        for (int s = 0; s < numSamples; ++s)
+                            generatorSums[(size_t) generator][(size_t) s] += render[(size_t) s];
+
+                    advanced |= bit;
+                    plainRenders |= offset == nullptr ? bit : 0;
+                }
+
+                mixer.addToSlot(slot, render.data(), numSamples);
+            }
+        }
+
+        mixer.finishSlot(voice, slot, numSamples);
+    }
+}
+
 void GeneratorBank::renderCopies(const int voice, const int numSamples)
 {
     const auto cells = mixer.unisonCells(voice);
@@ -128,7 +193,8 @@ void GeneratorBank::renderCopies(const int voice, const int numSamples)
 
                 auto& engine = *engines[(size_t) generator];
 
-                if (! engine.renderCopy(voice, cell, copy, envelopeGains.data(), voiceScratch.data(), numSamples))
+                if (! engine.renderCopy(voice, cell, copy, envelopeGains.data(),
+                                       mixer.slotOffset(cell / Constants::matrixSlotCount), voiceScratch.data(), numSamples))
                     continue;
 
                 engine.applyOutputStage(voiceScratch.data(), numSamples);
@@ -266,24 +332,12 @@ void GeneratorBank::renderSegment(juce::AudioBuffer<float>& buses, const int off
         // Envelope first, so a voice that reaches Idle mid-segment is silent from that sample on.
         pool.stepEnvelope(voice, envelopeGains.data(), numSamples);
 
-        mixer.beginVoice(voice);
+        mixer.beginVoice(voice, 440.0 * std::pow(2.0, (pool.voice(voice).pitch - 69.0) / 12.0));
 
-        for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
-        {
-            if (! held[(size_t) generator] || ! mixer.rendersBase(generator))
-                continue;
-
-            auto& engine = *engines[(size_t) generator];
-            auto& sum = generatorSums[(size_t) generator];
-
-            engine.renderVoice(voice, envelopeGains.data(), voiceScratch.data(), numSamples);
-            engine.applyOutputStage(voiceScratch.data(), numSamples);
-
-            for (int s = 0; s < numSamples; ++s)
-                sum[(size_t) s] += voiceScratch[(size_t) s];
-
-            mixer.addGenerator(generator, voiceScratch.data(), numSamples);
-        }
+        if (mixer.hasPhaseCells())
+            renderSlotsInOrder(voice, numSamples);
+        else
+            renderBases(voice, numSamples);
 
         mixer.sendVoice(voice, numSamples);
         renderCopies(voice, numSamples);
