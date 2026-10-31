@@ -14,6 +14,7 @@
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
+#include "Tests/UnitTests/TestVoiceRig.h"
 #include "PluginProcessor.h"
 #include "Tests/FixedModulationSource.h"
 
@@ -78,10 +79,10 @@ public:
             // same note for their outputs to be comparable at all.
             AddictiveAudioProcessor processor;
 
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                  processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
+            TestVoiceRig reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                processor.getModulationRouter());
             prepare(engine);
             prepare(reference);
 
@@ -118,8 +119,8 @@ public:
             poseParameter(processor, ParameterConfigs::basicsCountID, 1.0f);
             poseParameter(processor, ParameterConfigs::basicsPhaseID, 90.0f);
 
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
             prepare(engine);
 
             juce::AudioBuffer<float> first, second;
@@ -149,8 +150,8 @@ public:
 
             poseParameter(processor, ParameterConfigs::basicsCountID, 1.0f);
 
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
             prepare(engine);
 
             juce::AudioBuffer<float> first, second, third;
@@ -174,8 +175,8 @@ public:
         beginTest("a note-off begins a release rather than stopping the voice");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
             prepare(engine);
 
             juce::AudioBuffer<float> block;
@@ -195,10 +196,10 @@ public:
         beginTest("one note-off releases one of two voices stacked on a pitch");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine stacked(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                  processor.getModulationRouter());
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                  processor.getModulationRouter());
+            TestVoiceRig stacked(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                processor.getModulationRouter());
+            TestVoiceRig reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                processor.getModulationRouter());
             prepare(stacked);
             prepare(reference);
 
@@ -240,10 +241,10 @@ public:
         beginTest("a note-off for a pitch that is only releasing is a no-op");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                  processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
+            TestVoiceRig reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                processor.getModulationRouter());
             prepare(engine);
             prepare(reference);
 
@@ -275,8 +276,8 @@ public:
         beginTest("ordinary non-overlapping play is unaffected");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
             prepare(engine);
 
             juce::AudioBuffer<float> block;
@@ -302,10 +303,10 @@ public:
             // through prepareToPlay() rather than by playing 32 notes, which would make the same
             // point with an unreadable amount of setup.
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                  processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
+            TestVoiceRig reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, 2);
             reference.prepareToPlay(sampleRate, blockSize, 2);
 
@@ -336,8 +337,8 @@ public:
         beginTest("a steal is counted for its block only");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, 2);
 
             juce::AudioBuffer<float> block;
@@ -358,7 +359,7 @@ public:
             auto& domainState = processor.getDomainStateRegistry();
             domainState.set(domainState.resolve(DomainStateConfigs::voiceCountID), 0, 2.0f);
 
-            OvertoneEngine engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             juce::AudioBuffer<float> block;
@@ -379,7 +380,7 @@ public:
                 domainState.set(domainState.resolve(DomainStateConfigs::voiceCountID), 0, 1.0f);
                 domainState.set(domainState.resolve(DomainStateConfigs::legatoID), 0, legato ? 1.0f : 0.0f);
 
-                OvertoneEngine engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
+                TestVoiceRig engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
                 engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
                 juce::AudioBuffer<float> block;
@@ -404,7 +405,7 @@ public:
                                    .getParameter(ParameterConfigs::ampEnvAttackID);
                 attack->setValueNotifyingHost(attack->convertTo0to1(500.0f));
 
-                OvertoneEngine engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
+                TestVoiceRig engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
                 engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
                 juce::AudioBuffer<float> block;
@@ -431,7 +432,7 @@ public:
                 domainState.set(domainState.resolve(DomainStateConfigs::voiceCountID), 0, 1.0f);
                 domainState.set(domainState.resolve(DomainStateConfigs::legatoID), 0, legato ? 1.0f : 0.0f);
 
-                OvertoneEngine engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
+                TestVoiceRig engine(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
                 engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
                 juce::AudioBuffer<float> block;
@@ -450,10 +451,10 @@ public:
             AddictiveAudioProcessor processor;
             auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
 
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                  processor.getModulationRouter());
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+            TestVoiceRig reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
             prepare(reference);
             prepare(engine);
 
@@ -485,8 +486,8 @@ public:
             AddictiveAudioProcessor processor;
             auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
 
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
             prepare(engine);
 
             juce::AudioBuffer<float> block;
@@ -507,10 +508,10 @@ public:
             AddictiveAudioProcessor processor;
             auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
 
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                  processor.getModulationRouter());
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+            TestVoiceRig reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
             prepare(reference);
             prepare(engine);
 
@@ -550,10 +551,10 @@ public:
             // is exact silence, and a silent reference makes the comparison below vacuous.
             router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_OutputVolume, -0.2f, false);
 
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                  router);
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                     router);
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                router);
+            TestVoiceRig reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                   router);
             prepare(engine);
             prepare(reference);
 
@@ -581,7 +582,7 @@ private:
     static constexpr double sampleRate = 44100.0;
     static constexpr int blockSize = 512;
 
-    static void prepare(OvertoneEngine& engine)
+    static void prepare(TestVoiceRig& engine)
     {
         engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
     }
@@ -672,17 +673,17 @@ private:
     }
 
     /** Renders one block into `block`, sizing and clearing it first. `midi` is that block's input. */
-    static void render(OvertoneEngine& engine,
+    static void render(TestVoiceRig& engine,
                        juce::AudioBuffer<float>& block,
                        juce::MidiBuffer midi)
     {
         block.setSize(1, blockSize, false, false, true);
         block.clear();
-        engine.processBlock(block, midi);
+        engine.render(block, midi);
     }
 
     /** Renders `count` empty blocks, discarding them. For running a release out. */
-    static void renderBlocks(OvertoneEngine& engine, int count)
+    static void renderBlocks(TestVoiceRig& engine, int count)
     {
         juce::AudioBuffer<float> scratch;
 

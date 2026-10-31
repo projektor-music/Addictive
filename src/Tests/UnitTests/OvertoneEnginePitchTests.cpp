@@ -17,6 +17,7 @@
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
+#include "Tests/UnitTests/TestVoiceRig.h"
 #include "PluginProcessor.h"
 #include "Tests/FixedModulationSource.h"
 
@@ -59,21 +60,21 @@ public:
         {
             constexpr double tolerance = 1.0e-9;
 
-            expectWithinAbsoluteError(OvertoneEngine::glideRatePerSample(60, 72, 1000.0f, false, 1000.0), 0.012, tolerance);
-            expectWithinAbsoluteError(OvertoneEngine::glideRatePerSample(60, 84, 1000.0f, true, 1000.0), 0.012, tolerance);
-            expectWithinAbsoluteError(OvertoneEngine::glideRatePerSample(60, 61, 1000.0f, true, 1000.0), 0.012, tolerance);
-            expectEquals(OvertoneEngine::glideRatePerSample(60, 72, 0.0f, false, 1000.0), 0.0);
-            expectEquals(OvertoneEngine::advanceGlide(71.9, 72.0, 0.012, 32), 72.0);
-            expectEquals(OvertoneEngine::advanceGlide(72.1, 72.0, 0.012, 32), 72.0);
-            expectWithinAbsoluteError(OvertoneEngine::advanceGlide(60.0, 72.0, 0.012, 100), 61.2, tolerance);
+            expectWithinAbsoluteError(VoicePool::glideRatePerSample(60, 72, 1000.0f, false, 1000.0), 0.012, tolerance);
+            expectWithinAbsoluteError(VoicePool::glideRatePerSample(60, 84, 1000.0f, true, 1000.0), 0.012, tolerance);
+            expectWithinAbsoluteError(VoicePool::glideRatePerSample(60, 61, 1000.0f, true, 1000.0), 0.012, tolerance);
+            expectEquals(VoicePool::glideRatePerSample(60, 72, 0.0f, false, 1000.0), 0.0);
+            expectEquals(VoicePool::advanceGlide(71.9, 72.0, 0.012, 32), 72.0);
+            expectEquals(VoicePool::advanceGlide(72.1, 72.0, 0.012, 32), 72.0);
+            expectWithinAbsoluteError(VoicePool::advanceGlide(60.0, 72.0, 0.012, 100), 61.2, tolerance);
         }
 
         beginTest("the bend scales up and down separately");
         {
-            expectEquals(OvertoneEngine::bendSemitones(1.0f, 12, 7), 12.0);
-            expectEquals(OvertoneEngine::bendSemitones(-1.0f, 12, 7), -7.0);
-            expectEquals(OvertoneEngine::bendSemitones(0.5f, 12, 7), 6.0);
-            expectEquals(OvertoneEngine::bendSemitones(0.0f, 12, 7), 0.0);
+            expectEquals(VoicePool::bendSemitones(1.0f, 12, 7), 12.0);
+            expectEquals(VoicePool::bendSemitones(-1.0f, 12, 7), -7.0);
+            expectEquals(VoicePool::bendSemitones(0.5f, 12, 7), 6.0);
+            expectEquals(VoicePool::bendSemitones(0.0f, 12, 7), 0.0);
         }
 
         beginTest("with the scale Off, every offset is bit-identical to the pre-snap formula");
@@ -114,10 +115,10 @@ public:
         beginTest("Always glides from a finished note, and Overlap only over a held key");
         {
             // The reported bug: Always never glided once the previous note's release had ended.
-            expect(OvertoneEngine::glideOrigin(true, false, false, false, 64.0, 64) == std::optional<double>(64.0));
-            expect(! OvertoneEngine::glideOrigin(true, true, false, true, 64.0, 64).has_value());
-            expect(OvertoneEngine::glideOrigin(true, true, true, true, 63.5, 64) == std::optional<double>(63.5));
-            expect(! OvertoneEngine::glideOrigin(false, false, true, true, 64.0, 64).has_value());
+            expect(VoicePool::glideOrigin(true, false, false, false, 64.0, 64) == std::optional<double>(64.0));
+            expect(! VoicePool::glideOrigin(true, true, false, true, 64.0, 64).has_value());
+            expect(VoicePool::glideOrigin(true, true, true, true, 63.5, 64) == std::optional<double>(63.5));
+            expect(! VoicePool::glideOrigin(false, false, true, true, 64.0, 64).has_value());
         }
 
         beginTest("a snapped note lands on a scale member");
@@ -374,7 +375,7 @@ public:
 
             router.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_CoarsePitch, 1.0f, false);
 
-            OvertoneEngine engine(processor.getParameterRegistry(), domainState, router);
+            TestVoiceRig engine(processor.getParameterRegistry(), domainState, router);
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             // Called by hand because the engine does not drive it -- the processor does, once per
@@ -388,14 +389,14 @@ public:
             juce::AudioBuffer<float> both;
             both.setSize(1, blockSize, false, false, true);
             both.clear();
-            engine.processBlock(both, midi);
+            engine.render(both, midi);
 
             // A second note on a DIFFERENT pitch, so the two voices are distinguishable by their own
             // fundamentals as well as by the modulation.
             juce::MidiBuffer second;
             second.addEvent(juce::MidiMessage::noteOn(1, 72, 1.0f), 0);
             both.clear();
-            engine.processBlock(both, second);
+            engine.render(both, second);
 
             // The reference: the same two notes with the assignment removed, which is the only thing
             // that differs between the two renders.
@@ -405,8 +406,8 @@ public:
             auto& plainRouter = plainProcessor.getModulationRouter();
             plainRouter.prepare(sampleRate);
 
-            OvertoneEngine plain(plainProcessor.getParameterRegistry(),
-                                 plainProcessor.getDomainStateRegistry(), plainRouter);
+            TestVoiceRig plain(plainProcessor.getParameterRegistry(),
+                               plainProcessor.getDomainStateRegistry(), plainRouter);
             plain.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
             plainRouter.beginBlock({});
 
@@ -416,12 +417,12 @@ public:
             juce::MidiBuffer plainFirst;
             plainFirst.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
             reference.clear();
-            plain.processBlock(reference, plainFirst);
+            plain.render(reference, plainFirst);
 
             juce::MidiBuffer plainSecond;
             plainSecond.addEvent(juce::MidiMessage::noteOn(1, 72, 1.0f), 0);
             reference.clear();
-            plain.processBlock(reference, plainSecond);
+            plain.render(reference, plainSecond);
 
             expect(! buffersMatch(both, reference),
                    "the modulated voice's pitch did not move, so the read is not per voice");
@@ -439,8 +440,8 @@ public:
             flatRouter.prepare(sampleRate);
             flatRouter.assign(ModulationSourceId::Lfo1, ModTarget::Osc1_CoarsePitch, 1.0f, false);
 
-            OvertoneEngine flatEngine(flatProcessor.getParameterRegistry(),
-                                      flatProcessor.getDomainStateRegistry(), flatRouter);
+            TestVoiceRig flatEngine(flatProcessor.getParameterRegistry(),
+                                    flatProcessor.getDomainStateRegistry(), flatRouter);
             flatEngine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
             flatRouter.beginBlock({});
 
@@ -450,12 +451,12 @@ public:
             juce::MidiBuffer flatFirst;
             flatFirst.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);
             flatRender.clear();
-            flatEngine.processBlock(flatRender, flatFirst);
+            flatEngine.render(flatRender, flatFirst);
 
             juce::MidiBuffer flatSecond;
             flatSecond.addEvent(juce::MidiMessage::noteOn(1, 72, 1.0f), 0);
             flatRender.clear();
-            flatEngine.processBlock(flatRender, flatSecond);
+            flatEngine.render(flatRender, flatSecond);
 
             expect(buffersMatch(flatRender, reference),
                    "an assignment at zero source value moved the pitch anyway");
@@ -493,8 +494,8 @@ private:
     static void renderNote(AddictiveAudioProcessor& processor, const int midiNote,
                            juce::AudioBuffer<float>& out)
     {
-        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+        TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
         engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
         juce::MidiBuffer midi;
@@ -506,7 +507,7 @@ private:
         {
             out.setSize(1, blockSize, false, false, true);
             out.clear();
-            engine.processBlock(out, midi);
+            engine.render(out, midi);
             midi.clear();
         }
     }
@@ -547,8 +548,8 @@ private:
     */
     [[nodiscard]] static double measuredFundamental(AddictiveAudioProcessor& processor, int midiNote)
     {
-        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+        TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
         engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
         juce::MidiBuffer midi;
@@ -566,7 +567,7 @@ private:
         {
             block.setSize(1, blockSize, false, false, true);
             block.clear();
-            engine.processBlock(block, midi);
+            engine.render(block, midi);
             midi.clear();
 
             if (index < 2)

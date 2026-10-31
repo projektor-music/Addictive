@@ -14,6 +14,7 @@
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
+#include "Tests/UnitTests/TestVoiceRig.h"
 #include "PluginProcessor.h"
 #include "Tests/AllocationCounter.h"
 
@@ -59,8 +60,8 @@ public:
             // builds the whole APVTS, and prepareToPlay() allocates the voice pool. Both allocate
             // heavily and neither is on the audio thread.
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             // Two note-ons, each measured separately: the first covers the cold path, where any
@@ -91,8 +92,8 @@ public:
         beginTest("processBlock() performs no heap allocation, domain-state reads included");
         {
             AddictiveAudioProcessor processor;
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             // Everything the block will touch is allocated before any counter exists: the buffer,
@@ -110,7 +111,7 @@ public:
             int firstBlockAllocations = 0;
             {
                 AllocationCounting::ScopedCounter counter;
-                engine.processBlock(block, midi);
+                engine.render(block, midi);
                 firstBlockAllocations = counter.getCount();
             }
 
@@ -122,7 +123,7 @@ public:
             int secondBlockAllocations = 0;
             {
                 AllocationCounting::ScopedCounter counter;
-                engine.processBlock(block, midi);
+                engine.render(block, midi);
                 secondBlockAllocations = counter.getCount();
             }
 

@@ -20,6 +20,7 @@
 #include "Core/Presets/ScopePresetTarget.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
+#include "Tests/UnitTests/TestVoiceRig.h"
 #include "PluginProcessor.h"
 
 namespace
@@ -376,8 +377,8 @@ public:
             AddictiveAudioProcessor processor;
             auto& domainState = processor.getDomainStateRegistry();
 
-            OvertoneEngine engine(processor.getParameterRegistry(), domainState,
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), domainState,
+                            processor.getModulationRouter());
             engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
 
             juce::AudioBuffer<float> block;
@@ -468,15 +469,15 @@ private:
                                                   ParameterScope::Effects };
 
     /** Renders one block into `block`, sizing and clearing it first. `midi` is that block's input. */
-    static void render(OvertoneEngine& engine, juce::AudioBuffer<float>& block, juce::MidiBuffer midi)
+    static void render(TestVoiceRig& engine, juce::AudioBuffer<float>& block, juce::MidiBuffer midi)
     {
         block.setSize(1, blockSize, false, false, true);
         block.clear();
-        engine.processBlock(block, midi);
+        engine.render(block, midi);
     }
 
     /** Renders one block with a note-on at its first sample, so the output is not silence. */
-    static void renderNote(OvertoneEngine& engine, juce::AudioBuffer<float>& block)
+    static void renderNote(TestVoiceRig& engine, juce::AudioBuffer<float>& block)
     {
         juce::MidiBuffer midi;
         midi.addEvent(juce::MidiMessage::noteOn(1, 60, 1.0f), 0);

@@ -30,57 +30,42 @@
 #include "Generate/Overtone/Inserts/HarmonicInsertType.h"
 #include "Generate/Overtone/Kernels/HarmonicKernels.h"
 
-#include "Modulation/Ahdsr/AhdsrEnvelope.h"
-#include "Modulation/Ahdsr/AmpEnvelopeSource.h"
+#include "Generate/VoicePool.h"
 
 //==============================================================================
 /**
-    The additive DSP engine: a fixed pool of voices, each running up to
-    Constants::harmonicAmount harmonic oscillators, summed to one mono signal.
+    One generator's additive DSP over the shared VoicePool: per pool voice, up to
+    Constants::harmonicAmount harmonic oscillators, rendered one voice at a time.
 
     Each harmonic is a two-pole recurrence, y[n] = 2*cos(theta)*y[n-1] - y[n-2], so the
     per-sample cost is one multiply and one subtract with no trigonometry at all. Trig is paid
     only at note-on and at retunes, where a harmonic needs one cos() and two sin() to establish
     its coefficient and its two seed samples. That is the design's entire performance argument,
-    and it is why per-sample work must never be added back into renderSegment(). The recurrence
+    and it is why per-sample work must never be added back into renderVoice(). The recurrence
     runs across harmonics in SIMD registers, through the kernel HarmonicKernels::select() picks.
 
     Call order:
-    - prepareToPlay() must run before anything else. Before it, the voice pool is empty, and
-      noteOn() on an empty pool dereferences the end iterator -- undefined behaviour, not a
-      no-op.
+    - prepareToPlay() must run before anything else, after the pool's own prepare().
     - The registry passed to the constructor must outlive this object: the engine holds it by
       reference and caches raw atomic pointers into it.
 
     Threading and real-time safety:
-    - prepareToPlay() allocates the whole voice pool and must not be called from the audio
-      thread.
-    - processBlock()/noteOn()/noteOff()/renderSegment() allocate nothing, and the pool is never
-      resized afterwards. Every parameter any of them reads is addressed through a pointer
-      resolved in the constructor, so no path reaching the audio thread looks a parameter up
+    - prepareToPlay() allocates and must not be called from the audio thread.
+    - startVoice()/moveVoice()/beginBlock()/beginSegment()/renderVoice() allocate nothing, and the
+      state is never resized afterwards. Every parameter any of them reads is addressed through a
+      pointer resolved in the constructor, so no path reaching the audio thread looks a parameter up
       by name.
     - Nothing here is safe to call concurrently with itself. Parameters are read through
       atomics, but voice state is plain memory.
 
     Units: frequencies are Hz, angles radians, phases stored as a 0..1 fraction of a cycle and
-    converted on use. renderSegment() writes an unnormalised sum -- it grows with harmonic count
-    and voice count and is not bounded to [-1, 1].
+    converted on use. renderVoice() writes an unnormalised sum -- it grows with harmonic count
+    and is not bounded to [-1, 1].
 
-    Voice lifetime, which is not the obvious one: a voice is sounding from note-on until its
-    envelope reaches Idle, NOT until note-off. noteOff() only begins the release. So isActive
-    stays true through the whole release tail, and renderSegment() is what finally clears it. A
-    second flag, isHeld, is what distinguishes "still held down" from "released and ringing
-    out" -- see ActiveNote::midiNote for why every pitch lookup has to test it.
-
-    Gain is applied at two points, and which one a value uses follows from what it is. The
-    anchor amplitude envelope applies PER VOICE, because its stage is per voice -- renderSegment()
-    multiplies each voice's harmonic sum by that voice's envelope at one named point, and that
-    is this oscillator's output stage rather than a stand-in for somewhere else. The output
-    level, the mute and the polarity all apply to the SUM, because each is one per-oscillator
-    scalar and multiplying the sum by it is arithmetically identical to multiplying every voice
-    by it, for one multiply per sample instead of one per voice per sample. That identity holds
-    only while they are static: once the modulation router can target them, a modulated value
-    becomes per-voice and has to move inside the loop.
+    Gain applies per voice. The anchor amplitude envelope because its stage is per voice, and that
+    multiply is this oscillator's output stage rather than a stand-in for somewhere else. The output
+    level because a per-voice modulator can read it differently per note. Mute, polarity and the
+    clips in applyOutputStage(), because the matrix downstream is per voice.
 
     Mute silences the OUTPUT, not the voices. Every envelope keeps advancing and every voice
     still retires on schedule while muted, so unmuting resumes what is actually playing rather
@@ -89,72 +74,62 @@
 
     What is still provisional is the envelope's WIRING, not its position: it is hardwired here
     rather than reaching this point through a router connection.
-
-    Deliberately not handled: velocity is ignored -- a known gap, not a design decision.
 */
 class OvertoneEngine
 {
 public:
     /**
         Caches every value this engine ever reads by name: from `registryReference`, the five
-        tuning parameters, the anchor envelope's eight, the output level and the locked slot's
-        three; from `domainStateReference`, handles for the output module's mute and polarity and
-        for all three harmonic arrays.
+        tuning parameters, the output level and the locked slot's three; from
+        `domainStateReference`, handles for the output module's mute and polarity and for all
+        three harmonic arrays.
 
         Resolving all of them here is what keeps the audio path free of name lookups. It is valid
         because neither registry can exist without its whole set: each builds it in its own
         member-initialiser list. Asserts if any name fails to resolve, so a typo fails at
         construction rather than as a null dereference on the first note.
 
-        `routerReference` is held rather than read here: the modulated reads it vends are resolved in
-        this same constructor, but the router is also what this class ADVANCES, since the engine is
-        the only thing that walks samples.
+        The pool and every reference must outlive this. Does not size the voice state --
+        prepareToPlay() does that, and until it runs this object cannot start voices.
 
-        Does not size the voice pool -- prepareToPlay() does that, and until it runs this object
-        cannot accept notes.
+        @param generatorIndex which generator this is, 0-based.
     */
-    OvertoneEngine(ParameterRegistry& registryReference, DomainStateRegistry& domainStateReference,
-                   ModulationRouter& routerReference);
+    OvertoneEngine(int generatorIndex, VoicePool& voicePool, ParameterRegistry& registryReference,
+                   DomainStateRegistry& domainStateReference, ModulationRouter& routerReference);
 
     /**
-        Stores the sample rate, allocates a fixed pool of `maxNotes` voices, and prepares the
-        output tap.
+        Sizes one harmonic state per pool voice and cooks. Off the audio thread.
 
-        Allocates, so it must not run on the audio thread. `maxNotes` is both the polyphony
-        ceiling and the allocation size: the pool is never resized afterwards, which is what
-        keeps the audio path allocation-free. `samplesPerBlock` is accepted for signature
+        `maxNotes` is the pool's size. `samplesPerBlock` is accepted for signature
         symmetry with JUCE and is unused.
 
         Also cooks the harmonic arrays for the first time and reseeds the randomization generator,
         so a prepared engine is immediately ready to take a note and two identically prepared
         engines roll identical sequences. Preparing IS the random reset: there is no separate hook.
 
-        Calling it again re-allocates the voice pool and silences everything currently sounding.
+        Calling it again re-allocates the state and silences everything currently sounding.
         **The tap is not re-allocated** -- it keeps the ring built by the first call and only
         learns the new rate, which is what lets a view read it without being stopped first.
     */
     void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes);
 
-    /** Silences every voice by resetting each slot to a default state. Keeps the pool size. */
+    /** Resets every voice's harmonic state. Keeps its size. */
     void clear();
 
     /**
         The generator's output, published for display.
 
-        Read-only to callers: only processBlock() writes it, and a consumer that could push would
+        Read-only to callers: only publishTap() writes it, and a consumer that could push would
         break the tap's single-producer invariant. The reference is valid for this engine's
         lifetime, and reading it is safe from any thread.
 
         **What it holds is the generator's summed output after the output module** -- mute, level
-        and polarity are already applied, since renderSegment() applies them before writing. It is
-        NOT the plugin's output: those are the same thing only until the mixer matrix exists.
+        and polarity are already applied. It is NOT the plugin's output: those are the same thing
+        only until the mixer matrix exists.
 
         Holds silence until prepareToPlay() has run and a block has been rendered.
     */
     [[nodiscard]] const AudioTap& getOutputTap() const noexcept { return outputTap; }
-
-    /** The source the anchor envelope's levels are published to, for the processor to register. */
-    [[nodiscard]] AmpEnvelopeSource& getAmpEnvelopeSource() noexcept { return ampEnvelopeSource; }
 
     /**
         The semitone offset from `notePitch` that a given set of tuning values and scale settings
@@ -197,47 +172,6 @@ public:
     [[nodiscard]] static double tunedSemitoneOffset(double notePitch, int octave, int semitone, int cent,
                                                     float coarsePitch, MusicalScale::Choice scaleChoice,
                                                     bool snapConsumesCoarsePitch);
-
-    /**
-        The semitones a pitch-wheel position adds, scaling up and down separately.
-
-        @param bend      the wheel, -1..1.
-        @param upRange   semitones at bend 1.
-        @param downRange semitones at bend -1, as a positive number.
-    */
-    [[nodiscard]] static double bendSemitones(float bend, int upRange, int downRange) noexcept;
-
-    /**
-        How many semitones per sample a glide moves, always positive; 0 when there is nothing to glide.
-
-        @param fromPitch  where the glide starts, in MIDI semitones.
-        @param toPitch    where it ends.
-        @param glideMs    the glide time; per octave when `scaled`.
-        @param scaled     whether the time applies per octave rather than to the whole glide.
-        @param sampleRate samples per second.
-    */
-    [[nodiscard]] static double glideRatePerSample(double fromPitch, double toPitch, float glideMs,
-                                                   bool scaled, double sampleRate) noexcept;
-
-    /**
-        The pitch a new note glides from, or std::nullopt when it does not glide.
-
-        Always glides from the previous note even after it has finished sounding; Overlap only when a
-        key was held as the new note arrived.
-
-        @param glideOn         whether the glide time is above zero and a previous note exists.
-        @param overlapOnly     whether the glide-overlap switch reads Overlap.
-        @param overHeldKey     whether another key was held when this note arrived.
-        @param previousActive  whether the previous note's voice is still sounding.
-        @param previousPitch   that voice's current, possibly mid-glide, pitch.
-        @param previousNote    that voice's MIDI note, used once it has stopped sounding.
-    */
-    [[nodiscard]] static std::optional<double> glideOrigin(bool glideOn, bool overlapOnly, bool overHeldKey,
-                                                           bool previousActive, double previousPitch,
-                                                           int previousNote) noexcept;
-
-    /** `pitch` moved toward `target` by `rate * samples`, stopping exactly on the target. */
-    [[nodiscard]] static double advanceGlide(double pitch, double target, double rate, int samples) noexcept;
 
     /**
         `cycles` reduced into the 0..1 cycle fraction every phase in this engine is expressed as.
@@ -418,21 +352,7 @@ public:
     [[nodiscard]] static double clipped(double sample, bool hardOn, bool softOn) noexcept;
 
     /**
-        Renders `buffer`, consumes `midiMessages`, and publishes the rendered block to the
-        output tap.
-
-        Per sample: dispatches any MIDI events at that position, applies the pitch-update
-        strategy, then writes one value to every channel -- the engine is mono by construction,
-        and the same sample is duplicated rather than a stereo image being generated.
-
-        Overwrites `buffer` rather than adding to it. `midiMessages` is read, not modified. The
-        tap is written once at the end, from the region this call just filled, so it carries the
-        generator's own output rather than whatever the buffer happens to hold.
-    */
-    void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages);
-
-    /**
-        Starts a note, taking a free voice or stealing the oldest-triggered one.
+        Starts this generator's harmonics on pool voice `voice`.
 
         Snapshots all Constants::harmonicAmount cooked values unconditionally -- the cheap array
         copy is deliberately not gated by the Nyquist test that limits the expensive coefficient
@@ -450,48 +370,40 @@ public:
 
         `velocity` is currently ignored. Allocates nothing, and advances the engine's random
         generator by exactly one draw.
-
-        In mono with Legato on, a key arriving while the voice is held moves that voice instead of
-        starting one, so its envelope and modulators run on.
     */
-    void noteOn(int noteNumber, float velocity);
+    void startVoice(int voice, float velocity);
+
+    /** Retunes `voice` after the pool moved it. */
+    void moveVoice(int voice);
+
+    /** Recooks when the chain changed; once per block, before any note event. */
+    void beginBlock();
+
+    /** Retunes voices whose tuning moved; once per segment. */
+    void beginSegment();
 
     /**
-        Begins the release of exactly one voice: the oldest-triggered one still HELD on
-        `noteNumber`.
+        Overwrites `output[0..numSamples)` with `voice`'s gained harmonic sum; `envelopeGains` is that voice's anchor.
 
-        It does not stop the voice. The slot keeps sounding -- and keeps isActive -- for the
-        whole release tail, and only renderSegment() retires it once the envelope reaches Idle.
-
-        One pitch can occupy several slots, because noteOn() does not check whether it is
-        already sounding. Each note-off therefore pairs with the earliest note-on it has not
-        already answered, leaving any later voices on that pitch untouched. A pitch with no
-        held voice is a no-op -- including when a slot is still ringing out its release on that
-        same note number, which is exactly why the match tests isHeld and not just isActive.
-
-        In mono, releasing the sounding key while another is held hands the voice to the most
-        recently pressed of them instead -- sliding there with Legato on, retriggering with it off.
-
-        Allocates nothing.
+        `numSamples` is 1..Constants::modulationChunkSamples, and the caller guarantees that no chunk
+        boundary or MIDI event falls inside the segment -- which is what lets every chunk-constant
+        read happen once here rather than once per sample.
     */
-    void noteOff(int noteNumber);
+    void renderVoice(int voice, const float* envelopeGains, double* output, int numSamples);
 
-    /**
-        How many notes this block had to cut short because every voice was busy.
+    /** Applies mute, polarity and clip to `output` in place, one sample set per voice. */
+    void applyOutputStage(double* output, int numSamples) const noexcept;
 
-        Reset to zero at the start of processBlock(). Audio thread only.
-    */
-    [[nodiscard]] int getStealCountThisBlock() const noexcept { return stealCountThisBlock; }
-
-    /** The most recent note-on's MIDI note, 60 before any; written on the audio thread, readable from any. */
-    [[nodiscard]] const std::atomic<int>& getLastTriggeredNote() const noexcept { return lastTriggeredNote; }
+    /** Pushes `numSamples` of this generator's sum to the tap; once per block. */
+    void publishTap(const float* samples, int numSamples);
 
 private:
     /**
-        One voice's complete state.
+        One voice's complete harmonic state, at the pool voice's own index.
 
         Everything is sized to Constants::harmonicAmount up front and reset in place, so a
-        voice never allocates. Reusing a slot means assigning a default ActiveNote over it.
+        voice never allocates. Reusing a slot means assigning a default VoiceHarmonics over it.
+
 
         Three groups of per-harmonic state, and the distinction between the last two matters:
         - volumes/phases/ratios are this voice's copy of the cooked arrays, refreshed whenever the
@@ -508,36 +420,14 @@ private:
         retune, and must stay the *outgoing* values until the accumulators have been advanced
         over that interval.
     */
-    struct ActiveNote
+    struct VoiceHarmonics
     {
-        /**
-            The pitch this slot was last started on. Stale on a retired slot by design: the
-            slot keeps this untouched, because a finished voice's pitch is what voice stealing,
-            legato and same-note restrike need to know.
-
-            So this must never be matched on its own. Which flags a lookup tests alongside it
-            depends on what the lookup is for, and the two are not interchangeable:
-            - **isActive && midiNote** finds every voice still producing sound, releasing ones
-              included -- what a retune wants.
-            - **isActive && isHeld && midiNote** finds only voices still held down -- what a
-              note-off wants. Testing isActive alone here would let a second note-off land on a
-              voice already releasing, cutting its tail off and leaving the genuinely held
-              voice sounding forever.
-        */
-        int midiNote = 0;
-
-        /** The pitch the note sounds at now, in MIDI semitones; differs from midiNote only while gliding. */
-        double pitch = 0.0;
-
-        /** How far `pitch` moves toward midiNote per sample, in semitones. */
-        double glideRate = 0.0;
-
         double frequency = 0.0;
 
         /**
             This slot's position in the pool, which is the voice index the router knows it by.
 
-            Stored rather than derived from the slot's address, because noteOn() default-assigns over
+            Stored rather than derived from the slot's address, because startVoice() default-assigns over
             the slot and every read of it afterwards would otherwise have to know where the pool
             begins. Set once per note-on and never stale, since the slot's position cannot move.
         */
@@ -554,30 +444,8 @@ private:
         float volumeDbAtLastConversion = std::numeric_limits<float>::lowest();
         float volumeGain = 1.0f;
 
-        /**
-            The slot is producing sound, INCLUDING while it releases. Cleared only by
-            renderSegment(), when the envelope reaches Idle.
-        */
-        bool isActive = false;
-
-        /**
-            The note has not received its note-off yet.
-
-            Meaningful only while isActive: a retired slot's value is stale like midiNote's.
-            isActive && !isHeld is exactly "releasing", which is what voice stealing prefers to
-            take and what a note-off must not match.
-        */
-        bool isHeld = false;
-
-        /**
-            This voice's amplitude envelope. Per-voice because the stage it is in is per-voice,
-            even though the eight parameters driving it are global -- which is why the settings
-            are passed to nextSample() rather than stored in here.
-        */
-        AhdsrEnvelope envelope;
 
         int activeHarmonicCount = 0;
-        std::uint64_t noteOnSequence = 0;
         std::uint64_t samplesSinceLastRetune = 0;
         double frequencyOffsetAtLastRetune = 0.0;
 
@@ -654,49 +522,6 @@ private:
     };
 
     /**
-        Returns a slot to use for a new note, in a three-step order of preference: the first
-        inactive slot, else the oldest-triggered slot that is only **releasing**, else the
-        oldest-triggered slot of all.
-
-        The middle step is the one worth stating. Stealing a note the user is still holding
-        down is a far more audible failure than cutting short one that is already fading out,
-        so a releasing voice is always taken first however old the held ones are.
-
-        Searches and steals only among the first voiceLimit() slots, so a lowered voice count lets the
-        slots above it finish rather than cutting them.
-
-        The returned reference is not reset -- the caller owns clearing it. Undefined behaviour
-        if the pool is empty, i.e. before prepareToPlay(). `noteNumber` is ignored; it is kept
-        because a smarter policy would want it.
-    */
-    ActiveNote& allocateNote(int noteNumber);
-
-    /** How many slots a note may use: the voice-count entry, clamped to 1..the pool's size. */
-    [[nodiscard]] int voiceLimit() const noexcept;
-
-    /** Whether Legato is on and the engine is mono. */
-    [[nodiscard]] bool monoLegato() const noexcept;
-
-    /** Whether the Legato switch is on, at any voice count. */
-    [[nodiscard]] bool legatoOn() const noexcept;
-
-    /** The held, sounding voice started most recently, or -1 when no key is held. */
-    [[nodiscard]] int mostRecentHeldVoice() const noexcept;
-
-    /** The most recently pressed key still held, or -1. */
-    [[nodiscard]] int mostRecentHeldKey() const noexcept;
-
-    /** Moves the sounding mono voice to `noteNumber` without restarting its envelope or its modulators. */
-    void legatoTo(int noteNumber);
-
-    /**
-        noteOn()'s former body: takes a slot within voiceLimit() and starts `noteNumber`.
-
-        `continueFromVoice`, when not -1, is the voice whose envelope and modulators this note takes over.
-    */
-    void startNote(int noteNumber, float velocity, int continueFromVoice = -1);
-
-    /**
         The sounding frequency in Hz for `notePitch`, with all four pitch parameters and the
         oscillator's scale correction applied.
 
@@ -712,12 +537,6 @@ private:
         Allocates nothing; called on the audio thread from note-on and from every retune.
     */
     double computeTunedFrequency(double notePitch, int voice) const;
-
-    /** The pitch a note starting now glides from, or std::nullopt when it should not glide. */
-    [[nodiscard]] std::optional<double> glideStartPitch(bool overHeldKey) const noexcept;
-
-    /** Sets `note`'s pitch and glide rate for a note arriving on its midiNote, then makes it the latest started voice. */
-    void beginPitch(ActiveNote& note, std::optional<double> glideFrom);
 
     /** The key, collection and rotation the three scale handles currently hold. Allocation-free. */
     [[nodiscard]] MusicalScale::Choice currentScaleChoice() const;
@@ -746,7 +565,7 @@ private:
         @param frequency         the fundamental those ratios multiply.
         @param fundamentalLocked whether element 0 is exempt from the offset.
     */
-    int computeActiveHarmonicCount(const ActiveNote& note, double frequency, bool fundamentalLocked) const;
+    int computeActiveHarmonicCount(const VoiceHarmonics& note, double frequency, bool fundamentalLocked) const;
 
     /**
         Repoints one voice at `newFrequency`, preserving each harmonic's audible continuity.
@@ -760,7 +579,7 @@ private:
         Calls sin()/cos() per harmonic, so it is far more expensive than a sample of playback,
         but allocates nothing.
     */
-    void retuneHarmonics(ActiveNote& note, double newFrequency);
+    void retuneHarmonics(VoiceHarmonics& note, double newFrequency);
 
     /**
         Retunes every active voice whose tuned frequency or frequency offset has moved.
@@ -776,23 +595,6 @@ private:
     void retuneNotesWhoseTuningMoved();
 
     /**
-        Renders every active voice over `numSamples` samples into `output`, overwriting it, then
-        applies the output stage (mute, polarity, clip).
-
-        `numSamples` is 1..Constants::modulationChunkSamples, and the caller guarantees that no chunk
-        boundary or MIDI event falls inside the segment -- which is what lets every chunk-constant
-        read happen once here rather than once per sample.
-
-        Mutates exactly as rendering that many samples one at a time would: steps every harmonic,
-        advances every envelope, adds the rendered count to each voice's retune counter, and retires
-        a voice on the sample its envelope reaches Idle, which is the only place a voice retires.
-
-        Uses the envelope settings resolved by the last processBlock() call. The result is
-        unnormalised, and scales with how many harmonics and voices are sounding.
-    */
-    void renderSegment(double* output, int numSamples);
-
-    /**
         Overwrites output[0..numSamples) with the voice's volume-weighted harmonic sum, stepping its
         recurrence state numSamples times, silencing a harmonic still before its onset and counting
         every onset down by numSamples. Touches nothing else on the note.
@@ -800,7 +602,7 @@ private:
         Summation order follows the selected kernel, so output agrees across CPUs to rounding, not
         bit for bit.
     */
-    void renderVoiceHarmonics(ActiveNote& note, double* output, int numSamples) const noexcept;
+    void renderVoiceHarmonics(VoiceHarmonics& note, double* output, int numSamples) const noexcept;
 
     /** Retunes every active voice to its freshly computed frequency. Cost scales with polyphony. */
     void retuneAllActiveNotes();
@@ -867,7 +669,7 @@ private:
 
         What makes a chain edit audible on a note that is already held. The cost is not uniform, and
         the difference is worth knowing before adding an insert: a volume change is free, because
-        renderSegment() multiplies by the array every sample anyway, while a phase or ratio change
+        renderVoice() multiplies by the array every sample anyway, while a phase or ratio change
         pays a retuneHarmonics() per voice.
 
         A phase change reaches only harmonics that are not currently running. retuneHarmonics()
@@ -879,16 +681,6 @@ private:
         position it drew rather than snapping back onto the phase setting.
     */
     void applyCookedArraysToActiveNotes();
-
-    /**
-        Re-reads the eight envelope parameters into `envelopeSettings`.
-
-        Called once per processBlock(), not per sample or per voice: the parameters are global
-        while the envelopes are per-voice, so one resolution per block serves every voice. This
-        is also where the sustain parameter's decibels become the linear gain the envelope
-        works in -- one conversion per block rather than one per voice per sample.
-    */
-    void refreshEnvelopeSettings();
 
 
     /**
@@ -908,22 +700,6 @@ private:
     };
     TuningReads tuningParams;
 
-    /**
-        The anchor envelope's eight atomics, resolved once by name in the constructor for the
-        same reason the tuning five are: no string lookup may reach the audio thread.
-    */
-    struct AmpEnvelopeParameterPointers
-    {
-        std::atomic<float>* attack = nullptr;
-        std::atomic<float>* hold = nullptr;
-        std::atomic<float>* decay = nullptr;
-        std::atomic<float>* sustain = nullptr;
-        std::atomic<float>* release = nullptr;
-        std::atomic<float>* attackTension = nullptr;
-        std::atomic<float>* decayTension = nullptr;
-        std::atomic<float>* releaseTension = nullptr;
-    };
-    AmpEnvelopeParameterPointers ampEnvParams;
 
     /**
         The locked slot's three values, resolved once through the router in the constructor.
@@ -940,19 +716,14 @@ private:
     };
     BasicsReads basicsParams;
 
-    // One block's envelope settings, shared by every voice. Refreshed at the top of each
-    // processBlock(); before the first one it holds AhdsrEnvelope::Settings' own defaults.
-    AhdsrEnvelope::Settings envelopeSettings;
-
     /**
         The output module's three values, resolved once through the router in the constructor.
 
-        The level is read PER VOICE, which is why the multiply that applies it lives inside the voice
-        loop rather than on the sum: a per-voice modulator makes the two stop being equivalent.
+        The level is read PER VOICE, which is why the multiply that applies it lives in renderVoice().
 
-        Mute, polarity and the two clips are read VOICELESSLY and stay on the sum, because all are
-        oscillator-level gestures -- rhythmically gating the whole oscillator is the wanted effect,
-        where gating one note of a chord is not.
+        Mute, polarity and the two clips are read VOICELESSLY, because all are oscillator-level
+        gestures -- rhythmically gating the whole oscillator is the wanted effect, where gating one
+        note of a chord is not.
     */
     ModulatedRead outputVolume;
     ModulatedRead outputMute;
@@ -973,14 +744,6 @@ private:
     DomainStateRegistry::Handle scaleModeHandle;
     DomainStateRegistry::Handle scaleCoarseHandle;
     DomainStateRegistry::Handle scaleFreqOffsetHandle;
-
-    // The pitch wheel and its two ranges, resolved once in the constructor.
-    std::atomic<float>* pitchBendValue = nullptr;
-    DomainStateRegistry::Handle bendUpHandle;
-    DomainStateRegistry::Handle bendDownHandle;
-
-    // Refreshed at each modulation chunk, so every voice retunes against one bend per chunk.
-    double currentBendSemitones = 0.0;
 
     /**
         The three harmonic arrays' handles, resolved once by string in the constructor.
@@ -1114,39 +877,22 @@ private:
     */
     juce::Random harmonicRandom;
 
-    int samplesSinceLastPeriodicRetune = 0;
+    // Which generator this is, 0-based.
+    int generator = 0;
+
+    // Shared by every generator; a voice index here names that pool's note.
+    VoicePool& pool;
 
     ParameterRegistry& registry;
     DomainStateRegistry& domainState;
 
-    // Held rather than owned: one router serves the whole plugin, and this class is simply the thing
-    // that happens to walk samples and so the thing that advances it.
+    // Held rather than owned: one router serves the whole plugin, and the reads resolve through it.
     ModulationRouter& router;
-
-    /**
-        Samples left before the next modulation chunk, carried ACROSS blocks rather than reset per
-        block.
-
-        That is what anchors the grid to the render rather than to the host's buffer: resetting it
-        would make a 64-sample buffer advance modulation twice as often as a 128-sample one, and two
-        renders of one preset would stop matching.
-
-        The engine drives the grid rather than the processor because the processor would have to slice
-        the MIDI buffer per chunk to do it -- which allocates, and is unworkable at a chunk size of
-        one. This is also the only renderer today; the call moves above the engine the moment a second
-        one exists.
-    */
-    int samplesUntilNextChunk = 0;
-
-    // Scratch for one segment, sized to the longest one possible, so the audio thread never allocates.
-    std::array<double, Constants::modulationChunkSamples> segmentOutput {};
-    std::array<double, Constants::modulationChunkSamples> voiceOutput {};
-    std::array<float, Constants::modulationChunkSamples> envelopeGains {};
 
     // Chosen once in prepareToPlay() from the CPU's features; SSE2 until then, which every x64 CPU runs.
     HarmonicKernels::Function harmonicKernel = HarmonicKernels::renderSse2;
 
-    std::vector<ActiveNote> activeNotes;
+    std::vector<VoiceHarmonics> voiceHarmonics;
 
     /**
         Publishes the rendered block for analyzers to read.
@@ -1157,33 +903,6 @@ private:
     */
     AudioTap outputTap;
 
-    AmpEnvelopeSource ampEnvelopeSource;
-
-    std::uint64_t nextNoteOnSequence = 0;
-
-    DomainStateRegistry::Handle voiceCountHandle;
-    DomainStateRegistry::Handle legatoHandle;
-
-    // Per key, the order it was pressed in, 0 while up; what mono falls back to on a release. Audio thread only.
-    std::array<juce::uint32, 128> heldKeySequence {};
-    juce::uint32 nextHeldSequence = 1;
-
-    // Whether another key was held when the note being started arrived, which Overlap glides on. Audio thread only.
-    bool arrivedOverHeldKey = false;
-
-    // The glide time and its two switches, resolved once in the constructor.
-    std::atomic<float>* glideTimeValue = nullptr;
-    DomainStateRegistry::Handle glideOverlapHandle;
-    DomainStateRegistry::Handle glideScaledHandle;
-
-    // The voice most recently started or moved by legato, whose current pitch the next glide starts from.
-    int lastStartedVoice = -1;
-
     double sampleRate = 44100.0;
 
-    // Counted here and logged by the processor, which owns the log.
-    int stealCountThisBlock = 0;
-
-    // Stored by noteOn() for the filter's key tracking, which has no voice of its own.
-    std::atomic<int> lastTriggeredNote { 60 };
 };

@@ -14,6 +14,7 @@
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 #include "Generate/Overtone/OvertoneEngine.h"
+#include "Tests/UnitTests/TestVoiceRig.h"
 #include "Generate/Overtone/WaveformReconstruction.h"
 #include "StubHarmonicInsert.h"
 #include "PluginProcessor.h"
@@ -322,10 +323,10 @@ public:
             // nothing marks the cook dirty, so nothing is ever pushed.
             AddictiveAudioProcessor processor;
 
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                  processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
+            TestVoiceRig reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                processor.getModulationRouter());
             prepare(engine);
             prepare(reference);
 
@@ -352,10 +353,10 @@ public:
             // where a phase change on a running harmonic deliberately is not.
             AddictiveAudioProcessor processor;
 
-            OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
-            OvertoneEngine reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                                  processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
+            TestVoiceRig reference(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                                processor.getModulationRouter());
             prepare(engine);
             prepare(reference);
 
@@ -667,7 +668,7 @@ private:
         return working;
     }
 
-    static void prepare(OvertoneEngine& engine)
+    static void prepare(TestVoiceRig& engine)
     {
         engine.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
     }
@@ -681,8 +682,8 @@ private:
     */
     static void renderOneNote(AddictiveAudioProcessor& processor, juce::AudioBuffer<float>& block)
     {
-        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+        TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
         prepare(engine);
         render(engine, block, midiWith({ noteOn(60) }));
     }
@@ -699,8 +700,8 @@ private:
                                          juce::AudioBuffer<float>& first,
                                          juce::AudioBuffer<float>& second)
     {
-        OvertoneEngine engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
-                              processor.getModulationRouter());
+        TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                            processor.getModulationRouter());
         prepare(engine);
 
         juce::AudioBuffer<float> scratch;
@@ -724,7 +725,7 @@ private:
     }
 
     /** Renders `count` empty blocks, discarding them. For running a release out. */
-    static void renderBlocks(OvertoneEngine& engine, int count)
+    static void renderBlocks(TestVoiceRig& engine, int count)
     {
         juce::AudioBuffer<float> scratch;
 
@@ -766,11 +767,11 @@ private:
     }
 
     /** Renders one block into `block`, sizing and clearing it first. `midi` is that block's input. */
-    static void render(OvertoneEngine& engine, juce::AudioBuffer<float>& block, juce::MidiBuffer midi)
+    static void render(TestVoiceRig& engine, juce::AudioBuffer<float>& block, juce::MidiBuffer midi)
     {
         block.setSize(1, blockSize, false, false, true);
         block.clear();
-        engine.processBlock(block, midi);
+        engine.render(block, midi);
     }
 
     static float peak(const juce::AudioBuffer<float>& block)

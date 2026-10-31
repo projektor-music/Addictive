@@ -14,6 +14,7 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Util/Constants.h"
 #include "Generate/Overtone/OvertoneEngine.h"
+#include "Tests/UnitTests/TestVoiceRig.h"
 #include "PluginProcessor.h"
 
 //==============================================================================
@@ -169,8 +170,8 @@ public:
                 domainState.set(ratioHandle, element, element == 5 ? 6.0f : 400.0f);
             }
 
-            OvertoneEngine engine(processor.getParameterRegistry(), domainState,
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), domainState,
+                            processor.getModulationRouter());
             engine.prepareToPlay(44100.0, 512, Constants::maxVoices);
 
             juce::AudioBuffer<float> block;
@@ -194,8 +195,8 @@ public:
                 domainState.set(ratioHandle, element, 400.0f);
             }
 
-            OvertoneEngine engine(processor.getParameterRegistry(), domainState,
-                              processor.getModulationRouter());
+            TestVoiceRig engine(processor.getParameterRegistry(), domainState,
+                            processor.getModulationRouter());
             engine.prepareToPlay(44100.0, 512, Constants::maxVoices);
 
             juce::AudioBuffer<float> block;
@@ -243,14 +244,14 @@ private:
     }
 
     /** Renders one block with a note-on at sample 0, which is the path a host takes. */
-    static void render(OvertoneEngine& engine, juce::AudioBuffer<float>& block, const int noteNumber)
+    static void render(TestVoiceRig& engine, juce::AudioBuffer<float>& block, const int noteNumber)
     {
         juce::MidiBuffer midi;
         midi.addEvent(juce::MidiMessage::noteOn(1, noteNumber, 1.0f), 0);
 
         block.setSize(1, 512, false, false, true);
         block.clear();
-        engine.processBlock(block, midi);
+        engine.render(block, midi);
     }
 };
 

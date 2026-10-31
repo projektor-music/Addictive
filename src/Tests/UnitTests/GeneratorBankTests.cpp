@@ -12,12 +12,13 @@
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Generate/GeneratorRoster.h"
+#include "Generate/VoicePool.h"
 #include "Modulation/ModulationTargets.h"
 #include "PluginProcessor.h"
 
 //==============================================================================
 
-/** Pins the generator roster's state transitions: which slot a generator takes, and what leaving one takes with it. */
+/** Pins the roster's and the voice pool's state transitions: which slot a generator or a note takes, and what leaving one takes with it. */
 class GeneratorBankTests : public juce::UnitTest
 {
 public:
@@ -121,7 +122,107 @@ public:
             expectEquals(domainState.get(mute, 0), 0.0f);
             expectEquals(domainState.get(volume, 5), DomainStateConfigs::harmonicVolumeDefault(5));
         }
+
+        beginTest("stealing prefers a releasing voice however new it is");
+        {
+            PoolFixture fixture(2, 2);
+
+            fixture.pool.noteOn(60, 1.0f);
+            fixture.pool.noteOn(61, 1.0f);
+            fixture.pool.noteOff(61);
+            fixture.pool.noteOn(62, 1.0f);
+
+            expectEquals(fixture.pool.voice(0).midiNote, 60);
+            expectEquals(fixture.pool.voice(1).midiNote, 62);
+            expectEquals(fixture.pool.getStealCountThisBlock(), 1);
+            expectEquals(fixture.lastStarted, 1);
+        }
+
+        beginTest("a lowered voice limit spares the slots above it");
+        {
+            PoolFixture fixture(4, 4);
+
+            for (int note = 0; note < 4; ++note)
+                fixture.pool.noteOn(60 + note, 1.0f);
+
+            fixture.setVoiceCount(2);
+            fixture.pool.noteOn(70, 1.0f);
+
+            expectEquals(fixture.pool.voice(0).midiNote, 70);
+            expectEquals(fixture.pool.voice(2).midiNote, 62);
+            expectEquals(fixture.pool.voice(3).midiNote, 63);
+            expect(fixture.pool.voice(3).isActive, "a slot above the limit was cut");
+        }
+
+        beginTest("mono legato moves the voice rather than restarting it");
+        {
+            PoolFixture fixture(4, 1);
+
+            fixture.domainState().set(fixture.domainState().resolve(DomainStateConfigs::legatoID), 0, 1.0f);
+
+            fixture.pool.noteOn(60, 1.0f);
+            fixture.pool.noteOn(64, 1.0f);
+
+            expectEquals(fixture.starts, 1);
+            expectEquals(fixture.moves, 1);
+            expectEquals(fixture.pool.voice(0).midiNote, 64);
+        }
+
+        beginTest("a voice retires at Idle, not at note-off");
+        {
+            PoolFixture fixture(2, 2);
+            std::array<float, Constants::modulationChunkSamples> gains {};
+
+            fixture.pool.refreshEnvelopeSettings();
+            fixture.pool.noteOn(60, 1.0f);
+            fixture.pool.stepEnvelope(0, gains.data(), (int) gains.size());
+            fixture.pool.noteOff(60);
+            fixture.pool.stepEnvelope(0, gains.data(), (int) gains.size());
+
+            expect(fixture.pool.voice(0).isActive, "the note-off retired the voice");
+            expect(! fixture.pool.voice(0).isHeld);
+
+            for (int chunk = 0; chunk < 100000 && fixture.pool.voice(0).isActive; ++chunk)
+                fixture.pool.stepEnvelope(0, gains.data(), (int) gains.size());
+
+            expect(! fixture.pool.voice(0).isActive, "the release never ended");
+            expectEquals(gains.back(), 0.0f);
+        }
     }
+
+private:
+    /** A pool under a processor's registries, counting what it tells its listener. */
+    struct PoolFixture : private VoicePool::Listener
+    {
+        PoolFixture(const int poolSize, const int voiceCount)
+            : pool(processor.getParameterRegistry(), processor.getDomainStateRegistry(), processor.getModulationRouter())
+        {
+            pool.setListener(this);
+            pool.prepare(44100.0, poolSize);
+            setVoiceCount(voiceCount);
+        }
+
+        DomainStateRegistry& domainState() { return processor.getDomainStateRegistry(); }
+
+        void setVoiceCount(const int count)
+        {
+            domainState().set(domainState().resolve(DomainStateConfigs::voiceCountID), 0, (float) count);
+        }
+
+        void voiceStarted(const int voice, float, int) override
+        {
+            ++starts;
+            lastStarted = voice;
+        }
+
+        void voiceMoved(int) override { ++moves; }
+
+        AddictiveAudioProcessor processor;
+        VoicePool pool;
+        int starts = 0;
+        int moves = 0;
+        int lastStarted = -1;
+    };
 };
 
 static GeneratorBankTests generatorBankTests;

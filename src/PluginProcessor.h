@@ -47,7 +47,8 @@
     Threading: prepareToPlay() and processBlock() belong to the host's audio thread, and the state
     functions to whatever thread the host calls them on -- which is not guaranteed to be either.
 */
-class AddictiveAudioProcessor : public juce::AudioProcessor
+class AddictiveAudioProcessor : public juce::AudioProcessor,
+                                private VoicePool::Listener
 {
 public:
     /**
@@ -207,6 +208,15 @@ public:
     [[nodiscard]] juce::StringArray& getConsoleCommandHistory() noexcept;
 
 private:
+    void voiceStarted(int voice, float velocity, int continueFromVoice) override;
+    void voiceMoved(int voice) override;
+
+    /** Overwrites `buffer` with the generator's output and consumes `midiMessages`. */
+    void renderGenerators(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midiMessages);
+
+    /** Renders every active voice over `numSamples` samples into `output`, overwriting it. */
+    void renderSegment(double* output, int numSamples);
+
     // FIRST among the members, so it is constructed before and destroyed after everything that might log.
     LogHistory logHistory;
 
@@ -249,6 +259,9 @@ private:
     // Built in the constructor body, since an array of non-copyable sources cannot be initialised from a loop in the member list.
     std::array<std::unique_ptr<EnvelopeSource>, Constants::modulatorInstanceCap> envelopeSources;
 
+    // Below everything it resolves against, and above the engine that renders its voices.
+    VoicePool voicePool;
+
     OvertoneEngine overtoneEngine;
 
     // Below the generator, because it reads the generator's last-triggered note.
@@ -258,6 +271,18 @@ private:
 
     // Below both registries and the session, which it holds by reference.
     GlobalPresetTarget globalPresetTarget;
+
+    // Samples left before the next modulation chunk, carried ACROSS blocks rather than reset per block,
+    // which anchors the grid to the render rather than to the host's buffer: resetting it would make a
+    // 64-sample buffer advance modulation twice as often as a 128-sample one.
+    int samplesUntilNextChunk = 0;
+
+    int samplesSinceLastPeriodicRetune = 0;
+
+    // Scratch for one segment, sized to the longest one possible, so the audio thread never allocates.
+    std::array<double, Constants::modulationChunkSamples> segmentOutput {};
+    std::array<double, Constants::modulationChunkSamples> voiceOutput {};
+    std::array<float, Constants::modulationChunkSamples> envelopeGains {};
 
     // One sub-block's slice of the host's MIDI, sized in prepareToPlay() so the audio thread never allocates.
     juce::MidiBuffer subBlockMidi;
