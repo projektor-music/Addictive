@@ -158,7 +158,7 @@ DAW output
 
 ### 4.1 OSC Tab
 - One oscillator fills most of the screen at a time; **vertical scrolling** moves between oscillators.
-- **Right routing strip — navigational, not an editor (I12).** A visual **arrow** runs from the oscillator's output → 90° down → a **labeled channel box** ("Mixer 1") showing which mixer input the oscillator feeds. **Clicking it switches to the Mix tab and briefly (~1 s) glow-highlights that oscillator's matrix row** for wayfinding. Routing is *edited* in the Mixer tab (§4.2/§6.2), not here — the strip's v1 job is orientation, so the single source of routing truth stays the matrix, avoiding two editors of the same state. *Why not editable in v1:* an interactive strip that pre-sums signals before use as an FM/PM/AM/RM source is a tentative **V3+** idea (may drop), not worth the second-editor complexity now.
+- **Right routing strip — replaced 2026-10-31 by the editable cable strip in §4.2 "Demo slice"; the rest of this bullet is the superseded I12.** A visual **arrow** runs from the oscillator's output → 90° down → a **labeled channel box** ("Mixer 1") showing which mixer input the oscillator feeds. **Clicking it switches to the Mix tab and briefly (~1 s) glow-highlights that oscillator's matrix row** for wayfinding. Routing is *edited* in the Mixer tab (§4.2/§6.2), not here — the strip's v1 job is orientation, so the single source of routing truth stays the matrix, avoiding two editors of the same state. *Why not editable in v1:* an interactive strip that pre-sums signals before use as an FM/PM/AM/RM source is a tentative **V3+** idea (may drop), not worth the second-editor complexity now.
 - **"+" slot** at the bottom of the scroll list — clicking opens an inline type picker (Overtone / Wavetable / Basic); after picking, the new lane is added with locked defaults for tuning and routing.
 - **Oscillator count = one `Constants.h` value (I13).** The lane cap equals the Mixer Matrix source-row count — a **single constant** (8 for v1), driving both surfaces so they can never disagree, with constant-driven UI that rebuilds when it changes (the same pattern as §6.2 M6's bus constant; the constant itself lives alongside M6's in §16).
 - **Smart default on launch / init preset:** one OvertoneGenerator pre-wired to mixer input 1.
@@ -171,6 +171,43 @@ Two sections stacked vertically:
   - **Solo is additive/standard** (multiple buses can be soloed at once) — **deliberately unlike the Effects Patcher's exclusive single-cable solo (§4.3)**: a mixer strip is the familiar console idiom where additive solo is expected, whereas the patcher's per-cable solo is a routing gesture.
 
 **No beginner "main filter" module (I15).** The mixer strip carries **no** dedicated filter/waveshaper — dropped, because the patcher already processes each bus through its Audio In effect, so a second fixed filter stage would duplicate that. Familiarity is instead handled by content: the **default patch ships a pre-placed filter + minimal effect chain** already wired in the patcher (familiar-by-default on the surface, fully modular underneath — the §1 "modular but not intimidating" stance). Whether first-run starts from that minimal chain or a pure init is an **onboarding option (I16, §10)**.
+
+### Demo slice: multiple generators and the mixer — grilled 2026-10-31
+
+**Scope**
+- The demo gets the whole 8×16 matrix and the 8 mixer strips, built with routing and AM/RM first and FM/PM with their new kernel as the last plans; *rejected:* FM/PM from the first plan, a matrix without FM/PM, and an Output Mixer alone.
+- The §5 stereo research runs first and the mixer plans wait on its result; *rejected:* deciding mono with pan at the strip inside this grill.
+
+**Generators**
+- '+' at the end of the list opens the inline picker holding Overtone alone, so later types slot in.
+- A generator's header menu removes it after the dimmed confirm, dropping its assignments and its cables, and the last generator cannot be removed.
+- A generator keeps its slot number, a new one takes the lowest free slot, and the demo has no reordering.
+- All generators share one voice allocator, so voice N of every generator is the same note and per-voice modulators and the per-voice matrix line up.
+- The anchor amp envelope applies to every generator by default, and each output module gets an Amp Env toggle so a modulator can be taken off it and shaped by an added envelope; *rejected:* no way out, closing the VCA seam now, and one protected envelope per generator.
+- A note still ends when the anchor's release ends.
+
+**Cable strip on the OSC tab**
+- From left to right: generators each with an output node (scroll), cables (bridge the gap), slots M1 to M8 (no scroll), then the scroll bar.
+- The eight slots stay put while the generators scroll, and only the cables redraw to stay attached; the scroll bar stays at the far right, leaving a small non-scrolling gap between it and the generators.
+- Slots are spaced apart vertically and look like the Effects tab's Audio Out with its connection dots, narrower because the label is short.
+- Generators get narrower if the strip needs the room.
+- Cables work like the Effects tab's and are drawn and removed with the same gestures; the developer wants routing the user can choose, rather than the navigational strip of I12.
+- Generator N cables into slot MN by default, and the user can rewire it, for example every generator into M1.
+- An output node can carry several cables, each at unity with no gain, mute or solo, because levels live in the output module and the matrix; an uncabled generator is silent.
+- Clicking a slot still switches to the Mix tab and glows its matrix row, the part of I12 that stands.
+
+**Matrix**
+- Rows are the eight fixed slots M1 to M8, the inputs; columns are the outputs, so the matrix reads horizontally as one 8×16 grid with a slight colour difference between its two halves.
+- The first eight columns modulate between slots, so a source is the sum of whatever is cabled to its slot and a destination reaches every generator cabled to its slot.
+- A modulation cell holds a mode dropdown and an amount; FM and PM move each partial by its own ratio, the same time-shift rule `OvertoneEngine::rotatedPhaseCycles` states.
+- The second eight columns feed the eight mixer channels, and every slot feeds channel 1 by default.
+- An output cell shows a bipolar level and a unison count from 1 to 8, default 1, and clicking it opens a popup for detune, blend and spread; *rejected:* no level, unison on the strip, and a taller scrolling matrix.
+- Unison copies render per cell, so each copy re-renders every generator on that slot.
+
+**Mixer strips and the patcher**
+- A strip holds volume, pan, width, mute, solo and a level meter; I15 stands, with no EQ or filter, and volume, pan and width are automatable.
+- Each mixer channel feeds its own Audio In, and all eight Audio Ins are always on the canvas with only the first cabled; *rejected:* showing them on first use, raising Audio Out's cable cap, and a hidden summed path.
+- `Constants::outputBusCount` becomes 8.
 
 ### 4.3 Effects Tab (Patcher) — **LOCKED**
 *Structural design settled 2026-07-17/18 via grilling. The full branch-by-branch record (22 branches) lives in `docs/plans/2026-07-17_codebase-cleanup.md` Chapter 1; this section is the canonical summary.*
@@ -457,7 +494,7 @@ When the user switches an oscillator's type, these common components keep their 
 **Preservation vs. the lock — two different things.** The persistence above is *inherent* (these components are simply common to all types). Separately, the plugin's **general padlock** — the same always-visible lock icon introduced for randomization (R3, §11) — is a broader **"preserve this state across a mutating operation"** tool, where the operation is *randomize* today and *preset-load* in the future: one icon, one concept, multiple triggers. The shared lane components especially benefit from it, and it should be **manual-documented** as the easy way to hold parameters steady while changing other things (a batch-op-adjacent affordance, §1). *(→ widen §11's R3 lock description and the glossary lock entry from "randomization lock" to this general state-preservation lock.)* For a non-common component one *could* instead memorize-state-by-default, but likely no oscillator needs that.
 
 ### Stereo / mono architecture — **OPEN (needs research)**
-Keeping oscillators **mono** until the output of the mixer matrix would reduce CPU and potentially allow higher voice limits; stereo field + width would then be applied at the Output Mixer (unison/width the concrete candidate, §3). *Current lean: mono is strongly favored* — but held OPEN deliberately, because committing needs the deeper implications worked out first, and because the **exact placement of unison** in the chain is itself unsettled. Risk to weigh: some techniques (per-oscillator stereo spread, stereo wavetable scanning, stereo FM) may be foreclosed. Dedicated research pass required before committing; §3's Output Mixer role depends on the outcome.
+Keeping oscillators **mono** until the output of the mixer matrix would reduce CPU and potentially allow higher voice limits; stereo field + width would then be applied at the Output Mixer (unison/width the concrete candidate, §3). *Current lean: mono is strongly favored* — but held OPEN deliberately, because committing needs the deeper implications worked out first, and because the **exact placement of unison** in the chain is itself unsettled. Risk to weigh: some techniques (per-oscillator stereo spread, stereo wavetable scanning, stereo FM) may be foreclosed. Dedicated research pass required before committing; §3's Output Mixer role depends on the outcome. The developer chose on 2026-10-31 to run this pass before the mixer plans (§4.2 "Demo slice").
 
 ---
 
@@ -499,7 +536,7 @@ Not a traditional MIDI arpeggiator — a **semi-intelligent LFO** that outputs a
 ### 6.2 Mixer Matrix (audio-rate) — **LOCKED**
 *Structural design settled 2026-07-18 via grilling (records M1–M7 in `docs/plans/2026-07-17_codebase-cleanup.md`). Modeled directly on FL Studio's Sytrus. A separate domain from the control-rate Modulation Panel (§6.1); it handles both audio-rate osc→osc modulation and osc→bus routing in one grid on the Mixer tab (§4.2).*
 
-**Model — combined source × (modulation + output) matrix (M1).** Rows = the 8 source oscillators. Columns split into **two groups**: *oscillator-modulation destinations* (src osc *i* → dest osc *j*) and *output-bus destinations* (src osc *i* → bus *k*). The two coexist as different column groups rather than being forced into one relationship — an osc-mod cell carries a depth + a mode, an output cell carries just a level. *Why Sytrus:* it's the developer's reference for this exact "one grid does both modulation and mixing" ergonomic, and its evaluation model (below) is proven.
+**Model — combined source × (modulation + output) matrix (M1).** Rows = the 8 source oscillators (*2026-10-31: rows are the fixed matrix slots M1 to M8, which generators cable into, §4.2 "Demo slice"*). Columns split into **two groups**: *oscillator-modulation destinations* (src osc *i* → dest osc *j*) and *output-bus destinations* (src osc *i* → bus *k*). The two coexist as different column groups rather than being forced into one relationship — an osc-mod cell carries a depth + a mode, an output cell carries just a level. *Why Sytrus:* it's the developer's reference for this exact "one grid does both modulation and mixing" ergonomic, and its evaluation model (below) is proven.
 
 **Modes — FM / PM / AM / RM, four distinct labeled entries (M2).** *Why four, not the usual three:* the "classic FM" sound producers know (DX7 / Operator / Sytrus / FM8) is technically **phase modulation**, so the plugin ships **PM** and **true/linear FM** as separate modes rather than mislabeling PM as FM. To avoid confusing users who know only one name, the modes stay distinct clearly-labeled entries (never one hidden inside another), disambiguated through the **manual system** (§9): the dropdown shows the FM/PM/AM/RM labels; the explanatory prose ("PM = the classic 'FM' sound"; "FM = true through-zero, pitch-drifting") lives in the L1 manual entry, not an always-on inline gloss (MAN8). PM is ordered adjacent to FM. The modulator signal is the source oscillator's own audio output × cell depth (one output feeds both buses and modulation). Arrow keys cycle a selected cell's mode. *Rejected:* a single "FM" mode with a hidden PM/FM sub-toggle — too much hidden state for a load-bearing distinction. *Future modes (extensible dropdown, not v1):* through-zero FM, hard sync, phase distortion, wavefolding blends, spectral/vocoding morphs.
 
@@ -995,7 +1032,7 @@ To prove out the architecture and reach a testable baseline, a demo milestone sh
 8. **Born-in substrates (RD4):** **keyboard-navigation (§10)** and **config-live-edit (§13/§14)** exercised on the one generator, so the first component is designed against them, not retrofitted.
 9. **Effects tab (§4.3), added 2026-09-30** — the patcher with all seven V1 effects, because effects are needed for most sounds and the demo should show the plugin's core systems so the developer can judge whether they are on the right track. **Demo slice grilled 2026-10-16** (§4.3 "Demo slice"): reverb, delay, distortion, EQ, compressor, chorus, filter. *Open, developer undecided:* whether the Output Mixer and the dynamic oscillator/modulator system join the demo; Claude recommends a separate grill and plan set after the effects set, so they reuse its proven instance-and-creation-order mechanism. **Status 2026-10-16 -- BUILT** by the fx-1..fx-14 plan set.
 10. **Mod-Matrix tab (§4.4), added 2026-09-30** — reverses the earlier V1 deferral (a 1-osc/2-modulator demo lacks the modulators × targets that pay for a matrix), because the right-click assignment interaction is already complex and the matrix gives an easy way to understand the modulations.
-11. **Mix tab** — a text placeholder only, because a real Output Mixer implies eight oscillator slots, which is a long piece of development better left to V1.
+11. **Multiple generators and the Mix tab, widened 2026-10-31** — up to eight generators, the whole matrix and the mixer strips (§4.2 "Demo slice"), reversing the earlier text placeholder.
 12. **Keyboard strip (§4.7), added 2026-10-03** — the whole strip, built as a six-plan set, because it is always visible and is the way to trigger sounds in standalone debug.
 
 This demo establishes the config system, the serialization format, the command interface, the first regression test baseline, the multi-format build path, **and the modulation-assignment + accessibility substrates** — all before any additional oscillator types are built. It is deliberately substrate-heavy: it proves every born-in contract end-to-end on one generator (§2 RD4).
