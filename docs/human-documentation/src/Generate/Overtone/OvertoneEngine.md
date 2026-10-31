@@ -630,3 +630,5 @@ On 2026-10-06 `readSample()` became `renderSegment()`, which renders each voice 
 **Onsets at note start (2026-10-29).** A voice turns each harmonic's onset cycles into samples at its own frequency when the note starts and keeps that harmonic silent, its oscillator still running, until they pass, honoured per render segment; a cook reaching a sounding voice never restarts an onset.
 
 **2026-10-31:** Note lifetime moved to `VoicePool`, and mute, polarity and clip moved from the sum to each voice, because the matrix is per voice.
+
+**2026-10-31:** Each engine reads its own generator's ids, and the Amp Env toggle lets a modulator take a generator off the anchor; the scale stays shared.

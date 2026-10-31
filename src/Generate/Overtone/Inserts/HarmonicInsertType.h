@@ -140,12 +140,13 @@ public:
     */
     [[nodiscard]] static std::unique_ptr<HarmonicInsert> create(const Type type,
                                                                 const DomainStateRegistry& domainState,
-                                                                const int block)
+                                                                const int block,
+                                                                const int generator = 0)
     {
         switch (type)
         {
             case Type::None:  return nullptr;
-            case Type::Remap: return std::make_unique<RemapInsert>(domainState, block);
+            case Type::Remap: return std::make_unique<RemapInsert>(domainState, block, generator);
         }
 
         return nullptr;

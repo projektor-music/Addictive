@@ -69,6 +69,16 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/C4_remap_2sec.wav"
+    },
+    {
+      "name": "two generators, detuned",
+      "preset": "tests/presets/two_generators.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/two_generators_2sec.wav"
     }
   ]
 }

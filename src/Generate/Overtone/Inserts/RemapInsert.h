@@ -65,7 +65,7 @@ public:
         @param block       the 0-based insert block this instance belongs to. Each block has its own
                            curve entry, so two placed remaps do not share a shape.
     */
-    RemapInsert(const DomainStateRegistry& domainState, int block);
+    RemapInsert(const DomainStateRegistry& domainState, int block, int generator = 0);
 
     /**
         Applies the curve to whichever of the three targets carries a non-zero depth.

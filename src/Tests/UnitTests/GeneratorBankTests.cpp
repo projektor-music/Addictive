@@ -11,6 +11,7 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Generate/GeneratorBank.h"
 #include "Generate/GeneratorRoster.h"
 #include "Generate/VoicePool.h"
 #include "Modulation/ModulationTargets.h"
@@ -18,7 +19,7 @@
 
 //==============================================================================
 
-/** Pins the roster's and the voice pool's state transitions: which slot a generator or a note takes, and what leaving one takes with it. */
+/** Pins the roster's and the voice pool's state transitions, and the sum the bank renders over them. */
 class GeneratorBankTests : public juce::UnitTest
 {
 public:
@@ -188,9 +189,150 @@ public:
             expect(! fixture.pool.voice(0).isActive, "the release never ended");
             expectEquals(gains.back(), 0.0f);
         }
+
+        beginTest("two generators with identical settings render exactly twice one");
+        {
+            BankFixture one;
+            BankFixture two;
+
+            two.roster().add(GeneratorRoster::Type::Overtone);
+
+            const auto single = one.renderNote(64);
+            const auto both = two.renderNote(64);
+
+            expect(peakOf(single) > 0.01f, "nothing rendered");
+
+            for (size_t sample = 0; sample < single.size(); ++sample)
+                expectWithinAbsoluteError(both[sample], 2.0f * single[sample], 1.0e-5f);
+        }
+
+        beginTest("a generator added mid-note starts on the next note");
+        {
+            BankFixture reference;
+            BankFixture added;
+
+            auto first = reference.renderNote(32);
+            auto second = added.renderNote(32);
+
+            added.roster().add(GeneratorRoster::Type::Overtone);
+
+            first = reference.renderBlocks(32);
+            second = added.renderBlocks(32);
+
+            for (size_t sample = 0; sample < first.size(); ++sample)
+                expectEquals(second[sample], first[sample], "the added generator sounded on a running note");
+
+            first = reference.renderNote(32, 72);
+            second = added.renderNote(32, 72);
+
+            expect(peakOf(second) > peakOf(first) * 1.2f, "the next note did not start on the added generator");
+        }
+
+        beginTest("removing a generator mid-note leaves the other's samples alone");
+        {
+            BankFixture reference;
+            BankFixture removed;
+
+            removed.roster().add(GeneratorRoster::Type::Overtone);
+
+            auto* octave = removed.processor.getParameterRegistry().getAudioProcessorValueTreeState()
+                               .getParameter(ParameterConfigs::generatorID(1, ParameterConfigs::octaveID));
+            octave->setValueNotifyingHost(octave->convertTo0to1(1.0f));
+
+            reference.renderNote(32);
+            removed.renderNote(32);
+
+            removed.roster().remove(1);
+
+            const auto first = reference.renderBlocks(32);
+            const auto second = removed.renderBlocks(32);
+
+            for (size_t sample = 0; sample < first.size(); ++sample)
+                expectEquals(second[sample], first[sample], "removing a generator changed the other");
+        }
+
+        beginTest("with Amp Env off a voice holds through the release and stops when the anchor retires it");
+        {
+            BankFixture fixture;
+            auto& domainState = fixture.processor.getDomainStateRegistry();
+
+            domainState.set(domainState.resolve(DomainStateConfigs::oscAmpEnvID), 0, 0.0f);
+
+            const float heldPeak = peakOf(fixture.renderNote(128));
+
+            fixture.noteOff(60);
+
+            // A quarter of the default 50 ms release, where the anchor would already have faded.
+            const float releasingPeak = peakOf(fixture.renderBlocks(1));
+            expect(releasingPeak > heldPeak * 0.8f, "the release still shaped the voice");
+
+            fixture.renderBlocks(32);
+            expectEquals(peakOf(fixture.renderBlocks(1)), 0.0f, "the anchor's end did not stop the voice");
+        }
     }
 
 private:
+    static constexpr int blockSize = 512;
+
+    static float peakOf(const std::vector<float>& samples)
+    {
+        float peak = 0.0f;
+
+        for (const float sample : samples)
+            peak = juce::jmax(peak, std::abs(sample));
+
+        return peak;
+    }
+
+    /** A prepared bank under a processor's registries and roster. */
+    struct BankFixture
+    {
+        BankFixture()
+            : bank(processor.getParameterRegistry(), processor.getDomainStateRegistry(),
+                   processor.getModulationRouter(), processor.getGeneratorRoster())
+        {
+            bank.prepareToPlay(44100.0, blockSize);
+        }
+
+        GeneratorRoster& roster() { return processor.getGeneratorRoster(); }
+
+        /** `count` blocks with nothing played, as one run of samples. */
+        std::vector<float> renderBlocks(const int count)
+        {
+            juce::MidiBuffer midi;
+            return render(midi, count);
+        }
+
+        /** `count` blocks opening on a note-on. */
+        std::vector<float> renderNote(const int count, const int note = 60)
+        {
+            juce::MidiBuffer midi;
+            midi.addEvent(juce::MidiMessage::noteOn(1, note, 1.0f), 0);
+
+            return render(midi, count);
+        }
+
+        void noteOff(const int note) { bank.getPool().noteOff(note); }
+
+        std::vector<float> render(juce::MidiBuffer& first, const int count)
+        {
+            std::vector<float> samples;
+            juce::AudioBuffer<float> block(1, blockSize);
+            juce::MidiBuffer none;
+
+            for (int index = 0; index < count; ++index)
+            {
+                bank.processBlock(block, index == 0 ? first : none);
+                samples.insert(samples.end(), block.getReadPointer(0), block.getReadPointer(0) + blockSize);
+            }
+
+            return samples;
+        }
+
+        AddictiveAudioProcessor processor;
+        GeneratorBank bank;
+    };
+
     /** A pool under a processor's registries, counting what it tells its listener. */
     struct PoolFixture : private VoicePool::Listener
     {

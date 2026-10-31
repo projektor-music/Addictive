@@ -61,8 +61,9 @@ namespace
 
 //==============================================================================
 
-RemapInsert::RemapInsert(const DomainStateRegistry& domainState, const int block)
-    : state(domainState), curveHandle(domainState.resolve(DomainStateConfigs::insertCurveID(block)))
+RemapInsert::RemapInsert(const DomainStateRegistry& domainState, const int block, const int generator)
+    : state(domainState),
+      curveHandle(domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::insertCurveID(block))))
 {
     jassert(curveHandle.isValid());
 }

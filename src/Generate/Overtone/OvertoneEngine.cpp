@@ -48,39 +48,40 @@ OvertoneEngine::OvertoneEngine(const int generatorIndex, VoicePool& voicePool,
     // Through the router rather than straight off the registry, which is what makes every one of
     // these modulatable. The read is resolved once here and held forever: each carries pointers that
     // are fixed for the router's life, so nothing is re-resolved when an assignment appears.
-    tuningParams.octave          = router.readFor(ModTarget::Osc1_Octave);
-    tuningParams.semitone        = router.readFor(ModTarget::Osc1_Semitone);
-    tuningParams.cent            = router.readFor(ModTarget::Osc1_Cent);
-    tuningParams.coarsePitch     = router.readFor(ModTarget::Osc1_CoarsePitch);
-    tuningParams.frequencyOffset = router.readFor(ModTarget::Osc1_FrequencyOffset);
+    tuningParams.octave          = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_Octave));
+    tuningParams.semitone        = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_Semitone));
+    tuningParams.cent            = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_Cent));
+    tuningParams.coarsePitch     = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_CoarsePitch));
+    tuningParams.frequencyOffset = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_FrequencyOffset));
 
-    outputVolume   = router.readFor(ModTarget::Osc1_OutputVolume);
-    outputMute     = router.readFor(ModTarget::Osc1_OutputMute);
-    outputPolarity = router.readFor(ModTarget::Osc1_OutputPolarity);
-    outputHardClip = router.readFor(ModTarget::Osc1_OutputHardClip);
-    outputSoftClip = router.readFor(ModTarget::Osc1_OutputSoftClip);
+    outputVolume   = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputVolume));
+    outputMute     = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputMute));
+    outputPolarity = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputPolarity));
+    outputHardClip = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputHardClip));
+    outputSoftClip = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputSoftClip));
 
-    basicsParams.phase     = router.readFor(ModTarget::Osc1_HarmonicPhase);
-    basicsParams.randomize = router.readFor(ModTarget::Osc1_HarmonicRandomize);
-    basicsParams.count     = router.readFor(ModTarget::Osc1_HarmonicCount);
+    basicsParams.phase     = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_HarmonicPhase));
+    basicsParams.randomize = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_HarmonicRandomize));
+    basicsParams.count     = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_HarmonicCount));
 
     // The one place this engine touches a string on the domain-state side. resolve() hashes and
     // compares one, which belongs at construction rather than on any path a block reaches.
-    harmonicVolumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
-    harmonicPhaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
-    harmonicRatioHandle = domainState.resolve(DomainStateConfigs::harmonicRatioID);
+    harmonicVolumeHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::harmonicVolumeID));
+    harmonicPhaseHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::harmonicPhaseID));
+    harmonicRatioHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::harmonicRatioID));
+    // Shared by every generator: the scale has one entry set rather than one per generator.
     scaleKeyHandle = domainState.resolve(DomainStateConfigs::oscScaleKeyID);
     scaleTypeHandle = domainState.resolve(DomainStateConfigs::oscScaleTypeID);
     scaleModeHandle = domainState.resolve(DomainStateConfigs::oscScaleModeID);
     scaleCoarseHandle = domainState.resolve(DomainStateConfigs::oscScaleCoarseID);
     scaleFreqOffsetHandle = domainState.resolve(DomainStateConfigs::oscScaleFreqOffsetID);
-    chainOccupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
-    chainOrderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
-    chainTargetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
-    chainPhaseCyclesHandle = domainState.resolve(DomainStateConfigs::chainPhaseCyclesID);
+    chainOccupantHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOccupantID));
+    chainOrderHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOrderID));
+    chainTargetEnableHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainTargetEnableID));
+    chainPhaseCyclesHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainPhaseCyclesID));
 
     for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
-        insertCurveHandles[(size_t) block] = domainState.resolve(DomainStateConfigs::insertCurveID(block));
+        insertCurveHandles[(size_t) block] = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::insertCurveID(block)));
 
     // The five blocks' forty parameters, cached the same way every other parameter here is. Built
     // from the ID functions rather than from forty named constants, which is also how they were
@@ -89,12 +90,12 @@ OvertoneEngine::OvertoneEngine(const int generatorIndex, VoicePool& voicePool,
     {
         auto& pointers = insertBlockParams[block];
 
-        pointers.depthVolume = router.readFor(ModulationTargets::insertDepthVolumeTarget(block));
-        pointers.depthPhase  = router.readFor(ModulationTargets::insertDepthPhaseTarget(block));
-        pointers.depthRatio  = router.readFor(ModulationTargets::insertDepthRatioTarget(block));
+        pointers.depthVolume = router.readFor(ModulationTargets::generatorTarget(generator, ModulationTargets::insertDepthVolumeTarget(block)));
+        pointers.depthPhase  = router.readFor(ModulationTargets::generatorTarget(generator, ModulationTargets::insertDepthPhaseTarget(block)));
+        pointers.depthRatio  = router.readFor(ModulationTargets::generatorTarget(generator, ModulationTargets::insertDepthRatioTarget(block)));
 
         for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
-            pointers.params[index] = router.readFor(ModulationTargets::insertParamTarget(block, index));
+            pointers.params[index] = router.readFor(ModulationTargets::generatorTarget(generator, ModulationTargets::insertParamTarget(block, index)));
 
         // Every effect this engine could ever run, constructed once, here. The audio thread then
         // only ever SELECTS one, so placing or removing an effect never constructs, destroys or
@@ -103,8 +104,10 @@ OvertoneEngine::OvertoneEngine(const int generatorIndex, VoicePool& voicePool,
         // thread, where resolve()'s string hash is free.
         for (int type = 1; type <= HarmonicInsertTypeInfo::libraryCount; ++type)
             insertInstances[block][type - 1]
-                = HarmonicInsertTypeInfo::create((HarmonicInsertTypeInfo::Type) type, domainState, block);
+                = HarmonicInsertTypeInfo::create((HarmonicInsertTypeInfo::Type) type, domainState, block, generator);
     }
+
+    ampEnvHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::oscAmpEnvID));
 
     jassert(chainOccupantHandle.isValid() && chainOrderHandle.isValid()
             && chainTargetEnableHandle.isValid() && chainPhaseCyclesHandle.isValid());
@@ -495,7 +498,7 @@ void OvertoneEngine::retuneNotesWhoseTuningMoved()
     {
         const auto& voice = pool.voice(note.voiceIndex);
 
-        if (! voice.isActive)
+        if (! voice.isActive || ! note.isStarted)
             continue;
 
         const double tuned = computeTunedFrequency(voice.pitch, note.voiceIndex);
@@ -515,7 +518,7 @@ void OvertoneEngine::retuneNotesWhoseTuningMoved()
 void OvertoneEngine::retuneAllActiveNotes()
 {
     for (auto& note : voiceHarmonics)
-        if (const auto& voice = pool.voice(note.voiceIndex); voice.isActive)
+        if (const auto& voice = pool.voice(note.voiceIndex); voice.isActive && note.isStarted)
             retuneHarmonics(note, computeTunedFrequency(voice.pitch, note.voiceIndex));
 }
 
@@ -754,7 +757,7 @@ void OvertoneEngine::applyCookedArraysToActiveNotes()
     {
         const auto& voice = pool.voice(note.voiceIndex);
 
-        if (! voice.isActive)
+        if (! voice.isActive || ! note.isStarted)
             continue;
 
         // Re-derived rather than reused, which is what makes the randomize depth a live control:
@@ -807,7 +810,8 @@ void OvertoneEngine::beginSegment()
 
 void OvertoneEngine::moveVoice(const int voice)
 {
-    retuneHarmonics(voiceHarmonics[(size_t) voice], computeTunedFrequency(pool.voice(voice).pitch, voice));
+    if (voiceHarmonics[(size_t) voice].isStarted)
+        retuneHarmonics(voiceHarmonics[(size_t) voice], computeTunedFrequency(pool.voice(voice).pitch, voice));
 }
 
 void OvertoneEngine::publishTap(const float* samples, const int numSamples)
@@ -829,6 +833,7 @@ void OvertoneEngine::startVoice(const int voice, const float velocity)
 
     note = VoiceHarmonics{};
     note.voiceIndex = voice;
+    note.isStarted = true;
 
     // Three separate claims, which an earlier version of this comment ran together as one.
     //
@@ -881,6 +886,12 @@ void OvertoneEngine::renderVoice(const int voice, const float* envelopeGains, do
 {
     auto& note = voiceHarmonics[(size_t) voice];
 
+    if (! note.isStarted)
+    {
+        std::fill(output, output + numSamples, 0.0);
+        return;
+    }
+
     renderVoiceHarmonics(note, output, numSamples);
 
     // ==== THE PER-VOICE GAIN POINT ====
@@ -909,8 +920,12 @@ void OvertoneEngine::renderVoice(const int voice, const float* envelopeGains, do
         note.volumeGain = juce::Decibels::decibelsToGain(volumeDb, ParameterConfigs::oscVolumeMinDb);
     }
 
+    // One multiply skipped rather than a second path: off the toggle, the voice holds level and the
+    // anchor only decides when it ends.
+    const bool followsAnchor = domainState.get(ampEnvHandle, 0) >= 0.5f;
+
     for (int s = 0; s < numSamples; ++s)
-        output[s] = output[s] * (double) envelopeGains[s] * (double) note.volumeGain;
+        output[s] = output[s] * (followsAnchor ? (double) envelopeGains[s] : 1.0) * (double) note.volumeGain;
     // ==== END PER-VOICE GAIN POINT ====
 
     note.samplesSinceLastRetune += (std::uint64_t) numSamples;

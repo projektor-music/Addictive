@@ -394,7 +394,7 @@ public:
     /** Applies mute, polarity and clip to `output` in place, one sample set per voice. */
     void applyOutputStage(double* output, int numSamples) const noexcept;
 
-    /** Pushes `numSamples` of this generator's sum to the tap; once per block. */
+    /** Pushes `numSamples` of this generator's sum to the tap; once per segment. */
     void publishTap(const float* samples, int numSamples);
 
 private:
@@ -422,6 +422,9 @@ private:
     */
     struct VoiceHarmonics
     {
+        /** Whether this generator started the voice; a generator added mid-note stays silent on it. */
+        bool isStarted = false;
+
         double frequency = 0.0;
 
         /**
@@ -758,6 +761,9 @@ private:
     DomainStateRegistry::Handle chainOrderHandle;
     DomainStateRegistry::Handle chainTargetEnableHandle;
     DomainStateRegistry::Handle chainPhaseCyclesHandle;
+
+    // The Amp Env toggle.
+    DomainStateRegistry::Handle ampEnvHandle;
 
     DomainStateRegistry::Handle harmonicVolumeHandle;
     DomainStateRegistry::Handle harmonicPhaseHandle;

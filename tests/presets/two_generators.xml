@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<PARAMETERS>
+  <PARAM id="cent" value="0.0"/>
+  <PARAM id="coarsePitch" value="0.0"/>
+  <PARAM id="frequencyOffset" value="0.0"/>
+  <PARAM id="octave" value="0.0"/>
+  <PARAM id="semitone" value="0.0"/>
+</PARAMETERS>
