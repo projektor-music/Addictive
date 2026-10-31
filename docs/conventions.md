@@ -93,12 +93,12 @@ six rules are what stops it growing back.
 2. Nothing whose expected value is read off the implementation gets a test — positions, sizes,
    insets, spacing, fonts, colours, hover, drag feel — because that is verified by eye.
 3. The screenshot suite is three keys, one per top-level screen; a fourth needs the developer's
-   explicit approval. A fourth key, `EffectsCanvas`, was approved by the developer on 2026-10-16 for the Effects tab.
+   explicit approval. A fourth key, `EffectsCanvas`, was approved by the developer on 2026-10-16 for the Effects tab, and a `MixTab` key on 2026-10-31 for the Mix tab.
 4. The screenshot suite runs at most once per plan, at the end, never per checkbox.
 5. The unit-test suite may not exceed its cap without the developer saying so, and adding one means
    naming which category in rule 1 it falls under. The cap was 39 and was raised to 50 on 2026-09-30 for
    the command window, because the developer lets it grow slowly as complexity jumps, provided every
-   test follows rule 1 and is written before the code it verifies. It was raised to 51 on 2026-10-03 for the keyboard strip's `KeyboardInputTests`. It was raised to 52 on 2026-10-04 for the keyboard-navigation controller's `NavigationTests`. It was raised to 53 on 2026-10-04 for the manual system's `ManualCoverageTests`. It was raised to 54 on 2026-10-06 for the engine's `HarmonicKernelsTests`. It was raised to 55 on 2026-10-16 for the effects set's `EffectsPatchTests`. It was raised to 56 on 2026-10-16 for the effects set's `EffectsDspTests`. It was raised to 57 on 2026-10-16 for the effects set's `EffectsEngineTests`. It was raised to 58 on 2026-10-23 for the preset set's `PresetLibraryTests`. It was raised to 59 on 2026-10-27 for `LayoutLintTests`, under 'a bug that was actually reported'.
+   test follows rule 1 and is written before the code it verifies. It was raised to 51 on 2026-10-03 for the keyboard strip's `KeyboardInputTests`. It was raised to 52 on 2026-10-04 for the keyboard-navigation controller's `NavigationTests`. It was raised to 53 on 2026-10-04 for the manual system's `ManualCoverageTests`. It was raised to 54 on 2026-10-06 for the engine's `HarmonicKernelsTests`. It was raised to 55 on 2026-10-16 for the effects set's `EffectsPatchTests`. It was raised to 56 on 2026-10-16 for the effects set's `EffectsDspTests`. It was raised to 57 on 2026-10-16 for the effects set's `EffectsEngineTests`. It was raised to 58 on 2026-10-23 for the preset set's `PresetLibraryTests`. It was raised to 59 on 2026-10-27 for `LayoutLintTests`, under 'a bug that was actually reported'. It was raised to 61 on 2026-10-31 for the generators and mixer set's `GeneratorBankTests` and `MixerEngineTests`.
 6. A plan states "not testable" once per chapter, never per checkbox.
 
 - **One `juce::UnitTest` subclass per system under test**, under `src/Tests/UnitTests/`, named

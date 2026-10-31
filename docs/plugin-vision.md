@@ -176,7 +176,7 @@ Two sections stacked vertically:
 
 **Scope**
 - The demo gets the whole 8×16 matrix and the 8 mixer strips, built with routing and AM/RM first and FM/PM with their new kernel as the last plans; *rejected:* FM/PM from the first plan, a matrix without FM/PM, and an Output Mixer alone.
-- The §5 stereo research runs first and the mixer plans wait on its result; *rejected:* deciding mono with pan at the strip inside this grill.
+- The §5 stereo research ran first and settled mono generators with stereo from the output cell; *rejected:* deciding that inside this grill without the research.
 
 **Generators**
 - '+' at the end of the list opens the inline picker holding Overtone alone, so later types slot in.
@@ -494,7 +494,7 @@ When the user switches an oscillator's type, these common components keep their 
 **Preservation vs. the lock — two different things.** The persistence above is *inherent* (these components are simply common to all types). Separately, the plugin's **general padlock** — the same always-visible lock icon introduced for randomization (R3, §11) — is a broader **"preserve this state across a mutating operation"** tool, where the operation is *randomize* today and *preset-load* in the future: one icon, one concept, multiple triggers. The shared lane components especially benefit from it, and it should be **manual-documented** as the easy way to hold parameters steady while changing other things (a batch-op-adjacent affordance, §1). *(→ widen §11's R3 lock description and the glossary lock entry from "randomization lock" to this general state-preservation lock.)* For a non-common component one *could* instead memorize-state-by-default, but likely no oscillator needs that.
 
 ### Stereo / mono architecture — **OPEN (needs research)**
-Keeping oscillators **mono** until the output of the mixer matrix would reduce CPU and potentially allow higher voice limits; stereo field + width would then be applied at the Output Mixer (unison/width the concrete candidate, §3). *Current lean: mono is strongly favored* — but held OPEN deliberately, because committing needs the deeper implications worked out first, and because the **exact placement of unison** in the chain is itself unsettled. Risk to weigh: some techniques (per-oscillator stereo spread, stereo wavetable scanning, stereo FM) may be foreclosed. Dedicated research pass required before committing; §3's Output Mixer role depends on the outcome. The developer chose on 2026-10-31 to run this pass before the mixer plans (§4.2 "Demo slice").
+Keeping oscillators **mono** until the output of the mixer matrix would reduce CPU and potentially allow higher voice limits; stereo field + width would then be applied at the Output Mixer (unison/width the concrete candidate, §3). *Current lean: mono is strongly favored* — but held OPEN deliberately, because committing needs the deeper implications worked out first, and because the **exact placement of unison** in the chain is itself unsettled. Risk to weigh: some techniques (per-oscillator stereo spread, stereo wavetable scanning, stereo FM) may be foreclosed. Dedicated research pass required before committing; §3's Output Mixer role depends on the outcome. **Decided 2026-10-31 for the demo: generators stay mono and stereo begins at the output cell**, per `docs/overviews/2026-10-31_stereo-mono-research.md`.
 
 ---
 
