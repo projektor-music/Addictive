@@ -24,6 +24,8 @@
 #include "Generate/Overtone/OvertoneEngine.h"
 #include "Generate/VoicePool.h"
 
+#include "Mix/MixerEngine.h"
+
 #include "Modulation/ModulationRouter.h"
 
 //==============================================================================
@@ -41,8 +43,8 @@ public:
     /** Prepares the pool and every engine, held or not, so adding a generator allocates nothing. */
     void prepareToPlay(double sampleRate, int samplesPerBlock);
 
-    /** Overwrites `buffer` with the held generators' sum and consumes `midi`. */
-    void processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi);
+    /** Overwrites `buses`, two channels per output bus, with the held generators' mix and consumes `midi`. */
+    void processBlock(juce::AudioBuffer<float>& buses, juce::MidiBuffer& midi);
 
     /** The pool every generator renders against. */
     [[nodiscard]] VoicePool& getPool() noexcept { return pool; }
@@ -57,8 +59,8 @@ private:
     /** Retunes `voice` on every held generator. */
     void voiceMoved(int voice) override;
 
-    /** Renders one segment; every held generator's sum lands in `generatorSums`. */
-    void renderSegment(int numSamples);
+    /** Renders one segment into the mixer, then writes it into `buses` from `offset`; every held generator's sum lands in `generatorSums`. */
+    void renderSegment(juce::AudioBuffer<float>& buses, int offset, int numSamples);
 
     /** Latches which generators are held, wiping one newly held so a stale voice cannot sound on it. */
     void refreshHeld();
@@ -66,6 +68,7 @@ private:
     VoicePool pool;
     std::array<std::unique_ptr<OvertoneEngine>, Constants::generatorSlotCount> engines;
     GeneratorRoster& roster;
+    MixerEngine mixer;
 
     // Which generators this block renders, read once so a roster edit lands between blocks.
     std::array<bool, Constants::generatorSlotCount> held {};

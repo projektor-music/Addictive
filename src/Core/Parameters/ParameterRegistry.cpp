@@ -14,6 +14,7 @@
 #include "Core/Parameters/DelayTimeMapping.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/EffectParameterSpecs.h"
+#include "Core/Parameters/MixConfigs.h"
 
 //==============================================================================
 
@@ -576,6 +577,46 @@ juce::AudioProcessorValueTreeState::ParameterLayout ParameterRegistry::createPar
                 for (int cable = 0; cable < EffectConfigs::cablesPerNode; ++cable)
                     pushCableGain(true, node, cable);
         }
+    }
+
+    // The matrix's two halves, then each channel's three continuous controls.
+    juce::NormalisableRange<float> levelRange(MixConfigs::levelMin, MixConfigs::levelMax, MixConfigs::levelStep);
+    juce::NormalisableRange<float> channelVolumeRange(MixConfigs::volumeMinDb, MixConfigs::volumeMaxDb, MixConfigs::volumeStepDb);
+    channelVolumeRange.setSkewForCentre(MixConfigs::volumeCentreDb);
+    juce::NormalisableRange<float> channelWidthRange(MixConfigs::widthMin, MixConfigs::widthMax, MixConfigs::levelStep);
+
+    const auto pushPercent = [&](const juce::String& id, const juce::String& name,
+                                 const juce::NormalisableRange<float>& range, const float defaultValue)
+    {
+        auto selfRef = ParameterFormats::makeSelfRef();
+        push(ParameterScope::Mix,
+             makeParameter<juce::AudioParameterFloat>(selfRef, juce::ParameterID(id), name, range, defaultValue,
+                                                      ParameterFormats::percent(selfRef, decimalsForStep(MixConfigs::levelStep))));
+    };
+
+    for (int source = 0; source < Constants::matrixSlotCount; ++source)
+        for (int destination = 0; destination < Constants::matrixSlotCount; ++destination)
+            pushPercent(MixConfigs::modAmountID(source, destination),
+                        MixConfigs::slotName(source) + " To " + MixConfigs::slotName(destination) + " Amount", levelRange, 0.0f);
+
+    for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
+        for (int channel = 0; channel < Constants::outputBusCount; ++channel)
+            pushPercent(MixConfigs::sendLevelID(slot, channel),
+                        MixConfigs::slotName(slot) + " To " + MixConfigs::channelName(channel) + " Level", levelRange,
+                        channel == 0 ? 100.0f : 0.0f);
+
+    for (int channel = 0; channel < Constants::outputBusCount; ++channel)
+    {
+        const auto name = MixConfigs::channelName(channel);
+
+        auto volumeSelfRef = ParameterFormats::makeSelfRef();
+        push(ParameterScope::Mix,
+             makeParameter<juce::AudioParameterFloat>(volumeSelfRef, juce::ParameterID(MixConfigs::channelVolumeID(channel)), name + " Volume",
+                                                      channelVolumeRange, 0.0f,
+                                                      ParameterFormats::decibels(volumeSelfRef, decimalsForStep(MixConfigs::volumeStepDb))));
+
+        pushPercent(MixConfigs::channelPanID(channel), name + " Pan", levelRange, 0.0f);
+        pushPercent(MixConfigs::channelWidthID(channel), name + " Width", channelWidthRange, MixConfigs::widthDefault);
     }
 
     return { parameters.begin(), parameters.end() };

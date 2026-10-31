@@ -182,6 +182,9 @@ void ScreenshotTestRunner::registerEntries()
             patch.setPosition(audioIn, { -420.0f, 0.0f });
             patch.setPosition(audioOut, { 420.0f, 0.0f });
 
+            for (int bus = 1; bus < Constants::outputBusCount; ++bus)
+                patch.setPosition(EffectConfigs::audioInSlot(bus), { -420.0f, EffectConfigs::audioInStackGap * (float) bus });
+
             const int filter = patch.add(EffectType::Filter, { -200.0f, -110.0f });
             const int reverb = patch.add(EffectType::Reverb, { 20.0f, -110.0f });
             const int compressor = patch.add(EffectType::Compressor, { 20.0f, 110.0f });

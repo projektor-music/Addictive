@@ -294,8 +294,8 @@ public:
     */
     static constexpr int maxModulationAssignments = 128;
 
-    /** How many output buses the Output Mixer feeds the patcher; 1 until the mixer exists, and every Audio In count reads it. */
-    static constexpr int outputBusCount = 1;
+    /** How many stereo output buses the Output Mixer feeds the patcher; every Audio In count reads it. */
+    static constexpr int outputBusCount = 8;
 
     /** How many instances of one effect type a patch may hold, which is also how many parameter sets that type pre-allocates. */
     static constexpr int effectInstanceCap = 8;
@@ -305,6 +305,9 @@ public:
 
     /** How many generators a patch can hold, which is also the matrix's slot count. */
     static constexpr int generatorSlotCount = 8;
+
+    /** How many slots M1 to M8 the Mixer Matrix holds, one per generator. */
+    static constexpr int matrixSlotCount = generatorSlotCount;
 
     /** The width of the rack's '+' card. */
     static constexpr int modulatorAddCardWidth = 44;

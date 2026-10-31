@@ -165,7 +165,7 @@ public:
     /** The sum of every type's instanceCap. */
     [[nodiscard]] static constexpr int computeSlotCount() noexcept { return EffectConfigsDetail::computeSlotCount(); }
 
-    /** How many slots exist across every type: 58 in the demo. */
+    /** How many slots exist across every type: 65 in the demo. */
     static constexpr int slotCount = EffectConfigsDetail::computeSlotCount();
 
     /** The type owning `slot`, or None out of range. */
@@ -247,7 +247,7 @@ public:
     /** How many cable rows the cable entry holds: every output-node cable slot in the patch. */
     static constexpr int maxCables = slotCount * maxOutputNodes * cablesPerNode;
 
-    static_assert(slotCount == 58 && maxCables == 464,
+    static_assert(slotCount == 65 && maxCables == 520,
                   "both numbers shape saved state, so a cap change must be a deliberate edit here");
 
     /** Index of one output cable slot in the mute and solo entries. */
@@ -294,6 +294,12 @@ public:
     /** Audio In's and Audio Out's default canvas positions. */
     static constexpr float audioInDefaultX = -240.0f, audioOutDefaultX = 240.0f;
 
+    /** Canvas units between two stacked Audio Ins: a 20-tall face and a gap of 5, which fits the shortest canvas. */
+    static constexpr float audioInStackGap = 25.0f;
+
+    /** Half a 20-tall face, so the stack and Audio Out centre on the canvas rather than hang below it. */
+    static constexpr float audioFaceCentreY = -10.0f;
+
     /** One entry declaration as plain data, converted by DomainStateConfigs. */
     struct EntrySpec
     {
@@ -322,18 +328,21 @@ public:
         const auto alwaysZero = [](int, int) { return 0.0f; };
         const auto alwaysOne = [](int, int) { return 1.0f; };
 
+        // Every Audio In is always on the canvas, because each mixer channel feeds its own.
         const auto occupiedDefault = [](const int slot, int) {
-            return (slot == audioInSlot(0) || slot == audioOutSlot()) ? 1.0f : 0.0f;
+            return (typeOfSlot(slot) == EffectType::AudioIn || slot == audioOutSlot()) ? 1.0f : 0.0f;
         };
 
+        // The Audio Ins stack centred on Audio Out.
         const auto positionDefault = [](const int slot, const int lane) {
-            if (lane != 0)
-                return 0.0f;
+            if (typeOfSlot(slot) == EffectType::AudioIn)
+                return lane == 0 ? audioInDefaultX
+                                 : audioFaceCentreY + audioInStackGap * ((float) setOfSlot(slot) - 0.5f * (float) (Constants::outputBusCount - 1));
 
-            if (slot == audioInSlot(0))
-                return audioInDefaultX;
+            if (slot == audioOutSlot())
+                return lane == 0 ? audioOutDefaultX : audioFaceCentreY;
 
-            return slot == audioOutSlot() ? audioOutDefaultX : 0.0f;
+            return 0.0f;
         };
 
         const auto modeDefault = [](const int slot, int) { return (float) info(typeOfSlot(slot)).defaultMode; };

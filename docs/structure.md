@@ -232,6 +232,8 @@ Addictive/
 │   │       ├── EffectPresetTarget       # One effect instance's parameters, mode, option, EQ bands and DC filter as a preset portable to any instance of the same type
 │   │       └── EffectsPatch             # The patch's message-thread API: which slots are occupied, their positions, modes and bypass, the cables between their nodes, and the canvas view, all stored as domain state
 │   │
+│   ├── Mix/                             # The Mix tab's section folder
+│   │   └── MixerEngine                  # The per-voice stage from generators through slots and sends to the eight stereo buses
 │   ├── Generate/                        # The Generate tab's section folder (flat per-tab layout); one subfolder per oscillator type. Sibling Mix/ is deliberately NOT created until it is built; Effects/ exists since 2026-10-16; Modulation/ now exists because the anchor AHDSR is being built
 │   │   ├── GeneratorAddSlotComponent    # The '+' slot; a click swaps it for one row per type
 │   │   ├── GeneratorListComponent       # Every held generator stacked, then the '+' slot when another fits

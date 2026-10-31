@@ -60,7 +60,10 @@ enum class ParameterScope
     */
     Modulation,
     /** The Effects tab: every effect instance, its cables, and the canvas view. */
-    Effects
+    Effects,
+
+    /** The Mix tab: the cables into the slots, the matrix and the mixer channels. */
+    Mix
 };
 
 /** The scope of generator `generator`, 0-based. */

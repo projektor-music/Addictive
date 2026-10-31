@@ -78,13 +78,15 @@ public:
             expectEquals((int) ModulationTargets::insertParamTarget(2, 0), base + 3);
         }
 
-        beginTest("the largest number is generator 8's last");
+        beginTest("the largest number is channel 8's solo");
         {
             const auto largestInsert = ModulationTargets::insertParamTarget(ParameterConfigs::insertBlockCount - 1,
                                                                             ParameterConfigs::insertParamCount - 1);
 
             expectEquals(ModulationTargets::largestTargetNumber,
-                         (int) ModulationTargets::generatorTarget(Constants::generatorSlotCount - 1, largestInsert));
+                         (int) ModulationTargets::channelTarget(Constants::outputBusCount - 1, ModulationTargets::mixerSoloOffset));
+            expect((int) ModulationTargets::generatorTarget(Constants::generatorSlotCount - 1, largestInsert)
+                       < ModulationTargets::mixerTargetBase);
             expect(ModulationTargets::largestEffectTargetNumber < ModulationTargets::largestTargetNumber);
 
             for (const int number : declaredNumbers())

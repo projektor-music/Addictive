@@ -18,7 +18,7 @@ public:
     PresetFormat() = delete;
 
     /** Bumped when the tree shape changes in a way a reader must know about. */
-    static constexpr int currentFormat = 1;
+    static constexpr int currentFormat = 2;
 
     static inline const juce::Identifier formatProperty            { "presetFormat" };
     static inline const juce::Identifier pluginVersionProperty     { "pluginVersion" };

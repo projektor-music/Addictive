@@ -406,6 +406,10 @@ The **main plugin** (Addictive) compiles in every section; a **derived plugin** 
 
 *(settled 2026-10-31)* — The fixed set of notes every generator renders against, owned by `VoicePool`, so voice N is one note in every generator.
 
+### Channel
+
+*(settled 2026-10-31)* — One of the eight mixer channels, each a stereo output bus feeding its own Audio In.
+
 ### Matrix slot
 
 *(settled 2026-10-31)* — One of the eight fixed inputs M1 to M8 that generators cable into on the OSC tab, and a row of the Mixer Matrix.

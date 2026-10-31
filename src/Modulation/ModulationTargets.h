@@ -365,10 +365,41 @@ public:
     // A number past the stride would land on the next generator's.
     static_assert(largestFirstGeneratorTargetNumber < generatorTargetStride, "generator 1's numbers have outgrown the stride");
 
-    /** The largest number this list can produce: generator 8's last. */
-    static constexpr int largestTargetNumber = generatorTargetBase
-                                               + (Constants::generatorSlotCount - 2) * generatorTargetStride
-                                               + largestFirstGeneratorTargetNumber;
+    //==============================================================================
+    // The mixer family: the matrix's two halves, then each channel's controls.
+
+    /** Where the mixer family starts: above every generator number. */
+    static constexpr int mixerTargetBase = 26624;
+
+    enum MixerChannelOffset { mixerVolumeOffset = 0, mixerPanOffset, mixerWidthOffset, mixerMuteOffset, mixerSoloOffset };
+
+    /** Slot `source`'s modulation amount onto slot `destination`. */
+    [[nodiscard]] static constexpr ModTarget modAmountTarget(const int source, const int destination) noexcept
+    {
+        return (ModTarget) (mixerTargetBase + 8 * source + destination);
+    }
+
+    /** Slot `slot`'s level into mixer channel `channel`. */
+    [[nodiscard]] static constexpr ModTarget sendLevelTarget(const int slot, const int channel) noexcept
+    {
+        return (ModTarget) (mixerTargetBase + 64 + 8 * slot + channel);
+    }
+
+    /** Mixer channel `channel`'s control at `offset`. */
+    [[nodiscard]] static constexpr ModTarget channelTarget(const int channel, const int offset) noexcept
+    {
+        return (ModTarget) (mixerTargetBase + 128 + 8 * channel + offset);
+    }
+
+    /** The largest number this list can produce: channel 8's solo. */
+    static constexpr int largestTargetNumber = mixerTargetBase + 128 + 8 * (Constants::outputBusCount - 1) + mixerSoloOffset;
+
+    // A generator past the base would make its numbers read as the mixer's.
+    static_assert(generatorTargetBase + (Constants::generatorSlotCount - 1) * generatorTargetStride <= mixerTargetBase,
+                  "the generators have grown into the mixer family's numbers");
+
+    // Past this the classic depth numbers would run into the extended family's.
+    static_assert(largestTargetNumber < 28672, "the mixer family has outgrown the classic depth family");
 
     /** Added to a target's number to name that target's Mod Matrix amount; above every real number, and frozen like them. */
     static constexpr int amountTargetOffset = 32768;

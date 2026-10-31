@@ -260,6 +260,10 @@ private:
     // Below both registries and the session, which it holds by reference.
     GlobalPresetTarget globalPresetTarget;
 
+    // Sixteen channels of one sub-block, sized in prepareToPlay(): the generators' eight stereo buses going in, the
+    // patcher's stereo output in channels 0 and 1 coming back.
+    juce::AudioBuffer<float> busBuffer;
+
     // One sub-block's slice of the host's MIDI, sized in prepareToPlay() so the audio thread never allocates.
     juce::MidiBuffer subBlockMidi;
 

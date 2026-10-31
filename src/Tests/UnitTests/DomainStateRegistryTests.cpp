@@ -89,7 +89,7 @@ public:
             // Asked of the declaration itself rather than restated, so an entry added without a
             // line here fails this case instead of going unnoticed.
             expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(),
-                         98 + DomainStateConfigs::chainSlotCount
+                         103 + DomainStateConfigs::chainSlotCount
                              + (Constants::generatorSlotCount - 1) * (12 + DomainStateConfigs::chainSlotCount),
                          "an entry was added or removed without this case being updated");
 
@@ -593,7 +593,8 @@ private:
                                                   ParameterScope::Oscillator5, ParameterScope::Oscillator6,
                                                   ParameterScope::Oscillator7, ParameterScope::Oscillator8,
                                                   ParameterScope::Modulation,
-                                                  ParameterScope::Effects };
+                                                  ParameterScope::Effects,
+                                                  ParameterScope::Mix };
 
     // A layout with one entry in each scope, which the shipping one cannot provide: every entry it
     // declares is the generator's, so a cross-scope case run against it would reset everything.

@@ -19,6 +19,7 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/EffectParameterSpecs.h"
+#include "Core/Parameters/MixConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 
 //==============================================================================
@@ -158,6 +159,28 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
                                  element, cableName + " Solo");
             }
         }
+    }
+
+    for (int source = 0; source < Constants::matrixSlotCount; ++source)
+    {
+        for (int other = 0; other < Constants::matrixSlotCount; ++other)
+            bindParameter(ModulationTargets::modAmountTarget(source, other), MixConfigs::modAmountID(source, other));
+
+        for (int channel = 0; channel < Constants::outputBusCount; ++channel)
+            bindParameter(ModulationTargets::sendLevelTarget(source, channel), MixConfigs::sendLevelID(source, channel));
+    }
+
+    for (int channel = 0; channel < Constants::outputBusCount; ++channel)
+    {
+        using Targets = ModulationTargets;
+
+        const auto name = MixConfigs::channelName(channel);
+
+        bindParameter(Targets::channelTarget(channel, Targets::mixerVolumeOffset), MixConfigs::channelVolumeID(channel));
+        bindParameter(Targets::channelTarget(channel, Targets::mixerPanOffset),    MixConfigs::channelPanID(channel));
+        bindParameter(Targets::channelTarget(channel, Targets::mixerWidthOffset),  MixConfigs::channelWidthID(channel));
+        bindEntryElement(Targets::channelTarget(channel, Targets::mixerMuteOffset), MixConfigs::channelMuteID, channel, name + " Mute");
+        bindEntryElement(Targets::channelTarget(channel, Targets::mixerSoloOffset), MixConfigs::channelSoloID, channel, name + " Solo");
     }
 
     bindAmountTargets();

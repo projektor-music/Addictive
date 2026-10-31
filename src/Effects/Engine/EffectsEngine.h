@@ -45,7 +45,7 @@ public:
     void prepare(double sampleRate, int maximumBlockSize);
 
     /** Runs one chunk-aligned sub-block through the graph, in place on channels 0-1; a mono buffer is processed as dual mono. */
-    void process(juce::AudioBuffer<float>& buffer);
+    void process(juce::AudioBuffer<float>& buses);
 
     /** Rebuilds the graph to match the patch, synchronously. */
     void reconcileNow();
@@ -91,7 +91,6 @@ private:
     juce::AudioProcessorGraph graph;
     juce::MidiBuffer emptyMidi;
     /** Two channels, for a mono host buffer. */
-    juce::AudioBuffer<float> stereoScratch;
     bool isPrepared = false;
     int latencySamples = 0;
 

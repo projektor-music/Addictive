@@ -44,15 +44,14 @@ EffectsEngine::~EffectsEngine()
 
 void EffectsEngine::prepare(const double sampleRate, const int maximumBlockSize)
 {
-    graph.setPlayConfigDetails(2, 2, sampleRate, maximumBlockSize);
+    graph.setPlayConfigDetails(2 * Constants::outputBusCount, 2, sampleRate, maximumBlockSize);
     graph.prepareToPlay(sampleRate, maximumBlockSize);
-    stereoScratch.setSize(2, juce::jmax(1, maximumBlockSize));
     isPrepared = true;
 
     reconcileNow();
 }
 
-void EffectsEngine::process(juce::AudioBuffer<float>& buffer)
+void EffectsEngine::process(juce::AudioBuffer<float>& buses)
 {
     if (! isPrepared)
         return;
@@ -64,24 +63,7 @@ void EffectsEngine::process(juce::AudioBuffer<float>& buffer)
             updateSoloSilencing();
     }
 
-    const int numSamples = buffer.getNumSamples();
-
-    if (buffer.getNumChannels() >= 2)
-    {
-        juce::AudioBuffer<float> stereo(buffer.getArrayOfWritePointers(), 2, numSamples);
-        graph.processBlock(stereo, emptyMidi);
-        return;
-    }
-
-    // A mono host buffer runs as dual mono, through a scratch sized in prepare().
-    if (buffer.getNumChannels() == 1 && numSamples <= stereoScratch.getNumSamples())
-    {
-        juce::AudioBuffer<float> stereo(stereoScratch.getArrayOfWritePointers(), 2, numSamples);
-        stereo.copyFrom(0, 0, buffer, 0, 0, numSamples);
-        stereo.copyFrom(1, 0, buffer, 0, 0, numSamples);
-        graph.processBlock(stereo, emptyMidi);
-        buffer.copyFrom(0, 0, stereo, 0, 0, numSamples);
-    }
+    graph.processBlock(buses, emptyMidi);
 }
 
 void EffectsEngine::reconcileNow()
@@ -185,7 +167,9 @@ void EffectsEngine::reconcileNow()
             wanted.insert({ { source, sourceChannel + channel }, { destination, destinationChannel + channel } });
     };
 
-    connectStereo(inputNode, 0, effectNode(EffectConfigs::audioInSlot(0)), 0);
+    for (int bus = 0; bus < Constants::outputBusCount; ++bus)
+        connectStereo(inputNode, 2 * bus, effectNode(EffectConfigs::audioInSlot(bus)), 0);
+
     connectStereo(effectNode(EffectConfigs::audioOutSlot()), 0, outputNode, 0);
 
     for (const auto& runtime : liveCables)

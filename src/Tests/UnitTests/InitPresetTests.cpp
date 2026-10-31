@@ -466,7 +466,8 @@ private:
                                                   ParameterScope::Oscillator5, ParameterScope::Oscillator6,
                                                   ParameterScope::Oscillator7, ParameterScope::Oscillator8,
                                                   ParameterScope::Modulation,
-                                                  ParameterScope::Effects };
+                                                  ParameterScope::Effects,
+                                                  ParameterScope::Mix };
 
     /** Renders one block into `block`, sizing and clearing it first. `midi` is that block's input. */
     static void render(TestVoiceRig& engine, juce::AudioBuffer<float>& block, juce::MidiBuffer midi)

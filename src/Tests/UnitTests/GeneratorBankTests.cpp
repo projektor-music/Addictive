@@ -317,7 +317,7 @@ private:
         std::vector<float> render(juce::MidiBuffer& first, const int count)
         {
             std::vector<float> samples;
-            juce::AudioBuffer<float> block(1, blockSize);
+            juce::AudioBuffer<float> block(2 * Constants::outputBusCount, blockSize);
             juce::MidiBuffer none;
 
             for (int index = 0; index < count; ++index)

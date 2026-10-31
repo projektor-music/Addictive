@@ -157,6 +157,7 @@ void AddictiveAudioProcessor::prepareToPlay(double sampleRate, int samplesPerBlo
     modulationRouter.prepare(sampleRate);
 
     generatorBank.prepareToPlay(sampleRate, samplesPerBlock);
+    busBuffer.setSize(2 * Constants::outputBusCount, Constants::modulationChunkSamples);
 
     effectsEngine.prepare(sampleRate, samplesPerBlock);
     subBlockMidi.ensureSize(8192);
@@ -234,9 +235,15 @@ void AddictiveAudioProcessor::processBlock(juce::AudioBuffer<float>& buffer, juc
         subBlockMidi.clear();
         subBlockMidi.addEvents(midiMessages, start, length, -start);
 
-        generatorBank.processBlock(subBlock, subBlockMidi);
+        juce::AudioBuffer<float> buses(busBuffer.getArrayOfWritePointers(), busBuffer.getNumChannels(), length);
+
+        generatorBank.processBlock(buses, subBlockMidi);
         stealsThisBlock += generatorBank.getPool().getStealCountThisBlock();
-        effectsEngine.process(subBlock);
+        effectsEngine.process(buses);
+
+        // A mono host takes the left channel.
+        for (int channel = 0; channel < juce::jmin(2, subBlock.getNumChannels()); ++channel)
+            subBlock.copyFrom(channel, 0, buses, channel, 0, length);
 
         start += length;
     }

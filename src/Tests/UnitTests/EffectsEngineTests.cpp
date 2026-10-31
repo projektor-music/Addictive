@@ -43,6 +43,18 @@ public:
                            "sample " + juce::String(sample) + " moved");
         }
 
+        beginTest("A bus reaches the output only once its Audio In is cabled");
+        {
+            AddictiveAudioProcessor processor;
+            auto& patch = processor.getEffectsPatch();
+
+            expect(render(processor, 1).getMagnitude(0, 0, blockSize) == 0.0f, "an uncabled bus reached the output");
+
+            patch.connect({ EffectConfigs::audioInSlot(1), 0 }, { EffectConfigs::audioOutSlot(), 0 });
+
+            expect(render(processor, 1).getMagnitude(0, 0, blockSize) > 0.1f, "a cabled bus stayed silent");
+        }
+
         beginTest("Two parallel paths sum");
         {
             AddictiveAudioProcessor processor;
@@ -127,19 +139,21 @@ private:
     }
 
     /** Reconciles, prepares, and renders 64 sub-blocks of the sine through the engine; returns the last. */
-    static juce::AudioBuffer<float> render(AddictiveAudioProcessor& processor)
+    static juce::AudioBuffer<float> render(AddictiveAudioProcessor& processor, const int bus = 0)
     {
         auto& engine = processor.getEffectsEngine();
         engine.reconcileNow();
         processor.prepareToPlay(sampleRate, blockSize);
 
-        juce::AudioBuffer<float> block(2, blockSize);
+        juce::AudioBuffer<float> block(2 * Constants::outputBusCount, blockSize);
 
         for (int index = 0; index < blockCount; ++index)
         {
+            block.clear();
+
             for (int channel = 0; channel < 2; ++channel)
                 for (int sample = 0; sample < blockSize; ++sample)
-                    block.setSample(channel, sample, inputAt(index * blockSize + sample));
+                    block.setSample(2 * bus + channel, sample, inputAt(index * blockSize + sample));
 
             engine.process(block);
         }

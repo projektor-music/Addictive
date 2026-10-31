@@ -14,6 +14,7 @@
 
 #include "Core/MusicalScale/MusicalScale.h"
 #include "Core/Parameters/EffectConfigs.h"
+#include "Core/Parameters/MixConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterScope.h"
 #include "Core/Util/Constants.h"
@@ -1053,6 +1054,20 @@ public:
                                          insertCurveMaxPoints, insertCurveLaneCount, 0.0f, 1.0f,
                                          flatCurve, insertCurveDefaultPoints });
         }
+
+        const DefaultGenerator ownSlotCable = [](const int generator, int) { return (float) (1 << generator); };
+        const DefaultGenerator soloUnison = [](int, const int lane) { return lane == MixConfigs::unisonCountLane ? 1.0f : 0.0f; };
+
+        declarations.push_back({ ParameterScope::Mix, MixConfigs::generatorCablesID, Kind::Int,
+                                 Constants::generatorSlotCount, 1, 0.0f, 255.0f, ownSlotCable });
+        declarations.push_back({ ParameterScope::Mix, MixConfigs::cellModeID, Kind::Enum,
+                                 MixConfigs::cellCount, 1, 0.0f, (float) ModulationMode::RM, alwaysZero });
+        declarations.push_back({ ParameterScope::Mix, MixConfigs::unisonID, Kind::Float,
+                                 MixConfigs::cellCount, MixConfigs::unisonLaneCount, 0.0f, MixConfigs::unisonLaneMax, soloUnison });
+        declarations.push_back({ ParameterScope::Mix, MixConfigs::channelMuteID, Kind::Bool,
+                                 Constants::outputBusCount, 1, 0.0f, 1.0f, alwaysFalse });
+        declarations.push_back({ ParameterScope::Mix, MixConfigs::channelSoloID, Kind::Bool,
+                                 Constants::outputBusCount, 1, 0.0f, 1.0f, alwaysFalse });
 
         for (const auto& spec : EffectConfigs::entrySpecs())
             declarations.push_back({ ParameterScope::Effects, spec.id, (Kind) spec.kind, spec.elementCount,

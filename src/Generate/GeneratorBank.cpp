@@ -19,7 +19,7 @@
 
 GeneratorBank::GeneratorBank(ParameterRegistry& registry, DomainStateRegistry& domainState, ModulationRouter& router,
                              GeneratorRoster& rosterToUse)
-    : pool(registry, domainState, router), roster(rosterToUse)
+    : pool(registry, domainState, router), roster(rosterToUse), mixer(domainState, router)
 {
     for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
         engines[(size_t) generator] = std::make_unique<OvertoneEngine>(generator, pool, registry, domainState, router);
@@ -30,6 +30,7 @@ GeneratorBank::GeneratorBank(ParameterRegistry& registry, DomainStateRegistry& d
 void GeneratorBank::prepareToPlay(const double sampleRate, const int samplesPerBlock)
 {
     pool.prepare(sampleRate, Constants::maxVoices);
+    mixer.prepare(sampleRate);
 
     for (auto& engine : engines)
         engine->prepareToPlay(sampleRate, samplesPerBlock, Constants::maxVoices);
@@ -73,7 +74,7 @@ void GeneratorBank::refreshHeld()
     }
 }
 
-void GeneratorBank::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuffer& midi)
+void GeneratorBank::processBlock(juce::AudioBuffer<float>& buses, juce::MidiBuffer& midi)
 {
     pool.beginBlock();
     refreshHeld();
@@ -89,7 +90,7 @@ void GeneratorBank::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
     auto midiIterator = midi.cbegin();
     const auto midiEnd = midi.cend();
 
-    const int numSamples = buffer.getNumSamples();
+    const int numSamples = buses.getNumSamples();
     int sample = 0;
 
     while (sample < numSamples)
@@ -148,19 +149,7 @@ void GeneratorBank::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
             segmentEnd = juce::jmin(segmentEnd, (*midiIterator).samplePosition);
 
         const int length = segmentEnd - sample;
-        renderSegment(length);
-
-        for (int i = 0; i < length; ++i)
-        {
-            double sum = 0.0;
-
-            for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
-                if (held[(size_t) generator])
-                    sum += generatorSums[(size_t) generator][(size_t) i];
-
-            for (int channel = 0; channel < buffer.getNumChannels(); ++channel)
-                buffer.setSample(channel, sample + i, (float) sum);
-        }
+        renderSegment(buses, sample, length);
 
         if (ParameterConfigs::pitchUpdateStrategy == ParameterConfigs::PitchUpdateStrategy::Periodic)
             samplesSinceLastPeriodicRetune += length;
@@ -170,10 +159,12 @@ void GeneratorBank::processBlock(juce::AudioBuffer<float>& buffer, juce::MidiBuf
     }
 }
 
-void GeneratorBank::renderSegment(const int numSamples)
+void GeneratorBank::renderSegment(juce::AudioBuffer<float>& buses, const int offset, const int numSamples)
 {
     for (auto& sum : generatorSums)
         std::fill(sum.begin(), sum.begin() + numSamples, 0.0);
+
+    mixer.beginSegment();
 
     for (int voice = 0; voice < pool.size(); ++voice)
     {
@@ -183,9 +174,11 @@ void GeneratorBank::renderSegment(const int numSamples)
         // Envelope first, so a voice that reaches Idle mid-segment is silent from that sample on.
         pool.stepEnvelope(voice, envelopeGains.data(), numSamples);
 
+        mixer.beginVoice();
+
         for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
         {
-            if (! held[(size_t) generator])
+            if (! held[(size_t) generator] || ! mixer.isCabled(generator))
                 continue;
 
             auto& engine = *engines[(size_t) generator];
@@ -196,8 +189,14 @@ void GeneratorBank::renderSegment(const int numSamples)
 
             for (int s = 0; s < numSamples; ++s)
                 sum[(size_t) s] += voiceScratch[(size_t) s];
+
+            mixer.addGenerator(generator, voiceScratch.data(), numSamples);
         }
+
+        mixer.finishVoice(voice, numSamples);
     }
+
+    mixer.writeSegment(buses, offset, numSamples);
 
     // Each generator's tap carries its own sum, so a view reads that generator rather than the mix.
     for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)

@@ -1,0 +1,85 @@
+/*
+  ==============================================================================
+
+    MixConfigs.h
+    Created: 31 Oct 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include "Core/Util/Constants.h"
+
+//==============================================================================
+/** How a modulation cell moves its destination. */
+enum class ModulationMode { PM, FM, AM, RM };
+
+//==============================================================================
+/** The mixer's ids, ranges and defaults. */
+class MixConfigs
+{
+public:
+    MixConfigs() = delete;
+
+    /** Bits of one generator's output cables, bit N meaning slot M(N+1); ParameterScope::Mix. */
+    static inline const juce::String generatorCablesID { "mix_generator_cables" };
+
+    /** Enum[64], source * 8 + destination, ModulationMode. */
+    static inline const juce::String cellModeID { "mix_cell_mode" };
+
+    /** Float[64] x stride 4 of unison count, detune cents, blend, spread; written by gm-10. */
+    static inline const juce::String unisonID { "mix_unison" };
+
+    /** Bool[8]. */
+    static inline const juce::String channelMuteID { "mix_channel_mute" };
+    static inline const juce::String channelSoloID { "mix_channel_solo" };
+
+    /** Percent, -100..100, default 0. */
+    [[nodiscard]] static juce::String modAmountID(const int source, const int destination)
+    {
+        return "mix_mod_m" + juce::String(source + 1) + "_m" + juce::String(destination + 1);
+    }
+
+    /** Percent, -100..100, default 100 for channel 0 and 0 otherwise. */
+    [[nodiscard]] static juce::String sendLevelID(const int slot, const int channel)
+    {
+        return "mix_send_m" + juce::String(slot + 1) + "_ch" + juce::String(channel + 1);
+    }
+
+    /** Decibels, -60..6, default 0, skew centre -6. */
+    [[nodiscard]] static juce::String channelVolumeID(const int channel) { return channelID(channel, "volume"); }
+
+    /** -100 full left to 100 full right, default 0. */
+    [[nodiscard]] static juce::String channelPanID(const int channel) { return channelID(channel, "pan"); }
+
+    /** Percent, 0 mono to 200, default 100. */
+    [[nodiscard]] static juce::String channelWidthID(const int channel) { return channelID(channel, "width"); }
+
+    /** What a matrix slot is called, 0-based. */
+    [[nodiscard]] static juce::String slotName(const int slot) { return "M" + juce::String(slot + 1); }
+
+    /** What a mixer channel is called, 0-based. */
+    [[nodiscard]] static juce::String channelName(const int channel) { return "Channel " + juce::String(channel + 1); }
+
+    static inline float levelMin = -100.0f, levelMax = 100.0f, levelStep = 0.1f;
+    static inline float volumeMinDb = -60.0f, volumeMaxDb = 6.0f, volumeStepDb = 0.01f, volumeCentreDb = -6.0f;
+    static inline float widthMin = 0.0f, widthMax = 200.0f, widthDefault = 100.0f;
+
+    /** The lanes of a unison element, and the largest number any of them holds. */
+    static constexpr int unisonLaneCount = 4;
+    static constexpr int unisonCountLane = 0, unisonDetuneLane = 1, unisonBlendLane = 2, unisonSpreadLane = 3;
+    static constexpr float unisonLaneMax = 1200.0f;
+
+    /** How many cells the matrix's modulation half holds. */
+    static constexpr int cellCount = Constants::matrixSlotCount * Constants::matrixSlotCount;
+
+private:
+    [[nodiscard]] static juce::String channelID(const int channel, const char* name)
+    {
+        return "mix_ch" + juce::String(channel + 1) + "_" + name;
+    }
+};

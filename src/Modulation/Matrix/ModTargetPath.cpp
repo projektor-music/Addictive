@@ -12,6 +12,7 @@
 #include "ModTargetPath.h"
 
 #include "Core/Parameters/EffectConfigs.h"
+#include "Core/Parameters/MixConfigs.h"
 
 //==============================================================================
 
@@ -92,6 +93,18 @@ std::vector<ModTargetPath::Level> ModTargetPath::of(const ModTarget target, cons
     }
 
     const int number = (int) target;
+
+    if (number >= ModulationTargets::mixerTargetBase)
+    {
+        const int channelBase = (int) ModulationTargets::channelTarget(0, 0);
+
+        if (number < channelBase)
+            return { { "Mix" }, { "Matrix" }, { name } };
+
+        const auto channel = MixConfigs::channelName((number - channelBase) / 8);
+
+        return { { "Mix" }, { channel }, { stripParent(name, channel) } };
+    }
 
     if (number < lfoBase)
         return { { "Modulation" }, { "Amp Envelope" }, { stripParent(name, "Amp Envelope") } };

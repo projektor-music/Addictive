@@ -321,7 +321,8 @@ private:
                                                   ParameterScope::Oscillator5, ParameterScope::Oscillator6,
                                                   ParameterScope::Oscillator7, ParameterScope::Oscillator8,
                                                   ParameterScope::Modulation,
-                                                  ParameterScope::Effects };
+                                                  ParameterScope::Effects,
+                                                  ParameterScope::Mix };
 
     /**
         Moves a parameter to a normalised value that is not its default, so a later "nothing wrote
