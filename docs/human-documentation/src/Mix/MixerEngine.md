@@ -19,3 +19,7 @@ A cell of count above 1 replaces its base send with copies, whose modulators rea
 ## PM and FM
 
 A voice with a live PM or FM cell renders slot by slot in topological order, since a destination's generators need their modulator first, and a voice without one keeps the whole-voice path.
+
+## Feedback
+
+Slots in a cycle render one sample at a time, since M4 in `docs/plugin-vision.md` §6.2 has a feedback edge read the previous sample.

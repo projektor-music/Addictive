@@ -905,7 +905,7 @@ bool OvertoneEngine::renderCopy(const int voice, const int cell, const int copyI
     if (slot < 0)
         return false;
 
-    renderNote(voiceHarmonics[(size_t) slot], envelopeGains, phaseOffset, output, numSamples, true);
+    renderNote(voiceHarmonics[(size_t) slot], envelopeGains, phaseOffset, output, numSamples, 0);
 
     return true;
 }
@@ -989,7 +989,7 @@ void OvertoneEngine::renderVoice(const int voice, const float* envelopeGains, do
 }
 
 void OvertoneEngine::renderVoice(const int voice, const float* envelopeGains, const double* phaseOffset, double* output,
-                                 const int numSamples, const bool advances)
+                                 const int numSamples, const int samplesBehind)
 {
     auto& note = voiceHarmonics[(size_t) voice];
 
@@ -999,15 +999,15 @@ void OvertoneEngine::renderVoice(const int voice, const float* envelopeGains, co
         return;
     }
 
-    renderNote(note, envelopeGains, phaseOffset, output, numSamples, advances);
+    renderNote(note, envelopeGains, phaseOffset, output, numSamples, samplesBehind);
 }
 
 void OvertoneEngine::renderNote(VoiceHarmonics& note, const float* envelopeGains, const double* phaseOffset, double* output,
-                                const int numSamples, const bool advances)
+                                const int numSamples, const int samplesBehind)
 {
     if (phaseOffset != nullptr)
     {
-        renderModulatedHarmonics(note, phaseOffset, output, numSamples, advances);
+        renderModulatedHarmonics(note, phaseOffset, output, numSamples, samplesBehind);
         note.modulatedLastSegment = true;
     }
     else
@@ -1057,17 +1057,16 @@ void OvertoneEngine::renderNote(VoiceHarmonics& note, const float* envelopeGains
         output[s] = output[s] * (followsAnchor ? (double) envelopeGains[s] : 1.0) * (double) note.volumeGain;
     // ==== END PER-VOICE GAIN POINT ====
 
-    if (advances)
+    if (samplesBehind == 0)
         note.samplesSinceLastRetune += (std::uint64_t) numSamples;
 }
 
 void OvertoneEngine::renderModulatedHarmonics(VoiceHarmonics& note, const double* phaseOffset, double* output,
-                                              const int numSamples, const bool advances)
+                                              const int numSamples, const int samplesBehind)
 {
     const double offsetRatio = offsetAsRatio(note.frequencyOffsetAtLastRetune, note.frequency);
 
-    // A later render of this segment starts where the first did.
-    const double elapsed = (double) note.samplesSinceLastRetune + 1.0 - (advances ? 0.0 : (double) numSamples);
+    const double elapsed = (double) note.samplesSinceLastRetune + 1.0 - (double) samplesBehind;
     constexpr double cyclesPerRadian = 1.0 / juce::MathConstants<double>::twoPi;
 
     bool stillPending = false;

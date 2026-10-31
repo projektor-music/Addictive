@@ -249,6 +249,25 @@
       "noteLengthMs": 0,
       "duration": 4.0,
       "sampleRate": 44100
+    },
+    {
+      "name": "feedback on 8 voices",
+      "preset": "tests/presets/mix_feedback_pm.xml",
+      "settings": "tests/settings/default.json",
+      "notes": [
+        36,
+        38,
+        40,
+        41,
+        43,
+        45,
+        47,
+        48
+      ],
+      "noteIntervalMs": 0,
+      "noteLengthMs": 0,
+      "duration": 4.0,
+      "sampleRate": 44100
     }
   ]
 }

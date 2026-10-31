@@ -129,12 +129,21 @@ void GeneratorBank::renderBases(const int voice, const int numSamples)
 void GeneratorBank::renderSlotsInOrder(const int voice, const int numSamples)
 {
     // Which generators rendered unmodulated, and which rendered at all, this voice.
-    int plainRenders = 0, advanced = 0;
+    int plainRenders = 0, advanced = 0, groupsRendered = 0;
 
     mixer.beginSlotWalk(numSamples);
 
     for (const int slot : mixer.slotOrder(voice))
     {
+        if (const int group = mixer.slotGroup(voice, slot); group >= 0)
+        {
+            if ((groupsRendered & (1 << group)) == 0)
+                renderGroup(voice, group, numSamples, advanced);
+
+            groupsRendered |= 1 << group;
+            continue;
+        }
+
         const double* const offset = mixer.beginSlot(voice, slot, numSamples);
 
         if (mixer.slotIsHeard(slot))
@@ -151,7 +160,8 @@ void GeneratorBank::renderSlotsInOrder(const int voice, const int numSamples)
                 // One render per distinct offset, and the unmodulated offset is shared by every slot.
                 if (offset != nullptr || (plainRenders & bit) == 0)
                 {
-                    engine.renderVoice(voice, envelopeGains.data(), offset, render.data(), numSamples, (advanced & bit) == 0);
+                    engine.renderVoice(voice, envelopeGains.data(), offset, render.data(), numSamples,
+                                       (advanced & bit) == 0 ? 0 : numSamples);
                     engine.applyOutputStage(render.data(), numSamples);
 
                     if ((advanced & bit) == 0)
@@ -168,6 +178,49 @@ void GeneratorBank::renderSlotsInOrder(const int voice, const int numSamples)
 
         mixer.finishSlot(voice, slot, numSamples);
     }
+}
+
+void GeneratorBank::renderGroup(const int voice, const int group, const int numSamples, int& advanced)
+{
+    int rendered = 0;
+
+    for (int s = 0; s < numSamples; ++s)
+    {
+        int thisSample = 0;
+
+        for (const int slot : mixer.slotOrder(voice))
+        {
+            if (mixer.slotGroup(voice, slot) != group)
+                continue;
+
+            const double* const offset = mixer.beginSlotSample(voice, slot, s);
+
+            for (int generator = 0; mixer.slotIsHeard(slot) && generator < Constants::generatorSlotCount; ++generator)
+            {
+                if (! held[(size_t) generator] || ! mixer.isCabledTo(generator, slot))
+                    continue;
+
+                auto& engine = *engines[(size_t) generator];
+                const int bit = 1 << generator;
+                const int behind = (advanced & bit) != 0 ? numSamples - s : (thisSample & bit) != 0 ? 1 : 0;
+
+                engine.renderVoice(voice, envelopeGains.data() + s, offset, voiceScratch.data(), 1, behind);
+                engine.applyOutputStage(voiceScratch.data(), 1);
+
+                if (((advanced | thisSample) & bit) == 0)
+                    generatorSums[(size_t) generator][(size_t) s] += voiceScratch[0];
+
+                thisSample |= bit;
+                mixer.addToSlotSample(slot, s, voiceScratch[0]);
+            }
+
+            mixer.finishSlotSample(voice, slot, s);
+        }
+
+        rendered |= thisSample;
+    }
+
+    advanced |= rendered;
 }
 
 void GeneratorBank::renderCopies(const int voice, const int numSamples)

@@ -12,6 +12,7 @@
 
 #include "Core/Parameters/MixConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Generate/Overtone/Kernels/HarmonicKernels.h"
 #include "Generate/Routing/GeneratorCables.h"
 #include "Mix/MixerEngine.h"
 #include "Mix/MixerTopology.h"
@@ -221,6 +222,91 @@ public:
 
             for (int slot = 0; slot < MixerTopology::slots; ++slot)
                 expectEquals(result.order[(size_t) slot], slot);
+        }
+
+        beginTest("a two-slot cycle shares one group, a forward chain has none, and a self-edge is a group of one");
+        {
+            MixerTopology::Edges edges {};
+            edges[1] = 1 << 3;
+            edges[3] = 1 << 1;
+            edges[5] = 1 << 6;
+            edges[7] = 1 << 7;
+
+            const auto result = MixerTopology::compute(edges);
+
+            expect(result.group[1] >= 0 && result.group[1] == result.group[3]);
+            expectEquals(result.group[5], -1);
+            expectEquals(result.group[6], -1);
+            expect(result.group[7] >= 0 && result.group[7] != result.group[1]);
+        }
+
+        beginTest("a group goes after whatever feeds it, whole");
+        {
+            MixerTopology::Edges edges {};
+            edges[0] = 1 << 2;
+            edges[2] = 1 << 0;
+            edges[1] = 1 << 2;
+
+            const auto result = MixerTopology::compute(edges);
+            const auto positionOf = [&result](const int slot)
+            {
+                return std::find(result.order.begin(), result.order.end(), slot) - result.order.begin();
+            };
+
+            expect(positionOf(1) < positionOf(0) && positionOf(1) < positionOf(2));
+        }
+
+        beginTest("self-feedback PM of a sine at index 1 turns saw-like");
+        {
+            Fixture fixture;
+            fixture.setCell(0, 0, ModulationMode::PM, 20.0f);
+
+            const auto render = HarmonicKernels::selectModulated();
+            const float volume = 1.0f, ratio = 1.0f;
+            const double increment = 0.01;
+            double phase = 0.0;
+
+            double firstRe = 0.0, firstIm = 0.0, secondRe = 0.0, secondIm = 0.0;
+
+            constexpr int segments = 2500;
+
+            for (int segment = 0; segment < segments; ++segment)
+            {
+                fixture.mixer.beginSegment();
+                fixture.mixer.beginVoice(0);
+
+                expect(fixture.mixer.hasPhaseCells());
+                expect(fixture.mixer.slotGroup(0, 0) >= 0);
+
+                fixture.mixer.beginSlotWalk(chunk);
+
+                for (int s = 0; s < chunk; ++s)
+                {
+                    double sample = 0.0;
+                    const double* const offset = fixture.mixer.beginSlotSample(0, 0, s);
+
+                    render(&volume, &ratio, &increment, &phase, 1, offset, &sample, 1);
+                    fixture.mixer.addToSlotSample(0, s, sample);
+                    fixture.mixer.finishSlotSample(0, 0, s);
+
+                    const double n = juce::MathConstants<double>::twoPi * increment * (segment * chunk + s);
+
+                    firstRe += sample * std::cos(n);
+                    firstIm += sample * std::sin(n);
+                    secondRe += sample * std::cos(2.0 * n);
+                    secondIm += sample * std::sin(2.0 * n);
+                }
+
+                fixture.mixer.sendVoice(0, chunk);
+                fixture.mixer.finishVoice(0, chunk);
+            }
+
+            // Feedback FM's harmonic k stands at 2 J_k(k b) / (k b), so 2 at index 1 is J_2(2) = 0.3528.
+            const double second = 2.0 * std::hypot(secondRe, secondIm) / (double) (segments * chunk);
+            const double decibels = 20.0 * std::log10(second / 0.3528);
+
+            expectWithinAbsoluteError(decibels, 0.0, 3.0);
+            expectGreaterThan(std::hypot(firstRe, firstIm), std::hypot(secondRe, secondIm));
         }
 
         beginTest("zero depth is bit-identical");

@@ -91,42 +91,72 @@ void MixerEngine::beginSlotWalk(const int numSamples) noexcept
         std::fill_n(slot.begin(), numSamples, 0.0);
 }
 
+double MixerEngine::phaseOffsetAt(const int voice, const int slot, const int s, bool& found) noexcept
+{
+    auto& integral = fmIntegrals[(size_t) voice][(size_t) slot];
+    double sum = 0.0;
+
+    for (int index = 0; index < phaseCount; ++index)
+    {
+        const auto& cell = phaseCells[(size_t) index];
+
+        if (cell.destination != slot)
+            continue;
+
+        const double modulator = juce::jlimit(-modulatorLimit, modulatorLimit, modulatorFor(cell, voice, s));
+
+        found = true;
+
+        if (cell.mode == ModulationMode::PM)
+            sum += pmOffsetCycles(modulator, cell.depth);
+        else
+            integral += fmAdvanceCycles(modulator, cell.depth, voiceFundamentalHz, sampleRate);
+    }
+
+    return sum + integral;
+}
+
 const double* MixerEngine::beginSlot(const int voice, const int slot, const int numSamples) noexcept
 {
     auto& offset = slotOffsets[(size_t) slot];
-    auto& integral = fmIntegrals[(size_t) voice][(size_t) slot];
-    bool modulated = false;
 
     for (int s = 0; s < numSamples; ++s)
     {
-        double sum = 0.0;
+        bool found = false;
 
-        for (int index = 0; index < phaseCount; ++index)
-        {
-            const auto& cell = phaseCells[(size_t) index];
+        offset[(size_t) s] = phaseOffsetAt(voice, slot, s, found);
 
-            if (cell.destination != slot)
-                continue;
-
-            const double modulator = juce::jlimit(-modulatorLimit, modulatorLimit, modulatorFor(cell, voice, s));
-
-            modulated = true;
-
-            if (cell.mode == ModulationMode::PM)
-                sum += pmOffsetCycles(modulator, cell.depth);
-            else
-                integral += fmAdvanceCycles(modulator, cell.depth, voiceFundamentalHz, sampleRate);
-        }
-
-        offset[(size_t) s] = sum + integral;
-
-        if (! modulated)
+        if (! found)
             return nullptr;
     }
 
     offsetSlots |= 1 << slot;
 
     return offset.data();
+}
+
+const double* MixerEngine::beginSlotSample(const int voice, const int slot, const int s) noexcept
+{
+    bool found = false;
+    auto& offset = slotOffsets[(size_t) slot][(size_t) s];
+
+    offset = phaseOffsetAt(voice, slot, s, found);
+    offsetSlots |= 1 << slot;
+
+    return &offset;
+}
+
+void MixerEngine::addToSlotSample(const int slot, const int s, const double sample) noexcept
+{
+    slots[(size_t) slot][(size_t) s] += sample;
+    slotsInUse |= 1 << slot;
+}
+
+void MixerEngine::finishSlotSample(const int voice, const int slot, const int s) noexcept
+{
+    for (int index = 0; index < liveCount; ++index)
+        if (const auto& cell = live[(size_t) index]; cell.destination == slot)
+            slots[(size_t) slot][(size_t) s] = modulated(cell, slots[(size_t) slot][(size_t) s], voice, s);
 }
 
 void MixerEngine::addToSlot(const int slot, const double* samples, const int numSamples) noexcept
@@ -352,8 +382,6 @@ double MixerEngine::modulatorFor(const LiveCell& cell, const int voice, const in
     {
         case SourceRead::Previous:    return earlier(1);
         case SourceRead::SelfAverage: return 0.5 * (earlier(1) + earlier(2));
-        case SourceRead::HeldPrevious: return history[0];
-        case SourceRead::HeldAverage:  return 0.5 * (history[0] + history[1]);
         case SourceRead::Current:     break;
     }
 
@@ -367,8 +395,6 @@ void MixerEngine::resolveCells(const int voice) noexcept
     MixerTopology::Edges edges {};
     std::array<double, MixConfigs::cellCount> depths;
 
-    bool anyPhase = false;
-
     for (int cell = 0; cell < MixConfigs::cellCount; ++cell)
     {
         const int source = cell / slotCount, destination = cell % slotCount;
@@ -379,7 +405,6 @@ void MixerEngine::resolveCells(const int voice) noexcept
 
         edges[(size_t) source] = (juce::uint8) (edges[(size_t) source] | (1 << destination));
         depths[(size_t) cell] = (double) amount / 100.0;
-        anyPhase = anyPhase || cellModes[(size_t) cell] == ModulationMode::PM || cellModes[(size_t) cell] == ModulationMode::FM;
     }
 
     auto& topology = topologies[(size_t) voice];
@@ -433,10 +458,8 @@ void MixerEngine::resolveCells(const int voice) noexcept
             const int cell = source * slotCount + destination;
             const bool feedback = (topology.result.feedback[(size_t) source] & (1 << destination)) != 0;
 
-            // A slot-order walk renders each slot whole, so a feedback edge holds last segment's value across this one.
-            const auto read = source == destination ? (anyPhase ? SourceRead::HeldAverage : SourceRead::SelfAverage)
-                                                    : ! feedback ? SourceRead::Current
-                                                                 : anyPhase ? SourceRead::HeldPrevious : SourceRead::Previous;
+            const auto read = source == destination ? SourceRead::SelfAverage
+                                                    : feedback ? SourceRead::Previous : SourceRead::Current;
 
             const LiveCell resolved { depths[(size_t) cell], source, destination, read, cellModes[(size_t) cell] };
 

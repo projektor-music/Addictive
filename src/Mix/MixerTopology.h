@@ -34,6 +34,9 @@ public:
 
         /** Bit d of feedback[s]: edge s to d closes a cycle or is a self-edge, so it reads the previous sample. */
         Edges feedback {};
+
+        /** Each slot's cycle group, or -1 when it is in no cycle; slots of one group render in lock step, after whatever feeds any of them. */
+        std::array<int, slots> group {};
     };
 
     /** Depth-first over ascending slots: an edge to a slot still on the stack is a feedback edge. */

@@ -54,7 +54,7 @@ How one slot shapes another: PM and FM bend its pitch, AM and RM move its level.
 
 A full PM cell is an index of 5 radians at the fundamental, and a full FM cell deviates by the note's own fundamental, both taken from the source after its generators' levels and Amp Env, so a generator's level is its index. PM and FM move each partial by its own ratio, the same time shift a phase rotation is; AM and RM multiply the destination by the source, after its generators have rendered. RM at 100 is a plain product, and AM at 100 moves the level between silence and full. A negative amount inverts the source, and a modulator is limited to 8 in either direction.
 
-A source reaches a destination with its own modulation already applied. A cell that closes a loop reads the sample before, and a slot modulating itself reads the average of its last two.
+A source reaches a destination with its own modulation already applied. A cell that closes a loop reads the sample before, and a slot modulating itself reads the average of its last two; slots joined by a loop render one sample at a time, which costs far more than a plain voice.
 
 ## Channel Strip {#mix.strip}
 

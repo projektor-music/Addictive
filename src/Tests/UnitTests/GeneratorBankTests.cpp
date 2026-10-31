@@ -85,6 +85,35 @@ public:
             expectLessThan(worst / peak, 1.0e-3f);
         }
 
+        beginTest("a PM cycle with a silent slot nulls against the plain render in lock step");
+        {
+            BankFixture plain, walked;
+
+            for (const auto [source, destination] : { std::pair { 3, 0 }, std::pair { 0, 3 } })
+            {
+                auto& state = walked.processor.getDomainStateRegistry();
+                auto* parameter = walked.processor.getParameterRegistry().getAudioProcessorValueTreeState()
+                                      .getParameter(MixConfigs::modAmountID(source, destination));
+
+                state.set(state.resolve(MixConfigs::cellModeID), source * Constants::matrixSlotCount + destination, (float) (int) ModulationMode::PM);
+                parameter->setValueNotifyingHost(parameter->convertTo0to1(100.0f));
+            }
+
+            const auto expected = plain.renderNote(8);
+            const auto actual = walked.renderNote(8);
+
+            float peak = 0.0f, worst = 0.0f;
+
+            for (size_t s = 0; s < expected.size(); ++s)
+            {
+                peak = juce::jmax(peak, std::abs(expected[s]));
+                worst = juce::jmax(worst, std::abs(expected[s] - actual[s]));
+            }
+
+            expectGreaterThan(peak, 0.01f);
+            expectLessThan(worst / peak, 1.0e-3f);
+        }
+
         beginTest("the cap refuses a ninth");
         {
             AddictiveAudioProcessor processor;

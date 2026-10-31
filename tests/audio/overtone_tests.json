@@ -129,6 +129,16 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/mix_fm_2sec.wav"
+    },
+    {
+      "name": "feedback PM on M1",
+      "preset": "tests/presets/mix_feedback_pm.xml",
+      "settings": "tests/settings/default.json",
+      "note": 60,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/mix_feedback_pm_2sec.wav"
     }
   ]
 }

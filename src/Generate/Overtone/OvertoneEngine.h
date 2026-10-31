@@ -406,10 +406,11 @@ public:
     /**
         As renderVoice(), with `phaseOffset` in cycles of the fundamental per sample; nullptr renders by recurrence.
 
-        A voice re-rendered within one segment, at another offset, passes `advances` false on every render but the first.
+        `samplesBehind` above 0 re-renders from that many samples before the voice's position without moving it, for a
+        voice heard at several offsets; a render at 0 moves it on by `numSamples`.
     */
     void renderVoice(int voice, const float* envelopeGains, const double* phaseOffset, double* output, int numSamples,
-                     bool advances = true);
+                     int samplesBehind = 0);
 
     /** Applies mute, polarity and clip to `output` in place, one sample set per voice. */
     void applyOutputStage(double* output, int numSamples) const noexcept;
@@ -581,10 +582,10 @@ private:
 
     /** Renders `note` through its gain stage into `output`; `phaseOffset` as in renderVoice(). */
     void renderNote(VoiceHarmonics& note, const float* envelopeGains, const double* phaseOffset, double* output,
-                    int numSamples, bool advances);
+                    int numSamples, int samplesBehind);
 
     /** Renders `note` through the modulated kernel from its phase accumulators, which hold its unmodulated path. */
-    void renderModulatedHarmonics(VoiceHarmonics& note, const double* phaseOffset, double* output, int numSamples, bool advances);
+    void renderModulatedHarmonics(VoiceHarmonics& note, const double* phaseOffset, double* output, int numSamples, int samplesBehind);
 
     /** Where `copySlots` keeps a copy. */
     [[nodiscard]] static int copyTableIndexOf(int voice, int cell, int copyIndex) noexcept;

@@ -543,7 +543,7 @@ namespace
 
 namespace
 {
-    /** A second generator an octave up on M2, heard only through its cells, or M1 to channel 1 at a count; `mix_rm`, `mix_am_feedback`, `mix_pm`, `mix_fm`, `mix_phase_bench` or `mix_unison_N`. */
+    /** A second generator an octave up on M2, heard only through its cells, or M1 to channel 1 at a count; `mix_rm`, `mix_am_feedback`, `mix_pm`, `mix_fm`, `mix_phase_bench`, `mix_feedback_pm` or `mix_unison_N`. */
     void applyMixRecipe(AddictiveAudioProcessor& processor, const juce::String& recipe)
     {
         auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
@@ -566,6 +566,12 @@ namespace
             domainState.set(domainState.resolve(MixConfigs::cellModeID), source * Constants::matrixSlotCount + destination, (float) (int) mode);
             setParameter(MixConfigs::modAmountID(source, destination), percent);
         };
+
+        if (recipe == "mix_feedback_pm")
+        {
+            setCell(0, 0, ModulationMode::PM, 20.0f);
+            return;
+        }
 
         processor.getGeneratorRoster().add(GeneratorRoster::Type::Overtone);
 

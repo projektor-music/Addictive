@@ -65,6 +65,21 @@ public:
     /** Computes `slot`'s phase offset from the slots walked so far; the buffer, or nullptr when no PM or FM cell into it is live. */
     [[nodiscard]] const double* beginSlot(int voice, int slot, int numSamples) noexcept;
 
+    /** `slot`'s cycle group this voice, or -1 when it is in no cycle. */
+    [[nodiscard]] int slotGroup(int voice, int slot) const noexcept
+    {
+        return topologies[(size_t) voice].result.group[(size_t) slot];
+    }
+
+    /** Computes one sample of a group member's phase offset and returns it; never null, so the member stays on the modulated kernel. */
+    [[nodiscard]] const double* beginSlotSample(int voice, int slot, int s) noexcept;
+
+    /** Adds one rendered sample into `slot` of a group. */
+    void addToSlotSample(int slot, int s, double sample) noexcept;
+
+    /** Multiplies one sample of a group member by its live AM and RM cells. */
+    void finishSlotSample(int voice, int slot, int s) noexcept;
+
     /** Adds rendered `samples` into `slot` of a slot-order walk. */
     void addToSlot(int slot, const double* samples, int numSamples) noexcept;
 
@@ -198,7 +213,7 @@ private:
     using Segment = std::array<double, Constants::modulationChunkSamples>;
 
     /** Where a modulation cell's source sample comes from. */
-    enum class SourceRead : juce::uint8 { Current, Previous, SelfAverage, HeldPrevious, HeldAverage };
+    enum class SourceRead : juce::uint8 { Current, Previous, SelfAverage };
 
     /** One live cell, as the sample walk reads it. */
     struct LiveCell
@@ -243,6 +258,9 @@ private:
 
     /** `sample` through AM or RM `cell`. */
     [[nodiscard]] double modulated(const LiveCell& cell, double sample, int voice, int s) const noexcept;
+
+    /** The phase offset of `slot` at sample `s` from its live PM and FM cells, stepping its FM integral; `found` says whether any cell reads it. */
+    [[nodiscard]] double phaseOffsetAt(int voice, int slot, int s, bool& found) noexcept;
 
     /** Reads which AM and RM cells are live for `voice`, ordering them and deciding which slots need a base render. */
     void resolveCells(int voice) noexcept;

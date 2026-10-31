@@ -74,6 +74,9 @@ private:
     /** Renders `voice`'s slots sources first, since a PM or FM cell needs its modulator before its destination renders. */
     void renderSlotsInOrder(int voice, int numSamples);
 
+    /** Renders cycle group `group` one sample at a time, each member reading the others' previous sample; `advanced` holds the generators already moved on this segment. */
+    void renderGroup(int voice, int group, int numSamples, int& advanced);
+
     /** Renders `voice`'s unison copies into the mixer, one cell at a time. */
     void renderCopies(int voice, int numSamples);
 
