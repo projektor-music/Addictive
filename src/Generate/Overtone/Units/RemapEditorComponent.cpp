@@ -43,11 +43,12 @@ namespace
 RemapEditorComponent::RemapEditorComponent(const ConfigKeys::CurveEditorType key,
                                            DomainStateRegistry& domainState,
                                            DomainStateWatcher& watcher,
-                                           const int blockIndex)
+                                           const int blockIndex,
+                                           const int generator)
     : CurveEditorComponent(key, domainState, watcher,
-                           domainState.resolve(DomainStateConfigs::insertCurveID(blockIndex))),
+                           domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::insertCurveID(blockIndex)))),
       state(domainState),
-      phaseCyclesHandle(domainState.resolve(DomainStateConfigs::chainPhaseCyclesID)),
+      phaseCyclesHandle(domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainPhaseCyclesID))),
       block(blockIndex)
 {
     ManualAnchor::set(*this, ManualAnchors::remap);

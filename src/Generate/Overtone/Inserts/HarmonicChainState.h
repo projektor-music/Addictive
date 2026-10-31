@@ -49,8 +49,10 @@ public:
         @param domainStateRegistry  Holds the occupant, order and target-enable entries. Must outlive
                                     this object.
         @param parameterRegistry    Holds the forty block parameters. Must outlive this object.
+        @param generatorIndex       Which generator's chain this edits, 0-based.
     */
-    HarmonicChainState(DomainStateRegistry& domainStateRegistry, ParameterRegistry& parameterRegistry);
+    HarmonicChainState(DomainStateRegistry& domainStateRegistry, ParameterRegistry& parameterRegistry,
+                       int generatorIndex = 0);
 
     /** How many insert blocks the chain has, occupied or not. */
     static constexpr int slotCount = DomainStateConfigs::chainSlotCount;
@@ -192,6 +194,7 @@ private:
     // Both registries are held by reference rather than copied out of: the occupant and order values
     // are live state that a preset load rewrites underneath this object, so caching them here would
     // hand out values that were true when this was constructed.
+    int generator = 0;
     DomainStateRegistry& domainState;
     ParameterRegistry& parameters;
 

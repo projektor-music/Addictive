@@ -251,6 +251,8 @@ ConfigRegistry::ConfigRegistry()
     addFamily("ConfirmPopup",         &ConfigFactory::getConfirmPopupConfig,         &ConfigFactory::setConfirmPopupConfig);
     addFamily("Console",              &ConfigFactory::getConsoleConfig,              &ConfigFactory::setConsoleConfig);
     addFamily("CurveEditor",          &ConfigFactory::getCurveEditorConfig,          &ConfigFactory::setCurveEditorConfig);
+    addFamily("GeneratorList",        &ConfigFactory::getGeneratorListConfig,        &ConfigFactory::setGeneratorListConfig);
+    addFamily("GeneratorAddSlot",     &ConfigFactory::getGeneratorAddSlotConfig,     &ConfigFactory::setGeneratorAddSlotConfig);
     addFamily("Edge",                 &ConfigFactory::getEdgeConfig,                 &ConfigFactory::setEdgeConfig);
     addFamily("EffectsStrip",         &ConfigFactory::getEffectsStripConfig,         &ConfigFactory::setEffectsStripConfig);
     addFamily("FloatingWindow",       &ConfigFactory::getFloatingWindowConfig,       &ConfigFactory::setFloatingWindowConfig);

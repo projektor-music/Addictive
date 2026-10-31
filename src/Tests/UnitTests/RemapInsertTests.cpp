@@ -525,7 +525,7 @@ public:
             // Per block, because describe() is type-level while the entry a preview reads is not.
             for (const int block : { 0, 3 })
             {
-                const auto ids = description.previewWatchIds(block);
+                const auto ids = description.previewWatchIds(block, 0);
 
                 expectEquals(ids.size(), 1);
                 expectEquals(ids[0], DomainStateConfigs::insertCurveID(block));

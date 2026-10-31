@@ -278,7 +278,7 @@ private:
                                    ModTarget::Osc1_HarmonicCount,
                                    ModTarget::Osc1_OutputVolume, ModTarget::Osc1_OutputMute,
                                    ModTarget::Osc1_OutputPolarity, ModTarget::Osc1_OutputHardClip,
-                                   ModTarget::Osc1_OutputSoftClip,
+                                   ModTarget::Osc1_OutputSoftClip, ModTarget::Osc1_OutputAmpEnv,
                                    ModTarget::AmpEnv_Attack, ModTarget::AmpEnv_Hold, ModTarget::AmpEnv_Decay,
                                    ModTarget::AmpEnv_Sustain, ModTarget::AmpEnv_Release,
                                    ModTarget::AmpEnv_AttackTension, ModTarget::AmpEnv_DecayTension,

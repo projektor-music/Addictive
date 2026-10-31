@@ -120,7 +120,8 @@ public:
                         DomainStateWatcher& watcher,
                         const InsertLibrary& library,
                         FloatingLayerComponent* floatingLayer = nullptr,
-                        ModulationUiState* modulation = nullptr);
+                        ModulationUiState* modulation = nullptr,
+                        int generator = 0);
 
     ~InsertSlotComponent() override;
 
@@ -304,6 +305,9 @@ private:
     // because the three depth fields are rebuilt on every occupant change and each new set has to be
     // wired again -- the face is what is durable here, not the widgets.
     ModulationUiState* modulation = nullptr;
+
+    // Which generator's chain this slot shows, 0-based.
+    int generator = 0;
 
     DomainStateRegistry::Handle occupantHandle;
     DomainStateRegistry::Handle targetEnableHandle;

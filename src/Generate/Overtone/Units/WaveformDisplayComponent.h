@@ -103,7 +103,8 @@ public:
                              ParameterRegistry& registryReference,
                              DomainStateRegistry& domainStateReference,
                              DomainStateWatcher& watcherReference,
-                             const AudioTap& tapReference);
+                             const AudioTap& tapReference,
+                             int generatorIndex = 0);
 
     /**
         How the hosted view's trace is scaled vertically.
@@ -197,6 +198,9 @@ private:
     */
     ParameterRegistry& registry;
     DomainStateRegistry& domainState;
+
+    // Which generator's settings the computed view draws, 0-based.
+    int generator = 0;
     DomainStateWatcher& watcher;
     const AudioTap& tap;
 

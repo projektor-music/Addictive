@@ -26,7 +26,8 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
                                                ParameterRegistry& registryReference,
                                                DomainStateRegistry& domainStateReference,
                                                DomainStateWatcher& watcherReference,
-                                               ModulationUiState* modulation)
+                                               ModulationUiState* modulation,
+                                               const int generator)
     : PanelComponent(ConfigFactory::getInstance().getOutputSectionConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getOutputSectionConfig(key)),
       registry(registryReference),
@@ -40,7 +41,7 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     setTitle("Output");
 
     auto& apvts = registry.getAudioProcessorValueTreeState();
-    auto* volume = apvts.getParameter(ParameterConfigs::oscVolumeID);
+    auto* volume = apvts.getParameter(ParameterConfigs::generatorID(generator, ParameterConfigs::oscVolumeID));
 
     // Dereferenced immediately below, so a missing parameter is a build-time mistake rather than a
     // runtime condition -- it fails here instead of drawing a module wired to nothing.
@@ -58,10 +59,12 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     // the state is called.
     muteToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Mute");
     invertToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Invert");
+    ampEnvToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Amp Env");
 
     clipPanel = std::make_unique<PanelComponent>(config.getClipPanelKey());
     hardClipToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Hard Clip");
     softClipToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Soft Clip");
+    ManualAnchor::set(*ampEnvToggle, DomainStateConfigs::oscAmpEnvID);
     ManualAnchor::set(*muteToggle, DomainStateConfigs::oscMuteID);
     ManualAnchor::set(*invertToggle, DomainStateConfigs::oscPolarityID);
     ManualAnchor::set(*hardClipToggle, DomainStateConfigs::oscHardClipID);
@@ -74,33 +77,37 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     // assigned from would be an arbitrary half of a pair.
     if (modulation != nullptr)
     {
-        levelKnob->wireModulation(*modulation, ModTarget::Osc1_OutputVolume);
-        levelValue->wireModulation(*modulation, ModTarget::Osc1_OutputVolume);
-        muteToggle->wireModulation(*modulation, ModTarget::Osc1_OutputMute);
-        invertToggle->wireModulation(*modulation, ModTarget::Osc1_OutputPolarity);
-        hardClipToggle->wireModulation(*modulation, ModTarget::Osc1_OutputHardClip);
-        softClipToggle->wireModulation(*modulation, ModTarget::Osc1_OutputSoftClip);
+        levelKnob->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputVolume));
+        levelValue->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputVolume));
+        ampEnvToggle->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputAmpEnv));
+        muteToggle->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputMute));
+        invertToggle->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputPolarity));
+        hardClipToggle->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputHardClip));
+        softClipToggle->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputSoftClip));
     }
 
     addAndMakeVisible(levelLabel.get());
     addAndMakeVisible(levelKnob.get());
     addAndMakeVisible(levelValue.get());
+    addAndMakeVisible(ampEnvToggle.get());
     addAndMakeVisible(muteToggle.get());
     addAndMakeVisible(invertToggle.get());
     addAndMakeVisible(clipPanel.get());
     clipPanel->addAndMakeVisible(hardClipToggle.get());
     clipPanel->addAndMakeVisible(softClipToggle.get());
 
-    muteHandle = domainState.resolve(DomainStateConfigs::oscMuteID);
-    polarityHandle = domainState.resolve(DomainStateConfigs::oscPolarityID);
-    hardClipHandle = domainState.resolve(DomainStateConfigs::oscHardClipID);
-    softClipHandle = domainState.resolve(DomainStateConfigs::oscSoftClipID);
+    ampEnvHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::oscAmpEnvID));
+    muteHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::oscMuteID));
+    polarityHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::oscPolarityID));
+    hardClipHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::oscHardClipID));
+    softClipHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::oscSoftClipID));
 
-    jassert(muteHandle.isValid() && polarityHandle.isValid()
+    jassert(ampEnvHandle.isValid() && muteHandle.isValid() && polarityHandle.isValid()
                 && hardClipHandle.isValid() && softClipHandle.isValid());
 
     // set() is the only write path, here and everywhere: storage is private specifically so that
     // stays true, because one choke point is what keeps undo a later one-function change.
+    ampEnvToggle->onToggle = [this](bool on) { domainState.set(ampEnvHandle, 0, on ? 1.0f : 0.0f); };
     muteToggle->onToggle = [this](bool on) { domainState.set(muteHandle, 0, on ? 1.0f : 0.0f); };
     invertToggle->onToggle = [this](bool on) { domainState.set(polarityHandle, 0, on ? 1.0f : 0.0f); };
 
@@ -130,6 +137,7 @@ OutputSectionComponent::OutputSectionComponent(const ConfigKeys::OutputSectionTy
     // Divisor 4, so roughly 15 Hz rather than 60. A toggle is not a meter: the only latency this
     // buys is between an outside write and the button lighting up, and a quarter of the version
     // reads is what the divisor saves in exchange.
+    watcher.watch(this, ampEnvHandle, 4, [this] { refreshTogglesFromState(); });
     watcher.watch(this, muteHandle, 4, [this] { refreshTogglesFromState(); });
     watcher.watch(this, polarityHandle, 4, [this] { refreshTogglesFromState(); });
     watcher.watch(this, hardClipHandle, 4, [this] { refreshTogglesFromState(); });
@@ -149,6 +157,7 @@ void OutputSectionComponent::refreshTogglesFromState()
     // repaint one of them may cause, and one function that always tells the whole truth is easier
     // to reason about than several that each tell part of it. It is also what shows the clip
     // exclusion when one toggle's click switches the other off.
+    ampEnvToggle->setToggleState(domainState.get(ampEnvHandle, 0) >= 0.5f, juce::dontSendNotification);
     muteToggle->setToggleState(domainState.get(muteHandle, 0) >= 0.5f, juce::dontSendNotification);
     invertToggle->setToggleState(domainState.get(polarityHandle, 0) >= 0.5f, juce::dontSendNotification);
     hardClipToggle->setToggleState(domainState.get(hardClipHandle, 0) >= 0.5f, juce::dontSendNotification);
@@ -179,6 +188,10 @@ void OutputSectionComponent::resized()
     const auto muteArea = switchRow.removeFromLeft(switchRow.getWidth() / 2);
     const auto invertArea = switchRow;
 
+    // Its own row above the pair, as wide as the two of them: it answers a different question.
+    content.removeFromBottom(config.getToggleSpacing());
+    const auto ampEnvArea = switchBand(content.removeFromBottom(config.getToggleHeight()), 0);
+
     // The three level rows are one group, centred in what is left. Every one of them is authored in
     // pixels, so the slack is known rather than absorbed: giving the knob the leftover instead left
     // it pinned to the top of a tall module with the readout stranded above the toggles, which is
@@ -193,6 +206,7 @@ void OutputSectionComponent::resized()
     std::vector<LayoutParticipant*> labelRow { levelLabel.get() };
     std::vector<LayoutParticipant*> knobRow { levelKnob.get() };
     std::vector<LayoutParticipant*> valueRow { levelValue.get() };
+    std::vector<LayoutParticipant*> ampEnvRow { ampEnvToggle.get() };
     std::vector<LayoutParticipant*> muteRow { muteToggle.get() };
     std::vector<LayoutParticipant*> invertRow { invertToggle.get() };
     std::vector<LayoutParticipant*> hardRow { hardClipToggle.get() };
@@ -210,6 +224,7 @@ void OutputSectionComponent::resized()
     // take twice it. Controls each running the whole content width read as a stack of bars rather than
     // as a level control and its switches; narrowed to the knob's own width they read as its column.
     layoutRow(valueRow, controlBand(valueArea));
+    layoutRow(ampEnvRow, ampEnvArea);
     layoutRow(muteRow, muteArea);
     layoutRow(invertRow, invertArea);
 

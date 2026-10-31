@@ -107,7 +107,7 @@ OvertoneEngine::OvertoneEngine(const int generatorIndex, VoicePool& voicePool,
                 = HarmonicInsertTypeInfo::create((HarmonicInsertTypeInfo::Type) type, domainState, block, generator);
     }
 
-    ampEnvHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::oscAmpEnvID));
+    outputAmpEnv = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputAmpEnv));
 
     jassert(chainOccupantHandle.isValid() && chainOrderHandle.isValid()
             && chainTargetEnableHandle.isValid() && chainPhaseCyclesHandle.isValid());
@@ -922,7 +922,7 @@ void OvertoneEngine::renderVoice(const int voice, const float* envelopeGains, do
 
     // One multiply skipped rather than a second path: off the toggle, the voice holds level and the
     // anchor only decides when it ends.
-    const bool followsAnchor = domainState.get(ampEnvHandle, 0) >= 0.5f;
+    const bool followsAnchor = outputAmpEnv.valueFor(ModulationRouter::voicelessIndex) >= 0.5f;
 
     for (int s = 0; s < numSamples; ++s)
         output[s] = output[s] * (followsAnchor ? (double) envelopeGains[s] : 1.0) * (double) note.volumeGain;

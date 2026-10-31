@@ -24,7 +24,7 @@
 // The base class is constructed before any member of this one, so the panel key has to come from
 // its own factory lookup rather than from `config` -- that reference does not exist yet at the
 // point PanelComponent's constructor runs. Both lookups resolve the same entry.
-OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, ParameterRegistry& registry,
+OvertoneComponent::OvertoneComponent(const int generator, const ConfigKeys::OvertoneType key, ParameterRegistry& registry,
                                      DomainStateRegistry& domainState, DomainStateWatcher& watcher,
                                      const AudioTap& outputTap,
                                      FloatingLayerComponent* floatingLayer,
@@ -40,20 +40,21 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
 
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
-    setTitle("Overtone");
+    setTitle("Overtone " + juce::String(generator + 1));
+    setHeaderTitle("Overtone " + juce::String(generator + 1));
 
-    harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, domainState, watcher);
+    harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, domainState, watcher, generator);
     tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry,
-                                                         domainState, watcher, modulation);
+                                                         domainState, watcher, modulation, generator);
     waveformDisplay = std::make_unique<WaveformDisplayComponent>(ConfigKeys::WaveformDisplayComponent,
                                                                  registry, domainState, watcher,
-                                                                 outputTap);
+                                                                 outputTap, generator);
     outputSection = std::make_unique<OutputSectionComponent>(ConfigKeys::OutputSectionComponent,
-                                                             registry, domainState, watcher, modulation);
+                                                             registry, domainState, watcher, modulation, generator);
     effectsStrip = std::make_unique<EffectsStripComponent>(ConfigKeys::EffectsStripComponent, registry,
                                                           domainState, watcher,
                                                           HarmonicInsertTypeInfo::shipping(),
-                                                          floatingLayer, modulation);
+                                                          floatingLayer, modulation, generator);
 
     addAndMakeVisible(harmonicEditor.get());
     addAndMakeVisible(tuningPanel.get());
@@ -61,7 +62,7 @@ OvertoneComponent::OvertoneComponent(const ConfigKeys::OvertoneType key, Paramet
     addAndMakeVisible(outputSection.get());
     addAndMakeVisible(effectsStrip.get());
 
-    harmonicCountParameter = registry.getRawParameterPointer(ParameterConfigs::basicsCountID);
+    harmonicCountParameter = registry.getRawParameterPointer(ParameterConfigs::generatorID(generator, ParameterConfigs::basicsCountID));
 
     // Seeded before the timer starts, because the first tick is a whole poll interval away and an
     // editor opened over a truncated patch would show an unwashed bank until then.

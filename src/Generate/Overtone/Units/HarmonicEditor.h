@@ -81,7 +81,7 @@ public:
         owner pushes in.
     */
     HarmonicEditor(ConfigKeys::HarmonicEditorType key,
-                   DomainStateRegistry& domainState, DomainStateWatcher& watcher);
+                   DomainStateRegistry& domainState, DomainStateWatcher& watcher, int generator = 0);
 
     ~HarmonicEditor() override;
 

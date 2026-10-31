@@ -20,7 +20,7 @@
 //==============================================================================
 
 TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry,
-                                 ModulationUiState* modulation) :
+                                 ModulationUiState* modulation, const int generator) :
 	config(ConfigFactory::getInstance().getTuningConfig(key)), registry(registry)
 {
     ManualAnchor::set(*this, ManualAnchors::tuning);
@@ -33,11 +33,11 @@ TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& 
     // Coarse pitch shares the general key with the integer fields even though it reads with two
     // decimals and in semitones: how a field reads comes from its parameter now, so the config it
     // takes only has to match in look and in feel.
-    octaveEditable          = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::octaveID));
-    semitoneEditable        = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::semitoneID));
-    centEditable            = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::centID));
-    coarsePitchEditable     = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::coarsePitchID));
-    frequencyOffsetEditable = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::frequencyOffsetID));
+    octaveEditable          = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::generatorID(generator, ParameterConfigs::octaveID)));
+    semitoneEditable        = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::generatorID(generator, ParameterConfigs::semitoneID)));
+    centEditable            = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::generatorID(generator, ParameterConfigs::centID)));
+    coarsePitchEditable     = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::generatorID(generator, ParameterConfigs::coarsePitchID)));
+    frequencyOffsetEditable = std::make_unique<ApvtsEditableParameter>(*apvts.getParameter(ParameterConfigs::generatorID(generator, ParameterConfigs::frequencyOffsetID)));
 
     octave          = std::make_unique<TextLabelDraggableComponent>(config.getOctaveFieldKey(),   *octaveEditable);
     semitone        = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(),         *semitoneEditable);
@@ -55,11 +55,11 @@ TuningComponent::TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& 
     // knows which of the five pitch values each of its fields edits.
     if (modulation != nullptr)
     {
-        octave->wireModulation(*modulation, ModTarget::Osc1_Octave);
-        semitone->wireModulation(*modulation, ModTarget::Osc1_Semitone);
-        cent->wireModulation(*modulation, ModTarget::Osc1_Cent);
-        coarsePitch->wireModulation(*modulation, ModTarget::Osc1_CoarsePitch);
-        frequencyOffset->wireModulation(*modulation, ModTarget::Osc1_FrequencyOffset);
+        octave->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_Octave));
+        semitone->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_Semitone));
+        cent->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_Cent));
+        coarsePitch->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_CoarsePitch));
+        frequencyOffset->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_FrequencyOffset));
     }
 
     octaveLabel          = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Octave");

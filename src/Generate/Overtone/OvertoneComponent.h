@@ -98,8 +98,10 @@ public:
 
         The tap is passed straight through to the waveform display and is not read here. This class
         positions blocks; it does not measure anything.
+
+        @param generator which generator this shows, 0-based.
     */
-    OvertoneComponent(ConfigKeys::OvertoneType key, ParameterRegistry& registry,
+    OvertoneComponent(int generator, ConfigKeys::OvertoneType key, ParameterRegistry& registry,
                       DomainStateRegistry& domainState, DomainStateWatcher& watcher,
                       const AudioTap& outputTap,
                       FloatingLayerComponent* floatingLayer = nullptr,

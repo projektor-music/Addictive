@@ -71,6 +71,7 @@ ModulationRouter::ModulationRouter(ParameterRegistry& registryReference,
         bindOwnEntry(ModTarget::Osc1_OutputPolarity, DomainStateConfigs::oscPolarityID, "Invert");
         bindOwnEntry(ModTarget::Osc1_OutputHardClip, DomainStateConfigs::oscHardClipID, "Hard Clip");
         bindOwnEntry(ModTarget::Osc1_OutputSoftClip, DomainStateConfigs::oscSoftClipID, "Soft Clip");
+        bindOwnEntry(ModTarget::Osc1_OutputAmpEnv,   DomainStateConfigs::oscAmpEnvID,   "Amp Env");
     }
 
     bindParameter(ModTarget::AmpEnv_Attack,  ParameterConfigs::ampEnvAttackID);

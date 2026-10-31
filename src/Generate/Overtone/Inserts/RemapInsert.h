@@ -112,16 +112,18 @@ public:
         @param area  the band to paint into. An empty one paints nothing.
         @param state the registry holding this block's curve entry.
         @param block the 0-based insert block whose curve is being shown.
+        @param generator the 0-based generator owning it.
     */
     static void paintPreview(juce::Graphics& g, juce::Rectangle<int> area,
-                             const DomainStateRegistry& state, int block);
+                             const DomainStateRegistry& state, int block, int generator);
 
     /**
         This effect's preview depends on its own curve entry and nothing else.
 
         @param block the 0-based insert block whose entries are wanted.
+        @param generator the 0-based generator owning them.
     */
-    [[nodiscard]] static juce::StringArray previewWatchIds(int block);
+    [[nodiscard]] static juce::StringArray previewWatchIds(int block, int generator);
 
     /**
         Where the preview's polyline passes through pixel column `x`.

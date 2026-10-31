@@ -118,6 +118,9 @@ public:
     /** Adds `label` as the menu's last entry, firing `action` after the menu has hidden; an empty `action` removes it. */
     void setWindowAction(const juce::String& label, std::function<void()> action);
 
+    /** Greys the window action's entry; it stays listed. */
+    void setWindowActionEnabled(const bool enabled) noexcept { windowActionEnabled = enabled; }
+
     /** Fired with the chosen leaf's id when a preset is picked from the dropdown. */
     std::function<void(const juce::String& presetId)> onPresetSelected;
 
@@ -193,6 +196,8 @@ private:
 
     std::unique_ptr<ButtonIconComponent> backButton;
     std::unique_ptr<ButtonIconComponent> forwardButton;
+    bool windowActionEnabled = true;
+
     std::unique_ptr<ButtonIconComponent> menuButton;
     std::unique_ptr<ButtonIconComponent> manualButton;
     std::unique_ptr<MenuDropdownComponent> presetDropdown;

@@ -70,7 +70,7 @@ ModMatrixComponent::ModMatrixComponent(const ConfigKeys::ModMatrixType key, Modu
     ManualAnchor::set(*addParameterMenu, ManualAnchors::modMatrixAddParameter);
     addParameterMenu->onBeforeOpen = [this]
     {
-        addParameterMenu->setNodes(ModMatrixTargetMenu::build(state, isEffectSlotOccupied, currentCables()));
+        addParameterMenu->setNodes(ModMatrixTargetMenu::build(state, isEffectSlotOccupied, currentCables(), isGeneratorHeld));
     };
     addParameterMenu->onSelect = [this](const juce::String& id)
     {

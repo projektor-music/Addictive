@@ -177,7 +177,10 @@ void PresetBrowserComponent::rebuildMenu()
     }
 
     if (windowAction)
+    {
         nodes.push_back({ windowActionLabel, windowActionId, {} });
+        nodes.back().enabled = windowActionEnabled;
+    }
 
     menu->setNodes(nodes, [this](const juce::String& id, bool)
     {

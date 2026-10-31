@@ -85,7 +85,8 @@ public:
                            ParameterRegistry& registryReference,
                            DomainStateRegistry& domainStateReference,
                            DomainStateWatcher& watcherReference,
-                           ModulationUiState* modulation = nullptr);
+                           ModulationUiState* modulation = nullptr,
+                           int generator = 0);
 
     /** Unregisters every watch. Required: the watcher outlives this component. */
     ~OutputSectionComponent() override;
@@ -159,6 +160,7 @@ private:
 
     // Resolved once in the constructor and kept for this component's life. Handles cannot be
     // invalidated: the registry's entry set is fixed at its construction.
+    DomainStateRegistry::Handle ampEnvHandle;
     DomainStateRegistry::Handle muteHandle;
     DomainStateRegistry::Handle polarityHandle;
 
@@ -171,6 +173,7 @@ private:
     std::unique_ptr<TextLabelDraggableComponent> levelValue;
 
     // One key styles both; only the label text differs, which is per-instance content.
+    std::unique_ptr<ButtonTextComponent> ampEnvToggle;
     std::unique_ptr<ButtonTextComponent> muteToggle;
     std::unique_ptr<ButtonTextComponent> invertToggle;
 

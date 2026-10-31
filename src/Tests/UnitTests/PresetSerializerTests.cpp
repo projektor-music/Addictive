@@ -188,6 +188,55 @@ public:
                    "a reverb preset passed the delay gate");
         }
 
+        beginTest("a preset captured from generator 3 applies to generator 1 and restores every value");
+        {
+            AddictiveAudioProcessor processor;
+            auto& domainState = processor.getDomainStateRegistry();
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            const auto targetFor = [&processor, &domainState](const int generator)
+            {
+                return ScopePresetTarget(processor.getParameterRegistry(), domainState, oscillatorScope(generator),
+                                         "overtone", "Overtone", {}, {},
+                                         [](const juce::String& id) { return ParameterConfigs::firstGeneratorID(id); });
+            };
+
+            auto third = targetFor(2);
+            auto first = targetFor(0);
+
+            auto* octave = apvts.getParameter(ParameterConfigs::generatorID(2, ParameterConfigs::octaveID));
+            octave->setValueNotifyingHost(octave->convertTo0to1(2.0f));
+            domainState.set(domainState.resolve(DomainStateConfigs::generatorEntryID(2, DomainStateConfigs::harmonicVolumeID)), 3, 0.25f);
+            domainState.set(domainState.resolve(DomainStateConfigs::generatorEntryID(2, DomainStateConfigs::chainOccupantID)), 1, 1.0f);
+
+            std::vector<float> captured, loaded;
+            third.readOwnedValues(captured);
+
+            first.apply(third.capture());
+            first.readOwnedValues(loaded);
+
+            expectEquals(apvts.getRawParameterValue(ParameterConfigs::octaveID)->load(), 2.0f);
+            expectEquals(domainState.get(domainState.resolve(DomainStateConfigs::harmonicVolumeID), 3), 0.25f);
+            expectEquals(domainState.get(domainState.resolve(DomainStateConfigs::chainOccupantID), 1), 1.0f);
+
+            // Generator 1 alone holds the shared scale entries, which sit past everything compared here.
+            expect(loaded.size() >= captured.size());
+
+            const auto parameters = processor.getParameterRegistry().getParameterIds(ParameterScope::Oscillator3).size();
+
+            for (int index = 0; index < parameters; ++index)
+                expectEquals(loaded[(size_t) index], captured[(size_t) index]);
+        }
+
+        beginTest("firstGeneratorID inverts generatorID");
+        {
+            for (const auto& id : { ParameterConfigs::octaveID, ParameterConfigs::oscVolumeID, ParameterConfigs::basicsPhaseID,
+                                    ParameterConfigs::insertParamID(2, 3), DomainStateConfigs::oscMuteID,
+                                    DomainStateConfigs::chainOrderID, DomainStateConfigs::harmonicVolumeID })
+                for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+                    expectEquals(ParameterConfigs::firstGeneratorID(ParameterConfigs::generatorID(generator, id)), id);
+        }
+
         beginTest("an unstamped tree counts as global");
         {
             const juce::ValueTree unstamped { "PARAMETERS" };

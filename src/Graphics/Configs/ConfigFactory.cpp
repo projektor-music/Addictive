@@ -2319,6 +2319,10 @@ ConfigFactory::ConfigFactory()
                              ParameterPopupTextLabelStatic_Range, TextEntry,
                              1.0f, 190, 74, ParameterPopup_Padding));
 
+    // The gap is Constants::generatorMargin, so the stack keeps the rhythm of the margins around it.
+    generatorListConfigs.emplace(GeneratorList, GeneratorListConfig(GeneratorAddSlot, 5, 48));
+    generatorAddSlotConfigs.emplace(GeneratorAddSlot, GeneratorAddSlotConfig(ConfirmPopupButton, 4, 24));
+
     // 280x100 holds a two-line question over one row of 80x24 buttons inside 10px of padding.
     confirmPopupConfigs.emplace(ConfirmPopup,
         ConfirmPopupConfig(ConfirmPopup_Backdrop, 0.5f, ConfirmPopup_Background, ConfirmPopup_Outline,
@@ -2401,6 +2405,16 @@ const ModulationChipConfig& ConfigFactory::getModulationChipConfig(ConfigKeys::M
 const AhdsrGraphConfig& ConfigFactory::getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key)
 {
     return ahdsrGraphConfigs.at(key);
+}
+
+const GeneratorListConfig& ConfigFactory::getGeneratorListConfig(ConfigKeys::GeneratorListType key)
+{
+    return generatorListConfigs.at(key);
+}
+
+const GeneratorAddSlotConfig& ConfigFactory::getGeneratorAddSlotConfig(ConfigKeys::GeneratorAddSlotType key)
+{
+    return generatorAddSlotConfigs.at(key);
 }
 
 const ConfirmPopupConfig& ConfigFactory::getConfirmPopupConfig(ConfigKeys::ConfirmPopupType key)
@@ -2661,6 +2675,16 @@ void ConfigFactory::setModulationChipConfig(ConfigKeys::ModulationChipType key, 
 void ConfigFactory::setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config)
 {
     ahdsrGraphConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setGeneratorListConfig(ConfigKeys::GeneratorListType key, const GeneratorListConfig& config)
+{
+    generatorListConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setGeneratorAddSlotConfig(ConfigKeys::GeneratorAddSlotType key, const GeneratorAddSlotConfig& config)
+{
+    generatorAddSlotConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setConfirmPopupConfig(ConfigKeys::ConfirmPopupType key, const ConfirmPopupConfig& config)

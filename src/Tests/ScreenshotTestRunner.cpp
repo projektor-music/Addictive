@@ -163,7 +163,7 @@ void ScreenshotTestRunner::registerEntries()
 
             poseSilentTap();
 
-            return std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent, registry,
+            return std::make_unique<OvertoneComponent>(0, ConfigKeys::OvertoneComponent, registry,
                                                        domainState, watcher, screenshotTap);
         } });
 

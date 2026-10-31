@@ -69,24 +69,24 @@ namespace
         @param block the block's 0-based index.
         @param index the target's 0-based index, in the order targetLabels lists them.
     */
-    ModTarget depthTargetFor(const int block, const int index)
+    ModTarget depthTargetFor(const int generator, const int block, const int index)
     {
         switch (index)
         {
-            case 0:  return ModulationTargets::insertDepthVolumeTarget(block);
-            case 1:  return ModulationTargets::insertDepthPhaseTarget(block);
-            default: return ModulationTargets::insertDepthRatioTarget(block);
+            case 0:  return ModulationTargets::generatorTarget(generator, ModulationTargets::insertDepthVolumeTarget(block));
+            case 1:  return ModulationTargets::generatorTarget(generator, ModulationTargets::insertDepthPhaseTarget(block));
+            default: return ModulationTargets::generatorTarget(generator, ModulationTargets::insertDepthRatioTarget(block));
         }
     }
 
     /** The ID of `block`'s depth parameter for target `index`. */
-    juce::String depthParameterID(const int block, const int index)
+    juce::String depthParameterID(const int generator, const int block, const int index)
     {
         switch (index)
         {
-            case 0:  return ParameterConfigs::insertDepthVolumeID(block);
-            case 1:  return ParameterConfigs::insertDepthPhaseID(block);
-            default: return ParameterConfigs::insertDepthRatioID(block);
+            case 0:  return ParameterConfigs::insertDepthVolumeID(generator, block);
+            case 1:  return ParameterConfigs::insertDepthPhaseID(generator, block);
+            default: return ParameterConfigs::insertDepthRatioID(generator, block);
         }
     }
 }
@@ -102,7 +102,8 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
                                          DomainStateWatcher& watcherReference,
                                          const InsertLibrary& libraryReference,
                                          FloatingLayerComponent* floatingLayer,
-                                         ModulationUiState* modulationState)
+                                         ModulationUiState* modulationState,
+                                         const int generatorIndex)
     : PanelComponent(ConfigFactory::getInstance().getInsertSlotConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getInsertSlotConfig(key)),
       block(blockIndex),
@@ -112,7 +113,8 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
       watcher(watcherReference),
       library(libraryReference),
       layer(floatingLayer),
-      modulation(modulationState)
+      modulation(modulationState),
+      generator(generatorIndex)
 {
     ManualAnchor::set(*this, ManualAnchors::insertSlot);
 
@@ -120,8 +122,8 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     setNavigationLevel(true);
     setTitle("Insert " + juce::String(blockIndex + 1));
 
-    occupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
-    targetEnableHandle = domainState.resolve(DomainStateConfigs::chainTargetEnableID);
+    occupantHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOccupantID));
+    targetEnableHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainTargetEnableID));
 
     picker = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getPickerKey()));
@@ -178,7 +180,7 @@ void InsertSlotComponent::watchPreviewEntries()
 
     for (const int type : library.availableTypes())
         if (const auto ids = library.describe(type).previewWatchIds)
-            entries.addArray(ids(block));
+            entries.addArray(ids(block, generator));
 
     entries.removeDuplicates(false);
 
@@ -239,7 +241,7 @@ void InsertSlotComponent::rebuildFace()
             if (! supportsTarget(index))
                 continue;
 
-            auto* parameter = apvts.getParameter(depthParameterID(block, index));
+            auto* parameter = apvts.getParameter(depthParameterID(generator, block, index));
 
             // Dereferenced immediately, so a missing parameter is a build-time mistake that fails
             // here rather than a column drawn wired to nothing.
@@ -265,7 +267,7 @@ void InsertSlotComponent::rebuildFace()
             // widget. The toggles are deliberately NOT wired: a target toggle is chain topology and
             // is not a declared ModTarget.
             if (modulation != nullptr)
-                depth->wireModulation(*modulation, depthTargetFor(block, index));
+                depth->wireModulation(*modulation, depthTargetFor(generator, block, index));
 
             addAndMakeVisible(toggle.get());
             addAndMakeVisible(depth.get());
@@ -419,7 +421,7 @@ void InsertSlotComponent::openExpandedEditor()
         return;
     }
 
-    auto editor = library.createEditor(occupant, domainState, watcher, block);
+    auto editor = library.createEditor(occupant, domainState, watcher, block, generator);
 
     // Null exactly when the type declares no expanded editor, which is also when the button that
     // called this is hidden -- so this is a guard against the two disagreeing, not a normal path.
@@ -495,7 +497,7 @@ void InsertSlotComponent::paint(juce::Graphics& g)
     // Null for an effect with nothing to draw yet, which leaves the band empty rather than switching
     // to a second layout -- it is still there and still the click target.
     if (description.paintPreview != nullptr)
-        description.paintPreview(g, getPreviewBounds(), domainState, block);
+        description.paintPreview(g, getPreviewBounds(), domainState, block, generator);
 
     const auto depthRow = getDepthRowBounds();
 

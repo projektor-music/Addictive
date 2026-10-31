@@ -41,14 +41,14 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
                                              DomainStateWatcher& watcherReference,
                                              const InsertLibrary& libraryReference,
                                              FloatingLayerComponent* floatingLayer,
-                                             ModulationUiState* modulation)
+                                             ModulationUiState* modulation, const int generator)
     : config(ConfigFactory::getInstance().getEffectsStripConfig(key)),
       registry(registryReference),
       domainState(domainStateReference),
       watcher(watcherReference),
       library(libraryReference),
       layer(floatingLayer),
-      chain(domainStateReference, registryReference)
+      chain(domainStateReference, registryReference, generator)
 {
     ManualAnchor::set(*this, ManualAnchors::effectsStrip);
 
@@ -56,10 +56,10 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
     setNavigationRole(Role::Level);
     setTitle("Effects");
 
-    orderHandle = domainState.resolve(DomainStateConfigs::chainOrderID);
-    occupantHandle = domainState.resolve(DomainStateConfigs::chainOccupantID);
+    orderHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOrderID));
+    occupantHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOccupantID));
 
-    lockedSlot = std::make_unique<HarmonicGlobalsComponent>(config.getLockedSlotKey(), registry, modulation);
+    lockedSlot = std::make_unique<HarmonicGlobalsComponent>(config.getLockedSlotKey(), registry, modulation, generator);
     addAndMakeVisible(lockedSlot.get());
 
     // The divider line the row above draws is the slot's top edge, so a second line beneath it would read as one thick rule.
@@ -71,7 +71,7 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
     {
         auto slot = std::make_unique<InsertSlotComponent>(config.getInsertSlotKey(), block, chain,
                                                           registry, domainState, watcher, library,
-                                                          layer, modulation);
+                                                          layer, modulation, generator);
 
         // Registered on the slot AND its children, because the press that starts a drag lands on a
         // header, which is a child of the slot rather than the slot itself.

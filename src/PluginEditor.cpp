@@ -179,10 +179,12 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     modMatrix->isEffectSlotOccupied = [this](const int slot) { return audioProcessor.getEffectsPatch().isOccupied(slot); };
     matrixPanel->addAndMakeVisible(modMatrix.get());
 
-    testGenerator = std::make_unique<OvertoneComponent>(ConfigKeys::OvertoneComponent,
-                                                       p.getParameterRegistry(), p.getDomainStateRegistry(),
-                                                       domainStateWatcher, p.getGeneratorOutputTap(),
-                                                       floatingLayer.get(), modulationUiState.get());
+    modMatrix->isGeneratorHeld = [this](const int generator) { return audioProcessor.getGeneratorRoster().contains(generator); };
+
+    generatorList = std::make_unique<GeneratorListComponent>(ConfigKeys::GeneratorList, p, domainStateWatcher,
+                                                             floatingLayer.get(), modulationUiState.get());
+    generatorList->onContentChanged = [this] { resized(); };
+    generatorList->onRemoveRequested = [this](const int generator) { requestGeneratorRemoval(generator); };
 
     ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, AhdsrBinding::ampEnvelope(), p.getParameterRegistry(),
                                                  modulationUiState.get());
@@ -259,7 +261,9 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     };
 
     // Each component header's manual opens the viewer scoped to that component.
-    testGenerator->setOpenManualHandler([this] { manualViewer->open({}, ManualAnchors::overtone); });
+    for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+        generatorList->generatorAt(generator).setOpenManualHandler([this] { manualViewer->open({}, ManualAnchors::overtone); });
+
     modulatorPanel->setOpenManualHandler([this] { manualViewer->open({}, ManualAnchors::modulation); });
 
     generateTabButton->onClick = [this] { selectTab(Tab::Generate); };
@@ -289,8 +293,8 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     // so a panel that wrote its own would be overwritten on the next window resize and jump back.
     modulatorPanel->onMinimizeChanged = [this] { resized(); };
 
-    testGenerator.get()->setVisible(true);
-    generatePanel->addChildComponent(testGenerator.get());
+    generatorList.get()->setVisible(true);
+    generatePanel->addChildComponent(generatorList.get());
 
     modulationBar.get()->setVisible(true);
     modulatorPanel->addChildComponent(modulationBar.get());
@@ -395,9 +399,12 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
             navigation->manualInterceptor = nullptr;
     };
 
-    overtonePresetTarget = std::make_unique<ScopePresetTarget>(p.getParameterRegistry(), p.getDomainStateRegistry(),
-                                                               ParameterScope::Oscillator1, "overtone", "Overtone",
-                                                               juce::StringArray {});
+    // One target per generator under one folder, so a preset saved from any generator loads into any other.
+    for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+        overtonePresetTargets[(size_t) generator] = std::make_unique<ScopePresetTarget>(
+            p.getParameterRegistry(), p.getDomainStateRegistry(), oscillatorScope(generator), "overtone", "Overtone",
+            juce::StringArray {}, nullptr, [](const juce::String& id) { return ParameterConfigs::firstGeneratorID(id); });
+
     modulationPresetTarget = std::make_unique<ScopePresetTarget>(p.getParameterRegistry(), p.getDomainStateRegistry(),
                                                                  ParameterScope::Modulation, "modulation", "Modulation",
                                                                  juce::StringArray { DomainStateConfigs::modAssignmentID, DomainStateConfigs::modStripID },
@@ -416,9 +423,12 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
     globalPresetBinding = std::make_unique<PresetBrowserBinding>(*presetBrowser,
                                                                  makeController(p.getGlobalPresetTarget(), PresetSession::globalKey),
                                                                  domainStateWatcher);
-    overtonePresetBinding = std::make_unique<PresetBrowserBinding>(*testGenerator->getPresetBrowser(),
-                                                                   makeController(*overtonePresetTarget, PresetSession::overtoneKey),
-                                                                   domainStateWatcher);
+    for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+        overtonePresetBindings[(size_t) generator] = std::make_unique<PresetBrowserBinding>(
+            *generatorList->generatorAt(generator).getPresetBrowser(),
+            makeController(*overtonePresetTargets[(size_t) generator], PresetSession::generatorKey(generator)),
+            domainStateWatcher);
+
     modulationPresetBinding = std::make_unique<PresetBrowserBinding>(*modulatorPanel->getPresetBrowser(),
                                                                      makeController(*modulationPresetTarget, PresetSession::modulationKey),
                                                                      domainStateWatcher);
@@ -506,17 +516,39 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
 
     generateViewport->setBounds(tabBounds);
 
-    // Resolved rather than held: the generator's size is its config's to state, the same way the
-    // preset browser's fixed width is above. Constants carries where the generator sits, not how big
-    // it is.
-    const int generatorHeight = ConfigFactory::getInstance()
-        .getPanelConfig(ConfigKeys::OscillatorPanel).getFixedHeight().value_or(Constants::generatorMinHeight);
+    // The floor is the list's own height plus its two margins, because what the viewport holds is
+    // the PANEL and the list sits inside it.
+    const int listHeight = generatorList->getRequiredHeight();
 
-    // The floor is the generator's own height plus its two margins, because what the viewport holds
-    // is the PANEL and the generator sits inside it.
-    generateViewport->layOutContent(generatorHeight + 2 * Constants::generatorMargin);
+    generateViewport->layOutContent(listHeight + 2 * Constants::generatorMargin);
 
-    testGenerator->setBounds(generatorBoundsIn(generatePanel->getLocalBounds(), generatorHeight));
+    generatorList->setBounds(generatorBoundsIn(generatePanel->getLocalBounds(), listHeight));
+}
+
+void AddictiveAudioProcessorEditor::requestGeneratorRemoval(const int generator)
+{
+    auto& roster = audioProcessor.getGeneratorRoster();
+    const int assignments = roster.assignmentCount(generator);
+
+    const auto message = "Remove Overtone " + juce::String(generator + 1)
+                         + (assignments > 0 ? " and its " + juce::String(assignments)
+                                                  + (assignments == 1 ? " assignment?" : " assignments?")
+                                            : juce::String("?"));
+
+    generatorRemoveConfirm = std::make_unique<ConfirmPopupComponent>(ConfigKeys::ConfirmPopup, message, "Remove");
+
+    generatorRemoveConfirm->onConfirm = [this, generator]
+    {
+        audioProcessor.getGeneratorRoster().remove(generator);
+
+        // A reused slot must never show the removed generator's preset name.
+        audioProcessor.getPresetSession().forget(PresetSession::generatorKey(generator));
+    };
+
+    generatorRemoveConfirm->onCancel = [] {};
+
+    if (! generatorRemoveConfirm->showOver(*this))
+        generatorRemoveConfirm.reset();
 }
 
 void AddictiveAudioProcessorEditor::layoutModulatorDock()

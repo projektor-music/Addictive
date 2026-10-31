@@ -195,11 +195,12 @@ public:
         @param domainState the registry the editor reads and writes its own entry in.
         @param watcher     what the editor polls so a preset load redraws it.
         @param block       the 0-based insert block whose state the editor edits.
+        @param generator   the 0-based generator owning that block.
     */
     [[nodiscard]] std::unique_ptr<juce::Component> createEditor(int type,
                                                                 DomainStateRegistry& domainState,
                                                                 DomainStateWatcher& watcher,
-                                                                int block) const override;
+                                                                int block, int generator) const override;
 
     /** @param type an occupant value; anything outside the library describes as nothing. */
     [[nodiscard]] InsertDescription describe(const int type) const override

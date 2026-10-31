@@ -54,7 +54,7 @@ public:
         component already claims its space before any layout pass.
     */
     TuningComponent(ConfigKeys::TuningType key, ParameterRegistry& registry,
-                    ModulationUiState* modulation = nullptr);
+                    ModulationUiState* modulation = nullptr, int generator = 0);
 
     void paint (juce::Graphics&) override;
     void resized() override;

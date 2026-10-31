@@ -119,7 +119,8 @@ public:
     WaveformComputedViewComponent(ConfigKeys::WaveformComputedViewType key,
                                   ParameterRegistry& registryReference,
                                   DomainStateRegistry& domainStateReference,
-                                  DomainStateWatcher& watcherReference);
+                                  DomainStateWatcher& watcherReference,
+                                  int generator = 0);
 
     /** Unregisters both watches. Required: the watcher outlives this component. */
     ~WaveformComputedViewComponent() override;

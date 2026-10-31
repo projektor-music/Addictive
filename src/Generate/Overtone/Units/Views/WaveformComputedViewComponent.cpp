@@ -23,19 +23,20 @@
 WaveformComputedViewComponent::WaveformComputedViewComponent(const ConfigKeys::WaveformComputedViewType key,
                                                              ParameterRegistry& registryReference,
                                                              DomainStateRegistry& domainStateReference,
-                                                             DomainStateWatcher& watcherReference)
+                                                             DomainStateWatcher& watcherReference,
+                                                             const int generator)
     : config(ConfigFactory::getInstance().getWaveformComputedViewConfig(key)),
       domainState(domainStateReference),
       watcher(watcherReference)
 {
-    volumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
-    phaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
+    volumeHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::harmonicVolumeID));
+    phaseHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::harmonicPhaseID));
 
     jassert(volumeHandle.isValid() && phaseHandle.isValid());
 
-    harmonicPhase     = registryReference.getRawParameterPointer(ParameterConfigs::basicsPhaseID);
-    harmonicRandomize = registryReference.getRawParameterPointer(ParameterConfigs::basicsRandomizeID);
-    harmonicCount     = registryReference.getRawParameterPointer(ParameterConfigs::basicsCountID);
+    harmonicPhase     = registryReference.getRawParameterPointer(ParameterConfigs::generatorID(generator, ParameterConfigs::basicsPhaseID));
+    harmonicRandomize = registryReference.getRawParameterPointer(ParameterConfigs::generatorID(generator, ParameterConfigs::basicsRandomizeID));
+    harmonicCount     = registryReference.getRawParameterPointer(ParameterConfigs::generatorID(generator, ParameterConfigs::basicsCountID));
 
     jassert(harmonicPhase != nullptr && harmonicRandomize != nullptr && harmonicCount != nullptr);
 

@@ -161,6 +161,7 @@ public:
                                   normal case rather than the exception.
         @param floatingLayer      Where a slot opens an expanded editor, or nullptr for a bar with
                                   nowhere to open one. Passed straight through to every slot.
+        @param generator          Which generator's chain this shows, 0-based.
     */
     EffectsStripComponent(ConfigKeys::EffectsStripType key,
                           ParameterRegistry& registryReference,
@@ -168,7 +169,8 @@ public:
                           DomainStateWatcher& watcherReference,
                           const InsertLibrary& libraryReference,
                           FloatingLayerComponent* floatingLayer = nullptr,
-                          ModulationUiState* modulation = nullptr);
+                          ModulationUiState* modulation = nullptr,
+                          int generator = 0);
 
     ~EffectsStripComponent() override;
 

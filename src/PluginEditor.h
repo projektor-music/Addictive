@@ -32,7 +32,7 @@
 #include "Graphics/Units/PresetBrowserBinding.h"
 #include "Core/Util/Constants.h"
 
-#include "Generate/Overtone/OvertoneComponent.h"
+#include "Generate/GeneratorListComponent.h"
 #include "Keyboard/KeyboardStripComponent.h"
 #include "Keyboard/QwertyNoteInput.h"
 #include "Manual/ManualModeController.h"
@@ -208,6 +208,9 @@ public:
     [[nodiscard]] static juce::Rectangle<int> generatorBoundsIn(juce::Rectangle<int> panelBounds,
                                                                 int generatorHeight) noexcept;
 
+    /** Asks over the dimmed window, then removes `generator` and forgets its preset name. */
+    void requestGeneratorRemoval(int generator);
+
     /**
         Where user-scoped settings live on disk.
 
@@ -358,7 +361,8 @@ private:
     // The tab content's navigation level: whichever of the four tab areas is showing.
     std::unique_ptr<NavigationRegionComponent> tabContentRegion;
 
-    std::unique_ptr<OvertoneComponent>  testGenerator;
+    std::unique_ptr<GeneratorListComponent> generatorList;
+    std::unique_ptr<ConfirmPopupComponent> generatorRemoveConfirm;
 
     // What every effects surface reads; declared before the canvas, which holds it by reference.
     std::unique_ptr<EffectUiContext> effectUiContext;
@@ -383,12 +387,12 @@ private:
     std::unique_ptr<NavigationOverlayComponent> navigationOverlay;
 
     // The two component targets the generator's and the dock's browsers load and save through.
-    std::unique_ptr<ScopePresetTarget> overtonePresetTarget;
+    std::array<std::unique_ptr<ScopePresetTarget>, Constants::generatorSlotCount> overtonePresetTargets;
     std::unique_ptr<ScopePresetTarget> modulationPresetTarget;
 
     // Declared last, so each is destroyed before the browser and the watcher it holds references to.
     std::unique_ptr<PresetBrowserBinding> globalPresetBinding;
-    std::unique_ptr<PresetBrowserBinding> overtonePresetBinding;
+    std::array<std::unique_ptr<PresetBrowserBinding>, Constants::generatorSlotCount> overtonePresetBindings;
     std::unique_ptr<PresetBrowserBinding> modulationPresetBinding;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(AddictiveAudioProcessorEditor)

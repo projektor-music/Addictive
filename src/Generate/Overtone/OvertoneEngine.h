@@ -733,6 +733,7 @@ private:
     ModulatedRead outputPolarity;
     ModulatedRead outputHardClip;
     ModulatedRead outputSoftClip;
+    ModulatedRead outputAmpEnv;
 
 
     /**
@@ -761,9 +762,6 @@ private:
     DomainStateRegistry::Handle chainOrderHandle;
     DomainStateRegistry::Handle chainTargetEnableHandle;
     DomainStateRegistry::Handle chainPhaseCyclesHandle;
-
-    // The Amp Env toggle.
-    DomainStateRegistry::Handle ampEnvHandle;
 
     DomainStateRegistry::Handle harmonicVolumeHandle;
     DomainStateRegistry::Handle harmonicPhaseHandle;

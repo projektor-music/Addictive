@@ -29,7 +29,8 @@ namespace
 // point PanelComponent's constructor runs. Both lookups resolve the same entry.
 HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlobalsType key,
                                                    ParameterRegistry& registryReference,
-                                                   ModulationUiState* modulation)
+                                                   ModulationUiState* modulation,
+                                                   const int generator)
     : PanelComponent(ConfigFactory::getInstance().getHarmonicGlobalsConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getHarmonicGlobalsConfig(key)),
       registry(registryReference)
@@ -42,9 +43,9 @@ HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlo
 
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
-    auto* phase     = apvts.getParameter(ParameterConfigs::basicsPhaseID);
-    auto* randomize = apvts.getParameter(ParameterConfigs::basicsRandomizeID);
-    auto* count     = apvts.getParameter(ParameterConfigs::basicsCountID);
+    auto* phase     = apvts.getParameter(ParameterConfigs::generatorID(generator, ParameterConfigs::basicsPhaseID));
+    auto* randomize = apvts.getParameter(ParameterConfigs::generatorID(generator, ParameterConfigs::basicsRandomizeID));
+    auto* count     = apvts.getParameter(ParameterConfigs::generatorID(generator, ParameterConfigs::basicsCountID));
 
     // Dereferenced immediately below, so a missing parameter is a build-time mistake rather than a
     // runtime condition -- it fails here instead of drawing a slot wired to nothing.
@@ -67,9 +68,9 @@ HarmonicGlobalsComponent::HarmonicGlobalsComponent(const ConfigKeys::HarmonicGlo
     // knows which value each of its controls edits.
     if (modulation != nullptr)
     {
-        phaseField->wireModulation(*modulation, ModTarget::Osc1_HarmonicPhase);
-        randomizeField->wireModulation(*modulation, ModTarget::Osc1_HarmonicRandomize);
-        countField->wireModulation(*modulation, ModTarget::Osc1_HarmonicCount);
+        phaseField->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_HarmonicPhase));
+        randomizeField->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_HarmonicRandomize));
+        countField->wireModulation(*modulation, ModulationTargets::generatorTarget(generator, ModTarget::Osc1_HarmonicCount));
     }
 
     phaseLabel     = std::make_unique<TextLabelStaticComponent>(config.getDescriptorKey(), "Phase");

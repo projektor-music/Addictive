@@ -8,6 +8,7 @@
 
 #include "ScopePresetTarget.h"
 
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Core/Presets/PresetFormat.h"
@@ -40,13 +41,20 @@ namespace
 ScopePresetTarget::ScopePresetTarget(ParameterRegistry& parametersToUse, DomainStateRegistry& domainStateToUse,
                                      const ParameterScope scopeToUse, juce::String componentIdToUse,
                                      juce::String folderPathToUse, juce::StringArray excludedEntryIds,
-                                     std::function<void(const juce::ValueTree&)> onLoadedToUse)
+                                     std::function<void(const juce::ValueTree&)> onLoadedToUse,
+                                     std::function<juce::String(const juce::String&)> toStoredIdToUse)
     : parameters(parametersToUse), domainState(domainStateToUse), scope(scopeToUse),
       componentId(std::move(componentIdToUse)), folderPath(std::move(folderPathToUse)),
       parameterIds(parametersToUse.getParameterIds(scopeToUse)),
       handles(handlesExcluding(domainStateToUse, scopeToUse, excludedEntryIds)),
-      onLoaded(std::move(onLoadedToUse))
+      onLoaded(std::move(onLoadedToUse)),
+      toStoredId(std::move(toStoredIdToUse))
 {
+}
+
+juce::String ScopePresetTarget::storedId(const juce::String& liveId) const
+{
+    return toStoredId ? toStoredId(liveId) : liveId;
 }
 
 juce::String ScopePresetTarget::getComponentId() const
@@ -69,20 +77,40 @@ juce::ValueTree ScopePresetTarget::capture() const
         if (auto* parameter = apvts.getParameter(id))
         {
             juce::ValueTree node(paramNodeID);
-            node.setProperty(idProperty, id, nullptr);
+            node.setProperty(idProperty, storedId(id), nullptr);
             node.setProperty(valueProperty, parameter->convertFrom0to1(parameter->getValue()), nullptr);
             root.appendChild(node, nullptr);
         }
     }
 
     domainState.writeEntriesInto(root, handles);
+
+    for (auto entry : root.getChildWithName(DomainStateConfigs::domainStateTreeID))
+        entry.setProperty(DomainStateConfigs::entryIdProperty,
+                          storedId(entry.getProperty(DomainStateConfigs::entryIdProperty)), nullptr);
+
     PresetFormat::stamp(root, componentId);
 
     return root;
 }
 
-void ScopePresetTarget::apply(const juce::ValueTree& state)
+void ScopePresetTarget::apply(const juce::ValueTree& stored)
 {
+    // A copy with live ids, so the entry reader and the parameter loop below stay ignorant of the mapping.
+    auto state = stored.createCopy();
+
+    if (toStoredId)
+    {
+        for (const auto handle : handles)
+            for (auto entry : state.getChildWithName(DomainStateConfigs::domainStateTreeID))
+                if (entry.getProperty(DomainStateConfigs::entryIdProperty).toString() == storedId(domainState.getId(handle)))
+                    entry.setProperty(DomainStateConfigs::entryIdProperty, domainState.getId(handle), nullptr);
+
+        for (const auto& id : parameterIds)
+            if (auto node = state.getChildWithProperty(idProperty, storedId(id)); node.isValid())
+                node.setProperty(idProperty, id, nullptr);
+    }
+
     domainState.readEntriesFrom(state, handles);
 
     if (onLoaded)

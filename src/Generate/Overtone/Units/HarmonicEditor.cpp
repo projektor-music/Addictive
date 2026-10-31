@@ -23,7 +23,8 @@
 //==============================================================================
 
 HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key,
-                               DomainStateRegistry& domainState, DomainStateWatcher& watcher)
+                               DomainStateRegistry& domainState, DomainStateWatcher& watcher,
+                               const int generator)
     : config(ConfigFactory::getInstance().getHarmonicEditorConfig(key)),
       domainState(domainState), watcher(watcher),
       harmonicSliderWidth(config.getZoomDefault())
@@ -34,8 +35,8 @@ HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key,
     setNavigationRole(Role::Level);
     setTitle("Harmonics");
 
-    volumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
-    phaseHandle = domainState.resolve(DomainStateConfigs::harmonicPhaseID);
+    volumeHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::harmonicVolumeID));
+    phaseHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::harmonicPhaseID));
     jassert(volumeHandle.isValid() && phaseHandle.isValid());
 
     harmonic_border_panel  = std::make_unique<PanelComponent>(ConfigKeys::HarmonicBorderPanel);

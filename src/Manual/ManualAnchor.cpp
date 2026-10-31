@@ -11,6 +11,7 @@
 #include "ManualAnchor.h"
 
 #include "Core/Parameters/EditableParameter.h"
+#include "Core/Parameters/ParameterConfigs.h"
 #include "Graphics/Components/ParameterEditable.h"
 
 //==============================================================================
@@ -43,7 +44,7 @@ juce::String ManualAnchor::of(juce::Component& component)
 
     if (auto* editable = dynamic_cast<ParameterEditable*>(&component))
         if (const auto* parameter = editable->getEditableParameter())
-            return firstInstanceOf(parameter->getStorageId());
+            return firstInstanceOf(ParameterConfigs::firstGeneratorID(parameter->getStorageId()));
 
     return {};
 }

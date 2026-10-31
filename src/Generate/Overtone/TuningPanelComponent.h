@@ -73,7 +73,7 @@ public:
     */
     TuningPanelComponent(ConfigKeys::PanelType key, ParameterRegistry& registry,
                          DomainStateRegistry& domainState, DomainStateWatcher& watcher,
-                         ModulationUiState* modulation = nullptr);
+                         ModulationUiState* modulation = nullptr, int generator = 0);
 
     void resized() override;
 

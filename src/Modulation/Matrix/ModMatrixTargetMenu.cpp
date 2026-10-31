@@ -44,7 +44,8 @@ namespace
 
 std::vector<MenuNode> ModMatrixTargetMenu::build(const ModulationUiState& state,
                                                  const std::function<bool(int slot)>& isSlotOccupied,
-                                                 const std::vector<LiveCable>& cables)
+                                                 const std::vector<LiveCable>& cables,
+                                                 const std::function<bool(int generator)>& isGeneratorHeld)
 {
     auto& router = state.getRouter();
 
@@ -81,6 +82,11 @@ std::vector<MenuNode> ModMatrixTargetMenu::build(const ModulationUiState& state,
     for (const auto target : router.getBoundTargets())
     {
         if (ModulationTargets::isAmountTarget(target) || ModulationTargets::isDepthTarget(target) || isCableTarget(target))
+            continue;
+
+        // A hidden generator's controls are built and wired all the same, so they say nothing here.
+        if (const int generator = ModulationTargets::generatorOf(target);
+            generator >= 0 && isGeneratorHeld && ! isGeneratorHeld(generator))
             continue;
 
         const int slot = ModTargetPath::effectSlotOf(target);

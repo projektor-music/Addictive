@@ -63,6 +63,7 @@ enum class ModTarget : int
     Osc1_OutputPolarity = 34,
     Osc1_OutputHardClip = 35,
     Osc1_OutputSoftClip = 36,
+    Osc1_OutputAmpEnv   = 37,
 
     // -- The anchor amplitude envelope's own parameters (block 4) --
     AmpEnv_Attack         = 48,

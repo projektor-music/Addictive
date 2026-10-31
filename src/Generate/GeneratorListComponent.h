@@ -1,0 +1,70 @@
+/*
+  ==============================================================================
+
+    GeneratorListComponent.h
+    Created: 31 Oct 2026
+    Author:  Projektor
+
+  ==============================================================================
+*/
+
+#pragma once
+
+#include <JuceHeader.h>
+
+#include <array>
+#include <functional>
+#include <memory>
+
+#include "Generate/GeneratorAddSlotComponent.h"
+#include "Generate/GeneratorListConfig.h"
+#include "Generate/Overtone/OvertoneComponent.h"
+#include "Graphics/Components/BaseComponent.h"
+
+class AddictiveAudioProcessor;
+
+//==============================================================================
+/** Every held generator stacked, then the '+' slot when another fits. Message thread. */
+class GeneratorListComponent final : public BaseComponent
+{
+public:
+    /** Builds a generator per slot, shows the held ones; every reference must outlive this. */
+    GeneratorListComponent(ConfigKeys::GeneratorListType key, AddictiveAudioProcessor& processor,
+                           DomainStateWatcher& watcher, FloatingLayerComponent* floatingLayer, ModulationUiState* modulation);
+
+    /** Removes the roster watch. */
+    ~GeneratorListComponent() override;
+
+    /** The height the held generators and the '+' slot need. */
+    [[nodiscard]] int getRequiredHeight() const;
+
+    /** The component of `generator`, or nullptr when not held. */
+    [[nodiscard]] OvertoneComponent* generatorFor(int generator) const;
+
+    /** The component of `generator`, held or not. */
+    [[nodiscard]] OvertoneComponent& generatorAt(int generator) const;
+
+    /** Called when the required height changes. */
+    std::function<void()> onContentChanged;
+
+    /** Runs the dimmed confirm for `generator`'s removal, naming how many assignments go. */
+    std::function<void(int generator)> onRemoveRequested;
+
+    void resized() override;
+
+private:
+    /** Watcher callback on the roster: shows and hides generators. */
+    void syncWithRoster();
+
+    /** One generator's authored height. */
+    [[nodiscard]] static int generatorHeight();
+
+    const GeneratorListConfig& config;
+    GeneratorRoster& roster;
+    DomainStateWatcher& watcher;
+
+    std::array<std::unique_ptr<OvertoneComponent>, Constants::generatorSlotCount> generators;
+    std::unique_ptr<GeneratorAddSlotComponent> addSlot;
+
+    JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GeneratorListComponent)
+};

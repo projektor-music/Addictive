@@ -21,13 +21,15 @@
 static_assert(HarmonicChainState::slotCount == ParameterConfigs::insertBlockCount,
               "the chain's slot count and the parameter tier's block count have drifted apart");
 
-HarmonicChainState::HarmonicChainState(DomainStateRegistry& domainStateRegistry, ParameterRegistry& parameterRegistry)
-    : domainState(domainStateRegistry),
+HarmonicChainState::HarmonicChainState(DomainStateRegistry& domainStateRegistry, ParameterRegistry& parameterRegistry,
+                                       const int generatorIndex)
+    : generator(generatorIndex),
+      domainState(domainStateRegistry),
       parameters(parameterRegistry),
-      occupantHandle(domainStateRegistry.resolve(DomainStateConfigs::chainOccupantID)),
-      orderHandle(domainStateRegistry.resolve(DomainStateConfigs::chainOrderID)),
-      targetEnableHandle(domainStateRegistry.resolve(DomainStateConfigs::chainTargetEnableID)),
-      phaseCyclesHandle(domainStateRegistry.resolve(DomainStateConfigs::chainPhaseCyclesID))
+      occupantHandle(domainStateRegistry.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOccupantID))),
+      orderHandle(domainStateRegistry.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOrderID))),
+      targetEnableHandle(domainStateRegistry.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainTargetEnableID))),
+      phaseCyclesHandle(domainStateRegistry.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainPhaseCyclesID)))
 {
 }
 
@@ -57,12 +59,12 @@ void HarmonicChainState::remove(const int block)
 
     domainState.set(occupantHandle, block, (float) emptyOccupant);
 
-    resetParameterToDefault(ParameterConfigs::insertDepthVolumeID(block));
-    resetParameterToDefault(ParameterConfigs::insertDepthPhaseID(block));
-    resetParameterToDefault(ParameterConfigs::insertDepthRatioID(block));
+    resetParameterToDefault(ParameterConfigs::insertDepthVolumeID(generator, block));
+    resetParameterToDefault(ParameterConfigs::insertDepthPhaseID(generator, block));
+    resetParameterToDefault(ParameterConfigs::insertDepthRatioID(generator, block));
 
     for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
-        resetParameterToDefault(ParameterConfigs::insertParamID(block, index));
+        resetParameterToDefault(ParameterConfigs::insertParamID(generator, block, index));
 
     // Back to engaged, which is what a block that has never held anything reads as. Leaving a
     // disengaged target behind would make the next effect placed here ignore that depth with no

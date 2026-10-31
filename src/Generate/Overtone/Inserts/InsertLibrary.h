@@ -50,9 +50,10 @@ struct InsertDescription
         @param area  the band to paint into, in the slot's own coordinates.
         @param state the domain-state registry holding this effect's own entries.
         @param block the 0-based insert block this face is showing.
+        @param generator the 0-based generator this face belongs to.
     */
     using PreviewPainter = void (*)(juce::Graphics& g, juce::Rectangle<int> area,
-                                    const DomainStateRegistry& state, int block);
+                                    const DomainStateRegistry& state, int block, int generator);
 
     /**
         The domain-state entry IDs the preview depends on, for block `block`.
@@ -64,8 +65,9 @@ struct InsertDescription
         Null for an effect with no painter, or one whose picture depends on nothing that can change.
 
         @param block the 0-based insert block whose entries are wanted.
+        @param generator the 0-based generator owning them.
     */
-    using PreviewWatchIds = juce::StringArray (*)(int block);
+    using PreviewWatchIds = juce::StringArray (*)(int block, int generator);
 
     /** What the effect is called, on the picker and on an occupied slot's header. */
     juce::String name;
@@ -144,11 +146,12 @@ public:
                            outlive the editor.
         @param watcher     what an editor polls so a preset load redraws it. Must outlive the editor.
         @param block       the 0-based insert block whose state the editor edits.
+        @param generator   the 0-based generator owning that block.
     */
     [[nodiscard]] virtual std::unique_ptr<juce::Component> createEditor(int type,
                                                                         DomainStateRegistry& domainState,
                                                                         DomainStateWatcher& watcher,
-                                                                        int block) const = 0;
+                                                                        int block, int generator) const = 0;
 
     /**
         What `type` is, or a default-constructed description when this library has no such type.

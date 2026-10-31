@@ -44,11 +44,13 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
                                                    ParameterRegistry& registryReference,
                                                    DomainStateRegistry& domainStateReference,
                                                    DomainStateWatcher& watcherReference,
-                                                   const AudioTap& tapReference)
+                                                   const AudioTap& tapReference,
+                                                   const int generatorIndex)
     : PanelComponent(ConfigFactory::getInstance().getWaveformDisplayConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getWaveformDisplayConfig(key)),
       registry(registryReference),
       domainState(domainStateReference),
+      generator(generatorIndex),
       watcher(watcherReference),
       tap(tapReference)
 {
@@ -60,7 +62,7 @@ WaveformDisplayComponent::WaveformDisplayComponent(const ConfigKeys::WaveformDis
 
     // Added first, so the bar and its label stay in front of it.
     currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
-                                                                  registry, domainState, watcher);
+                                                                  registry, domainState, watcher, generator);
     addAndMakeVisible(*currentView);
 
     for (size_t index = 0; index < viewButtons.size(); ++index)
@@ -166,7 +168,7 @@ void WaveformDisplayComponent::switchToView(const ViewType type)
         currentView = std::make_unique<SpectrumMeasuredViewComponent>(config.getSpectrumViewKey(), tap);
     else
         currentView = std::make_unique<WaveformComputedViewComponent>(config.getComputedViewKey(),
-                                                                      registry, domainState, watcher);
+                                                                      registry, domainState, watcher, generator);
 
     // Index 0 puts it behind every existing child, which is what keeps the bar and the label painted
     // over the picture. addAndMakeVisible() alone would put it in front of both.

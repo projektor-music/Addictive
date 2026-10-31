@@ -36,5 +36,6 @@ public:
     */
     [[nodiscard]] static std::vector<MenuNode> build(const ModulationUiState& state,
                                                      const std::function<bool(int slot)>& isSlotOccupied,
-                                                     const std::vector<LiveCable>& cables);
+                                                     const std::vector<LiveCable>& cables,
+                                                     const std::function<bool(int generator)>& isGeneratorHeld = {});
 };

@@ -43,6 +43,7 @@
 #include "Effects/Canvas/NodePopupConfig.h"
 #include "Graphics/Configs/Components/FloatingWindowConfig.h"
 #include "Graphics/Configs/Units/OutputSectionConfig.h"
+#include "Generate/GeneratorListConfig.h"
 #include "Graphics/Configs/Units/ConfirmPopupConfig.h"
 #include "Graphics/Configs/Units/ParameterPopupConfig.h"
 #include "Graphics/Configs/Units/PresetBrowserConfig.h"
@@ -107,6 +108,12 @@ public:
     [[nodiscard]] const AhdsrConfig&               getAhdsrConfig(ConfigKeys::AhdsrType key);
     /** The AhdsrGraphConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const AhdsrGraphConfig&          getAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key);
+    /** The GeneratorListConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const GeneratorListConfig&       getGeneratorListConfig(ConfigKeys::GeneratorListType key);
+
+    /** The GeneratorAddSlotConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const GeneratorAddSlotConfig&    getGeneratorAddSlotConfig(ConfigKeys::GeneratorAddSlotType key);
+
     /** The ConfirmPopupConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const ConfirmPopupConfig&        getConfirmPopupConfig(ConfigKeys::ConfirmPopupType key);
     /** The ConsoleConfig registered for `key`. Throws if that key was never populated. */
@@ -221,6 +228,12 @@ public:
     void setAhdsrConfig(ConfigKeys::AhdsrType key, const AhdsrConfig& config);
     /** Registers or replaces `key`'s AhdsrGraphConfig. Existing references to it see the new value. */
     void setAhdsrGraphConfig(ConfigKeys::AhdsrGraphType key, const AhdsrGraphConfig& config);
+    /** Registers or replaces `key`'s GeneratorListConfig. Existing references to it see the new value. */
+    void setGeneratorListConfig(ConfigKeys::GeneratorListType key, const GeneratorListConfig& config);
+
+    /** Registers or replaces `key`'s GeneratorAddSlotConfig. Existing references to it see the new value. */
+    void setGeneratorAddSlotConfig(ConfigKeys::GeneratorAddSlotType key, const GeneratorAddSlotConfig& config);
+
     /** Registers or replaces `key`'s ConfirmPopupConfig. Existing references to it see the new value. */
     void setConfirmPopupConfig(ConfigKeys::ConfirmPopupType key, const ConfirmPopupConfig& config);
     /** Registers or replaces `key`'s ConsoleConfig. Existing references to it see the new value. */
@@ -344,6 +357,8 @@ private:
     std::map<ConfigKeys::AhdsrType,               AhdsrConfig>               ahdsrConfigs;
     std::map<ConfigKeys::AhdsrGraphType,          AhdsrGraphConfig>          ahdsrGraphConfigs;
     std::map<ConfigKeys::ConfirmPopupType,        ConfirmPopupConfig>        confirmPopupConfigs;
+    std::map<ConfigKeys::GeneratorListType,       GeneratorListConfig>       generatorListConfigs;
+    std::map<ConfigKeys::GeneratorAddSlotType,    GeneratorAddSlotConfig>    generatorAddSlotConfigs;
     std::map<ConfigKeys::ConsoleType,             ConsoleConfig>             consoleConfigs;
     std::map<ConfigKeys::KeyboardStripType,       KeyboardStripConfig>       keyboardStripConfigs;
     std::map<ConfigKeys::ManualType,              ManualConfig>              manualConfigs;

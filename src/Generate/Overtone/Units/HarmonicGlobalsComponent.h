@@ -93,7 +93,7 @@ public:
         to nothing. Throws if `key` was never registered.
     */
     HarmonicGlobalsComponent(ConfigKeys::HarmonicGlobalsType key, ParameterRegistry& registryReference,
-                             ModulationUiState* modulation = nullptr);
+                             ModulationUiState* modulation = nullptr, int generator = 0);
 
     void resized() override;
 

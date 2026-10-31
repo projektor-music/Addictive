@@ -30,7 +30,8 @@ public:
     */
     ScopePresetTarget(ParameterRegistry& parameters, DomainStateRegistry& domainState, ParameterScope scope,
                       juce::String componentId, juce::String folderPath, juce::StringArray excludedEntryIds,
-                      std::function<void(const juce::ValueTree&)> onLoaded = {});
+                      std::function<void(const juce::ValueTree&)> onLoaded = {},
+                      std::function<juce::String(const juce::String& liveId)> toStoredId = {});
 
     /** The id passed at construction. */
     [[nodiscard]] juce::String getComponentId() const override;
@@ -66,4 +67,10 @@ private:
     const std::vector<DomainStateRegistry::Handle> handles;
 
     std::function<void(const juce::ValueTree&)> onLoaded;
+
+    // Maps a live id to the id stored in a file, identity when empty, so generator N saves under generator 1's names.
+    std::function<juce::String(const juce::String& liveId)> toStoredId;
+
+    /** `liveId` as a preset file names it. */
+    [[nodiscard]] juce::String storedId(const juce::String& liveId) const;
 };

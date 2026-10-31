@@ -35,6 +35,12 @@ PanelComponent::~PanelComponent()
 {
 }
 
+void PanelComponent::setHeaderTitle(const juce::String& title)
+{
+    if (header != nullptr)
+        header->setTitle(title);
+}
+
 PresetBrowserComponent* PanelComponent::getPresetBrowser() const noexcept
 {
     return header != nullptr ? header->getPresetBrowser() : nullptr;

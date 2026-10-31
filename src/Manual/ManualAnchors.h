@@ -26,6 +26,12 @@ namespace ManualAnchors
 
     inline const juce::String manual { "manual" };
 
+    /** The '+' slot at the end of the generator list. */
+    inline const juce::String generatorAdd { "generator.add" };
+
+    /** The header menu's Remove Generator entry. */
+    inline const juce::String generatorRemove { "generator.remove" };
+
     inline const juce::String keyboardNavigation { "keyboardNavigation" };
 
     inline const juce::String header { "header" };

@@ -15,7 +15,7 @@
 
 TuningPanelComponent::TuningPanelComponent(ConfigKeys::PanelType key, ParameterRegistry& registry,
                                            DomainStateRegistry& domainState, DomainStateWatcher& watcher,
-                                           ModulationUiState* modulation)
+                                           ModulationUiState* modulation, const int generator)
     : PanelComponent(key)
 {
     // A navigation level: a bordered section the keyboard steps into.
@@ -24,7 +24,7 @@ TuningPanelComponent::TuningPanelComponent(ConfigKeys::PanelType key, ParameterR
 
     musicalScaleComponent = std::make_unique<MusicalScaleComponent>(ConfigKeys::MusicalScaleComponent,
                                                                     domainState, watcher);
-    tuningComponent = std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry, modulation);
+    tuningComponent = std::make_unique<TuningComponent>(ConfigKeys::TuningComponent, registry, modulation, generator);
 
     addAndMakeVisible(musicalScaleComponent.get());
     addAndMakeVisible(tuningComponent.get());

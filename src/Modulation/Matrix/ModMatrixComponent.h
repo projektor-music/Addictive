@@ -56,6 +56,9 @@ public:
     /** Whether effect slot `slot` holds an effect, so the add-parameter menu can offer its parameters; unset offers none. */
     std::function<bool(int slot)> isEffectSlotOccupied;
 
+    /** Asked which generators the add-parameter menu lists. */
+    std::function<bool(int generator)> isGeneratorHeld;
+
     /** Gives the viewport the whole tab and lays the card row out. */
     void resized() override;
 

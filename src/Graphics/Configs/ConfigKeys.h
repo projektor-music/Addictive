@@ -806,6 +806,18 @@ namespace ConfigKeys
         ConfirmPopup,                   // The one confirmation box, raised before a destructive action
     };
 
+    /** Which generator list to draw. */
+    enum GeneratorListType
+    {
+        GeneratorList,                  // The OSC tab's stack of generators
+    };
+
+    /** Which '+' slot to draw at the end of a generator list. */
+    enum GeneratorAddSlotType
+    {
+        GeneratorAddSlot,               // The slot that adds a generator
+    };
+
     /** Which console style to draw. */
     enum ConsoleType
     {

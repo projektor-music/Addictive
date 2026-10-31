@@ -93,9 +93,9 @@ InsertDescription RemapInsert::describe()
     return description;
 }
 
-juce::StringArray RemapInsert::previewWatchIds(const int block)
+juce::StringArray RemapInsert::previewWatchIds(const int block, const int generator)
 {
-    return { DomainStateConfigs::insertCurveID(block) };
+    return { DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::insertCurveID(block)) };
 }
 
 juce::Point<float> RemapInsert::previewPointFor(const juce::Rectangle<int> area,
@@ -112,7 +112,7 @@ juce::Point<float> RemapInsert::previewPointFor(const juce::Rectangle<int> area,
 }
 
 void RemapInsert::paintPreview(juce::Graphics& g, const juce::Rectangle<int> area,
-                               const DomainStateRegistry& state, const int block)
+                               const DomainStateRegistry& state, const int block, const int generator)
 {
     if (area.isEmpty())
         return;
@@ -120,7 +120,7 @@ void RemapInsert::paintPreview(juce::Graphics& g, const juce::Rectangle<int> are
     // Read on every paint rather than cached, for the same reason apply() reads on every cook: the
     // curve is live state an editor and a preset load both rewrite underneath this.
     DrawableCurve curve;
-    curve.readFrom(state, state.resolve(DomainStateConfigs::insertCurveID(block)));
+    curve.readFrom(state, state.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::insertCurveID(block))));
 
     const auto& config = ConfigFactory::getInstance().getCurveEditorConfig(ConfigKeys::RemapCurveEditor);
 

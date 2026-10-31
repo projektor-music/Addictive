@@ -16,6 +16,8 @@ juce::StringArray ManualAnchors::all()
 {
     return { interfaceChapter,
              manual,
+             generatorAdd,
+             generatorRemove,
              keyboardNavigation,
              header,
              headerTabGenerate,

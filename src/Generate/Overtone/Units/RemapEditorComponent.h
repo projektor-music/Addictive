@@ -52,9 +52,10 @@ public:
         @param domainState the registry holding the curve. Must outlive this component.
         @param watcher     polls the entry's version so an edit from elsewhere redraws.
         @param block       the 0-based insert block whose curve this edits.
+        @param generator   the 0-based generator owning that block.
     */
     RemapEditorComponent(ConfigKeys::CurveEditorType key, DomainStateRegistry& domainState,
-                         DomainStateWatcher& watcher, int block);
+                         DomainStateWatcher& watcher, int block, int generator = 0);
 
     /** The title-bar menu button. */
     [[nodiscard]] juce::Component* getTitleBarAccessory() override;

@@ -145,6 +145,9 @@ public:
     */
     std::function<void()> onMinimizeChanged;
 
+    /** Draws `title` in this panel's header instead of its config's name; does nothing without a header. */
+    void setHeaderTitle(const juce::String& title);
+
     /** This panel's header's preset browser, or nullptr when it has none. */
     [[nodiscard]] PresetBrowserComponent* getPresetBrowser() const noexcept;
 

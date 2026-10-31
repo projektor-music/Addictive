@@ -26,6 +26,20 @@ The oscillator's level.
 
 From -60 to 0 dB, default 0, where -60 dB is silence. With Soft Clip on, this sets how hard the clipper is driven, so lowering it cleans the sound up as well as quietening it.
 
+## Amp Env {#osc_amp_env}
+
+### Beginner
+
+Whether the Amp Envelope shapes this generator.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+On by default. Turn it off to hold the generator at full level and shape it with an added envelope; the note still ends when the Amp Envelope's release ends.
+
 ## Mute {#osc_mute}
 
 ### Beginner

@@ -233,6 +233,9 @@ Addictive/
 │   │       └── EffectsPatch             # The patch's message-thread API: which slots are occupied, their positions, modes and bypass, the cables between their nodes, and the canvas view, all stored as domain state
 │   │
 │   ├── Generate/                        # The Generate tab's section folder (flat per-tab layout); one subfolder per oscillator type. Sibling Mix/ is deliberately NOT created until it is built; Effects/ exists since 2026-10-16; Modulation/ now exists because the anchor AHDSR is being built
+│   │   ├── GeneratorAddSlotComponent    # The '+' slot; a click swaps it for one row per type
+│   │   ├── GeneratorListComponent       # Every held generator stacked, then the '+' slot when another fits
+│   │   ├── GeneratorListConfig          # Layout and style data for the list and its '+' slot
 │   │   ├── GeneratorBank                # Every generator against one voice pool: dispatches MIDI, walks the chunk grid, renders per voice and sums the held generators
 │   │   ├── GeneratorRoster              # Which generators the patch holds: the one writer of generator_roster, and the one place a generator is added or removed
 │   │   ├── VoicePool                    # The fixed pool of notes every generator renders against: allocation, held keys, legato, glide and the anchor envelope per voice, so a voice index names one note everywhere

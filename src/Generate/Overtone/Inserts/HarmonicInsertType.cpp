@@ -19,7 +19,7 @@
 std::unique_ptr<juce::Component> ShippingInsertLibrary::createEditor(const int type,
                                                                      DomainStateRegistry& domainState,
                                                                      DomainStateWatcher& watcher,
-                                                                     const int block) const
+                                                                     const int block, const int generator) const
 {
     if (! HarmonicInsertTypeInfo::isInLibrary(type))
         return nullptr;
@@ -31,7 +31,7 @@ std::unique_ptr<juce::Component> ShippingInsertLibrary::createEditor(const int t
 
         case HarmonicInsertTypeInfo::Type::Remap:
             return std::make_unique<RemapEditorComponent>(ConfigKeys::RemapCurveEditor, domainState,
-                                                          watcher, block);
+                                                          watcher, block, generator);
     }
 
     return nullptr;

@@ -34,7 +34,7 @@ struct StubPreview
 {
     /** Records the call and fills the band, so a screenshot of one is visibly not blank. */
     static void paint(juce::Graphics& g, const juce::Rectangle<int> area,
-                      const DomainStateRegistry& state, const int block)
+                      const DomainStateRegistry& state, const int block, int)
     {
         juce::ignoreUnused(state);
 
@@ -46,7 +46,7 @@ struct StubPreview
     }
 
     /** The block's curve entry, which is what a real preview reads. */
-    static juce::StringArray watchIds(const int block)
+    static juce::StringArray watchIds(const int block, int)
     {
         return { DomainStateConfigs::insertCurveID(block) };
     }
@@ -152,7 +152,7 @@ public:
     [[nodiscard]] std::unique_ptr<juce::Component> createEditor(const int type,
                                                                 DomainStateRegistry& domainState,
                                                                 DomainStateWatcher& watcher,
-                                                                const int block) const override
+                                                                const int block, int) const override
     {
         juce::ignoreUnused(domainState, watcher, block);
 

@@ -31,6 +31,12 @@ public:
     static inline const juce::String overtoneKey   { "overtone" };
     static inline const juce::String modulationKey { "modulation" };
 
+    /** The key of generator `generator`'s browser, 0-based; generator 0 keeps overtoneKey. */
+    [[nodiscard]] static juce::String generatorKey(const int generator)
+    {
+        return generator == 0 ? overtoneKey : overtoneKey + juce::String(generator + 1);
+    }
+
     /** "effect" followed by the slot number. */
     [[nodiscard]] static juce::String effectKey(int slot);
 

@@ -60,6 +60,17 @@ public:
         return prefix + (id.startsWith("osc1_") ? id.substring(5) : id);
     }
 
+    /** generatorID()'s inverse: `id` as generator 0 names it, which any generator's id maps to. */
+    [[nodiscard]] static juce::String firstGeneratorID(const juce::String& id)
+    {
+        if (id.length() < 6 || ! id.startsWith("osc") || id[4] != '_' || ! juce::CharacterFunctions::isDigit(id[3]))
+            return id;
+
+        const auto rest = id.substring(5);
+
+        return rest.startsWith("ins") || rest.startsWith("chain_") || rest.startsWith("basics_") ? "osc1_" + rest : rest;
+    }
+
     /** `name` for generator `generator`: unchanged for generator 0, "Osc N " + name above it. */
     [[nodiscard]] static juce::String generatorDisplayName(const int generator, const juce::String& name)
     {
