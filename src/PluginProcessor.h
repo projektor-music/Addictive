@@ -16,6 +16,7 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Effects/Engine/EffectsEngine.h"
 #include "Effects/Patch/EffectsPatch.h"
+#include "Modulation/Ahdsr/EnvelopeSource.h"
 #include "Modulation/Lfo/LfoOscillator.h"
 #include "Modulation/ModWheel/ModWheelSource.h"
 #include "Modulation/ModulationRouter.h"
@@ -232,6 +233,9 @@ private:
 
     // Registered with the router beside the LFO, and resolved against both registries the same way.
     ModWheelSource modWheelSource;
+
+    // Built in the constructor body, since an array of non-copyable sources cannot be initialised from a loop in the member list.
+    std::array<std::unique_ptr<EnvelopeSource>, Constants::modulatorInstanceCap> envelopeSources;
 
     OvertoneEngine overtoneEngine;
 

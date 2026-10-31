@@ -21,6 +21,7 @@
 #include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Modulation/Ahdsr/EnvelopeSource.h"
 #include "Modulation/Lfo/LfoOscillator.h"
 #include "Modulation/ModWheel/ModWheelSource.h"
 #include "Modulation/Matrix/ModMatrixTargetMenu.h"
@@ -117,6 +118,49 @@ public:
             source.advance(32, {});
             expectWithinAbsoluteError(source.valueFor(0), 1.0f, 1.0e-6f);
             expect(! source.isPerVoice());
+        }
+
+        beginTest("an added envelope runs per voice and falls to its sustain percentage");
+        {
+            RealSourceFixture fixture;
+            auto& apvts = fixture.processor.getParameterRegistry().getAudioProcessorValueTreeState();
+
+            const auto setPlain = [&apvts](const juce::String& id, const float value)
+            {
+                auto* parameter = apvts.getParameter(id);
+                parameter->setValueNotifyingHost(parameter->convertTo0to1(value));
+            };
+
+            setPlain(ParameterConfigs::envAttackID(0), 1.0f);
+            setPlain(ParameterConfigs::envDecayID(0), 1.0f);
+            setPlain(ParameterConfigs::envSustainID(0), 50.0f);
+            setPlain(ParameterConfigs::envReleaseID(0), 1.0f);
+
+            EnvelopeSource source(fixture.router, 0);
+            source.prepare(sampleRate);
+
+            source.noteOn(0);
+            source.advance(10, {});
+
+            const float rising = source.valueFor(0);
+            expect(rising > 0.0f && rising < 1.0f, "the attack did not rise");
+            expectEquals(source.valueFor(1), 0.0f);
+
+            source.advance(200, {});
+            expectWithinAbsoluteError(source.valueFor(0), 0.5f, 1.0e-4f);
+
+            source.noteOn(1);
+            source.advance(10, {});
+            expect(source.valueFor(1) < 1.0f && source.valueFor(1) != source.valueFor(0), "two voices share a level");
+
+            source.noteOnContinuing(2, 1);
+            expectEquals(source.valueFor(2), source.valueFor(1));
+
+            source.noteOff(0);
+            source.advance(100, {});
+            expectEquals(source.valueFor(0), 0.0f);
+            expect(source.valueFor(1) > 0.0f, "releasing one voice released another");
+            expectEquals(source.valueFor(2), source.valueFor(1));
         }
 
         beginTest("the amp envelope drives an assignment");

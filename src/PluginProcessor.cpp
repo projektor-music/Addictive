@@ -38,6 +38,13 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
     modulationRouter.addSource(ModulationSourceId::Lfo1, lfoOscillator);
     modulationRouter.addSource(ModulationSourceId::ModWheel, modWheelSource);
     modulationRouter.addSource(ModulationSourceId::AmpEnv, overtoneEngine.getAmpEnvelopeSource());
+
+    for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
+    {
+        envelopeSources[(size_t) instance] = std::make_unique<EnvelopeSource>(modulationRouter, instance);
+        modulationRouter.addSource(ModulationTargets::envelopeSource(instance), *envelopeSources[(size_t) instance]);
+    }
+
     registry.bindModeSources(domainState);
 
     effectsEngine.onLatencyChanged = [this](const int latency) { setLatencySamples(latency); };
