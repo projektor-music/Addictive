@@ -1232,6 +1232,10 @@ Substantially elaborates §5 / §4.1 for the first oscillator. **This introduces
     *Rejected:* a map neutral at c = 1, which would have let one default curve be neutral for two
     targets — but ratio remapping is bipolar, and in a curve editor the thing a user reads as "no
     change" is the middle of the box, not its ceiling.
+- **Per-voice inserts — grilled 2026-10-31 for the psytrance bass goal.**
+  - The filter and disperser inserts compute their response per voice every 32 samples, so Hz cutoffs, keytrack and per-note envelopes work; *rejected:* the shared cook with a harmonic-index cutoff, which steps at block rate and offers only full keytrack.
+  - A response multiplies volume and adds phase, so it commutes with shared inserts and honours chain order through a snapshot of the ratios at its position.
+  - The disperser's Amount is the slot's Phase depth; *rejected:* a separate stage-count parameter, which would put two amount controls on one effect.
 - Candidate harmonic effects: filter, phaser, flanger, disperser, **remap**, frequency-shifter (with
   per-harmonic progressive width offset), combs, random (mute / S&H), formant filter.
 - **Cross-oscillator idea:** consider giving *every* oscillator type the same top/bottom structure with insertable harmonic-effects (wavetable, sample-based, spectral) — basic shape/noise oscillators may not need it.
