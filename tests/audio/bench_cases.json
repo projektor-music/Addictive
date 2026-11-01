@@ -268,6 +268,37 @@
       "noteLengthMs": 0,
       "duration": 4.0,
       "sampleRate": 44100
+    },
+    {
+      "name": "filter swept, 1 voice",
+      "preset": "tests/presets/insert_filter_lfo.xml",
+      "settings": "tests/settings/default.json",
+      "notes": [
+        36
+      ],
+      "noteIntervalMs": 0,
+      "noteLengthMs": 0,
+      "duration": 4.0,
+      "sampleRate": 44100
+    },
+    {
+      "name": "filter swept, 8 voices",
+      "preset": "tests/presets/insert_filter_lfo.xml",
+      "settings": "tests/settings/default.json",
+      "notes": [
+        36,
+        38,
+        40,
+        41,
+        43,
+        45,
+        47,
+        48
+      ],
+      "noteIntervalMs": 0,
+      "noteLengthMs": 0,
+      "duration": 4.0,
+      "sampleRate": 44100
     }
   ]
 }

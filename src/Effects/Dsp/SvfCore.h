@@ -35,15 +35,6 @@ public:
     /** One sample. */
     [[nodiscard]] float process(float input) noexcept;
 
-    /** The exact digital complex response of `response` at `hz`; magnitudeDb() is its magnitude in dB. */
-    [[nodiscard]] static std::complex<double> response(Response response, double cutoffHz, double q, double gainDb,
-                                                       double sampleRate, double hz) noexcept;
-
-    /** The exact digital magnitude, in dB, of `response` at `hz`. */
-    [[nodiscard]] static double magnitudeDb(Response response, double cutoffHz, double q, double gainDb,
-                                            double sampleRate, double hz) noexcept;
-
-private:
     /** g, k, m0, m1, m2 for one setting, shared by setup() and magnitudeDb() so the curve is the filter. */
     struct Coefficients
     {
@@ -54,6 +45,18 @@ private:
     [[nodiscard]] static Coefficients coefficientsFor(Response response, double cutoffHz, double q, double gainDb,
                                                       double sampleRate) noexcept;
 
+    /** The response of prepared `c` at `s = j tan(pi f / fs)`. */
+    [[nodiscard]] static std::complex<double> response(const Coefficients& c, std::complex<double> s) noexcept;
+
+    /** The exact digital complex response of `response` at `hz`; magnitudeDb() is its magnitude in dB. */
+    [[nodiscard]] static std::complex<double> response(Response response, double cutoffHz, double q, double gainDb,
+                                                       double sampleRate, double hz) noexcept;
+
+    /** The exact digital magnitude, in dB, of `response` at `hz`. */
+    [[nodiscard]] static double magnitudeDb(Response response, double cutoffHz, double q, double gainDb,
+                                            double sampleRate, double hz) noexcept;
+
+private:
     double a1 = 0.0, a2 = 0.0, a3 = 0.0, m0 = 1.0, m1 = 0.0, m2 = 0.0;
     double ic1eq = 0.0, ic2eq = 0.0;
 };

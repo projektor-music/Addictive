@@ -16,6 +16,7 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 #include "Generate/Overtone/Inserts/InsertLibrary.h"
+#include "Generate/Overtone/Inserts/FilterInsert.h"
 #include "Generate/Overtone/Inserts/RemapInsert.h"
 
 #include <memory>
@@ -28,9 +29,8 @@
     rather than a search for every switch that has to learn about it. The picker, the slot face and
     the engine all read this; none of them names a concrete effect type.
 
-    **It holds exactly one effect, and that is deliberate rather than a gap.** The remap is the effect
-    the demo requires and the only one being written for it; nothing else is being added to make the
-    picker look fuller. Every other occupant value resolves to nothing and leaves its slot empty.
+    It holds the effects the demo needs, and any other occupant value resolves to nothing and leaves
+    its slot empty.
 */
 class HarmonicInsertTypeInfo
 {
@@ -49,7 +49,8 @@ public:
     enum class Type
     {
         None = 0,
-        Remap = 1
+        Remap = 1,
+        Filter = 2
     };
 
     /**
@@ -59,7 +60,7 @@ public:
         moves with it. It is also the width of the engine's per-block instance array, so an effect
         added to the enum without a bump here would be constructed for no block and never selected.
     */
-    static constexpr int libraryCount = 1;
+    static constexpr int libraryCount = 2;
 
     // The occupant entry's declared range has to be able to hold every type this library defines,
     // because the domain-state registry clamps to that range on load: a type above the ceiling would
@@ -96,6 +97,7 @@ public:
         {
             case Type::None:  return {};
             case Type::Remap: return RemapInsert::displayName();
+            case Type::Filter: return FilterInsert::displayName();
         }
 
         return {};
@@ -116,6 +118,7 @@ public:
         {
             case Type::None:  return {};
             case Type::Remap: return RemapInsert::describe();
+            case Type::Filter: return FilterInsert::describe();
         }
 
         return {};
@@ -147,6 +150,7 @@ public:
         {
             case Type::None:  return nullptr;
             case Type::Remap: return std::make_unique<RemapInsert>(domainState, block, generator);
+            case Type::Filter: return std::make_unique<FilterInsert>();
         }
 
         return nullptr;

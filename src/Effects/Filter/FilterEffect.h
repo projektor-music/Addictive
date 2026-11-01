@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include "Core/Parameters/EffectConfigs.h"
+#include "Effects/Dsp/FilterResponse.h"
 #include "Effects/Dsp/OnePoleTpt.h"
 #include "Effects/Dsp/SvfCore.h"
 #include "Effects/Engine/EffectProcessor.h"
@@ -29,7 +30,7 @@ public:
     using EffectProcessor::EffectProcessor;
 
     /** The most SVF stages a slope runs. */
-    static constexpr int maxStages = 4;
+    static constexpr int maxStages = FilterResponse::maxStages;
 
     /** The slopes `type` offers, shallowest first: all six for Low Pass and High Pass, 12 and 24 dB for the rest. */
     [[nodiscard]] static std::vector<FilterSlope> slopesFor(FilterType type);

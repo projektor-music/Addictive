@@ -109,6 +109,12 @@ struct InsertDescription
     /** The stored values and labels option `lane` offers given lane 0's value; null when the effect has no menus. */
     std::vector<std::pair<int, juce::String>> (*optionChoices)(int lane, int firstOption) = nullptr;
 
+    /** The option `lane` actually runs for a `stored` value given lane 0's, or null when every stored value is offered. */
+    int (*effectiveOption)(int lane, int firstOption, int stored) = nullptr;
+
+    /** The manual entry the shared editor's controls open, or empty for the slot's own. */
+    juce::String manualAnchor;
+
     /** Whether the editor adds a knob for the phase depth, named Amount. */
     bool showsPhaseDepth = false;
 

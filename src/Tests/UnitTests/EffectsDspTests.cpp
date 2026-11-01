@@ -8,6 +8,10 @@
 
 #include <JuceHeader.h>
 
+#include <memory>
+
+#include <complex>
+
 #include "Core/Parameters/DelayTimeMapping.h"
 #include "Core/Parameters/EffectConfigs.h"
 #include "Effects/Chorus/ChorusCore.h"
@@ -20,7 +24,9 @@
 #include "Effects/Dsp/GranularPitchShifter.h"
 #include "Effects/Dsp/SvfCore.h"
 #include "Effects/Eq/EqBand.h"
+#include "Effects/Dsp/FilterResponse.h"
 #include "Effects/Filter/FilterEffect.h"
+#include "Generate/Overtone/Inserts/FilterInsert.h"
 
 #include <algorithm>
 #include <cmath>
@@ -40,6 +46,101 @@ public:
 
     void runTest() override
     {
+        beginTest("FilterResponse is the product of the pole and every stage, at every type and slope");
+        {
+            constexpr double sampleRate = 44100.0, cutoff = 1200.0;
+            constexpr float resonance = 30.0f, peakDb = 9.0f;
+
+            for (const auto type : { FilterType::LowPass, FilterType::HighPass, FilterType::BandPass, FilterType::Notch, FilterType::Peak })
+            {
+                for (const auto slope : FilterResponse::slopesFor(type))
+                {
+                    const FilterResponse filter(type, slope, cutoff, resonance, peakDb, sampleRate);
+                    const double gainDb = type == FilterType::Peak ? FilterResponse::stageGainDb(slope, peakDb) : 0.0;
+
+                    for (int step = 0; step < 200; ++step)
+                    {
+                        const double hz = 20.0 * std::pow(1000.0, (double) step / 199.0);
+
+                        std::complex<double> expected = 1.0;
+
+                        if (FilterResponse::usesPole(slope))
+                            expected *= OnePoleTpt::response(type == FilterType::HighPass, cutoff, sampleRate, hz);
+
+                        for (int stage = 0; stage < FilterResponse::stageCount(slope); ++stage)
+                        {
+                            const auto [response, q] = FilterResponse::stageSetup(type, slope, stage, resonance);
+                            expected *= SvfCore::response(response, cutoff, q, gainDb, sampleRate, hz);
+                        }
+
+                        expectWithinAbsoluteError(std::abs(filter.at(hz) - expected), 0.0, 1.0e-9);
+                    }
+                }
+            }
+        }
+
+        beginTest("the filter insert's magnitude, blend, phase, key track and Peak");
+        {
+            constexpr double sampleRate = 44100.0, note = 36.0;
+            const double c2 = 440.0 * std::pow(2.0, (note - 69.0) / 12.0);
+
+            auto hz = std::make_unique<std::array<double, Constants::harmonicAmount>>();
+
+            for (int h = 0; h < 50; ++h)
+                (*hz)[(size_t) h] = c2 * (h + 1);
+
+            const auto cutoffNormalised = (float) (std::log(800.0 / 20.0) / std::log(1000.0));
+
+            const auto paramsFor = [cutoffNormalised](const FilterType type, const float mix)
+            {
+                InsertParams params;
+                params.values[FilterInsert::Cutoff] = cutoffNormalised;
+                params.values[FilterInsert::Mix] = mix;
+                params.values[FilterInsert::Output] = 0.5f;
+                params.options[FilterInsert::Type] = (int) type;
+                params.options[FilterInsert::Slope] = (int) FilterSlope::Slope24;
+                return params;
+            };
+
+            const VoiceResponseInput input { *hz, 50, sampleRate, 60.0 };
+
+            auto gains = std::make_unique<std::array<float, Constants::harmonicAmount>>();
+            auto phases = std::make_unique<std::array<float, Constants::harmonicAmount>>();
+            auto onsets = std::make_unique<std::array<float, Constants::harmonicAmount>>();
+
+            const auto run = [&](const InsertParams& params, const InsertDepths depths)
+            {
+                gains->fill(1.0f);
+                phases->fill(0.0f);
+                VoiceResponse response { *gains, *phases, *onsets };
+                FilterInsert().applyToVoice(input, depths, params, response);
+            };
+
+            const FilterResponse reference(FilterType::LowPass, FilterSlope::Slope24, 800.0, 0.0f, 0.0f, sampleRate);
+
+            run(paramsFor(FilterType::LowPass, 1.0f), { 1.0f, 1.0f, 0.0f });
+
+            for (int h = 0; h < 50; ++h)
+            {
+                const auto expected = reference.at((*hz)[(size_t) h]);
+                expectWithinAbsoluteError((*gains)[(size_t) h], (float) std::abs(expected), 1.0e-3f);
+                expectWithinAbsoluteError((*phases)[(size_t) h], (float) (std::arg(expected) / juce::MathConstants<double>::twoPi), 1.0e-4f);
+            }
+
+            run(paramsFor(FilterType::LowPass, 0.0f), { 1.0f, 1.0f, 0.0f });
+
+            expectWithinAbsoluteError((*gains)[30], 1.0f, 1.0e-5f);
+            expectWithinAbsoluteError((*phases)[30], 0.0f, 1.0e-5f);
+
+            expectWithinAbsoluteError(std::log2(FilterInsert::cutoffHz(0.5f, 1.0f, 72.0, sampleRate) / FilterInsert::cutoffHz(0.5f, 1.0f, 60.0, sampleRate)),
+                                      1.0, 1.0e-6);
+            expectWithinAbsoluteError(FilterInsert::cutoffHz(0.5f, 0.0f, 72.0, sampleRate), FilterInsert::cutoffHz(0.5f, 0.0f, 60.0, sampleRate), 1.0e-9);
+
+            const FilterResponse peak(FilterType::Peak, FilterSlope::Slope24, 800.0, 0.0f, FilterInsert::peakGainDb, sampleRate);
+
+            expectWithinAbsoluteError(20.0 * std::log10(std::abs(peak.at(800.0))), (double) FilterInsert::peakGainDb, 0.01);
+        }
+
         constexpr double bpm = 120.0, sampleRate = 48000.0, tolerance = 1.0e-6;
 
         beginTest("Delay time reads 250 ms, 1/8, 256 samples and 220 Hz at its centre");

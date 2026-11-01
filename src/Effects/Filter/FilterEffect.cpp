@@ -12,126 +12,50 @@
 
 #include <cmath>
 
+#include "Effects/Dsp/FilterResponse.h"
+
 //==============================================================================
 
 namespace
 {
-    constexpr double butterworthQ = 0.7071;
-    constexpr double resonanceSpan = 24.0;
-
-    /** Butterworth stage Qs for 12, 24, 36 and 48 dB, lowest first; the 24 dB pair keeps the values the filter shipped with. */
-    constexpr double butterworthQs[FilterEffect::maxStages][FilterEffect::maxStages] {
-        { 0.7071 },
-        { 0.5412, 1.3066 },
-        { 0.51764, 0.70711, 1.93185 },
-        { 0.50980, 0.60134, 0.89998, 2.56292 }
-    };
-
-    /** The SVF stage of a third-order Butterworth, after its pole. */
-    constexpr double thirdOrderQ = 1.0;
-
     /** C3, the note Key Track pivots around. */
     constexpr int keyTrackPivot = 60;
-
-    /** What resonance 0..100 adds to a stage's Q: nothing at 0, so 0 % is Butterworth. */
-    double resonanceTerm(const float resonance)
-    {
-        const double normalised = juce::jlimit(0.0, 1.0, (double) resonance / 100.0);
-        return normalised * normalised * resonanceSpan;
-    }
-
-    SvfCore::Response responseFor(const FilterType type)
-    {
-        switch (type)
-        {
-            case FilterType::HighPass: return SvfCore::Response::HighPass;
-            case FilterType::BandPass: return SvfCore::Response::BandPass;
-            case FilterType::Notch:    return SvfCore::Response::Notch;
-            case FilterType::Peak:     return SvfCore::Response::Bell;
-            case FilterType::LowPass:
-            default:                   return SvfCore::Response::LowPass;
-        }
-    }
 }
 
 std::vector<FilterSlope> FilterEffect::slopesFor(const FilterType type)
 {
-    if (type == FilterType::LowPass || type == FilterType::HighPass)
-        return { FilterSlope::Slope6, FilterSlope::Slope12, FilterSlope::Slope18, FilterSlope::Slope24, FilterSlope::Slope36,
-                 FilterSlope::Slope48 };
-
-    return { FilterSlope::Slope12, FilterSlope::Slope24 };
+    return FilterResponse::slopesFor(type);
 }
 
 FilterSlope FilterEffect::effectiveSlope(const FilterType type, const FilterSlope slope) noexcept
 {
-    if (type == FilterType::LowPass || type == FilterType::HighPass)
-        return slope;
-
-    if (slope == FilterSlope::Slope12 || slope == FilterSlope::Slope6)
-        return FilterSlope::Slope12;
-
-    return FilterSlope::Slope24;
+    return FilterResponse::effectiveSlope(type, slope);
 }
 
 int FilterEffect::slopeDb(const FilterSlope slope) noexcept
 {
-    switch (slope)
-    {
-        case FilterSlope::Slope6:  return 6;
-        case FilterSlope::Slope18: return 18;
-        case FilterSlope::Slope24: return 24;
-        case FilterSlope::Slope36: return 36;
-        case FilterSlope::Slope48: return 48;
-        case FilterSlope::Slope12:
-        default:                   return 12;
-    }
+    return FilterResponse::slopeDb(slope);
 }
 
 int FilterEffect::stageCount(const FilterSlope slope) noexcept
 {
-    switch (slope)
-    {
-        case FilterSlope::Slope6:  return 0;
-        case FilterSlope::Slope24: return 2;
-        case FilterSlope::Slope36: return 3;
-        case FilterSlope::Slope48: return 4;
-        case FilterSlope::Slope12:
-        case FilterSlope::Slope18:
-        default:                   return 1;
-    }
+    return FilterResponse::stageCount(slope);
 }
 
 bool FilterEffect::usesPole(const FilterSlope slope) noexcept
 {
-    return slope == FilterSlope::Slope6 || slope == FilterSlope::Slope18;
+    return FilterResponse::usesPole(slope);
 }
 
 std::pair<SvfCore::Response, double> FilterEffect::stageSetup(const FilterType type, const FilterSlope slope, const int stage,
                                                              const float resonance)
 {
-    const auto response = responseFor(type);
-    const int count = stageCount(slope);
-    const double lastStageResonance = stage == count - 1 ? resonanceTerm(resonance) : 0.0;
-
-    // The pass types cascade Butterworth stages with resonance on the sharpest, last one; Band Pass does so only
-    // at 24 dB, and Notch and Peak run identical stages.
-    if (type == FilterType::LowPass || type == FilterType::HighPass)
-    {
-        const double q = slope == FilterSlope::Slope18 ? thirdOrderQ
-                                                       : butterworthQs[juce::jlimit(0, maxStages - 1, count - 1)][stage];
-        return { response, q + lastStageResonance };
-    }
-
-    if (type == FilterType::BandPass && slope == FilterSlope::Slope24)
-        return { response, butterworthQs[1][stage] + lastStageResonance };
-
-    return { response, butterworthQ + resonanceTerm(resonance) };
+    return FilterResponse::stageSetup(type, slope, stage, resonance);
 }
 
 double FilterEffect::stageGainDb(const FilterSlope slope, const float peakGainDb) noexcept
 {
-    return slope == FilterSlope::Slope24 ? (double) peakGainDb / 2.0 : (double) peakGainDb;
+    return FilterResponse::stageGainDb(slope, peakGainDb);
 }
 
 double FilterEffect::displayDriveGain(const float driveDb) noexcept
@@ -147,17 +71,7 @@ double FilterEffect::displayResponseDb(const FilterType type, const FilterSlope 
                                        const float peakGainDb, const float driveDb, const float mixPercent,
                                        const double sampleRate, const double hz) noexcept
 {
-    const double gainDb = type == FilterType::Peak ? stageGainDb(slope, peakGainDb) : 0.0;
-    std::complex<double> wet = displayDriveGain(driveDb);
-
-    if (usesPole(slope))
-        wet *= OnePoleTpt::response(type == FilterType::HighPass, cutoffHz, sampleRate, hz);
-
-    for (int stage = 0; stage < stageCount(slope); ++stage)
-    {
-        const auto [response, q] = stageSetup(type, slope, stage, resonance);
-        wet *= SvfCore::response(response, cutoffHz, q, gainDb, sampleRate, hz);
-    }
+    const auto wet = displayDriveGain(driveDb) * FilterResponse(type, slope, cutoffHz, resonance, peakGainDb, sampleRate).at(hz);
 
     const double mix = (double) mixPercent / 100.0;
     const auto blend = (1.0 - mix) + mix * wet;

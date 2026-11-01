@@ -139,6 +139,31 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/mix_feedback_pm_2sec.wav"
+    },
+    {
+      "name": "filter insert, Low Pass 24 dB at 800 Hz",
+      "preset": "tests/presets/insert_filter.xml",
+      "settings": "tests/settings/default.json",
+      "note": 36,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/insert_filter_2sec.wav"
+    },
+    {
+      "name": "filter insert, envelope on cutoff with full key track, four notes",
+      "preset": "tests/presets/insert_filter_env.xml",
+      "settings": "tests/settings/default.json",
+      "notes": [
+        36,
+        43,
+        48,
+        55
+      ],
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/insert_filter_env_2sec.wav"
     }
   ]
 }

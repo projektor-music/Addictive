@@ -39,6 +39,12 @@ public:
     /** One sample. */
     [[nodiscard]] Outputs process(float input) noexcept;
 
+    /** The prewarped integrator gain for one cutoff, clamped as setup() clamps it. */
+    [[nodiscard]] static double gainFor(double cutoffHz, double sampleRate) noexcept;
+
+    /** The low pass's (or the high pass's) response for prewarped gain `g` at `s = j tan(pi f / fs)`. */
+    [[nodiscard]] static std::complex<double> response(bool highPass, double g, std::complex<double> s) noexcept;
+
     /** The exact digital complex response of the low pass (or the high pass) at `hz`; magnitudeDb() is its magnitude in dB. */
     [[nodiscard]] static std::complex<double> response(bool highPass, double cutoffHz, double sampleRate, double hz) noexcept;
 

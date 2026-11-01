@@ -14,19 +14,15 @@
 
 //==============================================================================
 
-namespace
+double OnePoleTpt::gainFor(const double cutoffHz, const double sampleRate) noexcept
 {
-    /** The prewarped integrator gain for one cutoff, shared by setup() and response() so the curve is the filter. */
-    double prewarpedGain(const double cutoffHz, const double sampleRate) noexcept
-    {
-        const double fc = juce::jlimit(10.0, 0.49 * sampleRate, cutoffHz);
-        return std::tan(juce::MathConstants<double>::pi * fc / sampleRate);
-    }
+    const double fc = juce::jlimit(10.0, 0.49 * sampleRate, cutoffHz);
+    return std::tan(juce::MathConstants<double>::pi * fc / sampleRate);
 }
 
 void OnePoleTpt::setup(const double cutoffHz, const double sampleRate) noexcept
 {
-    const double g = prewarpedGain(cutoffHz, sampleRate);
+    const double g = gainFor(cutoffHz, sampleRate);
     G = g / (1.0 + g);
 }
 
@@ -41,11 +37,16 @@ OnePoleTpt::Outputs OnePoleTpt::process(const float input) noexcept
     return { (float) lowPass, (float) (x - lowPass) };
 }
 
+std::complex<double> OnePoleTpt::response(const bool highPass, const double g, const std::complex<double> s) noexcept
+{
+    return (highPass ? s : std::complex<double>(g, 0.0)) / (s + g);
+}
+
 std::complex<double> OnePoleTpt::response(const bool highPass, const double cutoffHz, const double sampleRate, const double hz) noexcept
 {
-    const double g = prewarpedGain(cutoffHz, sampleRate);
     const std::complex<double> s(0.0, std::tan(juce::MathConstants<double>::pi * juce::jlimit(0.0, 0.4999 * sampleRate, hz) / sampleRate));
-    return (highPass ? s : std::complex<double>(g, 0.0)) / (s + g);
+
+    return response(highPass, gainFor(cutoffHz, sampleRate), s);
 }
 
 double OnePoleTpt::magnitudeDb(const bool highPass, const double cutoffHz, const double sampleRate, const double hz) noexcept

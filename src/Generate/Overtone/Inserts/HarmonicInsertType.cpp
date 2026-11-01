@@ -11,6 +11,7 @@
 #include <JuceHeader.h>
 #include "HarmonicInsertType.h"
 
+#include "Generate/Overtone/Units/InsertParamsEditorComponent.h"
 #include "Generate/Overtone/Units/RemapEditorComponent.h"
 #include "Graphics/Configs/ConfigKeys.h"
 
@@ -19,7 +20,8 @@
 std::unique_ptr<juce::Component> ShippingInsertLibrary::createEditor(const int type,
                                                                      DomainStateRegistry& domainState,
                                                                      DomainStateWatcher& watcher,
-                                                                     ParameterRegistry&, ModulationUiState*, HarmonicChainState&,
+                                                                     ParameterRegistry& registry, ModulationUiState* modulation,
+                                                                     HarmonicChainState& chain,
                                                                      const int block, const int generator) const
 {
     if (! HarmonicInsertTypeInfo::isInLibrary(type))
@@ -33,6 +35,10 @@ std::unique_ptr<juce::Component> ShippingInsertLibrary::createEditor(const int t
         case HarmonicInsertTypeInfo::Type::Remap:
             return std::make_unique<RemapEditorComponent>(ConfigKeys::RemapCurveEditor, domainState,
                                                           watcher, block, generator);
+
+        case HarmonicInsertTypeInfo::Type::Filter:
+            return std::make_unique<InsertParamsEditorComponent>(FilterInsert::describe(), chain, registry, domainState,
+                                                                 watcher, modulation, block, generator);
     }
 
     return nullptr;

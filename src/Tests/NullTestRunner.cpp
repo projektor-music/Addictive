@@ -13,6 +13,9 @@
 #include <algorithm>
 #include <cmath>
 
+#include "Effects/Dsp/FilterResponse.h"
+#include "Generate/Overtone/Inserts/HarmonicChainState.h"
+#include "Generate/Overtone/Inserts/HarmonicInsertType.h"
 #include "PluginProcessor.h"
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/MixConfigs.h"
@@ -635,6 +638,42 @@ bool NullTestRunner::writeFixturePreset(const juce::File& destination, const juc
             set(DomainStateConfigs::lfo1TimebaseID, (float) (int) LfoTimebase::Beat);
             set(DomainStateConfigs::lfo1TriggerID, (float) (int) LfoTrigger::Transport);
             set(DomainStateConfigs::lfo1DivisionID, (float) DomainStateConfigs::lfo1DivisionDefault);
+        }
+    }
+
+    if (recipe.startsWith("insert_filter"))
+    {
+        // Low Pass 24 dB in block 0, reaching volume and phase in full.
+        HarmonicChainState chain(domainState, processor.getParameterRegistry());
+        const auto description = FilterInsert::describe();
+
+        chain.place(0, (int) HarmonicInsertTypeInfo::Type::Filter, description);
+        chain.setOption(0, FilterInsert::Type, (int) FilterType::LowPass);
+        chain.setOption(0, FilterInsert::Slope, (int) FilterSlope::Slope24);
+
+        const auto pose = [&apvts](const juce::String& id, const float plainValue)
+        {
+            if (auto* parameter = apvts.getParameter(id))
+                parameter->setValueNotifyingHost(parameter->convertTo0to1(plainValue));
+        };
+
+        const auto cutoffTarget = ModulationTargets::generatorTarget(0, ModulationTargets::insertParamTarget(0, FilterInsert::Cutoff));
+
+        pose(ParameterConfigs::insertDepthVolumeID(0), 100.0f);
+        pose(ParameterConfigs::insertDepthPhaseID(0), 100.0f);
+
+        // 20 x 1000^p = 800 Hz.
+        pose(ParameterConfigs::insertParamID(0, FilterInsert::Cutoff), 0.534f);
+
+        if (recipe == "insert_filter_env")
+        {
+            pose(ParameterConfigs::insertParamID(0, FilterInsert::Cutoff), 0.3f);
+            pose(ParameterConfigs::insertParamID(0, FilterInsert::KeyTrack), 1.0f);
+            router.assign(ModulationSourceId::AmpEnv, cutoffTarget, 0.5f, false);
+        }
+        else if (recipe == "insert_filter_lfo")
+        {
+            router.assign(ModulationSourceId::Lfo1, cutoffTarget, 0.5f, false);
         }
     }
 

@@ -102,8 +102,10 @@ void InsertParamsEditorComponent::addCell(std::unique_ptr<ApvtsEditableParameter
         cell.value->wireModulation(*modulation, target);
     }
 
-    ManualAnchor::set(*cell.knob, ManualAnchors::insertSlot);
-    ManualAnchor::set(*cell.value, ManualAnchors::insertSlot);
+    const auto& anchor = description.manualAnchor.isNotEmpty() ? description.manualAnchor : ManualAnchors::insertSlot;
+
+    ManualAnchor::set(*cell.knob, anchor);
+    ManualAnchor::set(*cell.value, anchor);
 
     addAndMakeVisible(cell.knob.get());
     addAndMakeVisible(cell.name.get());
@@ -148,7 +150,10 @@ void InsertParamsEditorComponent::rebuildMenus()
         if (nodes.empty())
             continue;
 
-        menu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper, nodes, juce::String(stored[(size_t) lane]));
+        const int shown = description.effectiveOption != nullptr ? description.effectiveOption(lane, stored[0], stored[(size_t) lane])
+                                                                 : stored[(size_t) lane];
+
+        menu = std::make_unique<MenuStepperComponent>(ConfigKeys::EffectEditorMenuStepper, nodes, juce::String(shown));
         menu->onSelect = [this, lane](const juce::String& id) { chain.setOption(block, lane, id.getIntValue()); };
 
         addAndMakeVisible(menu.get());
