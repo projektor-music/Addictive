@@ -11,6 +11,7 @@
 #pragma once
 
 #include <JuceHeader.h>
+#include <memory>
 #include <optional>
 
 #include "Core/Parameters/ApvtsEditableParameter.h"
@@ -19,6 +20,7 @@
 #include "Graphics/Configs/Components/KnobConfig.h"
 
 #include "Graphics/Components/BaseInteractiveSliderComponent.h"
+#include "Graphics/Components/InteractiveSlider/ParameterDragGesture.h"
 #include "Graphics/Components/ParameterEditable.h"
 
 #include "Modulation/Modulatable.h"
@@ -52,21 +54,24 @@
 class KnobComponent  : public BaseInteractiveSliderComponent,
                        public ParameterEditable,
                        public Modulatable,
-                       private juce::AudioProcessorParameter::Listener
+                       private EditableParameter::Listener
 {
 public:
     /**
-        Resolves `key`'s config and binds to `parameter`.
+        Binds a host parameter through an owned adapter.
 
         `parameter` is held by reference and must outlive this component; the config is held by
         reference too, so the knob tracks a later style edit rather than snapshotting one. Throws
         if `key` was never registered.
 
-        Registers as a listener on `parameter`, so the dial follows changes made by the host, by a
-        preset load, or by any other control bound to the same parameter.
+        Listens on the value, so the dial follows changes made by the host, by a preset load, or by
+        any other control bound to the same parameter.
     */
     KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& parameter,
                   const TempoSource* tempo = nullptr);
+
+    /** Binds any editable value; `parameter` must outlive this. Throws if `key` was never registered. */
+    KnobComponent(ConfigKeys::KnobType key, EditableParameter& parameter, const TempoSource* tempo = nullptr);
 
     /**
         This widget, its parameter, and its tempo -- the three answers ParameterEditable needs to
@@ -80,14 +85,14 @@ public:
 
     /** This widget, so the modulation overlay can be measured over it. @see Modulatable */
     [[nodiscard]] juce::Component* asModulatableComponent() override { return this; }
-    [[nodiscard]] EditableParameter* getEditableParameter() override { return &editable; }
+    [[nodiscard]] EditableParameter* getEditableParameter() override { return &parameter; }
     [[nodiscard]] const TempoSource* getEditableTempo() const override { return tempo; }
 
     /**
         Takes down any open popup, then deregisters from `parameter`.
 
         The popup lives in the ParameterEditable base, and a base is destroyed *after* the derived
-        class's members -- so leaving it standing would leave it holding an `editable` that has
+        class's members -- so leaving it standing would leave it holding an adapter that has
         already gone. Deregistering is required separately, since the parameter outlives this
         component.
     */
@@ -120,9 +125,7 @@ public:
     /**
         Closes the change gesture a drag opened, and re-binds the mouse.
 
-        Chains to the base first. Safe after a plain click, which never opened a gesture: the
-        `dragging` guard is what keeps the begin/end calls matched, and an unmatched end is
-        something JUCE asserts on in debug builds.
+        Chains to the base first. Safe after a plain click, which never opened a gesture.
     */
     void mouseUp(const juce::MouseEvent& e) override;
 
@@ -191,43 +194,28 @@ private:
     /** The track's geometry for this knob's current bounds. */
     [[nodiscard]] TrackGeometry trackGeometry() const;
 
-    /**
-        Repaints so the dial follows a change made anywhere other than this widget.
+    /** Settings shared by both constructors. */
+    void initialise();
 
-        Called by JUCE on **whatever thread changed the parameter**, including the audio thread, so
-        it must not repaint directly -- it hops to the message thread instead. Fires for this
-        component's own drags too; the extra repaint is harmless.
-    */
-    void parameterValueChanged(int parameterIndex, float newValue) override;
-
-    /** Required by the interface; this component draws no gesture state, so there is nothing to do. */
-    void parameterGestureChanged(int parameterIndex, bool gestureIsStarting) override;
+    /** Repaints so the dial follows a change made anywhere other than this widget. */
+    void editableValueChanged() override;
 
     /** The angle, clockwise from twelve o'clock, at which a normalised 0..1 value sits on the track. */
     [[nodiscard]] float angleForProportion(float proportion) const;
 
     const KnobConfig& config;
 
-    juce::RangedAudioParameter& parameter;
+    // Null when the caller owns the editable. Owned otherwise because this widget is the only thing
+    // whose lifetime matches the binding. Declared before `parameter`, which refers to it.
+    std::unique_ptr<ApvtsEditableParameter> ownedAdapter;
 
-    // Owned rather than borrowed, because nothing else could own it: the popup this knob raises
-    // needs an EditableParameter, and this widget is the only thing whose lifetime matches the
-    // binding. Declared after `parameter`, which it wraps.
-    ApvtsEditableParameter editable;
+    EditableParameter& parameter;
+
+    ParameterDragGesture valueGesture;
 
     // Null for every knob whose parameter is not a duration. Only read when a note value is typed
     // into the popup this knob can raise.
     const TempoSource* tempo;
-
-    // The parameter's normalised value when the current drag began. Only meaningful while
-    // `dragging` -- the initialiser exists so the field is never indeterminate, not because 0 is a
-    // meaningful starting value.
-    float dragStartValue = 0.0f;
-
-    bool dragging = false;
-
-    // The input source driving the current drag, kept so the mouse can be re-bound when it ends.
-    std::optional<juce::MouseInputSource> dragSource;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (KnobComponent)
 };

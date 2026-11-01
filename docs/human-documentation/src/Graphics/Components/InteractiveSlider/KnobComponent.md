@@ -110,3 +110,7 @@ The knob forwards `isModulationArmed()` to `Modulatable::isArmedForModulation()`
 Since 2026-10-18 every knob's value arc is grey, the amp envelope's included, so the accent always means modulation (2026-10-17 question round).
 
 The focused band draws in the accent at 50 % and the live dot in white, stacked over the grey value (TODO 2026-10-17, later testing).
+
+## Domain-state binding (2026-11-01)
+
+The knob binds an `EditableParameter`, so a domain-state lane works as a host parameter does, and its drag code moved to `ParameterDragGesture`, shared with the fader.

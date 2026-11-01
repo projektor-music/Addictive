@@ -267,6 +267,7 @@ ConfigRegistry::ConfigRegistry()
     addFamily("NodePopup",            &ConfigFactory::getNodePopupConfig,            &ConfigFactory::setNodePopupConfig);
     addFamily("EffectsCanvas",        &ConfigFactory::getEffectsCanvasConfig,        &ConfigFactory::setEffectsCanvasConfig);
     addFamily("KeyboardStrip",        &ConfigFactory::getKeyboardStripConfig,        &ConfigFactory::setKeyboardStripConfig);
+    addFamily("Fader",                &ConfigFactory::getFaderConfig,                &ConfigFactory::setFaderConfig);
     addFamily("Knob",                 &ConfigFactory::getKnobConfig,                 &ConfigFactory::setKnobConfig);
     addFamily("Lfo",                  &ConfigFactory::getLfoConfig,                  &ConfigFactory::setLfoConfig);
     addFamily("Manual",               &ConfigFactory::getManualConfig,               &ConfigFactory::setManualConfig);

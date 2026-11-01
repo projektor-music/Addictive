@@ -1076,6 +1076,10 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 
 *(settled 2026-10-17)* — The title-bar menu on every floating window, and the strip menu on a detached one, holding Detach or Attach.
 
+### Fader
+
+*(settled 2026-11-01)* — A vertical control whose square thumb travels a filled track, with the knob's gestures.
+
 ### Knob cell
 
 *(settled 2026-10-18)* — An effect editor window's knob with its name and draggable value field below it.

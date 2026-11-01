@@ -1129,6 +1129,10 @@ ConfigFactory::ConfigFactory()
                    false, false, 150,
                    28, 28, OutputKnob_Margin));
 
+    faderConfigs.emplace(ChannelStripFader,
+        FaderConfig(ChannelStrip_Outline, ChannelStrip_Meter, ChannelStrip_Background, ChannelStrip_Outline,
+                    4, 10, 22, std::nullopt, std::nullopt));
+
     // 4px drawn inside a 10px component, and the gap between those two numbers is the design rather
     // than a leftover: the bar has to be unobtrusive under the graph and still land under a pointer.
     // The 18px thumb floor keeps both 6px zoom handles and a 6px thumb between them grabbable at deep
@@ -2577,6 +2581,11 @@ const HeaderConfig& ConfigFactory::getHeaderConfig(ConfigKeys::HeaderType key)
     return headerConfigs.at(key);
 }
 
+const FaderConfig& ConfigFactory::getFaderConfig(ConfigKeys::FaderType key)
+{
+    return faderConfigs.at(key);
+}
+
 const KnobConfig& ConfigFactory::getKnobConfig(ConfigKeys::KnobType key)
 {
     return knobConfigs.at(key);
@@ -2860,6 +2869,11 @@ void ConfigFactory::setEdgeConfig(ConfigKeys::EdgeType key, const EdgeConfig& co
 void ConfigFactory::setHeaderConfig(ConfigKeys::HeaderType key, const HeaderConfig& config)
 {
     headerConfigs.insert_or_assign(key, config);
+}
+
+void ConfigFactory::setFaderConfig(ConfigKeys::FaderType key, const FaderConfig& config)
+{
+    faderConfigs.insert_or_assign(key, config);
 }
 
 void ConfigFactory::setKnobConfig(ConfigKeys::KnobType key, const KnobConfig& config)

@@ -232,6 +232,21 @@ public:
                       original.getFixedWidth(), flipWidth(original.getFixedWidth()));
         }
 
+        beginTest("FaderConfig");
+        {
+            const auto key = ConfigKeys::ChannelStripFader;
+            const auto original = factory.getFaderConfig(key);
+            roundTrip([&] { return factory.getFaderConfig(key); },
+                      [&](const FaderConfig& config) { factory.setFaderConfig(key, config); },
+                      [&](const std::optional<int> fixedWidth)
+                      {
+                          return FaderConfig(original.getTrackKey(), original.getFillKey(), original.getThumbKey(),
+                                             original.getOutlineKey(), original.getTrackWidth(), original.getThumbHeight(),
+                                             fixedWidth, original.getMarginKey(), original.getPaddingKey());
+                      },
+                      original.getFixedWidth(), flipWidth(original.getFixedWidth()));
+        }
+
         beginTest("MenuDropdownConfig");
         {
             const auto key = ConfigKeys::PresetBrowserMenuDropdown;

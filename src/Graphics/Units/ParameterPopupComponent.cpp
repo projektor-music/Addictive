@@ -347,6 +347,9 @@ bool ParameterPopupComponent::commit()
     parameter.setValueNotifyingHost(parameter.convertTo0to1(clamped));
     parameter.endChangeGesture();
 
+    if (onCommitted)
+        onCommitted();
+
     return true;
 }
 

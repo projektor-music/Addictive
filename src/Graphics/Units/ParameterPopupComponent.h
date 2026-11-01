@@ -108,6 +108,9 @@ public:
     */
     std::function<void()> onDismiss;
 
+    /** Called after a typed value lands, since the write never echoes to a listener on the same editable. */
+    std::function<void()> onCommitted;
+
     /** Whether a press on `pressed` lands in a parameter popup or any of its children, a popup raised from inside one included; false for nullptr. */
     [[nodiscard]] static bool isInsideAnyPopup(const juce::Component* pressed) noexcept;
 

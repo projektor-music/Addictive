@@ -248,6 +248,11 @@ namespace ConfigKeys
         EffectFaceHeader,               // An effect face's title strip -- name, bypass, pop-out and remove
     };
 
+    enum FaderType
+    {
+        ChannelStripFader,              // A mixer channel's Volume fader
+    };
+
     enum KnobType
     {
         AhdsrKnob,                      // Shared style for all five of the anchor amplitude envelope's stage knobs

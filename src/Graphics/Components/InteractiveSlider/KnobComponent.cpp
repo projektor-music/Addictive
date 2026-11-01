@@ -15,14 +15,26 @@
 #include "Graphics/Navigation/NavigationAccessibility.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
-#include "Core/Util/Constants.h"
 
 //==============================================================================
 
-KnobComponent::KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& parameter,
+KnobComponent::KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParameter& hostParameter,
                              const TempoSource* tempo)
-    : config(ConfigFactory::getInstance().getKnobConfig(key)), parameter(parameter), editable(parameter),
+    : config(ConfigFactory::getInstance().getKnobConfig(key)),
+      ownedAdapter(std::make_unique<ApvtsEditableParameter>(hostParameter)),
+      parameter(*ownedAdapter), valueGesture(parameter), tempo(tempo)
+{
+    initialise();
+}
+
+KnobComponent::KnobComponent(ConfigKeys::KnobType key, EditableParameter& parameter, const TempoSource* tempo)
+    : config(ConfigFactory::getInstance().getKnobConfig(key)), parameter(parameter), valueGesture(parameter),
       tempo(tempo)
+{
+    initialise();
+}
+
+void KnobComponent::initialise()
 {
     // Cosmetic only: the inherited juce::Slider is never asked for a value, so this suppresses the
     // parts of it that would otherwise draw themselves on top of paint().
@@ -36,36 +48,23 @@ KnobComponent::KnobComponent(ConfigKeys::KnobType key, juce::RangedAudioParamete
     setVelocityBasedMode(false);
 
     // paint() reads the parameter fresh every time, so following an external change is purely a
-    // matter of being told to repaint. Listening on the parameter itself rather than on the APVTS
-    // is what keeps this class free of any ParameterRegistry dependency -- it stays a Graphics/
-    // widget that happens to be bound to a parameter, not a plugin-specific component.
-    parameter.addListener(this);
+    // matter of being told to repaint. Listening on the editable rather than on the APVTS is what
+    // keeps this class free of any ParameterRegistry dependency -- it stays a Graphics/ widget
+    // bound to a value, with no opinion about which tier stores it.
+    parameter.addChangeListener(this);
 }
 
 KnobComponent::~KnobComponent()
 {
-    // Before `editable` goes, since the popup holds a reference to it -- see the destructor's doc.
+    // Before `ownedAdapter` goes, since the popup holds a reference to it -- see the destructor's doc.
     dismissParameterPopup();
 
-    parameter.removeListener(this);
+    parameter.removeChangeListener(this);
 }
 
-void KnobComponent::parameterValueChanged(int, float)
+void KnobComponent::editableValueChanged()
 {
-    // Called on whichever thread changed the parameter -- the audio thread for host automation --
-    // so the repaint has to be handed to the message thread. The SafePointer matters because the
-    // queued lambda can outlive this component: removeListener() in the destructor stops any
-    // further calls, but cannot recall one already in the queue.
-    juce::Component::SafePointer<KnobComponent> safeThis(this);
-    juce::MessageManager::callAsync([safeThis]
-    {
-        if (safeThis != nullptr)
-            safeThis->repaint();
-    });
-}
-
-void KnobComponent::parameterGestureChanged(int, bool)
-{
+    repaint();
 }
 
 KnobComponent::TrackGeometry KnobComponent::trackGeometry() const
@@ -152,19 +151,7 @@ void KnobComponent::mouseUp(const juce::MouseEvent& e)
 
     handleModulationMouseUp();
 
-    // Guarded rather than unconditional: mouseUp fires after a plain click too, and ending a
-    // gesture mouseDrag() never began is what JUCE asserts on in debug builds.
-    if (!dragging)
-        return;
-
-    parameter.endChangeGesture();
-    dragging = false;
-
-    if (dragSource)
-    {
-        dragSource->enableUnboundedMouseMovement(false);
-        dragSource.reset();
-    }
+    valueGesture.release();
 }
 
 void KnobComponent::mouseDrag(const juce::MouseEvent& e)
@@ -183,32 +170,7 @@ void KnobComponent::mouseDrag(const juce::MouseEvent& e)
     if (handleModulationMouseDrag(e))
         return;
 
-    // Lazily start the gesture on the first drag event rather than on mouse-down, so a plain click
-    // never opens one. Unbinding the mouse here is what lets a long drag keep going past the knob's
-    // edge or the edge of the screen.
-    if (!dragging)
-    {
-        dragging = true;
-        dragStartValue = parameter.getValue();
-        parameter.beginChangeGesture();
-        dragSource = e.source;
-        dragSource->enableUnboundedMouseMovement(true);
-    }
-
-    // Read live rather than from e.mods, so pressing or releasing Ctrl part-way through a drag takes
-    // effect immediately. Sensitivity is pixels per full range, so multiplying it slows the drag
-    // down rather than speeding it up.
-    const bool ctrlDown = juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
-    const float sensitivity = ctrlDown ? (float) (config.getDragSensitivity() * Constants::ctrlFineDragRatio)
-                                       : (float) config.getDragSensitivity();
-
-    // Screen Y grows downward, so this subtraction is what makes dragging up increase the value.
-    // Measured against the mouse-down point rather than the previous event, so the value depends
-    // only on where the pointer is now -- no accumulated drift, and no need to store a last
-    // position.
-    const float dy = (float) (e.getMouseDownPosition().y - e.getPosition().y);
-    const float newValue = juce::jlimit(0.0f, 1.0f, dragStartValue + dy / sensitivity);
-    parameter.setValueNotifyingHost(newValue);
+    valueGesture.drag(e, config.getDragSensitivity());
     repaint();
 }
 
@@ -219,15 +181,7 @@ bool KnobComponent::adjust(const int dx, const int dy, const bool fine)
     if (steps == 0)
         return false;
 
-    const auto range = editable.getNormalisableRange();
-    const float current = editable.getValue();
-
-    const float value = NavigationStep::isDiscrete(range)
-                            ? NavigationStep::discreteStep(range, current, steps)
-                            : juce::jlimit(0.0f, 1.0f, current + (float) steps * NavigationStep::pixels(fine)
-                                                                 / (float) config.getDragSensitivity());
-
-    const bool moved = NavigationStep::write(editable, value);
+    const bool moved = valueGesture.step(steps, fine, config.getDragSensitivity());
     repaint();
     return moved;
 }
@@ -239,9 +193,7 @@ bool KnobComponent::adjustModulation(const int steps, const bool fine)
 
 void KnobComponent::mouseDoubleClick(const juce::MouseEvent&)
 {
-    parameter.beginChangeGesture();
-    parameter.setValueNotifyingHost(parameter.getDefaultValue());
-    parameter.endChangeGesture();
+    valueGesture.resetToDefault();
     repaint();
 }
 
@@ -312,5 +264,5 @@ void KnobComponent::paint (juce::Graphics& g)
 
 std::unique_ptr<juce::AccessibilityHandler> KnobComponent::createAccessibilityHandler()
 {
-    return std::make_unique<ParameterAccessibilityHandler>(*this, editable);
+    return std::make_unique<ParameterAccessibilityHandler>(*this, parameter);
 }

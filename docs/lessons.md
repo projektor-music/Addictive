@@ -659,3 +659,6 @@ Tests hold AddictiveAudioProcessor on the stack, so a few hundred kilobytes of s
 
 ### 2026-10-31 · #dsp,level · src/Core/Parameters/DomainStateConfigs.h
 A default saw's peak is 1.852 x its series gain, because the alternating phases hold its crest factor there, so 0.54 sits at 0 dB.
+
+### 2026-11-01 · #ui,parameters · src/Graphics/Components/ParameterEditable.cpp
+A widget listening on the same EditableParameter its popup writes through hears no echo, so the popup's onCommitted repaints it.

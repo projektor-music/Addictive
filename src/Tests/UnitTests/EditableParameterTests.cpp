@@ -18,6 +18,7 @@
 #include "Core/Parameters/MixConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Graphics/Components/InteractiveSlider/FaderComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Mix/UI/MatrixCellComponent.h"
 #include "PluginProcessor.h"
@@ -76,6 +77,62 @@ public:
             const auto range = editable.getNormalisableRange();
             expectEquals(range.start, decay.getNormalisableRange().start);
             expectEquals(range.end, decay.getNormalisableRange().end);
+        }
+
+        beginTest("a fader's thumb stays inside its box at both ends of its travel");
+        {
+            AddictiveAudioProcessor processor;
+            ApvtsEditableParameter editable(parameterFor(processor, ParameterConfigs::ampEnvDecayID));
+
+            FaderComponent fader(ConfigKeys::ChannelStripFader, editable);
+            fader.setBounds(0, 0, 22, 156);
+
+            const float halfThumb = (float) ConfigFactory::getInstance().getFaderConfig(ConfigKeys::ChannelStripFader)
+                                                                        .getThumbHeight() * 0.5f;
+
+            expect(fader.thumbCentreFor(0.0f) + halfThumb <= 156.0f, "the thumb leaves the bottom edge");
+            expect(fader.thumbCentreFor(1.0f) - halfThumb >= 0.0f, "the thumb leaves the top edge");
+            expectWithinAbsoluteError(fader.thumbCentreFor(0.5f), 78.0f, 0.001f);
+        }
+
+        beginTest("a fader drag rises upward, Ctrl slows it, and a double-click resets as one gesture");
+        {
+            AddictiveAudioProcessor processor;
+            auto& decay = parameterFor(processor, ParameterConfigs::ampEnvDecayID);
+
+            ApvtsEditableParameter editable(decay);
+
+            FaderComponent fader(ConfigKeys::ChannelStripFader, editable);
+            fader.setBounds(0, 0, 22, 156);
+
+            const auto dragUp = [&](const juce::ModifierKeys extra)
+            {
+                decay.setValueNotifyingHost(0.5f);
+
+                const auto event = faderEvent(fader, { 11.0f, 80.0f }, { 11.0f, 60.0f },
+                                              extra.withFlags(juce::ModifierKeys::leftButtonModifier));
+                fader.mouseDrag(event);
+                fader.mouseUp(event);
+
+                return decay.getValue() - 0.5f;
+            };
+
+            const float plain = dragUp({});
+            const float fine = dragUp(juce::ModifierKeys(juce::ModifierKeys::ctrlModifier));
+
+            expect(plain > 0.0f, "dragging up did not raise the value");
+            expect(fine > 0.0f && fine < plain, "Ctrl did not slow the drag");
+
+            GestureSpy spy;
+            decay.addListener(&spy);
+
+            fader.mouseDoubleClick(faderEvent(fader, { 11.0f, 80.0f }, { 11.0f, 80.0f }, {}));
+
+            decay.removeListener(&spy);
+
+            expectEquals(spy.starts, 1);
+            expectEquals(spy.ends, 1);
+            expectWithinAbsoluteError(decay.getValue(), decay.getDefaultValue(), 0.0001f);
         }
 
         beginTest("the gesture calls reach the parameter");
@@ -449,6 +506,16 @@ private:
         auto editable = adapterFor(registry, watcher, handle, element);
 
         return editable.getTextForValue(editable.getValue(), 0);
+    }
+
+    /** An event on `fader` at `position`, for a press that began at `downPosition`. */
+    static juce::MouseEvent faderEvent(juce::Component& fader, const juce::Point<float> downPosition,
+                                       const juce::Point<float> position, const juce::ModifierKeys mods)
+    {
+        const auto now = juce::Time::getCurrentTime();
+
+        return { juce::Desktop::getInstance().getMainMouseSource(), position, mods, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f,
+                 &fader, &fader, now, downPosition, now, 1, false };
     }
 
     /** The parameter registered under `parameterID`, as a RangedAudioParameter. */

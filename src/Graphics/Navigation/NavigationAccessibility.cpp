@@ -50,8 +50,8 @@ namespace
     }
 }
 
-ParameterAccessibilityValue::ParameterAccessibilityValue(EditableParameter& parameterToRead)
-    : parameter(parameterToRead)
+ParameterAccessibilityValue::ParameterAccessibilityValue(EditableParameter& parameterToRead, juce::Component& componentToRepaint)
+    : parameter(parameterToRead), component(componentToRepaint)
 {
 }
 
@@ -73,6 +73,7 @@ juce::String ParameterAccessibilityValue::getCurrentValueAsString() const
 void ParameterAccessibilityValue::setValue(const double newValue)
 {
     NavigationStep::write(parameter, (float) juce::jlimit(0.0, 1.0, newValue));
+    component.repaint();
 }
 
 void ParameterAccessibilityValue::setValueAsString(const juce::String& newValue)
@@ -81,6 +82,7 @@ void ParameterAccessibilityValue::setValueAsString(const juce::String& newValue)
     const float plain = juce::jlimit(range.start, range.end, (float) newValue.getDoubleValue());
 
     NavigationStep::write(parameter, parameter.convertTo0to1(plain));
+    component.repaint();
 }
 
 juce::AccessibilityValueInterface::AccessibleValueRange ParameterAccessibilityValue::getRange() const
@@ -90,7 +92,7 @@ juce::AccessibilityValueInterface::AccessibleValueRange ParameterAccessibilityVa
 
 ParameterAccessibilityHandler::ParameterAccessibilityHandler(juce::Component& component, EditableParameter& parameterToRead)
     : juce::AccessibilityHandler(component, juce::AccessibilityRole::slider, {},
-                                 Interfaces { std::make_unique<ParameterAccessibilityValue>(parameterToRead) }),
+                                 Interfaces { std::make_unique<ParameterAccessibilityValue>(parameterToRead, component) }),
       parameter(parameterToRead)
 {
 }

@@ -20,6 +20,7 @@
 #include "Graphics/Configs/Components/ButtonTextConfig.h"
 #include "Graphics/Configs/Components/CurveEditorConfig.h"
 #include "Graphics/Configs/Components/ModulationRowConfig.h"
+#include "Graphics/Configs/Components/FaderConfig.h"
 #include "Graphics/Configs/Components/HeaderConfig.h"
 #include "Graphics/Configs/Components/KnobConfig.h"
 #include "Graphics/Configs/Components/ScrollBarHorizontalConfig.h"
@@ -164,6 +165,8 @@ public:
     [[nodiscard]] const EdgeConfig&                getEdgeConfig(ConfigKeys::EdgeType key);
     /** The HeaderConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const HeaderConfig&              getHeaderConfig(ConfigKeys::HeaderType key);
+    /** The FaderConfig registered for `key`. Throws if that key was never populated. */
+    [[nodiscard]] const FaderConfig&               getFaderConfig(ConfigKeys::FaderType key);
     /** The KnobConfig registered for `key`. Throws if that key was never populated. */
     [[nodiscard]] const KnobConfig&                getKnobConfig(ConfigKeys::KnobType key);
 
@@ -293,6 +296,8 @@ public:
     void setEdgeConfig(ConfigKeys::EdgeType key, const EdgeConfig& config);
     /** Registers or replaces `key`'s HeaderConfig. Existing references to it see the new value. */
     void setHeaderConfig(ConfigKeys::HeaderType key, const HeaderConfig& config);
+    /** Registers or replaces `key`'s FaderConfig. Existing references to it see the new value. */
+    void setFaderConfig(ConfigKeys::FaderType key, const FaderConfig& config);
     /** Registers or replaces `key`'s KnobConfig. Existing references to it see the new value. */
     void setKnobConfig(ConfigKeys::KnobType key, const KnobConfig& config);
 
@@ -401,6 +406,7 @@ private:
     std::map<ConfigKeys::ButtonTextType,          ButtonTextConfig>          buttonTextConfigs;
     std::map<ConfigKeys::EdgeType,                EdgeConfig>                edgeConfigs;
     std::map<ConfigKeys::HeaderType,              HeaderConfig>              headerConfigs;
+    std::map<ConfigKeys::FaderType,               FaderConfig>               faderConfigs;
     std::map<ConfigKeys::KnobType,                KnobConfig>                knobConfigs;
     std::map<ConfigKeys::ScrollBarHorizontalType, ScrollBarHorizontalConfig> scrollBarHorizontalConfigs;
     std::map<ConfigKeys::MenuDropdownType,        MenuDropdownConfig>        menuDropdownConfigs;

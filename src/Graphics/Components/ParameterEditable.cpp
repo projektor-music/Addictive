@@ -86,6 +86,12 @@ bool ParameterEditable::raiseParameterPopup()
     // widget being destroyed between a dismissal and the message loop getting to it.
     juce::Component::SafePointer<juce::Component> safeAnchor(component);
 
+    popup->onCommitted = [safeAnchor]
+    {
+        if (safeAnchor != nullptr)
+            safeAnchor->repaint();
+    };
+
     popup->onDismiss = [this, safeAnchor, keyboardMode]
     {
         juce::MessageManager::callAsync([this, safeAnchor, keyboardMode]

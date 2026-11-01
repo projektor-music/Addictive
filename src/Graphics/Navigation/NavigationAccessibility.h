@@ -23,8 +23,8 @@ class MenuDropdownComponent;
 class ParameterAccessibilityValue  : public juce::AccessibilityValueInterface
 {
 public:
-    /** `parameter` must outlive this. */
-    explicit ParameterAccessibilityValue(EditableParameter& parameter);
+    /** `parameter` and `component`, which repaints after a write here, must outlive this. */
+    ParameterAccessibilityValue(EditableParameter& parameter, juce::Component& component);
 
     [[nodiscard]] bool isReadOnly() const override { return false; }
 
@@ -45,6 +45,7 @@ public:
 
 private:
     EditableParameter& parameter;
+    juce::Component& component;
 };
 
 /** A slider-role handler for a control that edits an EditableParameter; its title falls back to the parameter's name. */

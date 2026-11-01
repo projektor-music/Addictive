@@ -53,6 +53,7 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - A handle is drawn at its true position on the line, over the frame if it sits on it, and is never pulled inward to draw whole.
 - A curve handle whose segment is too narrow to grab is hidden rather than drawn beside the line.
 - A plotted line's stroke stays inside its plot's outline at both ends of its range.
+- A fader's thumb stays wholly inside its box at both ends of its travel.
 - No child extends past its parent at the minimum, default or maximum window size.
 - A menu or popup opens in the direction that has room, and always fully inside the window.
 - A scrollbar is an overlay and never takes layout width, except under the modulator rack, whose cards leave a reserved strip for it.
