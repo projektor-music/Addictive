@@ -310,6 +310,33 @@ public:
             expect(! chain.isBypassed(2), "a removal left the bypass behind");
         }
 
+        beginTest("placing with a description seeds its defaults, and a removal clears the options");
+        {
+            AddictiveAudioProcessor processor;
+            auto& registry = processor.getParameterRegistry();
+            HarmonicChainState chain(processor.getDomainStateRegistry(), registry);
+
+            InsertDescription description;
+            description.parameters.push_back({ "One", 0.25f });
+            description.parameters.push_back({ "Two", 0.75f });
+
+            chain.setOption(1, 0, 3);
+            chain.setOption(1, 1, 2);
+            chain.place(1, 1, description);
+
+            expectWithinAbsoluteError(chain.readParams(1).values[0], 0.25f, 0.001f);
+            expectWithinAbsoluteError(chain.readParams(1).values[1], 0.75f, 0.001f);
+            expectEquals(chain.getOption(1, 0), 0, "placing left an option behind");
+
+            chain.setOption(1, 1, 2);
+            expectEquals(chain.readParams(1).options[1], 2);
+            expect(chain.getOption(1, insertOptionCount) == 0, "an out-of-range lane should read 0");
+
+            chain.remove(1);
+
+            expectEquals(chain.getOption(1, 1), 0, "a removal left an option behind");
+        }
+
         beginTest("both chain entries survive a preset round trip");
         {
             AddictiveAudioProcessor source;

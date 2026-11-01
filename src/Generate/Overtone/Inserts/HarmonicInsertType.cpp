@@ -19,6 +19,7 @@
 std::unique_ptr<juce::Component> ShippingInsertLibrary::createEditor(const int type,
                                                                      DomainStateRegistry& domainState,
                                                                      DomainStateWatcher& watcher,
+                                                                     ParameterRegistry&, ModulationUiState*, HarmonicChainState&,
                                                                      const int block, const int generator) const
 {
     if (! HarmonicInsertTypeInfo::isInLibrary(type))

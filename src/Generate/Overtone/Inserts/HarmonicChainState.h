@@ -16,6 +16,7 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Parameters/ParameterRegistry.h"
+#include "Generate/Overtone/Inserts/InsertLibrary.h"
 
 //==============================================================================
 /**
@@ -103,8 +104,17 @@ public:
     void place(int block, int insertType);
 
     /**
+        As place(), then writes `description`'s parameter defaults and clears the options.
+
+        @param block       The block's 0-based index.
+        @param insertType  The effect type to place, never emptyOccupant.
+        @param description What that type is.
+    */
+    void place(int block, int insertType, const InsertDescription& description);
+
+    /**
         Empties `block` and resets everything that block owned: its eight parameters, its three
-        target toggles and its bypass.
+        target toggles, its bypass and its options.
 
         The reset is the point. A depth is a property of the effect occupying the block, not of the
         block itself, so a depth outliving its effect would be an amount of nothing being applied --
@@ -190,6 +200,15 @@ public:
     /** Bypasses `block` or brings it back, keeping every setting; out of range does nothing. */
     void setBypassed(int block, bool bypassed);
 
+    /** Block `block`'s option in `lane`; 0 out of range. */
+    [[nodiscard]] int getOption(int block, int lane) const;
+
+    /** Sets it; out of range does nothing. */
+    void setOption(int block, int lane, int value);
+
+    /** Block `block`'s five parameter values and its options, for a preview or an editor graph. */
+    [[nodiscard]] InsertParams readParams(int block) const;
+
 private:
     /** True if `index` addresses a real block or position. */
     [[nodiscard]] static bool isInRange(int index) noexcept;
@@ -211,6 +230,7 @@ private:
     DomainStateRegistry::Handle targetEnableHandle;
     DomainStateRegistry::Handle phaseCyclesHandle;
     DomainStateRegistry::Handle bypassHandle;
+    DomainStateRegistry::Handle optionsHandle;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicChainState)
 };

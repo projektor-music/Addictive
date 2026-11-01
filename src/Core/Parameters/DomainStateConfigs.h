@@ -576,6 +576,15 @@ public:
     /** Whether each insert block is bypassed, as chainSlotCount elements. */
     static inline juce::String chainBypassID = "osc1_chain_bypass";
 
+    /** Each block's menu choices, chainSlotCount elements of stride chainOptionLanes, cleared by a removal. */
+    static inline juce::String chainOptionsID = "osc1_chain_options";
+
+    /** How many menu choices a block stores: type and slope lanes. */
+    static constexpr int chainOptionLanes = 2;
+
+    /** The largest value one menu choice may store. */
+    static constexpr float chainOptionMax = 31.0f;
+
     /**
         The largest number of control points one insert block's remap curve may hold.
 
@@ -1051,6 +1060,7 @@ public:
             declare(chainTargetEnableID, Kind::Bool, chainSlotCount, chainTargetCount, 1.0f, alwaysTrue);
             declare(chainPhaseCyclesID,  Kind::Bool, chainSlotCount, 1, 1.0f, alwaysZero);
             declare(chainBypassID,       Kind::Bool, chainSlotCount, 1, 1.0f, alwaysZero);
+            declare(chainOptionsID,      Kind::Int,  chainSlotCount, chainOptionLanes, chainOptionMax, alwaysZero);
 
             // Appended in a loop rather than written out five times, because the only thing that varies
             // between them is the block number in the ID -- the same call the automatable tier's forty

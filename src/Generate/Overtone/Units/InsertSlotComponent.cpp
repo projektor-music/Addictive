@@ -131,6 +131,7 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     occupantHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOccupantID));
     targetEnableHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainTargetEnableID));
     bypassHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainBypassID));
+    optionsHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOptionsID));
 
     picker = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getPickerKey()));
@@ -182,6 +183,11 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
 
     watcher.watch(this, targetEnableHandle, watchRateDivisor, [this] { refreshTogglesFromState(); });
     watcher.watch(this, bypassHandle, watchRateDivisor, [this] { refreshTogglesFromState(); });
+    watcher.watch(this, optionsHandle, watchRateDivisor, [this] { repaint(); });
+
+    for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
+        if (auto* parameter = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::insertParamID(generator, block, index)))
+            previewAttachments[(size_t) index] = std::make_unique<juce::ParameterAttachment>(*parameter, [this](float) { repaint(); });
 
     watchPreviewEntries();
 }
@@ -365,7 +371,7 @@ void InsertSlotComponent::openPicker()
     {
         // The id is the occupant value itself rather than a positional index, so a library that
         // gains or reorders types cannot silently place a different effect than the row named.
-        chain.place(block, id.getIntValue());
+        chain.place(block, id.getIntValue(), library.describe(id.getIntValue()));
         picker->hide();
         rebuildFace();
     });
@@ -450,7 +456,7 @@ void InsertSlotComponent::openExpandedEditor()
         return;
     }
 
-    auto editor = library.createEditor(occupant, domainState, watcher, block, generator);
+    auto editor = library.createEditor(occupant, domainState, watcher, registry, modulation, chain, block, generator);
 
     // Null exactly when the type declares no expanded editor, which is also when the button that
     // called this is hidden -- so this is a guard against the two disagreeing, not a normal path.
@@ -532,7 +538,7 @@ void InsertSlotComponent::paint(juce::Graphics& g)
         if (bypassed)
             g.beginTransparencyLayer(bypassedAlpha);
 
-        description.paintPreview(g, getPreviewBounds(), domainState, block, generator);
+        description.paintPreview(g, getPreviewBounds(), domainState, chain.readParams(block), block, generator);
 
         if (bypassed)
             g.endTransparencyLayer();

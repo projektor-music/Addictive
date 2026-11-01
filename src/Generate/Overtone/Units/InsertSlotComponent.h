@@ -312,6 +312,10 @@ private:
     DomainStateRegistry::Handle occupantHandle;
     DomainStateRegistry::Handle targetEnableHandle;
     DomainStateRegistry::Handle bypassHandle;
+    DomainStateRegistry::Handle optionsHandle;
+
+    // One per generic parameter, so a preview drawn from them repaints when one moves.
+    std::array<std::unique_ptr<juce::ParameterAttachment>, ParameterConfigs::insertParamCount> previewAttachments;
 
     // What the face was last built for. Compared against the chain on every watch tick, so a rebuild
     // happens on an actual occupant change rather than on every version bump.

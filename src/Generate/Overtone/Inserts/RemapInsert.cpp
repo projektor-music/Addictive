@@ -85,7 +85,7 @@ InsertDescription RemapInsert::describe()
     // Left empty on purpose. The curve IS this effect's control, so none of the block's five generic
     // parameters is claimed -- and a name here would put a depth-shaped control on the compact face
     // that drives nothing.
-    description.parameterNames = {};
+    description.parameters = {};
 
     description.paintPreview    = &paintPreview;
     description.previewWatchIds = &previewWatchIds;
@@ -112,7 +112,7 @@ juce::Point<float> RemapInsert::previewPointFor(const juce::Rectangle<int> area,
 }
 
 void RemapInsert::paintPreview(juce::Graphics& g, const juce::Rectangle<int> area,
-                               const DomainStateRegistry& state, const int block, const int generator)
+                               const DomainStateRegistry& state, const InsertParams&, const int block, const int generator)
 {
     if (area.isEmpty())
         return;

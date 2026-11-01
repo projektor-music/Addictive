@@ -115,7 +115,7 @@ public:
         @param generator the 0-based generator owning it.
     */
     static void paintPreview(juce::Graphics& g, juce::Rectangle<int> area,
-                             const DomainStateRegistry& state, int block, int generator);
+                             const DomainStateRegistry& state, const InsertParams& params, int block, int generator);
 
     /**
         This effect's preview depends on its own curve entry and nothing else.

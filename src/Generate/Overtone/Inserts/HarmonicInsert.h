@@ -17,6 +17,9 @@
 
 #include <array>
 
+/** How many menu choices a block stores: type and slope lanes. */
+inline constexpr int insertOptionCount = 2;
+
 //==============================================================================
 /**
     Which of the chain's three targets an effect is able to reach.
@@ -71,12 +74,41 @@ struct InsertDepths
     One block's five generic parameter values, in declaration order, each already normalised to 0..1.
 
     Generic because the block does not know what occupies it. The effect type maps these onto whatever
-    its own controls mean and says so through InsertDescription::parameterNames; nothing between the
+    its own controls mean and says so through InsertDescription::parameters; nothing between the
     host and the effect interprets them.
 */
 struct InsertParams
 {
     std::array<float, ParameterConfigs::insertParamCount> values {};
+
+    /** The block's menu choices, in lane order. */
+    std::array<int, insertOptionCount> options {};
+};
+
+//==============================================================================
+/** What one voice's insert needs to know; arrays run to `harmonicCount`, and a harmonic at 0 Hz is silent. */
+struct VoiceResponseInput
+{
+    const std::array<double, Constants::harmonicAmount>& harmonicHz;
+    int harmonicCount = 0;
+    double sampleRate = 44100.0;
+
+    /** The voice's pitch in MIDI notes. */
+    double note = 60.0;
+};
+
+//==============================================================================
+/** One insert's result for one voice. */
+struct VoiceResponse
+{
+    /** Multiplied into each harmonic's volume; they arrive at 1. */
+    std::array<float, Constants::harmonicAmount>& gains;
+
+    /** Added to each harmonic's phase, in cycles; they arrive at 0. */
+    std::array<float, Constants::harmonicAmount>& phases;
+
+    /** Added to each harmonic's onset, in cycles, read at note start only; they arrive at 0. */
+    std::array<float, Constants::harmonicAmount>& onsetCycles;
 };
 
 //==============================================================================
@@ -155,6 +187,23 @@ public:
     */
     virtual void apply(CookedArrays& arrays, const InsertDepths& depths,
                        const InsertParams& params) const noexcept = 0;
+
+    /** Whether this effect's response depends on the voice, which keeps it out of the shared cook's dirty check. */
+    [[nodiscard]] virtual bool respondsPerVoice() const noexcept { return false; }
+
+    /**
+        Folds this effect's response for one voice into `response`; audio thread, allocates nothing.
+
+        @param input    the voice's harmonics, as they stand at this block's position in the chain.
+        @param depths   this voice's depths, each already 0..1.
+        @param params   this voice's parameter values and this block's options.
+        @param response the arrays to fold into.
+    */
+    virtual void applyToVoice(const VoiceResponseInput& input, const InsertDepths& depths, const InsertParams& params,
+                              VoiceResponse& response) const noexcept
+    {
+        juce::ignoreUnused(input, depths, params, response);
+    }
 
 protected:
     /** Protected, because this class is only ever constructed as the base of a concrete effect. */

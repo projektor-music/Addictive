@@ -509,7 +509,7 @@ public:
             expect(description.targets.volume && description.targets.phase && description.targets.ratio,
                    "no face toggle should be greyed on a remap");
             expect(description.hasExpandedEditor, "a curve cannot be drawn on the compact face");
-            expect(description.parameterNames.isEmpty(),
+            expect(description.parameters.empty(),
                    "the curve is the control; none of the five generic parameters is used");
         }
 

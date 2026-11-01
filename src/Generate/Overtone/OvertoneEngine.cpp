@@ -81,6 +81,7 @@ OvertoneEngine::OvertoneEngine(const int generatorIndex, VoicePool& voicePool,
     chainTargetEnableHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainTargetEnableID));
     chainPhaseCyclesHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainPhaseCyclesID));
     chainBypassHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainBypassID));
+    chainOptionsHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOptionsID));
 
     for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
         insertCurveHandles[(size_t) block] = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::insertCurveID(block)));
@@ -112,7 +113,7 @@ OvertoneEngine::OvertoneEngine(const int generatorIndex, VoicePool& voicePool,
     outputAmpEnv = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputAmpEnv));
 
     jassert(chainOccupantHandle.isValid() && chainOrderHandle.isValid()
-            && chainTargetEnableHandle.isValid() && chainPhaseCyclesHandle.isValid() && chainBypassHandle.isValid());
+            && chainTargetEnableHandle.isValid() && chainPhaseCyclesHandle.isValid() && chainBypassHandle.isValid() && chainOptionsHandle.isValid());
     jassert(scaleKeyHandle.isValid() && scaleTypeHandle.isValid()
                 && scaleModeHandle.isValid() && scaleCoarseHandle.isValid()
                 && scaleFreqOffsetHandle.isValid());
@@ -149,6 +150,11 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
     // rather than the zeroes the members were built with.
     chainInputsChanged();
     recookArrays();
+}
+
+void OvertoneEngine::replaceInsert(const int block, const int type, std::unique_ptr<HarmonicInsert> insert)
+{
+    insertInstances[block][type - 1] = std::move(insert);
 }
 
 void OvertoneEngine::clear()
@@ -607,7 +613,8 @@ void OvertoneEngine::cookHarmonicArrays(CookedArrays& arrays,
                                        const std::array<InsertSlot, ParameterConfigs::insertBlockCount>& blocks,
                                        const std::array<int, ParameterConfigs::insertBlockCount>& order,
                                        const float phaseOffsetCycles,
-                                       const int harmonicCount) noexcept
+                                       const int harmonicCount,
+                                       std::array<std::array<float, Constants::harmonicAmount>, ParameterConfigs::insertBlockCount>* ratiosAtBlock) noexcept
 {
     // Walked by POSITION, reading which block sits there. Walking the blocks instead and asking
     // where each one sits would give the same answer only while the list is a permutation, and it
@@ -621,7 +628,19 @@ void OvertoneEngine::cookHarmonicArrays(CookedArrays& arrays,
 
         const auto& slot = blocks[block];
 
-        if (slot.insert == nullptr || slot.depths.areAllZero())
+        if (slot.insert == nullptr)
+            continue;
+
+        // Before the zero-depth skip, because a voice's modulation can raise a depth the shared read has at zero.
+        if (slot.insert->respondsPerVoice())
+        {
+            if (ratiosAtBlock != nullptr)
+                (*ratiosAtBlock)[(size_t) block] = arrays.ratios;
+
+            continue;
+        }
+
+        if (slot.depths.areAllZero())
             continue;
 
         slot.insert->apply(arrays, slot.depths, slot.params);
@@ -678,6 +697,7 @@ bool OvertoneEngine::chainInputsChanged()
     current.targetEnableVersion = domainState.getVersion(chainTargetEnableHandle);
     current.phaseCyclesVersion = domainState.getVersion(chainPhaseCyclesHandle);
     current.bypassVersion = domainState.getVersion(chainBypassHandle);
+    current.optionsVersion = domainState.getVersion(chainOptionsHandle);
 
     // The five curves, which are an effect's own state rather than the chain's -- but they are read
     // inside the cook, so a curve edit has to trigger one exactly as a depth change does. Without
@@ -689,8 +709,17 @@ bool OvertoneEngine::chainInputsChanged()
     // defaulted operator== over the whole struct and a flat run of floats is what makes that cheap.
     int slot = 0;
 
-    for (const auto& block : insertBlockParams)
+    for (int index = 0; index < ParameterConfigs::insertBlockCount; ++index)
     {
+        const auto& block = insertBlockParams[index];
+
+        // Left at 0, because each voice reads these for itself and they must never recook.
+        if (const auto* live = liveInsertFor(index); live != nullptr && live->respondsPerVoice())
+        {
+            slot += 3 + ParameterConfigs::insertParamCount;
+            continue;
+        }
+
         current.insertValues[slot++] = block.depthVolume.valueFor(ModulationRouter::voicelessIndex);
         current.insertValues[slot++] = block.depthPhase.valueFor(ModulationRouter::voicelessIndex);
         current.insertValues[slot++] = block.depthRatio.valueFor(ModulationRouter::voicelessIndex);
@@ -728,7 +757,26 @@ void OvertoneEngine::recookArrays()
 
     CookedArrays arrays { cookedVolumes, cookedPhases, cookedRatios, cookedOnsetCycles };
 
-    cookHarmonicArrays(arrays, readInsertBlocks(), readChainOrder(), phaseOffset, count);
+    cookedBlocks = readInsertBlocks();
+
+    const auto order = readChainOrder();
+
+    cookHarmonicArrays(arrays, cookedBlocks, order, phaseOffset, count, &ratiosAtBlock);
+
+    voiceBlockCount = 0;
+
+    for (const int block : order)
+        if (block >= 0 && block < ParameterConfigs::insertBlockCount)
+            if (const auto* insert = cookedBlocks[(size_t) block].insert; insert != nullptr && insert->respondsPerVoice())
+                voiceBlocks[(size_t) voiceBlockCount++] = block;
+
+    cookedHarmonicCount = 0;
+
+    for (int h = Constants::harmonicAmount; h > 0 && cookedHarmonicCount == 0; --h)
+        if (! juce::exactlyEqual(cookedVolumes[(size_t) h - 1], 0.0f))
+            cookedHarmonicCount = h;
+
+    ++cookGeneration;
 }
 
 const HarmonicInsert* OvertoneEngine::liveInsertFor(const int block) const noexcept
@@ -753,13 +801,7 @@ std::array<InsertSlot, ParameterConfigs::insertBlockCount> OvertoneEngine::readI
 
         blocks[block].insert = liveInsertFor(block);
 
-        // Read as booleans the way every other Bool entry is, with a > 0.5 test rather than an
-        // equality against 1.0 -- the storage is float and nothing rounds on write.
-        InsertTargets targets;
-
-        targets.volume = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetVolumeLane) >= 0.5f;
-        targets.phase  = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetPhaseLane)  >= 0.5f;
-        targets.ratio  = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetRatioLane)  >= 0.5f;
+        const auto targets = readTargets(block);
 
         blocks[block].depths = insertDepthsFrom(pointers.depthVolume.valueFor(ModulationRouter::voicelessIndex),
                                                 pointers.depthPhase.valueFor(ModulationRouter::voicelessIndex),
@@ -770,9 +812,25 @@ std::array<InsertSlot, ParameterConfigs::insertBlockCount> OvertoneEngine::readI
         for (int index = 0; index < ParameterConfigs::insertParamCount; ++index)
             blocks[block].params.values[index]
                 = pointers.params[index].valueFor(ModulationRouter::voicelessIndex);
+
+        for (int lane = 0; lane < insertOptionCount; ++lane)
+            blocks[block].params.options[(size_t) lane] = roundToInt(domainState.get(chainOptionsHandle, block, lane));
     }
 
     return blocks;
+}
+
+InsertTargets OvertoneEngine::readTargets(const int block) const noexcept
+{
+    // Read as booleans the way every other Bool entry is, with a > 0.5 test rather than an
+    // equality against 1.0 -- the storage is float and nothing rounds on write.
+    InsertTargets targets;
+
+    targets.volume = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetVolumeLane) >= 0.5f;
+    targets.phase  = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetPhaseLane)  >= 0.5f;
+    targets.ratio  = domainState.get(chainTargetEnableHandle, block, DomainStateConfigs::chainTargetRatioLane)  >= 0.5f;
+
+    return targets;
 }
 
 std::array<int, ParameterConfigs::insertBlockCount> OvertoneEngine::readChainOrder() const noexcept
@@ -807,6 +865,8 @@ void OvertoneEngine::applyCookedArraysToActiveNotes()
             note.ratios[h]  = cookedRatios[h];
         }
 
+        refreshVoiceResponse(note);
+
         // The one place this is set, and the reason retuneHarmonics() can afford to honour it: a
         // pitch drag calls that function too, and reseeding on every retune is exactly the click the
         // running-harmonic branch exists to prevent.
@@ -817,6 +877,97 @@ void OvertoneEngine::applyCookedArraysToActiveNotes()
         // about the pitch changed, only what sits on top of it".
         retuneHarmonics(note, tunedFrequencyOf(note));
     }
+}
+
+bool OvertoneEngine::refreshVoiceResponse(VoiceHarmonics& note) noexcept
+{
+    if (voiceBlockCount == 0)
+        return false;
+
+    const double fundamental = tunedFrequencyOf(note);
+    const double offset = (double) roundToInt(tuningParams.frequencyOffset.valueFor(note.voiceIndex));
+
+    bool stale = note.responseGeneration != cookGeneration
+                     || ! juce::exactlyEqual(note.responseFrequency, fundamental)
+                     || ! juce::exactlyEqual(note.responseOffset, offset);
+
+    for (int index = 0; index < voiceBlockCount; ++index)
+    {
+        const int block = voiceBlocks[(size_t) index];
+        const auto& pointers = insertBlockParams[block];
+
+        std::array<float, 3 + ParameterConfigs::insertParamCount> reads;
+
+        reads[0] = pointers.depthVolume.valueFor(note.voiceIndex);
+        reads[1] = pointers.depthPhase.valueFor(note.voiceIndex);
+        reads[2] = pointers.depthRatio.valueFor(note.voiceIndex);
+
+        for (int parameter = 0; parameter < ParameterConfigs::insertParamCount; ++parameter)
+            reads[(size_t) parameter + 3] = pointers.params[parameter].valueFor(note.voiceIndex);
+
+        if (reads != note.responseInputs[(size_t) block])
+        {
+            note.responseInputs[(size_t) block] = reads;
+            stale = true;
+        }
+    }
+
+    if (! stale)
+        return false;
+
+    note.responseGeneration = cookGeneration;
+    note.responseFrequency = fundamental;
+    note.responseOffset = offset;
+
+    const auto previousPhases = note.responsePhases;
+
+    note.responseGains.fill(1.0f);
+    note.responsePhases.fill(0.0f);
+    note.responseOnsets.fill(0.0f);
+
+    VoiceResponse response { note.responseGains, note.responsePhases, note.responseOnsets };
+
+    const bool fundamentalLocked = locksFundamentalToScale();
+    const double offsetRatio = offsetAsRatio(offset, fundamental);
+    const double pitch = fundamental > 0.0 ? 69.0 + 12.0 * std::log2(fundamental / 440.0) : 60.0;
+
+    const VoiceResponseInput input { responseHz, cookedHarmonicCount, sampleRate, pitch };
+
+    for (int index = 0; index < voiceBlockCount; ++index)
+    {
+        const int block = voiceBlocks[(size_t) index];
+        const auto& reads = note.responseInputs[(size_t) block];
+        const auto& slot = cookedBlocks[(size_t) block];
+
+        const auto depths = insertDepthsFrom(reads[0], reads[1], reads[2], readTargets(block), slot.depths.phaseCycles);
+
+        if (depths.areAllZero())
+            continue;
+
+        for (int h = 0; h < cookedHarmonicCount; ++h)
+        {
+            const double hz = fundamental * (ratiosAtBlock[(size_t) block][(size_t) h] + offsetFor(h, offsetRatio, fundamentalLocked));
+
+            responseHz[(size_t) h] = ! juce::exactlyEqual(cookedVolumes[(size_t) h], 0.0f) && hz > 0.0 && isBelowNyquist(hz, sampleRate) ? hz : 0.0;
+        }
+
+        InsertParams params = slot.params;
+
+        for (int parameter = 0; parameter < ParameterConfigs::insertParamCount; ++parameter)
+            params.values[(size_t) parameter] = reads[(size_t) parameter + 3];
+
+        slot.insert->applyToVoice(input, depths, params, response);
+    }
+
+    for (int h = 0; h < cookedHarmonicCount; ++h)
+    {
+        note.volumes[(size_t) h] = cookedVolumes[(size_t) h] * note.responseGains[(size_t) h];
+        note.phases[(size_t) h]  = rotatedPhaseCycles(cookedPhases[(size_t) h], cookedRatios[(size_t) h],
+                                                      note.phaseRoll + note.unisonRotationCycles)
+                                       + note.responsePhases[(size_t) h];
+    }
+
+    return previousPhases != note.responsePhases;
 }
 
 void OvertoneEngine::beginBlock()
@@ -842,6 +993,21 @@ void OvertoneEngine::beginBlock()
 void OvertoneEngine::beginSegment()
 {
     retuneNotesWhoseTuningMoved();
+
+    if (voiceBlockCount == 0)
+        return;
+
+    for (auto& note : voiceHarmonics)
+    {
+        if (! pool.voice(note.voiceIndex).isActive || ! note.isStarted)
+            continue;
+
+        if (refreshVoiceResponse(note))
+        {
+            note.phasesNeedReseed = true;
+            retuneHarmonics(note, note.frequency);
+        }
+    }
 }
 
 void OvertoneEngine::moveVoice(const int voice)
@@ -964,12 +1130,14 @@ void OvertoneEngine::initialiseNote(VoiceHarmonics& note)
         note.ratios[h]  = cookedRatios[h];
     }
 
+    refreshVoiceResponse(note);
+
     const double fundamental = tunedFrequencyOf(note);
 
     // At note start only: a cook reaching a sounding voice moves its phases but never restarts its onsets.
     for (int h = 0; h < Constants::harmonicAmount; ++h)
     {
-        note.onsetSamplesRemaining[h] = onsetSamplesFor(cookedOnsetCycles[h], fundamental * cookedRatios[h], sampleRate);
+        note.onsetSamplesRemaining[h] = onsetSamplesFor(cookedOnsetCycles[h] + note.responseOnsets[h], fundamental * cookedRatios[h], sampleRate);
         note.onsetPending = note.onsetPending || note.onsetSamplesRemaining[h] > 0;
     }
 

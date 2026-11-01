@@ -89,8 +89,8 @@ public:
             // Asked of the declaration itself rather than restated, so an entry added without a
             // line here fails this case instead of going unnoticed.
             expectEquals((int) DomainStateConfigs::createEntryDeclarations().size(),
-                         106 + DomainStateConfigs::chainSlotCount
-                             + (Constants::generatorSlotCount - 1) * (13 + DomainStateConfigs::chainSlotCount),
+                         107 + DomainStateConfigs::chainSlotCount
+                             + (Constants::generatorSlotCount - 1) * (14 + DomainStateConfigs::chainSlotCount),
                          "an entry was added or removed without this case being updated");
 
             expect(registry.resolve(DomainStateConfigs::generatorEntryID(2, DomainStateConfigs::oscMuteID)).isValid());

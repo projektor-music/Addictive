@@ -1084,6 +1084,10 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 
 *(settled 2026-10-18)* — An effect editor window's knob with its name and draggable value field below it.
 
+### Per-voice insert
+
+*(settled 2026-11-01)* — A harmonic effect whose response is computed per voice every 32 samples, multiplying volume and adding phase.
+
 ### Unison copy
 
 A voice's extra harmonic state for one output cell above count 1, drawn from one generator's bounded pool and detuned and panned by its place; `OvertoneEngine::startCopy`.

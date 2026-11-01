@@ -194,12 +194,18 @@ public:
         @param type        an occupant value; anything outside the library has no editor.
         @param domainState the registry the editor reads and writes its own entry in.
         @param watcher     what the editor polls so a preset load redraws it.
+        @param registry    holds the block's parameters.
+        @param modulation  what the editor's controls wire to, or null.
+        @param chain       the block's options.
         @param block       the 0-based insert block whose state the editor edits.
         @param generator   the 0-based generator owning that block.
     */
     [[nodiscard]] std::unique_ptr<juce::Component> createEditor(int type,
                                                                 DomainStateRegistry& domainState,
                                                                 DomainStateWatcher& watcher,
+                                                                ParameterRegistry& registry,
+                                                                ModulationUiState* modulation,
+                                                                HarmonicChainState& chain,
                                                                 int block, int generator) const override;
 
     /** @param type an occupant value; anything outside the library describes as nothing. */

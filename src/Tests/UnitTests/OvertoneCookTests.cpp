@@ -10,6 +10,8 @@
 
 #include <JuceHeader.h>
 
+#include <cmath>
+
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
@@ -310,6 +312,136 @@ public:
 
             renderOneNote(processor, bypassed);
             expect(matches(bypassed, empty, 1.0f), "A bypassed insert still reached the sound");
+        }
+
+        beginTest("a per-voice response reaches the voices and is computed only when an input moved");
+        {
+            AddictiveAudioProcessor processor;
+            VoiceStage stage(processor);
+
+            juce::AudioBuffer<float> plain, halved, scratch;
+
+            {
+                TestVoiceRig engine(processor.getParameterRegistry(), processor.getDomainStateRegistry(), processor.getModulationRouter());
+                prepare(engine);
+                render(engine, plain, midiWith({ noteOn(60) }));
+            }
+
+            stage.insertInto(processor, 0).gain = 0.5f;
+            stage.prepare();
+            render(stage.rig, halved, midiWith({ noteOn(60) }));
+
+            expect(matches(halved, plain, 0.5f), "The gain did not reach the voice");
+            expect(stage.voice->cookCalls == 0, "A per-voice insert ran in the shared cook");
+
+            const int calls = stage.voice->voiceCalls;
+
+            render(stage.rig, scratch, {});
+            render(stage.rig, scratch, {});
+
+            expectEquals(stage.voice->voiceCalls, calls, "An unchanged chunk computed a response");
+        }
+
+        beginTest("two voices at different pitches each get their own response");
+        {
+            AddictiveAudioProcessor processor;
+            VoiceStage stage(processor);
+
+            stage.insertInto(processor, 0);
+            stage.prepare();
+
+            juce::AudioBuffer<float> block;
+
+            render(stage.rig, block, midiWith({ noteOn(48), noteOn(72) }));
+
+            expectWithinAbsoluteError(stage.voice->lowestNote, 48.0, 0.001);
+            expectWithinAbsoluteError(stage.voice->highestNote, 72.0, 0.001);
+        }
+
+        beginTest("a ratio remap ahead of a per-voice block shows in its Hz, and one after it does not");
+        {
+            const auto secondHarmonicHz = [](const int position)
+            {
+                AddictiveAudioProcessor processor;
+                VoiceStage stage(processor);
+
+                stage.insertInto(processor, 1);
+
+                stage.rig.getEngine().replaceInsert(0, 1, std::make_unique<StubHarmonicInsert>(2.0f, 0.0f, InsertTargets { false, false, true }));
+                stage.chain.place(0, 1);
+                poseParameter(processor, ParameterConfigs::insertDepthRatioID(0), ParameterConfigs::insertDepthRatioMax);
+                stage.chain.moveBlockToPosition(0, position);
+
+                stage.prepare();
+
+                juce::AudioBuffer<float> block;
+
+                render(stage.rig, block, midiWith({ noteOn(60) }));
+
+                return stage.voice->secondHarmonicHz;
+            };
+
+            const double c4 = 440.0 * std::pow(2.0, -9.0 / 12.0);
+
+            expectWithinAbsoluteError(secondHarmonicHz(0), c4 * 4.0, 0.01);
+            expectWithinAbsoluteError(secondHarmonicHz(1), c4 * 2.0, 0.01);
+        }
+
+        beginTest("a response's phase reaches a voice, and a moved phase reaches a sounding one");
+        {
+            // One harmonic, so half a cycle is exactly a sign flip.
+            AddictiveAudioProcessor processor;
+            poseParameter(processor, ParameterConfigs::basicsCountID, 1.0f);
+
+            juce::AudioBuffer<float> upright, inverted, moved;
+
+            renderOneNote(processor, upright);
+
+            VoiceStage stage(processor);
+
+            auto& voice = stage.insertInto(processor, 0);
+            voice.phase = 0.5f;
+            stage.prepare();
+
+            render(stage.rig, inverted, midiWith({ noteOn(60) }));
+
+            expect(matches(inverted, upright, -1.0f), "Half a cycle of response phase did not invert the note");
+
+            // A depth moving is what a voice reads, so this block recomputes with the new phase.
+            voice.phase = 0.0f;
+            const float before = inverted.getSample(0, blockSize - 1);
+            poseParameter(processor, ParameterConfigs::insertDepthVolumeID(0), ParameterConfigs::insertDepthVolumeMax * 0.5f);
+
+            render(stage.rig, moved, {});
+
+            expect(std::abs(moved.getSample(0, 0) - before) > 0.01f, "A moved phase never reached the sounding voice");
+        }
+
+        beginTest("a response's onset delays a note start");
+        {
+            AddictiveAudioProcessor processor;
+            poseParameter(processor, ParameterConfigs::basicsCountID, 1.0f);
+
+            VoiceStage stage(processor);
+
+            stage.insertInto(processor, 0).onset = 2.0f;
+            stage.prepare();
+
+            juce::AudioBuffer<float> block;
+
+            render(stage.rig, block, midiWith({ noteOn(60) }));
+
+            // Two cycles of C4 is about 337 samples, of a 512-sample block.
+            expect(block.getMagnitude(0, 300) == 0.0f, "The onset did not delay the note");
+            expect(block.getMagnitude(345, 100) > 0.0f, "The note never started");
+
+            // A larger onset reaching a sounding note must not silence it.
+            stage.voice->onset = 1000.0f;
+            poseParameter(processor, ParameterConfigs::insertDepthVolumeID(0), ParameterConfigs::insertDepthVolumeMax * 0.5f);
+
+            render(stage.rig, block, {});
+
+            expect(block.getMagnitude(0, blockSize) > 0.0f, "An onset reached a sounding note");
         }
 
         beginTest("with no randomization two identical note-ons sound identical");
@@ -668,6 +800,40 @@ private:
     {
         return {};
     }
+
+    /** One rig with a chain, into which a case drops a StubVoiceInsert before preparing. */
+    struct VoiceStage
+    {
+        /** `processor` must outlive this. */
+        explicit VoiceStage(AddictiveAudioProcessor& processor)
+            : rig(processor.getParameterRegistry(), processor.getDomainStateRegistry(), processor.getModulationRouter()),
+              chain(processor.getDomainStateRegistry(), processor.getParameterRegistry())
+        {
+        }
+
+        /** Runs a StubVoiceInsert in `block`, at full volume depth, and returns it. */
+        StubVoiceInsert& insertInto(AddictiveAudioProcessor& processor, const int block)
+        {
+            auto insert = std::make_unique<StubVoiceInsert>();
+            voice = insert.get();
+
+            rig.getEngine().replaceInsert(block, 1, std::move(insert));
+            chain.place(block, 1);
+            poseParameter(processor, ParameterConfigs::insertDepthVolumeID(block), ParameterConfigs::insertDepthVolumeMax);
+
+            return *voice;
+        }
+
+        /** Prepares the rig, which cooks the chain. */
+        void prepare()
+        {
+            rig.prepareToPlay(sampleRate, blockSize, Constants::maxVoices);
+        }
+
+        TestVoiceRig rig;
+        HarmonicChainState chain;
+        StubVoiceInsert* voice = nullptr;
+    };
 
     /** The order list a fresh chain holds: block b at position b. */
     static std::array<int, ParameterConfigs::insertBlockCount> identityOrder()

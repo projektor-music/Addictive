@@ -632,3 +632,7 @@ On 2026-10-06 `readSample()` became `renderSegment()`, which renders each voice 
 **2026-10-31:** Note lifetime moved to `VoicePool`, and mute, polarity and clip moved from the sum to each voice, because the matrix is per voice.
 
 **2026-10-31:** Each engine reads its own generator's ids, and the Amp Env toggle lets a modulator take a generator off the anchor; the scale stays shared.
+
+## Per-voice stage (2026-11-01)
+
+A per-voice insert computes its response for each voice every chunk, so Hz, keytrack and per-note envelopes work; the shared cook with a harmonic-index cutoff was rejected because it steps at block rate and offers only full keytrack.

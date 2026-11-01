@@ -8,6 +8,7 @@
 
 #include <JuceHeader.h>
 
+#include <cmath>
 #include <functional>
 
 #include "Core/Parameters/ApvtsEditableParameter.h"
@@ -18,6 +19,7 @@
 #include "Core/Parameters/MixConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Generate/Overtone/Inserts/InsertParameterEditable.h"
 #include "Graphics/Components/InteractiveSlider/FaderComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Mix/UI/MatrixCellComponent.h"
@@ -133,6 +135,22 @@ public:
             expectEquals(spy.starts, 1);
             expectEquals(spy.ends, 1);
             expectWithinAbsoluteError(decay.getValue(), decay.getDefaultValue(), 0.0001f);
+        }
+
+        beginTest("a logarithmic insert parameter round-trips, and typed Hz land at their normalised value");
+        {
+            AddictiveAudioProcessor processor;
+            auto* parameter = processor.getParameterRegistry().getAudioProcessorValueTreeState()
+                                  .getParameter(ParameterConfigs::insertParamID(0, 0));
+
+            InsertParameterEditable editable(*parameter, { "Cutoff", 0.5f, ParameterFormats::Unit::Hertz, 20.0f, 20000.0f, true, 0 });
+
+            for (const float normalised : { 0.0f, 0.2f, 0.5f, 0.9f, 1.0f })
+                expectWithinAbsoluteError(editable.convertTo0to1(editable.displayValue(normalised)), normalised, 0.0001f);
+
+            // 1000 is 20 x 50, which is 20 x 1000^p at p = log(50) / log(1000).
+            expectWithinAbsoluteError(editable.convertTo0to1(1000.0f), std::log(50.0f) / std::log(1000.0f), 0.0001f);
+            expectEquals(editable.getNormalisableRange().end, 20000.0f);
         }
 
         beginTest("the gesture calls reach the parameter");

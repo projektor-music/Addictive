@@ -79,3 +79,36 @@ private:
     float offset;
     InsertTargets reachable;
 };
+
+//==============================================================================
+/** A test-only per-voice effect: it answers one set value per array, and records what each call was told. */
+class StubVoiceInsert : public HarmonicInsert
+{
+public:
+    /** Does nothing, as a per-voice effect must, but counts a call. */
+    void apply(CookedArrays&, const InsertDepths&, const InsertParams&) const noexcept override { ++cookCalls; }
+
+    [[nodiscard]] bool respondsPerVoice() const noexcept override { return true; }
+
+    /** Folds the set values in, and records the call. */
+    void applyToVoice(const VoiceResponseInput& input, const InsertDepths&, const InsertParams&,
+                      VoiceResponse& response) const noexcept override
+    {
+        ++voiceCalls;
+        lowestNote = juce::jmin(lowestNote, input.note);
+        highestNote = juce::jmax(highestNote, input.note);
+        secondHarmonicHz = input.harmonicHz[1];
+
+        for (int h = 0; h < input.harmonicCount; ++h)
+        {
+            response.gains[(size_t) h] *= gain;
+            response.phases[(size_t) h] += phase;
+            response.onsetCycles[(size_t) h] += onset;
+        }
+    }
+
+    float gain = 1.0f, phase = 0.0f, onset = 0.0f;
+
+    mutable int cookCalls = 0, voiceCalls = 0;
+    mutable double lowestNote = 1000.0, highestNote = -1000.0, secondHarmonicHz = 0.0;
+};

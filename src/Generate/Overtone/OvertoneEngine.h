@@ -113,6 +113,9 @@ public:
     */
     void prepareToPlay(double sampleRate, int samplesPerBlock, int maxNotes);
 
+    /** Swaps the instance `block` runs for occupant `type`, before prepareToPlay(), so a test can run an effect the library does not hold. */
+    void replaceInsert(int block, int type, std::unique_ptr<HarmonicInsert> insert);
+
     /** Resets every voice's harmonic state. Keeps its size. */
     void clear();
 
@@ -319,7 +322,8 @@ public:
                                    const std::array<InsertSlot, ParameterConfigs::insertBlockCount>& blocks,
                                    const std::array<int, ParameterConfigs::insertBlockCount>& order,
                                    float phaseOffsetCycles,
-                                   int harmonicCount) noexcept;
+                                   int harmonicCount,
+                                   std::array<std::array<float, Constants::harmonicAmount>, ParameterConfigs::insertBlockCount>* ratiosAtBlock = nullptr) noexcept;
 
     /**
         One note's phase roll, in cycles: `randomUnit` mapped onto a symmetric interval whose
@@ -548,6 +552,18 @@ private:
         */
         std::array<float, Constants::harmonicAmount> ratios{};
 
+        /** Each harmonic's per-voice insert response: gain, phase in cycles and onset in cycles. */
+        std::array<float, Constants::harmonicAmount> responseGains {}, responsePhases {}, responseOnsets {};
+
+        /** Each block's eight reads at the last refresh. */
+        std::array<std::array<float, 3 + ParameterConfigs::insertParamCount>, ParameterConfigs::insertBlockCount> responseInputs {};
+
+        /** The fundamental and Hz offset at the last refresh. */
+        double responseFrequency = 0.0, responseOffset = 0.0;
+
+        /** The cook the last refresh read, so a new cook recomputes. */
+        std::uint32_t responseGeneration = 0;
+
         std::array<double, Constants::harmonicAmount> recurrenceCoefficients{};
 
         std::array<double, Constants::harmonicAmount> lastSample{};
@@ -592,6 +608,9 @@ private:
 
     /** Empties the copy table and refills the free list. */
     void resetCopies();
+
+    /** Recomputes `note`'s response when any input moved and pushes it; returns whether its phases moved. */
+    bool refreshVoiceResponse(VoiceHarmonics& note) noexcept;
 
     /** The key, collection and rotation the three scale handles currently hold. Allocation-free. */
     [[nodiscard]] MusicalScale::Choice currentScaleChoice() const;
@@ -701,6 +720,9 @@ private:
         Audio thread. Allocates nothing.
     */
     [[nodiscard]] std::array<InsertSlot, ParameterConfigs::insertBlockCount> readInsertBlocks() const noexcept;
+
+    /** Which of `block`'s three targets are engaged. Audio thread; allocates nothing. */
+    [[nodiscard]] InsertTargets readTargets(int block) const noexcept;
 
     /** The order list as five block indices. Audio thread; allocates nothing. */
     [[nodiscard]] std::array<int, ParameterConfigs::insertBlockCount> readChainOrder() const noexcept;
@@ -815,6 +837,7 @@ private:
     DomainStateRegistry::Handle chainTargetEnableHandle;
     DomainStateRegistry::Handle chainPhaseCyclesHandle;
     DomainStateRegistry::Handle chainBypassHandle;
+    DomainStateRegistry::Handle chainOptionsHandle;
 
     DomainStateRegistry::Handle harmonicVolumeHandle;
     DomainStateRegistry::Handle harmonicPhaseHandle;
@@ -880,6 +903,25 @@ private:
     // How many of its own cycles each harmonic starts late, refilled with 0 before every chain walk.
     std::array<float, Constants::harmonicAmount> cookedOnsetCycles {};
 
+    /** The ratios as they stood at each per-voice block's position, written by the cook. */
+    std::array<std::array<float, Constants::harmonicAmount>, ParameterConfigs::insertBlockCount> ratiosAtBlock {};
+
+    /** The blocks holding a live per-voice insert, in chain order, rebuilt by the cook. */
+    std::array<int, ParameterConfigs::insertBlockCount> voiceBlocks {};
+    int voiceBlockCount = 0;
+
+    // What the last cook read, so a refresh has each block's instance and options without reading them again.
+    std::array<InsertSlot, ParameterConfigs::insertBlockCount> cookedBlocks {};
+
+    /** One past the highest harmonic the cook left sounding. */
+    int cookedHarmonicCount = 0;
+
+    /** Bumped by every cook, so each voice knows its response is stale. */
+    std::uint32_t cookGeneration = 0;
+
+    // Scratch for one refresh.
+    std::array<double, Constants::harmonicAmount> responseHz {};
+
     /**
         Everything the cook reads, snapshotted so a change can be detected without recooking.
 
@@ -913,6 +955,7 @@ private:
         std::uint32_t targetEnableVersion = 0;
         std::uint32_t phaseCyclesVersion = 0;
         std::uint32_t bypassVersion = 0;
+        std::uint32_t optionsVersion = 0;
         std::array<float, ParameterConfigs::insertBlockCount
                           * (3 + ParameterConfigs::insertParamCount)> insertValues {};
 

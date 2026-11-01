@@ -34,7 +34,7 @@ struct StubPreview
 {
     /** Records the call and fills the band, so a screenshot of one is visibly not blank. */
     static void paint(juce::Graphics& g, const juce::Rectangle<int> area,
-                      const DomainStateRegistry& state, const int block, int)
+                      const DomainStateRegistry& state, const InsertParams&, const int block, int)
     {
         juce::ignoreUnused(state);
 
@@ -152,6 +152,7 @@ public:
     [[nodiscard]] std::unique_ptr<juce::Component> createEditor(const int type,
                                                                 DomainStateRegistry& domainState,
                                                                 DomainStateWatcher& watcher,
+                                                                ParameterRegistry&, ModulationUiState*, HarmonicChainState&,
                                                                 const int block, int) const override
     {
         juce::ignoreUnused(domainState, watcher, block);

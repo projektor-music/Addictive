@@ -116,3 +116,7 @@ version that was wrong is the one a future session would naturally propose again
 - [`src/Tests/UnitTests/StubHarmonicInsert.h`](src/Tests/UnitTests/StubHarmonicInsert.h)
 
 **Onsets in the cooked arrays (2026-10-29).** `CookedArrays` carries an onset array and `InsertDepths` a `phaseCycles` flag, so an effect can delay a harmonic's start instead of only reshaping its phase.
+
+## Per-voice response (2026-11-01)
+
+A response multiplies volume and adds phase, so it commutes with shared inserts and honours chain order through a snapshot of the ratios.

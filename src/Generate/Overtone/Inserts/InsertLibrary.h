@@ -14,10 +14,28 @@
 
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
+#include "Core/Parameters/ParameterFormats.h"
+#include "Core/Parameters/ParameterRegistry.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 
 #include <memory>
+#include <utility>
 #include <vector>
+
+class HarmonicChainState;
+class ModulationUiState;
+
+//==============================================================================
+/** One generic parameter as an editor shows it. */
+struct InsertParamSpec
+{
+    juce::String name;
+    float defaultValue = 0.0f;
+    ParameterFormats::Unit unit = ParameterFormats::Unit::Normalised;
+    float displayMin = 0.0f, displayMax = 1.0f;
+    bool logarithmic = false;
+    int decimals = 2;
+};
 
 //==============================================================================
 /**
@@ -49,11 +67,13 @@ struct InsertDescription
         @param g     the graphics context, already clipped to the slot.
         @param area  the band to paint into, in the slot's own coordinates.
         @param state the domain-state registry holding this effect's own entries.
+        @param params the block's parameter values and options.
         @param block the 0-based insert block this face is showing.
         @param generator the 0-based generator this face belongs to.
     */
     using PreviewPainter = void (*)(juce::Graphics& g, juce::Rectangle<int> area,
-                                    const DomainStateRegistry& state, int block, int generator);
+                                    const DomainStateRegistry& state, const InsertParams& params,
+                                    int block, int generator);
 
     /**
         The domain-state entry IDs the preview depends on, for block `block`.
@@ -83,8 +103,14 @@ struct InsertDescription
     */
     bool hasExpandedEditor = false;
 
-    /** Display names for whichever of the block's five generic parameters the effect uses. */
-    juce::StringArray parameterNames;
+    /** Whichever of the block's five generic parameters the effect uses, in row order. */
+    std::vector<InsertParamSpec> parameters;
+
+    /** The stored values and labels option `lane` offers given lane 0's value; null when the effect has no menus. */
+    std::vector<std::pair<int, juce::String>> (*optionChoices)(int lane, int firstOption) = nullptr;
+
+    /** Whether the editor adds a knob for the phase depth, named Amount. */
+    bool showsPhaseDepth = false;
 
     /** How this effect draws itself on the compact face, or null for an empty band. */
     PreviewPainter paintPreview = nullptr;
@@ -145,12 +171,18 @@ public:
         @param domainState the registry an editor reads and writes its own per-block entry in. Must
                            outlive the editor.
         @param watcher     what an editor polls so a preset load redraws it. Must outlive the editor.
+        @param registry    holds the block's parameters. Must outlive the editor.
+        @param modulation  what the editor's controls wire to, or null. Must outlive the editor.
+        @param chain       the block's options. Must outlive the editor.
         @param block       the 0-based insert block whose state the editor edits.
         @param generator   the 0-based generator owning that block.
     */
     [[nodiscard]] virtual std::unique_ptr<juce::Component> createEditor(int type,
                                                                         DomainStateRegistry& domainState,
                                                                         DomainStateWatcher& watcher,
+                                                                        ParameterRegistry& registry,
+                                                                        ModulationUiState* modulation,
+                                                                        HarmonicChainState& chain,
                                                                         int block, int generator) const = 0;
 
     /**

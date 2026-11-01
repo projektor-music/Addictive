@@ -102,6 +102,7 @@ public:
     }
 
     [[nodiscard]] const AudioTap& getOutputTap() const noexcept { return engine.getOutputTap(); }
+    [[nodiscard]] OvertoneEngine& getEngine() noexcept { return engine; }
     [[nodiscard]] AmpEnvelopeSource& getAmpEnvelopeSource() noexcept { return pool.getAmpEnvelopeSource(); }
     [[nodiscard]] int getStealCountThisBlock() const noexcept { return pool.getStealCountThisBlock(); }
     [[nodiscard]] const std::atomic<int>& getLastTriggeredNote() const noexcept { return pool.getLastTriggeredNote(); }
