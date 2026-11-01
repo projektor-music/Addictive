@@ -123,3 +123,17 @@ Opens the effect's full editor in its own window.
 ### Expert
 
 Open the full editor to draw the effect's curve precisely while hearing it on a held note.
+
+## Bypass {#insertSlot.bypass}
+
+### Beginner
+
+The power button in the header; turns the effect off without losing any of its settings.
+
+### Advanced
+
+*Advanced notes are still to be written.*
+
+### Expert
+
+A bypassed slot cooks exactly as an empty one does, keeps its place in the chain, and returns unchanged when the button is released.

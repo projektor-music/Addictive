@@ -148,3 +148,7 @@ Known issues records the addition.
 - [`src/Tests/UnitTests/EffectsStripStateTests.cpp`](src/Tests/UnitTests/EffectsStripStateTests.cpp)
 
 **Phase Cycles toggle (2026-10-29).** Each block carries a Phase Cycles flag, off by default and written off again on place() and remove(), so a newly placed effect never inherits its predecessor's choice.
+
+## Bypass (2026-11-01)
+
+A bypass is block state, so it follows a reorder, and a removal clears it.

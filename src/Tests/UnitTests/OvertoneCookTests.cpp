@@ -10,9 +10,12 @@
 
 #include <JuceHeader.h>
 
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Generate/Overtone/Inserts/HarmonicChainState.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
+#include "Generate/Overtone/Inserts/HarmonicInsertType.h"
 #include "Generate/Overtone/OvertoneEngine.h"
 #include "Tests/UnitTests/TestVoiceRig.h"
 #include "Generate/Overtone/WaveformReconstruction.h"
@@ -279,6 +282,34 @@ public:
 
             expect(matches(inverted, upright, -1.0f),
                    "Half a cycle of phase offset did not invert a single-harmonic note");
+        }
+
+        beginTest("a bypassed insert renders exactly what an empty block renders");
+        {
+            AddictiveAudioProcessor processor;
+            auto& domainState = processor.getDomainStateRegistry();
+
+            DrawableCurve curve;
+            curve.movePoint(0, 0.0f, 0.0f);
+            curve.movePoint(1, 1.0f, 1.0f);
+            curve.writeTo(domainState, domainState.resolve(DomainStateConfigs::insertCurveID(0)));
+
+            poseParameter(processor, ParameterConfigs::insertDepthVolumeID(0), ParameterConfigs::insertDepthVolumeMax);
+
+            juce::AudioBuffer<float> empty, live, bypassed;
+
+            renderOneNote(processor, empty);
+
+            HarmonicChainState chain(domainState, processor.getParameterRegistry());
+            chain.place(0, (int) HarmonicInsertTypeInfo::Type::Remap);
+
+            renderOneNote(processor, live);
+            expect(! matches(live, empty, 1.0f), "The live insert changed nothing, so this case proves nothing");
+
+            chain.setBypassed(0, true);
+
+            renderOneNote(processor, bypassed);
+            expect(matches(bypassed, empty, 1.0f), "A bypassed insert still reached the sound");
         }
 
         beginTest("with no randomization two identical note-ons sound identical");

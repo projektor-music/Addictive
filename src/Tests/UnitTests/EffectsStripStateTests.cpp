@@ -289,6 +289,27 @@ public:
                        "a disengaged target outlived the effect that disengaged it");
         }
 
+        beginTest("a bypass survives a reorder, stays on its block, and a removal clears it");
+        {
+            AddictiveAudioProcessor processor;
+            HarmonicChainState chain(processor.getDomainStateRegistry(), processor.getParameterRegistry());
+
+            chain.place(2, 1);
+            chain.setBypassed(2, true);
+
+            expect(chain.isBypassed(2));
+            expect(! chain.isBypassed(1), "a bypass reached another block");
+
+            chain.moveBlockToPosition(2, 0);
+
+            expect(chain.isBypassed(2), "a reorder lost the bypass");
+            expectEquals(chain.getOccupant(2), 1);
+
+            chain.remove(2);
+
+            expect(! chain.isBypassed(2), "a removal left the bypass behind");
+        }
+
         beginTest("both chain entries survive a preset round trip");
         {
             AddictiveAudioProcessor source;

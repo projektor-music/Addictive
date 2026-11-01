@@ -80,6 +80,7 @@ OvertoneEngine::OvertoneEngine(const int generatorIndex, VoicePool& voicePool,
     chainOrderHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOrderID));
     chainTargetEnableHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainTargetEnableID));
     chainPhaseCyclesHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainPhaseCyclesID));
+    chainBypassHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainBypassID));
 
     for (int block = 0; block < ParameterConfigs::insertBlockCount; ++block)
         insertCurveHandles[(size_t) block] = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::insertCurveID(block)));
@@ -111,7 +112,7 @@ OvertoneEngine::OvertoneEngine(const int generatorIndex, VoicePool& voicePool,
     outputAmpEnv = router.readFor(ModulationTargets::generatorTarget(generator, ModTarget::Osc1_OutputAmpEnv));
 
     jassert(chainOccupantHandle.isValid() && chainOrderHandle.isValid()
-            && chainTargetEnableHandle.isValid() && chainPhaseCyclesHandle.isValid());
+            && chainTargetEnableHandle.isValid() && chainPhaseCyclesHandle.isValid() && chainBypassHandle.isValid());
     jassert(scaleKeyHandle.isValid() && scaleTypeHandle.isValid()
                 && scaleModeHandle.isValid() && scaleCoarseHandle.isValid()
                 && scaleFreqOffsetHandle.isValid());
@@ -676,6 +677,7 @@ bool OvertoneEngine::chainInputsChanged()
     current.orderVersion    = domainState.getVersion(chainOrderHandle);
     current.targetEnableVersion = domainState.getVersion(chainTargetEnableHandle);
     current.phaseCyclesVersion = domainState.getVersion(chainPhaseCyclesHandle);
+    current.bypassVersion = domainState.getVersion(chainBypassHandle);
 
     // The five curves, which are an effect's own state rather than the chain's -- but they are read
     // inside the cook, so a curve edit has to trigger one exactly as a depth change does. Without
@@ -733,7 +735,7 @@ const HarmonicInsert* OvertoneEngine::liveInsertFor(const int block) const noexc
 {
     const int occupant = roundToInt(domainState.get(chainOccupantHandle, block));
 
-    if (! HarmonicInsertTypeInfo::isInLibrary(occupant))
+    if (! HarmonicInsertTypeInfo::isInLibrary(occupant) || domainState.get(chainBypassHandle, block) >= 0.5f)
         return nullptr;
 
     // The occupant counts from one because zero means empty, where the instance array counts from

@@ -814,6 +814,7 @@ private:
     DomainStateRegistry::Handle chainOrderHandle;
     DomainStateRegistry::Handle chainTargetEnableHandle;
     DomainStateRegistry::Handle chainPhaseCyclesHandle;
+    DomainStateRegistry::Handle chainBypassHandle;
 
     DomainStateRegistry::Handle harmonicVolumeHandle;
     DomainStateRegistry::Handle harmonicPhaseHandle;
@@ -911,6 +912,7 @@ private:
         std::uint32_t orderVersion = 0;
         std::uint32_t targetEnableVersion = 0;
         std::uint32_t phaseCyclesVersion = 0;
+        std::uint32_t bypassVersion = 0;
         std::array<float, ParameterConfigs::insertBlockCount
                           * (3 + ParameterConfigs::insertParamCount)> insertValues {};
 

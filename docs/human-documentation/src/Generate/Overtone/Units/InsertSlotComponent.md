@@ -331,3 +331,7 @@ An occupied slot with an expanded editor shows a pop-out button in its preview b
 ## Header button order (2026-10-31)
 
 The pop-out sits left of the slot menu and takes the header button style, at the developer's request after the testing round.
+
+## Bypass (2026-11-01)
+
+An occupied slot gets a bypass that keeps its settings, dimming its preview and depth row, and the lit button states it.

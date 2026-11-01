@@ -32,6 +32,12 @@ namespace
     // Phosphor's arrow-square-out, the common "open in new window" symbol (res/Fonts/Icon.otf).
     constexpr juce::juce_wchar iconPopOut = 0xE5DE;
 
+    // Phosphor's power, the same glyph an effect face's bypass carries.
+    constexpr juce::juce_wchar iconPower = 0xE3DA;
+
+    /** How strongly a bypassed slot draws its preview and depth row. */
+    constexpr float bypassedAlpha = 0.4f;
+
     // Phosphor's list, the same glyph a floating window's menu button carries.
     constexpr juce::juce_wchar iconMenu = 0xE2F0;
 
@@ -124,6 +130,7 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
 
     occupantHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOccupantID));
     targetEnableHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainTargetEnableID));
+    bypassHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainBypassID));
 
     picker = std::make_unique<MenuListComponent>(
         ConfigFactory::getInstance().getMenuDropdownConfig(config.getPickerKey()));
@@ -157,6 +164,12 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     popOutButton->setTitle("Pop Out");
     ManualAnchor::set(*popOutButton, ManualAnchors::insertSlotPopOut);
 
+    bypassButton = std::make_unique<ButtonTextComponent>(ConfigKeys::EffectFaceBypassButton,
+                                                         juce::String::charToString(iconPower).toStdString());
+    bypassButton->setTitle("Bypass");
+    bypassButton->onToggle = [this](const bool on) { chain.setBypassed(block, on); refreshTogglesFromState(); };
+    ManualAnchor::set(*bypassButton, ManualAnchors::insertSlotBypass);
+
     rebuildFace();
 
     // Both entries are watched, because both change from outside this slot: a preset load rewrites
@@ -168,6 +181,7 @@ InsertSlotComponent::InsertSlotComponent(const ConfigKeys::InsertSlotType key,
     });
 
     watcher.watch(this, targetEnableHandle, watchRateDivisor, [this] { refreshTogglesFromState(); });
+    watcher.watch(this, bypassHandle, watchRateDivisor, [this] { refreshTogglesFromState(); });
 
     watchPreviewEntries();
 }
@@ -284,7 +298,7 @@ void InsertSlotComponent::rebuildFace()
 
         if (strip != nullptr)
         {
-            std::vector<juce::Component*> accessories;
+            std::vector<juce::Component*> accessories { bypassButton.get() };
 
             // Only for an effect with an editor to open, so the header holds no button that does nothing.
             if (description.hasExpandedEditor && layer != nullptr)
@@ -308,6 +322,21 @@ void InsertSlotComponent::refreshTogglesFromState()
         if (auto* toggle = toggles[(size_t) index].get())
             toggle->setToggleState(chain.isTargetEnabled(block, targetAt(index)),
                                    juce::dontSendNotification);
+
+    const bool bypassed = chain.isBypassed(block);
+
+    bypassButton->setToggleState(bypassed, juce::dontSendNotification);
+
+    for (size_t index = 0; index < (size_t) columnCount; ++index)
+    {
+        if (auto* toggle = toggles[index].get())
+            toggle->setAlpha(bypassed ? bypassedAlpha : 1.0f);
+
+        if (auto* depth = depths[index].get())
+            depth->setAlpha(bypassed ? bypassedAlpha : 1.0f);
+    }
+
+    repaint();
 }
 
 void InsertSlotComponent::openPicker()
@@ -497,7 +526,17 @@ void InsertSlotComponent::paint(juce::Graphics& g)
     // Null for an effect with nothing to draw yet, which leaves the band empty rather than switching
     // to a second layout -- it is still there and still the click target.
     if (description.paintPreview != nullptr)
+    {
+        const bool bypassed = chain.isBypassed(block);
+
+        if (bypassed)
+            g.beginTransparencyLayer(bypassedAlpha);
+
         description.paintPreview(g, getPreviewBounds(), domainState, block, generator);
+
+        if (bypassed)
+            g.endTransparencyLayer();
+    }
 
     const auto depthRow = getDepthRowBounds();
 

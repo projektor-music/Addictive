@@ -54,7 +54,7 @@
     slot has nothing else to click for the surrounding area to collide with.
 
     **The occupied face is three bands: header, preview, depth row.** The header carries the effect's
-    name, its pop-out, its slot menu and its remove button; the preview is the effect's own picture of
+    name, its bypass, its pop-out, its slot menu and its remove button; the preview is the effect's own picture of
     what it is doing; the depth row is a toggle and a draggable amount per supported target, across the
     bottom. The preview absorbs every pixel of slack, because it is the only band whose usefulness
     grows with height.
@@ -218,7 +218,7 @@ private:
     */
     void rebuildFace();
 
-    /** Pushes the three toggles' visual state back to what the chain currently holds. */
+    /** Pushes the three toggles, the bypass and the bypassed dimming back to what the chain currently holds. */
     void refreshTogglesFromState();
 
     /** Opens the effect list, anchored on the dummy square so it opens beside it rather than over it. */
@@ -311,6 +311,7 @@ private:
 
     DomainStateRegistry::Handle occupantHandle;
     DomainStateRegistry::Handle targetEnableHandle;
+    DomainStateRegistry::Handle bypassHandle;
 
     // What the face was last built for. Compared against the chain on every watch tick, so a rebuild
     // happens on an actual occupant change rather than on every version bump.
@@ -340,6 +341,9 @@ private:
 
     // Shown only over an occupant with an expanded editor; the keyboard's way into that editor, since a key cannot click the band.
     std::unique_ptr<ButtonIconComponent> popOutButton;
+
+    // Owned here for the slot's life and parented to the header while the slot is occupied.
+    std::unique_ptr<ButtonTextComponent> bypassButton;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (InsertSlotComponent)
 };

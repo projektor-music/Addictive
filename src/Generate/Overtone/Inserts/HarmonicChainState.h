@@ -103,8 +103,8 @@ public:
     void place(int block, int insertType);
 
     /**
-        Empties `block` and resets everything that block owned: its eight parameters and its three
-        target toggles.
+        Empties `block` and resets everything that block owned: its eight parameters, its three
+        target toggles and its bypass.
 
         The reset is the point. A depth is a property of the effect occupying the block, not of the
         block itself, so a depth outliving its effect would be an amount of nothing being applied --
@@ -184,6 +184,12 @@ public:
     /** Turns block `block`'s Phase Cycles toggle on or off; out of range does nothing. */
     void setPhaseCyclesOn(int block, bool on);
 
+    /** Whether `block` is bypassed; false out of range. */
+    [[nodiscard]] bool isBypassed(int block) const;
+
+    /** Bypasses `block` or brings it back, keeping every setting; out of range does nothing. */
+    void setBypassed(int block, bool bypassed);
+
 private:
     /** True if `index` addresses a real block or position. */
     [[nodiscard]] static bool isInRange(int index) noexcept;
@@ -204,6 +210,7 @@ private:
     DomainStateRegistry::Handle orderHandle;
     DomainStateRegistry::Handle targetEnableHandle;
     DomainStateRegistry::Handle phaseCyclesHandle;
+    DomainStateRegistry::Handle bypassHandle;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicChainState)
 };

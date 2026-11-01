@@ -573,6 +573,9 @@ public:
     /** Whether each insert block's remap delays harmonics by whole cycles instead of wrapping its phase, as chainSlotCount elements. */
     static inline juce::String chainPhaseCyclesID = "osc1_chain_phase_cycles";
 
+    /** Whether each insert block is bypassed, as chainSlotCount elements. */
+    static inline juce::String chainBypassID = "osc1_chain_bypass";
+
     /**
         The largest number of control points one insert block's remap curve may hold.
 
@@ -1047,6 +1050,7 @@ public:
             declare(chainOrderID,        Kind::Int,  chainSlotCount, 1, (float) chainSlotCount - 1.0f, identityOrder);
             declare(chainTargetEnableID, Kind::Bool, chainSlotCount, chainTargetCount, 1.0f, alwaysTrue);
             declare(chainPhaseCyclesID,  Kind::Bool, chainSlotCount, 1, 1.0f, alwaysZero);
+            declare(chainBypassID,       Kind::Bool, chainSlotCount, 1, 1.0f, alwaysZero);
 
             // Appended in a loop rather than written out five times, because the only thing that varies
             // between them is the block number in the ID -- the same call the automatable tier's forty

@@ -29,7 +29,8 @@ HarmonicChainState::HarmonicChainState(DomainStateRegistry& domainStateRegistry,
       occupantHandle(domainStateRegistry.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOccupantID))),
       orderHandle(domainStateRegistry.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOrderID))),
       targetEnableHandle(domainStateRegistry.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainTargetEnableID))),
-      phaseCyclesHandle(domainStateRegistry.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainPhaseCyclesID)))
+      phaseCyclesHandle(domainStateRegistry.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainPhaseCyclesID))),
+      bypassHandle(domainStateRegistry.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainBypassID)))
 {
 }
 
@@ -73,6 +74,7 @@ void HarmonicChainState::remove(const int block)
         domainState.set(targetEnableHandle, block, 1.0f, lane);
 
     domainState.set(phaseCyclesHandle, block, 0.0f);
+    domainState.set(bypassHandle, block, 0.0f);
 }
 
 bool HarmonicChainState::isPhaseCyclesOn(const int block) const
@@ -89,6 +91,22 @@ void HarmonicChainState::setPhaseCyclesOn(const int block, const bool on)
         return;
 
     domainState.set(phaseCyclesHandle, block, on ? 1.0f : 0.0f);
+}
+
+bool HarmonicChainState::isBypassed(const int block) const
+{
+    if (! isInRange(block))
+        return false;
+
+    return domainState.get(bypassHandle, block) >= 0.5f;
+}
+
+void HarmonicChainState::setBypassed(const int block, const bool bypassed)
+{
+    if (! isInRange(block))
+        return;
+
+    domainState.set(bypassHandle, block, bypassed ? 1.0f : 0.0f);
 }
 
 bool HarmonicChainState::isTargetEnabled(const int block, const Target target) const
