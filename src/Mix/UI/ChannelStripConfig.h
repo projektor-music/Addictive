@@ -19,9 +19,10 @@ class ChannelStripConfig
 {
 public:
     /**
-        @param knobKey        Key for the Volume and Width knobs.
+        @param faderKey       Key for the Volume fader.
+        @param knobKey        Key for the Width knob.
         @param panKnobKey     Key for the centre-out Pan knob.
-        @param readoutKey     Key for a knob's value readout.
+        @param readoutKey     Key for a control's value readout.
         @param titleKey       Key for the strip's title.
         @param labelKey       Key for a knob's label.
         @param toggleKey      Key for Mute and Solo.
@@ -40,19 +41,25 @@ public:
         @param meterGap       Pixels left of the meter.
         @param stripGap       Pixels between two strips.
         @param topGap         Pixels between the matrix and the strips.
+        @param faderHeight    The fader's and the meter's height.
+        @param volumeColumnWidth The width holding fader, gap and meter.
+        @param stripWidth     One strip's width.
     */
-    ChannelStripConfig(ConfigKeys::KnobType knobKey, ConfigKeys::KnobType panKnobKey, ConfigKeys::TextLabelDraggableType readoutKey,
+    ChannelStripConfig(ConfigKeys::FaderType faderKey, ConfigKeys::KnobType knobKey, ConfigKeys::KnobType panKnobKey, ConfigKeys::TextLabelDraggableType readoutKey,
                        ConfigKeys::TextLabelStaticType titleKey, ConfigKeys::TextLabelStaticType labelKey, ConfigKeys::ButtonTextType toggleKey,
                        ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey, ConfigKeys::StateColorType meterKey,
                        int padding, int columnWidth, int knobHeight, int labelHeight, int readoutHeight, int toggleHeight,
-                       int titleHeight, int rowGap, int meterWidth, int meterGap, int stripGap, int topGap)
-        : knobKey(knobKey), panKnobKey(panKnobKey), readoutKey(readoutKey), titleKey(titleKey), labelKey(labelKey), toggleKey(toggleKey),
+                       int titleHeight, int rowGap, int meterWidth, int meterGap, int stripGap, int topGap,
+                       int faderHeight, int volumeColumnWidth, int stripWidth)
+        : faderKey(faderKey), knobKey(knobKey), panKnobKey(panKnobKey), readoutKey(readoutKey), titleKey(titleKey), labelKey(labelKey), toggleKey(toggleKey),
           backgroundKey(backgroundKey), outlineKey(outlineKey), meterKey(meterKey), padding(padding), columnWidth(columnWidth),
           knobHeight(knobHeight), labelHeight(labelHeight), readoutHeight(readoutHeight), toggleHeight(toggleHeight),
-          titleHeight(titleHeight), rowGap(rowGap), meterWidth(meterWidth), meterGap(meterGap), stripGap(stripGap), topGap(topGap)
+          titleHeight(titleHeight), rowGap(rowGap), meterWidth(meterWidth), meterGap(meterGap), stripGap(stripGap), topGap(topGap),
+          faderHeight(faderHeight), volumeColumnWidth(volumeColumnWidth), stripWidth(stripWidth)
     {
     }
 
+    [[nodiscard]] ConfigKeys::FaderType getFaderKey()  const { return faderKey; }
     [[nodiscard]] ConfigKeys::KnobType getKnobKey()    const { return knobKey; }
     [[nodiscard]] ConfigKeys::KnobType getPanKnobKey() const { return panKnobKey; }
     [[nodiscard]] ConfigKeys::TextLabelDraggableType getReadoutKey() const { return readoutKey; }
@@ -74,6 +81,9 @@ public:
     [[nodiscard]] int getMeterGap()      const { return meterGap; }
     [[nodiscard]] int getStripGap()      const { return stripGap; }
     [[nodiscard]] int getTopGap()        const { return topGap; }
+    [[nodiscard]] int getFaderHeight()   const { return faderHeight; }
+    [[nodiscard]] int getVolumeColumnWidth() const { return volumeColumnWidth; }
+    [[nodiscard]] int getStripWidth()    const { return stripWidth; }
 
     /** Field-by-field equality, so a whole config can be compared in one expression. */
     bool operator==(const ChannelStripConfig&) const = default;
@@ -82,6 +92,7 @@ public:
     [[nodiscard]] static const FieldTable<ChannelStripConfig>& describeFields()
     {
         static const FieldTable<ChannelStripConfig> table {
+            Fields::member("faderKey", &ChannelStripConfig::faderKey),
             Fields::member("knobKey", &ChannelStripConfig::knobKey),
             Fields::member("panKnobKey", &ChannelStripConfig::panKnobKey),
             Fields::member("readoutKey", &ChannelStripConfig::readoutKey),
@@ -103,12 +114,16 @@ public:
             Fields::member("meterGap", &ChannelStripConfig::meterGap),
             Fields::member("stripGap", &ChannelStripConfig::stripGap),
             Fields::member("topGap", &ChannelStripConfig::topGap),
+            Fields::member("faderHeight", &ChannelStripConfig::faderHeight),
+            Fields::member("volumeColumnWidth", &ChannelStripConfig::volumeColumnWidth),
+            Fields::member("stripWidth", &ChannelStripConfig::stripWidth),
         };
 
         return table;
     }
 
 private:
+    ConfigKeys::FaderType faderKey;
     ConfigKeys::KnobType knobKey, panKnobKey;
     ConfigKeys::TextLabelDraggableType readoutKey;
     ConfigKeys::TextLabelStaticType titleKey, labelKey;
@@ -116,4 +131,5 @@ private:
     ConfigKeys::StateColorType backgroundKey, outlineKey, meterKey;
     int padding, columnWidth, knobHeight, labelHeight, readoutHeight, toggleHeight;
     int titleHeight, rowGap, meterWidth, meterGap, stripGap, topGap;
+    int faderHeight, volumeColumnWidth, stripWidth;
 };

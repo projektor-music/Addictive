@@ -48,18 +48,19 @@ void MixTabComponent::resized()
     matrix->setBounds(0, 0, juce::roundToInt((float) getWidth() / step), 1);
     matrix->setSize(matrix->getWidth(), matrix->getRequiredHeight());
 
-    // At the same step, under the matrix, and flexing to what the row leaves.
+    // At the same step, under the matrix, as a fixed-width row centred in what the matrix spans.
     const int gap = stripConfig.getStripGap();
-    const int logicalWidth = matrix->getWidth() - 2 * gap;
-    const int stripWidth = (logicalWidth - (Constants::outputBusCount - 1) * gap) / Constants::outputBusCount;
+    const int stripWidth = stripConfig.getStripWidth();
+    const int rowWidth = Constants::outputBusCount * stripWidth + (Constants::outputBusCount - 1) * gap;
+    const int left = (matrix->getWidth() - rowWidth) / 2;
     const int top = matrix->getHeight() + stripConfig.getTopGap();
-    const int stripHeight = authoredHeight - top;
+    const int stripHeight = authoredHeight - top - stripConfig.getPadding();
 
     for (int channel = 0; channel < Constants::outputBusCount; ++channel)
     {
         auto& strip = *strips[(size_t) channel];
 
         strip.setTransform(juce::AffineTransform::scale(step));
-        strip.setBounds(gap + channel * (stripWidth + gap), top, stripWidth, stripHeight);
+        strip.setBounds(left + channel * (stripWidth + gap), top, stripWidth, stripHeight);
     }
 }

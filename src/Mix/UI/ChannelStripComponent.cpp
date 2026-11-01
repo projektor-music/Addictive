@@ -37,6 +37,15 @@ namespace
     {
         return ColorManager::getInstance().get(ConfigFactory::getInstance().getStateColorConfig(key).getBase());
     }
+
+    /** Volume whose field shows the number alone, since that is all the column under the fader holds. */
+    class VolumeReadoutParameter final : public ApvtsEditableParameter
+    {
+    public:
+        using ApvtsEditableParameter::ApvtsEditableParameter;
+
+        [[nodiscard]] juce::String getFieldLabel() const override { return {}; }
+    };
 }
 
 ChannelStripComponent::ChannelStripComponent(const ConfigKeys::ChannelStripType key, const int channelIndex, ParameterRegistry& registry,
@@ -57,35 +66,56 @@ ChannelStripComponent::ChannelStripComponent(const ConfigKeys::ChannelStripType 
 
     auto& apvts = registry.getAudioProcessorValueTreeState();
 
-    const std::array<juce::String, knobCount> names { "Volume", "Pan", "Width" };
-    const std::array<juce::String, knobCount> ids { MixConfigs::channelVolumeID(channel), MixConfigs::channelPanID(channel),
-                                                    MixConfigs::channelWidthID(channel) };
-    const std::array<int, knobCount> offsets { Targets::mixerVolumeOffset, Targets::mixerPanOffset, Targets::mixerWidthOffset };
+    const std::array<juce::String, knobCount> names { "Pan", "Width" };
+    const std::array<juce::String, controlCount> ids { MixConfigs::channelVolumeID(channel), MixConfigs::channelPanID(channel),
+                                                       MixConfigs::channelWidthID(channel) };
+    const std::array<int, controlCount> offsets { Targets::mixerVolumeOffset, Targets::mixerPanOffset, Targets::mixerWidthOffset };
 
-    for (size_t index = 0; index < (size_t) knobCount; ++index)
+    for (size_t index = 0; index < (size_t) controlCount; ++index)
     {
         auto* parameter = apvts.getParameter(ids[index]);
         jassert(parameter != nullptr);
 
-        labels[index] = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), names[index]);
-        knobs[index] = std::make_unique<KnobComponent>(index == 1 ? config.getPanKnobKey() : config.getKnobKey(), *parameter);
-        editables[index] = std::make_unique<ApvtsEditableParameter>(*parameter);
+        if (index == 0)
+            editables[index] = std::make_unique<VolumeReadoutParameter>(*parameter);
+        else
+            editables[index] = std::make_unique<ApvtsEditableParameter>(*parameter);
+
         readouts[index] = std::make_unique<TextLabelDraggableComponent>(config.getReadoutKey(), *editables[index]);
 
-        ManualAnchor::set(*knobs[index], ManualAnchors::mixStrip);
         ManualAnchor::set(*readouts[index], ManualAnchors::mixStrip);
 
-        if (modulation != nullptr)
-        {
-            const auto target = Targets::channelTarget(channel, offsets[index]);
+        const auto target = Targets::channelTarget(channel, offsets[index]);
 
-            knobs[index]->wireModulation(*modulation, target);
+        if (modulation != nullptr)
             readouts[index]->wireModulation(*modulation, target);
+
+        addAndMakeVisible(readouts[index].get());
+
+        if (index == 0)
+        {
+            fader = std::make_unique<FaderComponent>(config.getFaderKey(), *parameter);
+            ManualAnchor::set(*fader, ManualAnchors::mixStrip);
+
+            if (modulation != nullptr)
+                fader->wireModulation(*modulation, target);
+
+            addAndMakeVisible(fader.get());
+            continue;
         }
 
-        addAndMakeVisible(labels[index].get());
-        addAndMakeVisible(knobs[index].get());
-        addAndMakeVisible(readouts[index].get());
+        const size_t knob = index - 1;
+
+        labels[knob] = std::make_unique<TextLabelStaticComponent>(config.getLabelKey(), names[knob]);
+        knobs[knob] = std::make_unique<KnobComponent>(knob == 0 ? config.getPanKnobKey() : config.getKnobKey(), *parameter);
+
+        ManualAnchor::set(*knobs[knob], ManualAnchors::mixStrip);
+
+        if (modulation != nullptr)
+            knobs[knob]->wireModulation(*modulation, target);
+
+        addAndMakeVisible(labels[knob].get());
+        addAndMakeVisible(knobs[knob].get());
     }
 
     muteToggle = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "Mute");
@@ -139,7 +169,11 @@ void ChannelStripComponent::timerCallback()
 
 juce::Rectangle<int> ChannelStripComponent::meterBounds() const
 {
-    return getLocalBounds().reduced(config.getPadding()).removeFromRight(config.getMeterWidth());
+    return getLocalBounds().reduced(config.getPadding())
+                           .withTrimmedTop(config.getTitleHeight() + config.getPadding())
+                           .removeFromLeft(config.getVolumeColumnWidth())
+                           .removeFromRight(config.getMeterWidth())
+                           .withHeight(config.getFaderHeight());
 }
 
 void ChannelStripComponent::paint(juce::Graphics& g)
@@ -164,33 +198,27 @@ void ChannelStripComponent::resized()
 {
     auto content = getLocalBounds().reduced(config.getPadding());
 
-    content.removeFromRight(config.getMeterWidth() + config.getMeterGap());
-
     title->setBounds(content.removeFromTop(config.getTitleHeight()));
+    content.removeFromTop(config.getPadding());
 
-    auto toggles = content.removeFromBottom(config.getToggleHeight());
-    const int toggleWidth = (toggles.getWidth() - config.getPadding()) / 2;
+    auto left = content.removeFromLeft(config.getVolumeColumnWidth());
+    auto right = content.removeFromRight(config.getColumnWidth());
 
-    muteToggle->setBounds(toggles.removeFromLeft(toggleWidth));
-    soloToggle->setBounds(toggles.removeFromRight(toggleWidth));
+    fader->setBounds(left.removeFromTop(config.getFaderHeight()).removeFromLeft(fader->getFixedWidth().value_or(0)));
+    left.removeFromTop(config.getRowGap());
+    readouts[0]->setBounds(left.removeFromTop(config.getReadoutHeight()));
 
-    content.removeFromBottom(config.getPadding());
+    muteToggle->setBounds(right.removeFromTop(config.getToggleHeight()));
+    right.removeFromTop(config.getRowGap());
+    soloToggle->setBounds(right.removeFromTop(config.getToggleHeight()));
 
-    auto readoutRow = content.removeFromBottom(config.getReadoutHeight());
-    auto knobRow = content.removeFromBottom(config.getKnobHeight());
-    auto labelRow = content.removeFromBottom(config.getLabelHeight());
-
-    const int pitch = readoutRow.getWidth() / knobCount;
-
-    for (size_t index = 0; index < (size_t) knobCount; ++index)
+    for (size_t knob = 0; knob < (size_t) knobCount; ++knob)
     {
-        const auto column = [&](juce::Rectangle<int>& row)
-        {
-            return row.removeFromLeft(pitch).withSizeKeepingCentre(config.getColumnWidth(), row.getHeight());
-        };
+        right.removeFromTop(config.getPadding());
 
-        labels[index]->setBounds(column(labelRow));
-        knobs[index]->setBounds(column(knobRow));
-        readouts[index]->setBounds(column(readoutRow));
+        labels[knob]->setBounds(right.removeFromTop(config.getLabelHeight()));
+        knobs[knob]->setBounds(right.removeFromTop(config.getKnobHeight())
+                                    .withSizeKeepingCentre(knobs[knob]->getFixedWidth().value_or(0), config.getKnobHeight()));
+        readouts[knob + 1]->setBounds(right.removeFromTop(config.getReadoutHeight()));
     }
 }

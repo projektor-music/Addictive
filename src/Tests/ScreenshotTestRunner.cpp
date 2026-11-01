@@ -169,7 +169,7 @@ void ScreenshotTestRunner::registerEntries()
         } });
 
     // The Mix tab at the reference width, where both the matrix's halves and its labels show.
-    entries.push_back({ "MixTabComponent", "MixTab", 1300, 321,
+    entries.push_back({ "MixTabComponent", "MixTab", 1300, MixTabComponent::authoredHeight,
         [&registry, &domainState, &watcher]() -> std::unique_ptr<juce::Component>
         {
             return std::make_unique<MixTabComponent>(ConfigKeys::MixMatrix, ConfigKeys::ChannelStrip, registry, domainState,

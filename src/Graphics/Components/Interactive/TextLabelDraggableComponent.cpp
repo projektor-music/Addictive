@@ -258,7 +258,7 @@ juce::String TextLabelDraggableComponent::getDrawnText() const
     // decimals it stores and what unit it is in, and it is what the host's automation lane reads
     // too. Formatting locally is how the same value ends up printed two different ways.
     const juce::String value = parameter.getTextForValue(parameter.getValue(), 0);
-    const juce::String unit = parameter.getLabel();
+    const juce::String unit = parameter.getFieldLabel();
 
     return unit.isEmpty() ? value : value + " " + unit;
 }

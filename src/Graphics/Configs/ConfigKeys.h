@@ -256,8 +256,9 @@ namespace ConfigKeys
     enum KnobType
     {
         AhdsrKnob,                      // Shared style for all five of the anchor amplitude envelope's stage knobs
-        ChannelStripKnob,               // A mixer channel's Volume and Width knobs
+        ChannelStripKnob,               // A mixer channel's Width knob
         ChannelStripPanKnob,            // A mixer channel's centre-out Pan knob
+        MatrixDetuneKnob,               // An output cell's unison detune knob
         OutputKnob,                     // The oscillator output module's level knob
         EffectFaceKnob,                 // Shared style for an effect face's knobs
         NodePopupKnob,                  // Shared style for the node popup's per-cable gain knobs

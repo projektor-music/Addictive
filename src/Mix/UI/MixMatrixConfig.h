@@ -29,6 +29,7 @@ public:
         @param popupPanelKey    Key for the unison popup's panel.
         @param popupLabelKey    Key for a unison popup row's label.
         @param popupFieldKey    Key for a unison popup row's value.
+        @param detuneKnobKey    Key for an output cell's detune knob.
         @param tintOpacity      Alpha of the two tints.
         @param glowOpacity      Alpha of the glow.
         @param leftGap          Pixels left of the row labels.
@@ -37,7 +38,9 @@ public:
         @param headerHeight     The column label row's height.
         @param rowHeight        One row's height.
         @param rowGap           Pixels between two rows, and under the column labels.
-        @param secondaryWidth   A cell's mode or count box width.
+        @param rowInnerGap      Pixels between a cell's two rows, and left of its detune knob.
+        @param cellSideInset    Pixels left and right inside a cell.
+        @param detuneKnobSize   The detune knob's width.
         @param popupWidth       The unison popup's width.
         @param popupHeight      The unison popup's height.
         @param popupPadding     Pixels inside the popup's edge.
@@ -50,16 +53,17 @@ public:
                     ConfigKeys::StateColorType modTintKey, ConfigKeys::StateColorType outputTintKey,
                     ConfigKeys::StateColorType labelKey, ConfigKeys::MenuDropdownType modeMenuKey, ConfigKeys::StateColorType glowKey,
                     ConfigKeys::PanelType popupPanelKey, ConfigKeys::TextLabelStaticType popupLabelKey,
-                    ConfigKeys::TextLabelDraggableType popupFieldKey,
+                    ConfigKeys::TextLabelDraggableType popupFieldKey, ConfigKeys::KnobType detuneKnobKey,
                     float tintOpacity, float glowOpacity, int leftGap, int labelWidth, int rightGap,
-                    int headerHeight, int rowHeight, int rowGap, int secondaryWidth,
+                    int headerHeight, int rowHeight, int rowGap, int rowInnerGap, int cellSideInset, int detuneKnobSize,
                     int popupWidth, int popupHeight, int popupPadding, int popupRowHeight, int popupRowGap,
                     int popupLabelWidth, int popupLabelGap)
         : fieldKey(fieldKey), buttonKey(buttonKey), modTintKey(modTintKey), outputTintKey(outputTintKey),
           labelKey(labelKey), glowKey(glowKey), modeMenuKey(modeMenuKey),
-          popupPanelKey(popupPanelKey), popupLabelKey(popupLabelKey), popupFieldKey(popupFieldKey), tintOpacity(tintOpacity), glowOpacity(glowOpacity),
+          popupPanelKey(popupPanelKey), popupLabelKey(popupLabelKey), popupFieldKey(popupFieldKey),
+          detuneKnobKey(detuneKnobKey), tintOpacity(tintOpacity), glowOpacity(glowOpacity),
           leftGap(leftGap), labelWidth(labelWidth), rightGap(rightGap), headerHeight(headerHeight),
-          rowHeight(rowHeight), rowGap(rowGap), secondaryWidth(secondaryWidth),
+          rowHeight(rowHeight), rowGap(rowGap), rowInnerGap(rowInnerGap), cellSideInset(cellSideInset), detuneKnobSize(detuneKnobSize),
           popupWidth(popupWidth), popupHeight(popupHeight), popupPadding(popupPadding), popupRowHeight(popupRowHeight),
           popupRowGap(popupRowGap), popupLabelWidth(popupLabelWidth), popupLabelGap(popupLabelGap)
     {
@@ -75,6 +79,7 @@ public:
     [[nodiscard]] ConfigKeys::PanelType getPopupPanelKey()              const { return popupPanelKey; }
     [[nodiscard]] ConfigKeys::TextLabelStaticType getPopupLabelKey()    const { return popupLabelKey; }
     [[nodiscard]] ConfigKeys::TextLabelDraggableType getPopupFieldKey() const { return popupFieldKey; }
+    [[nodiscard]] ConfigKeys::KnobType getDetuneKnobKey()               const { return detuneKnobKey; }
     [[nodiscard]] float getTintOpacity() const { return tintOpacity; }
     [[nodiscard]] float getGlowOpacity() const { return glowOpacity; }
     [[nodiscard]] int getLeftGap()        const { return leftGap; }
@@ -83,7 +88,9 @@ public:
     [[nodiscard]] int getHeaderHeight()   const { return headerHeight; }
     [[nodiscard]] int getRowHeight()      const { return rowHeight; }
     [[nodiscard]] int getRowGap()         const { return rowGap; }
-    [[nodiscard]] int getSecondaryWidth() const { return secondaryWidth; }
+    [[nodiscard]] int getRowInnerGap()    const { return rowInnerGap; }
+    [[nodiscard]] int getCellSideInset()  const { return cellSideInset; }
+    [[nodiscard]] int getDetuneKnobSize() const { return detuneKnobSize; }
     [[nodiscard]] int getPopupWidth()      const { return popupWidth; }
     [[nodiscard]] int getPopupHeight()     const { return popupHeight; }
     [[nodiscard]] int getPopupPadding()    const { return popupPadding; }
@@ -114,7 +121,10 @@ public:
             Fields::member("headerHeight", &MixMatrixConfig::headerHeight),
             Fields::member("rowHeight", &MixMatrixConfig::rowHeight),
             Fields::member("rowGap", &MixMatrixConfig::rowGap),
-            Fields::member("secondaryWidth", &MixMatrixConfig::secondaryWidth),
+            Fields::member("rowInnerGap", &MixMatrixConfig::rowInnerGap),
+            Fields::member("cellSideInset", &MixMatrixConfig::cellSideInset),
+            Fields::member("detuneKnobSize", &MixMatrixConfig::detuneKnobSize),
+            Fields::member("detuneKnobKey", &MixMatrixConfig::detuneKnobKey),
             Fields::member("popupPanelKey", &MixMatrixConfig::popupPanelKey),
             Fields::member("popupLabelKey", &MixMatrixConfig::popupLabelKey),
             Fields::member("popupFieldKey", &MixMatrixConfig::popupFieldKey),
@@ -138,7 +148,8 @@ private:
     ConfigKeys::PanelType popupPanelKey;
     ConfigKeys::TextLabelStaticType popupLabelKey;
     ConfigKeys::TextLabelDraggableType popupFieldKey;
+    ConfigKeys::KnobType detuneKnobKey;
     float tintOpacity, glowOpacity;
-    int leftGap, labelWidth, rightGap, headerHeight, rowHeight, rowGap, secondaryWidth;
+    int leftGap, labelWidth, rightGap, headerHeight, rowHeight, rowGap, rowInnerGap, cellSideInset, detuneKnobSize;
     int popupWidth, popupHeight, popupPadding, popupRowHeight, popupRowGap, popupLabelWidth, popupLabelGap;
 };

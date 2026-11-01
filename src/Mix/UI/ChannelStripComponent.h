@@ -22,6 +22,7 @@
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Components/InteractiveSlider/FaderComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Mix/UI/ChannelStripConfig.h"
@@ -53,7 +54,11 @@ private:
     /** The meter's column. */
     [[nodiscard]] juce::Rectangle<int> meterBounds() const;
 
-    static constexpr int knobCount = 3;
+    /** Volume, Pan and Width, in that order. */
+    static constexpr int controlCount = 3;
+
+    /** Pan and Width, which the arrays of knobs and labels hold. */
+    static constexpr int knobCount = 2;
 
     const ChannelStripConfig& config;
     int channel;
@@ -64,8 +69,9 @@ private:
     std::unique_ptr<TextLabelStaticComponent> title;
     std::array<std::unique_ptr<TextLabelStaticComponent>, knobCount> labels;
     std::array<std::unique_ptr<KnobComponent>, knobCount> knobs;
-    std::array<std::unique_ptr<ApvtsEditableParameter>, knobCount> editables;
-    std::array<std::unique_ptr<TextLabelDraggableComponent>, knobCount> readouts;
+    std::unique_ptr<FaderComponent> fader;
+    std::array<std::unique_ptr<ApvtsEditableParameter>, controlCount> editables;
+    std::array<std::unique_ptr<TextLabelDraggableComponent>, controlCount> readouts;
     std::unique_ptr<ButtonTextComponent> muteToggle, soloToggle;
 
     std::function<float()> peak;

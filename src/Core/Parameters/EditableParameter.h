@@ -69,6 +69,9 @@ public:
     /** The unit this value is expressed in, as the string it is displayed with. Empty when unitless. */
     [[nodiscard]] virtual juce::String getLabel() const = 0;
 
+    /** The unit a value field draws after the number, which a narrow field may leave out while typed entry keeps getLabel(). */
+    [[nodiscard]] virtual juce::String getFieldLabel() const { return getLabel(); }
+
     /**
         The range this value lives in, and the mapping between it and 0..1.
 

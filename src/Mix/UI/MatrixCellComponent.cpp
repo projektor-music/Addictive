@@ -116,6 +116,14 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
 
         refreshCount();
         watcher.watch(this, unisonHandle, watchRateDivisor, [this] { refreshCount(); });
+
+        detuneEditable = std::make_unique<DomainStateEditableParameter>(domainState, watcher, unisonHandle, cell, "Detune",
+                                                                        ParameterFormats::Unit::Cents, 1, MixConfigs::unisonDetuneLane);
+        detuneEditable->setDisplayRange({ 0.0f, MixConfigs::unisonDetuneMax });
+
+        detuneKnob = std::make_unique<KnobComponent>(config.getDetuneKnobKey(), *detuneEditable);
+        ManualAnchor::set(*detuneKnob, ManualAnchors::mixUnison);
+        addAndMakeVisible(detuneKnob.get());
     }
 
     if (modulation != nullptr)
@@ -158,11 +166,18 @@ void MatrixCellComponent::paint(juce::Graphics&)
 
 void MatrixCellComponent::resized()
 {
-    auto area = getLocalBounds();
+    auto area = getLocalBounds().reduced(config.getCellSideInset(), 0);
 
-    secondary->setBounds(kind == Kind::Modulation ? area.removeFromLeft(config.getSecondaryWidth())
-                                                  : area.removeFromRight(config.getSecondaryWidth()));
-    amount->setBounds(area);
+    amount->setBounds(area.removeFromTop((area.getHeight() - config.getRowInnerGap()) / 2));
+    area.removeFromTop(config.getRowInnerGap());
+
+    if (detuneKnob != nullptr)
+    {
+        detuneKnob->setBounds(area.removeFromRight(config.getDetuneKnobSize()));
+        area.removeFromRight(config.getRowInnerGap());
+    }
+
+    secondary->setBounds(area);
 }
 
 void MatrixCellComponent::openSecondary()

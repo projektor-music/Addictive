@@ -30,7 +30,7 @@ From -100 to 100, where a negative level inverts the slot. Every slot feeds chan
 
 ### Beginner
 
-Stacks detuned copies of a slot on one mixer channel: click the count box to set how many, and how far apart they sit.
+Stacks detuned copies of a slot on one mixer channel: click the count box to set how many, and turn the small knob beside it to set how far apart they sit.
 
 ### Advanced
 
@@ -60,7 +60,7 @@ A source reaches a destination with its own modulation already applied. A cell t
 
 ### Beginner
 
-One mixer channel: its volume, pan, width, mute, solo and level meter.
+One mixer channel: its volume fader, level meter, mute, solo, pan and width.
 
 ### Advanced
 

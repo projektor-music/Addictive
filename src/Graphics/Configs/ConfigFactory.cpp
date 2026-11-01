@@ -1100,11 +1100,15 @@ ConfigFactory::ConfigFactory()
     // it is what the module's controlWidth is set to line those rows up with.
     knobConfigs.emplace(ChannelStripKnob,
         KnobConfig(ChannelStripKnob_Background, ChannelStripKnob_Outline, ChannelStripKnob_Value, 1.0f, 3.0f,
-                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, false, false, 150, 40, 40));
+                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, false, false, 150, 36, 36));
 
     knobConfigs.emplace(ChannelStripPanKnob,
         KnobConfig(ChannelStripKnob_Background, ChannelStripKnob_Outline, ChannelStripKnob_Value, 1.0f, 3.0f,
-                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, true, false, 150, 40, 40));
+                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, true, false, 150, 36, 36));
+
+    knobConfigs.emplace(MatrixDetuneKnob,
+        KnobConfig(ChannelStripKnob_Background, ChannelStripKnob_Outline, ChannelStripKnob_Value, 1.0f, 2.0f,
+                   juce::MathConstants<float>::pi * 1.2f, juce::MathConstants<float>::pi * 2.8f, false, false, 150, 18, 18));
 
     knobConfigs.emplace(OutputKnob,
         KnobConfig(OutputKnob_Background, OutputKnob_Outline, OutputKnob_ValueDisplay,
@@ -2389,17 +2393,16 @@ ConfigFactory::ConfigFactory()
 
     // Node 10, bridge 44, dots 6, slot 32 and gap 2 fill the 94 right of the generators; eight 24-tall
     // slots with 8 between them are 276 of the 321-tall tab.
-    // 16 + 1 + 8 rows of 18 with 1 between are 168 of the 321-tall tab, and the rest is the channel strips'.
-    // 16 + 40 + 12 + 14 + 20 and the gaps are 116 of a 141-tall strip, and the remainder falls under the title.
+    // 16 + 2 + 8 rows of 38 with 2 between are 336 of the 552-tall tab, and 12 + 200 + 4 are the channel strips'.
     channelStripConfigs.emplace(ChannelStrip,
-        ChannelStripConfig(ChannelStripKnob, ChannelStripPanKnob, MatrixCellField, ChannelStripTitle, ChannelStripLabel,
+        ChannelStripConfig(ChannelStripFader, ChannelStripKnob, ChannelStripPanKnob, MatrixCellField, ChannelStripTitle, ChannelStripLabel,
                            ChannelStripButton, ChannelStrip_Background, ChannelStrip_Outline, ChannelStrip_Meter,
-                           4, 44, 40, 12, 14, 20, 16, 2, 6, 2, 4, 12));
+                           4, 60, 36, 12, 14, 18, 16, 2, 14, 4, 4, 12, 156, 40, 116));
 
     mixMatrixConfigs.emplace(MixMatrix,
         MixMatrixConfig(MatrixCellField, MatrixCellButton, MixMatrix_ModTint, MixMatrix_OutputTint, MixMatrix_Label,
-                        EffectsCanvasMenuDropdown, MixMatrix_Glow, UnisonPopupPanel, UnisonPopupLabel, UnisonPopupField,
-                        0.06f, 0.25f, 4, 36, 12, 16, 18, 1, 24, 150, 112, 4, 24, 2, 46, 6));
+                        EffectsCanvasMenuDropdown, MixMatrix_Glow, UnisonPopupPanel, UnisonPopupLabel, UnisonPopupField, MatrixDetuneKnob,
+                        0.06f, 0.25f, 4, 36, 12, 16, 38, 2, 2, 1, 18, 150, 112, 4, 24, 2, 46, 6));
 
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,
