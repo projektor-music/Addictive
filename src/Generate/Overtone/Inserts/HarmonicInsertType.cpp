@@ -39,6 +39,10 @@ std::unique_ptr<juce::Component> ShippingInsertLibrary::createEditor(const int t
         case HarmonicInsertTypeInfo::Type::Filter:
             return std::make_unique<InsertParamsEditorComponent>(FilterInsert::describe(), chain, registry, domainState,
                                                                  watcher, modulation, block, generator);
+
+        case HarmonicInsertTypeInfo::Type::Disperser:
+            return std::make_unique<InsertParamsEditorComponent>(DisperserInsert::describe(), chain, registry, domainState,
+                                                                 watcher, modulation, block, generator);
     }
 
     return nullptr;

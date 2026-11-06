@@ -299,6 +299,25 @@
       "noteLengthMs": 0,
       "duration": 4.0,
       "sampleRate": 44100
+    },
+    {
+      "name": "psytrance bass",
+      "preset": "tests/presets/psy_bass.xml",
+      "settings": "tests/settings/default.json",
+      "notes": [
+        28,
+        28,
+        28,
+        28,
+        28,
+        28,
+        28,
+        28
+      ],
+      "noteIntervalMs": 103.448,
+      "noteLengthMs": 90.0,
+      "duration": 1.0,
+      "sampleRate": 44100
     }
   ]
 }

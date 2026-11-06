@@ -23,6 +23,7 @@
 #include "Core/Parameters/EffectConfigs.h"
 #include "Core/Serialization/PresetSerializer.h"
 #include "Modulation/Lfo/LfoTiming.h"
+#include "Modulation/ModulatorRoster.h"
 #include "Modulation/ModulationTargets.h"
 #include "RenderFixture.h"
 
@@ -79,6 +80,8 @@ std::vector<NullTestRunner::TestCase> NullTestRunner::loadTestCases(const juce::
             for (const auto& value : *noteArray)
                 testCase.notes.push_back((int) value);
 
+        testCase.noteIntervalMs = (double) entry.getProperty("noteIntervalMs", 0.0);
+        testCase.noteLengthMs = (double) entry.getProperty("noteLengthMs", 0.0);
         testCase.bpm = (double) entry.getProperty("bpm", 120.0);
         testCase.ppqPosition = (double) entry.getProperty("ppqPosition", 0.0);
         testCase.playing = (bool) entry.getProperty("playing", true);
@@ -120,6 +123,27 @@ juce::AudioBuffer<float> NullTestRunner::render(const TestCase& testCase)
         block.clear();
 
         juce::MidiBuffer midi;
+
+        if (testCase.noteIntervalMs > 0.0)
+        {
+            // Spaced notes land on their own samples, wherever the blocks fall.
+            const auto samplesOf = [&testCase](const double ms) { return (int) std::llround(ms * testCase.sampleRate / 1000.0); };
+
+            for (size_t index = 0; index < testCase.notes.size(); ++index)
+            {
+                const int on = samplesOf(testCase.noteIntervalMs * (double) index);
+                const int off = on + samplesOf(testCase.noteLengthMs);
+
+                if (on >= written && on < written + thisBlock)
+                    midi.addEvent(juce::MidiMessage::noteOn(1, testCase.notes[index], (juce::uint8) 100), on - written);
+
+                if (testCase.noteLengthMs > 0.0 && off >= written && off < written + thisBlock)
+                    midi.addEvent(juce::MidiMessage::noteOff(1, testCase.notes[index]), off - written);
+            }
+
+            noteStarted = true;
+        }
+
         if (!noteStarted)
         {
             // Every note at sample zero of the first block, so a chord's voices are triggered
@@ -462,6 +486,18 @@ namespace
             if (tube)
                 setParameter("dist1_postHighCut", 9000.0f);
         }
+        else if (recipe == "psy_bass")
+        {
+            patch.disconnect(0);
+            const int dist = patch.add(EffectType::Distortion, {});
+            patch.connect({ EffectConfigs::audioInSlot(0), 0 }, { dist, 0 });
+            patch.connect({ dist, 0 }, { EffectConfigs::audioOutSlot(), 0 });
+            patch.setMode(dist, (int) DistortionMode::Tube);
+            patch.setPreFilterOn(dist, false);
+            patch.setPostFilterOn(dist, false);
+
+            setParameter("dist1_drive", 12.0f);
+        }
         else if (recipe == "fx_chorus" || recipe == "fx_chorus_multi")
         {
             // Audio In -> Chorus -> Audio Out, Classic or a six-voice Multi.
@@ -641,6 +677,12 @@ bool NullTestRunner::writeFixturePreset(const juce::File& destination, const juc
         }
     }
 
+    const auto pose = [&apvts](const juce::String& id, const float plainValue)
+    {
+        if (auto* parameter = apvts.getParameter(id))
+            parameter->setValueNotifyingHost(parameter->convertTo0to1(plainValue));
+    };
+
     if (recipe.startsWith("insert_filter"))
     {
         // Low Pass 24 dB in block 0, reaching volume and phase in full.
@@ -650,12 +692,6 @@ bool NullTestRunner::writeFixturePreset(const juce::File& destination, const juc
         chain.place(0, (int) HarmonicInsertTypeInfo::Type::Filter, description);
         chain.setOption(0, FilterInsert::Type, (int) FilterType::LowPass);
         chain.setOption(0, FilterInsert::Slope, (int) FilterSlope::Slope24);
-
-        const auto pose = [&apvts](const juce::String& id, const float plainValue)
-        {
-            if (auto* parameter = apvts.getParameter(id))
-                parameter->setValueNotifyingHost(parameter->convertTo0to1(plainValue));
-        };
 
         const auto cutoffTarget = ModulationTargets::generatorTarget(0, ModulationTargets::insertParamTarget(0, FilterInsert::Cutoff));
 
@@ -677,7 +713,53 @@ bool NullTestRunner::writeFixturePreset(const juce::File& destination, const juc
         }
     }
 
-    if (recipe.startsWith("fx_"))
+    if (recipe == "insert_disperser")
+    {
+        HarmonicChainState chain(domainState, processor.getParameterRegistry());
+
+        chain.place(0, (int) HarmonicInsertTypeInfo::Type::Disperser, DisperserInsert::describe());
+        chain.setPhaseCyclesOn(0, true);
+        pose(ParameterConfigs::insertDepthPhaseID(0), 100.0f);
+    }
+
+    if (recipe == "psy_bass")
+    {
+        set(DomainStateConfigs::voiceCountID, 1.0f);
+
+        HarmonicChainState chain(domainState, processor.getParameterRegistry());
+
+        // 20 x 1000^p: 300 Hz, with the envelope's reach landing on 1500 Hz.
+        const auto normalisedFor = [](const double hz) { return (float) (std::log(hz / 20.0) / std::log(1000.0)); };
+
+        chain.place(0, (int) HarmonicInsertTypeInfo::Type::Filter, FilterInsert::describe());
+        chain.setOption(0, FilterInsert::Type, (int) FilterType::LowPass);
+        chain.setOption(0, FilterInsert::Slope, (int) FilterSlope::Slope24);
+
+        pose(ParameterConfigs::insertDepthVolumeID(0), 100.0f);
+        pose(ParameterConfigs::insertDepthPhaseID(0), 100.0f);
+        pose(ParameterConfigs::insertParamID(0, FilterInsert::Cutoff), normalisedFor(300.0));
+        pose(ParameterConfigs::insertParamID(0, FilterInsert::KeyTrack), 1.0f);
+
+        chain.place(1, (int) HarmonicInsertTypeInfo::Type::Disperser, DisperserInsert::describe());
+        pose(ParameterConfigs::insertDepthPhaseID(1), 50.0f);
+        pose(ParameterConfigs::insertParamID(1, DisperserInsert::Frequency), normalisedFor(800.0));
+
+        ModulatorRoster roster(router, processor.getParameterRegistry(), domainState);
+        const auto envelope = roster.add(ModulatorRoster::Type::Envelope);
+
+        pose(ParameterConfigs::envDecayID(0), 90.0f);
+        pose(ParameterConfigs::envSustainID(0), 0.0f);
+
+        router.assign(envelope, ModulationTargets::generatorTarget(0, ModulationTargets::insertParamTarget(0, FilterInsert::Cutoff)),
+                      normalisedFor(1500.0) - normalisedFor(300.0), false);
+
+        pose(ParameterConfigs::ampEnvAttackID, 2.0f);
+        pose(ParameterConfigs::ampEnvDecayID, 110.0f);
+        pose(ParameterConfigs::ampEnvSustainID, -60.0f);
+        pose(ParameterConfigs::ampEnvReleaseID, 20.0f);
+    }
+
+    if (recipe.startsWith("fx_") || recipe == "psy_bass")
         applyEffectRecipe(processor, recipe);
 
     if (recipe.startsWith("mix_"))

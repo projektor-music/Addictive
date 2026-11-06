@@ -16,6 +16,7 @@
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Generate/Overtone/Inserts/HarmonicInsert.h"
 #include "Generate/Overtone/Inserts/InsertLibrary.h"
+#include "Generate/Overtone/Inserts/DisperserInsert.h"
 #include "Generate/Overtone/Inserts/FilterInsert.h"
 #include "Generate/Overtone/Inserts/RemapInsert.h"
 
@@ -50,7 +51,8 @@ public:
     {
         None = 0,
         Remap = 1,
-        Filter = 2
+        Filter = 2,
+        Disperser = 3
     };
 
     /**
@@ -60,7 +62,7 @@ public:
         moves with it. It is also the width of the engine's per-block instance array, so an effect
         added to the enum without a bump here would be constructed for no block and never selected.
     */
-    static constexpr int libraryCount = 2;
+    static constexpr int libraryCount = 3;
 
     // The occupant entry's declared range has to be able to hold every type this library defines,
     // because the domain-state registry clamps to that range on load: a type above the ceiling would
@@ -98,6 +100,7 @@ public:
             case Type::None:  return {};
             case Type::Remap: return RemapInsert::displayName();
             case Type::Filter: return FilterInsert::displayName();
+            case Type::Disperser: return DisperserInsert::displayName();
         }
 
         return {};
@@ -119,6 +122,7 @@ public:
             case Type::None:  return {};
             case Type::Remap: return RemapInsert::describe();
             case Type::Filter: return FilterInsert::describe();
+            case Type::Disperser: return DisperserInsert::describe();
         }
 
         return {};
@@ -151,6 +155,7 @@ public:
             case Type::None:  return nullptr;
             case Type::Remap: return std::make_unique<RemapInsert>(domainState, block, generator);
             case Type::Filter: return std::make_unique<FilterInsert>();
+            case Type::Disperser: return std::make_unique<DisperserInsert>();
         }
 
         return nullptr;

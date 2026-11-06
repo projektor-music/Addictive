@@ -26,6 +26,7 @@
 #include "Effects/Eq/EqBand.h"
 #include "Effects/Dsp/FilterResponse.h"
 #include "Effects/Filter/FilterEffect.h"
+#include "Generate/Overtone/Inserts/DisperserInsert.h"
 #include "Generate/Overtone/Inserts/FilterInsert.h"
 
 #include <algorithm>
@@ -77,6 +78,62 @@ public:
                     }
                 }
             }
+        }
+
+        beginTest("a disperser stage falls from 0 to -2 pi, and only ever touches phase");
+        {
+            constexpr double sampleRate = 44100.0, frequency = 800.0, q = 2.0;
+
+            double previous = 0.0;
+
+            for (int step = 0; step < 400; ++step)
+            {
+                const double phase = DisperserInsert::stagePhase(frequency, q, sampleRate, 5.0 * std::pow(4000.0, (double) step / 399.0));
+
+                expect(phase <= previous + 1.0e-9, "the stage's phase rose");
+                previous = phase;
+            }
+
+            expectWithinAbsoluteError(DisperserInsert::stagePhase(frequency, q, sampleRate, 1.0), 0.0, 0.01);
+            expectWithinAbsoluteError(DisperserInsert::stagePhase(frequency, q, sampleRate, frequency), -juce::MathConstants<double>::pi, 0.001);
+            expectWithinAbsoluteError(DisperserInsert::stagePhase(frequency, q, sampleRate, 22000.0), -juce::MathConstants<double>::twoPi, 0.05);
+
+            auto hz = std::make_unique<std::array<double, Constants::harmonicAmount>>();
+            auto gains = std::make_unique<std::array<float, Constants::harmonicAmount>>();
+            auto phases = std::make_unique<std::array<float, Constants::harmonicAmount>>();
+            auto onsets = std::make_unique<std::array<float, Constants::harmonicAmount>>();
+
+            (*hz)[0] = 40.0;
+            (*hz)[1] = 8000.0;
+
+            const VoiceResponseInput input { *hz, 2, sampleRate, 60.0 };
+
+            InsertParams params;
+            params.values[DisperserInsert::Frequency] = (float) (std::log(frequency / 20.0) / std::log(1000.0));
+            params.values[DisperserInsert::Pinch] = 0.2f;
+
+            const auto run = [&](const InsertDepths depths)
+            {
+                gains->fill(1.0f);
+                phases->fill(0.0f);
+                onsets->fill(0.0f);
+                VoiceResponse response { *gains, *phases, *onsets };
+                DisperserInsert().applyToVoice(input, depths, params, response);
+            };
+
+            run({ 0.0f, 0.0f, 0.0f });
+
+            expectEquals((*phases)[1], 0.0f, "Amount 0 moved a phase");
+
+            run({ 0.0f, 1.0f, 0.0f });
+
+            expectEquals((*gains)[1], 1.0f, "the disperser touched a volume");
+            expect((*phases)[1] < (*phases)[0], "a harmonic above Frequency was not delayed more");
+
+            run({ 0.0f, 1.0f, 0.0f, true });
+
+            expectEquals((*phases)[1], 0.0f, "Phase Cycles still moved a phase");
+            expect((*onsets)[1] > (*onsets)[0] + 1.0f, "Phase Cycles did not delay the high harmonic more");
         }
 
         beginTest("the filter insert's magnitude, blend, phase, key track and Peak");

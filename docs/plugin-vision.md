@@ -1037,6 +1037,7 @@ To prove out the architecture and reach a testable baseline, a demo milestone sh
 10. **Mod-Matrix tab (§4.4), added 2026-09-30** — reverses the earlier V1 deferral (a 1-osc/2-modulator demo lacks the modulators × targets that pay for a matrix), because the right-click assignment interaction is already complex and the matrix gives an easy way to understand the modulations.
 11. **Multiple generators and the Mix tab, widened 2026-10-31** — up to eight generators, the whole matrix and the mixer strips (§4.2 "Demo slice"), reversing the earlier text placeholder. Status: BUILT by the gm set.
 12. **Keyboard strip (§4.7), added 2026-10-03** — the whole strip, built as a six-plan set, because it is always visible and is the way to trigger sounds in standalone debug.
+13. **Psytrance bass patch, added 2026-10-31** — the demo makes a full psytrance bass from the interface alone. Status: BUILT by the psy set.
 
 This demo establishes the config system, the serialization format, the command interface, the first regression test baseline, the multi-format build path, **and the modulation-assignment + accessibility substrates** — all before any additional oscillator types are built. It is deliberately substrate-heavy: it proves every born-in contract end-to-end on one generator (§2 RD4).
 

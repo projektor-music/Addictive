@@ -71,6 +71,7 @@ juce::StringArray ManualAnchors::all()
              insertSlotPopOut,
              insertSlotBypass,
              harmonicFilter,
+             disperser,
              remap,
              modulation,
              modulationChip,

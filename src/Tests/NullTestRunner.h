@@ -137,6 +137,12 @@ private:
         // `note` below, which is what every fixture written before chords existed carries.
         std::vector<int> notes;
 
+        // Milliseconds between successive `notes`; 0 sounds them together.
+        double noteIntervalMs = 0.0;
+
+        // How long each of `notes` is held when they are spaced; 0 holds them.
+        double noteLengthMs = 0.0;
+
         // MIDI note number to sound. 60 is middle C.
         int note = 60;
 

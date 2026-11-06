@@ -164,6 +164,38 @@
       "sampleRate": 44100,
       "diffWindowSize": "auto",
       "baseline": "tests/audio/baselines/insert_filter_env_2sec.wav"
+    },
+    {
+      "name": "disperser insert with Phase Cycles at C2",
+      "preset": "tests/presets/insert_disperser.xml",
+      "settings": "tests/settings/default.json",
+      "note": 36,
+      "duration": 2.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/insert_disperser_2sec.wav"
+    },
+    {
+      "name": "psytrance bass, eight 1/16 notes at 145 BPM on E1",
+      "preset": "tests/presets/psy_bass.xml",
+      "settings": "tests/settings/default.json",
+      "notes": [
+        28,
+        28,
+        28,
+        28,
+        28,
+        28,
+        28,
+        28
+      ],
+      "noteIntervalMs": 103.448,
+      "noteLengthMs": 90.0,
+      "bpm": 145.0,
+      "duration": 1.0,
+      "sampleRate": 44100,
+      "diffWindowSize": "auto",
+      "baseline": "tests/audio/baselines/psy_bass_1sec.wav"
     }
   ]
 }

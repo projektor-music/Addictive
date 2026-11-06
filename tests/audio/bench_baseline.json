@@ -1,62 +1,67 @@
 {
-  "recorded": "2026-11-01T09:25:14.096+01:00",
+  "recorded": "2026-11-07T00:00:22.829+01:00",
   "cpu": "AMD Ryzen 7 5800X 8-Core Processor",
   "repetitions": 5,
   "cases": [
     {
       "name": "1 voice, C2 held",
-      "cpuPercent": 0.5280225,
-      "worstBlockPercent": 4.894927734375
+      "cpuPercent": 0.516957499999999,
+      "worstBlockPercent": 13.320439453124999
     },
     {
       "name": "8 voices, C2-C3 chord held",
-      "cpuPercent": 1.9048925,
-      "worstBlockPercent": 7.001736328124999
+      "cpuPercent": 1.758230000000001,
+      "worstBlockPercent": 14.612431640625001
     },
     {
       "name": "32 voices, C1-G3 chromatic held",
-      "cpuPercent": 7.532520000000003,
-      "worstBlockPercent": 16.702013671874997
+      "cpuPercent": 7.928045000000006,
+      "worstBlockPercent": 23.062921875000001
     },
     {
       "name": "32 voices, fast run of 64 notes",
-      "cpuPercent": 0.619085,
-      "worstBlockPercent": 4.77348046875
+      "cpuPercent": 0.64588,
+      "worstBlockPercent": 12.984521484375
     },
     {
       "name": "32 voices held, 8x oversampling",
-      "cpuPercent": 8.060154999999998,
-      "worstBlockPercent": 14.650330078124998
+      "cpuPercent": 7.496575000000003,
+      "worstBlockPercent": 20.466878906250003
     },
     {
       "name": "8 generators, 8 voices held",
-      "cpuPercent": 11.466775000000002,
-      "worstBlockPercent": 42.998361328125
+      "cpuPercent": 11.277239999999992,
+      "worstBlockPercent": 38.635734375000006
     },
     {
       "name": "8 voices of count 8",
-      "cpuPercent": 11.504905000000001,
-      "worstBlockPercent": 23.6382890625
+      "cpuPercent": 11.2454375,
+      "worstBlockPercent": 24.876017578125001
     },
     {
       "name": "two carriers, two modulators, 8 voices",
-      "cpuPercent": 22.567022500000007,
-      "worstBlockPercent": 36.840726562499995
+      "cpuPercent": 22.167597500000003,
+      "worstBlockPercent": 37.523759765624995
     },
     {
       "name": "feedback on 8 voices",
-      "cpuPercent": 82.503452499999938,
-      "worstBlockPercent": 113.702203125000011
+      "cpuPercent": 79.190252499999971,
+      "worstBlockPercent": 97.188820312499985
     },
     {
       "name": "filter swept, 1 voice",
-      "cpuPercent": 6.577072500000002,
-      "worstBlockPercent": 11.763158203125
+      "cpuPercent": 6.401645,
+      "worstBlockPercent": 21.507363281250001
     },
     {
       "name": "filter swept, 8 voices",
-      "cpuPercent": 38.189364999999995,
-      "worstBlockPercent": 71.872664062500007
+      "cpuPercent": 36.626029999999979,
+      "worstBlockPercent": 54.995800781250004
+    },
+    {
+      "name": "psytrance bass",
+      "cpuPercent": 12.256840000000004,
+      "worstBlockPercent": 26.355779296874999
     }
   ]
 }

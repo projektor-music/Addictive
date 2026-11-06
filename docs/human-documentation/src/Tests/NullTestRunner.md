@@ -164,3 +164,5 @@ Every member of `NullTestRunner`, one line each, grouped by role.
 - [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)
 
 As of 2026-10-06 its processor setup lives in `RenderFixture`, shared with the benchmark.
+
+A case may space its notes by `noteIntervalMs`, placing each note on and off at its own sample whatever the block size, so a sequenced patch renders the same on any host block.

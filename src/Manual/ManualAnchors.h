@@ -113,6 +113,7 @@ namespace ManualAnchors
     inline const juce::String insertSlotPopOut { "insertSlot.popOut" };
     inline const juce::String insertSlotBypass { "insertSlot.bypass" };
     inline const juce::String harmonicFilter { "harmonicFilter" };
+    inline const juce::String disperser { "disperser" };
 
     inline const juce::String remap { "remap" };
 

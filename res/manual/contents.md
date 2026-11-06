@@ -16,6 +16,7 @@
         - insert-slot.md
         - remap.md
         - harmonic-filter.md
+        - disperser.md
   - mix.md
   - effects.md
     - filter.md
