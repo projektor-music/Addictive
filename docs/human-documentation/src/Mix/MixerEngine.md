@@ -23,3 +23,5 @@ A voice with a live PM or FM cell renders slot by slot in topological order, sin
 ## Feedback
 
 Slots in a cycle render one sample at a time, since M4 in `docs/plugin-vision.md` §6.2 has a feedback edge read the previous sample.
+
+- 2026-11-09: a full PM cell went from 5 to 20 radians and a full FM cell from one to four fundamentals, because 100% sounded like half of Serum 2's range and the developer wants large ranges; rejected: 2x, 8x and a ±400% amount on the old scale.

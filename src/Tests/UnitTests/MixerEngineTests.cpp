@@ -259,7 +259,7 @@ public:
         beginTest("self-feedback PM of a sine at index 1 turns saw-like");
         {
             Fixture fixture;
-            fixture.setCell(0, 0, ModulationMode::PM, 20.0f);
+            fixture.setCell(0, 0, ModulationMode::PM, 5.0f);
 
             const auto render = HarmonicKernels::selectModulated();
             const float volume = 1.0f, ratio = 1.0f;
@@ -345,8 +345,8 @@ public:
 
         beginTest("PM offsets scale to the index and FM advances by the fundamental");
         {
-            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 1.0), 5.0 / juce::MathConstants<double>::twoPi, 1.0e-12);
-            expectWithinAbsoluteError(MixerEngine::fmAdvanceCycles(1.0, 1.0, 441.0, 44100.0), 0.01, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 1.0), 20.0 / juce::MathConstants<double>::twoPi, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::fmAdvanceCycles(1.0, 1.0, 441.0, 44100.0), 0.04, 1.0e-12);
         }
 
         beginTest("a slot walk orders sources first, and FM's integral grows and resets at voice start");
@@ -374,7 +374,7 @@ public:
                 return fixture.mixer.beginSlot(0, 0, chunk)[chunk - 1];
             };
 
-            const double target = 0.01 * chunk;
+            const double target = 0.04 * chunk;
 
             expectWithinAbsoluteError(walk(), target, 1.0e-9);
             expectWithinAbsoluteError(walk(), 2.0 * target, 1.0e-9);

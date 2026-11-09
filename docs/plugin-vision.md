@@ -200,8 +200,10 @@ Two sections stacked vertically:
 - Rows are the eight fixed slots M1 to M8, the inputs; columns are the outputs, so the matrix reads horizontally as one 8×16 grid with a slight colour difference between its two halves.
 - The first eight columns modulate between slots, so a source is the sum of whatever is cabled to its slot and a destination reaches every generator cabled to its slot.
 - A modulation cell holds a mode dropdown and an amount; FM and PM move each partial by its own ratio, the same time-shift rule `OvertoneEngine::rotatedPhaseCycles` states.
+- A full PM cell is 20 radians and a full FM cell deviates by four fundamentals, because 5 radians at 100% sounded like half of Serum 2's range and the developer wants large ranges (2026-11-09); *rejected:* 2x to match Serum 2, 8x, and a ±400% amount on the old scale.
+- Self-modulation stays feedback through a one-sample delay with the DX7 two-sample average (M4), so a sine modulating itself sounds unlike a second identical sine modulating it.
 - The second eight columns feed the eight mixer channels, and every slot feeds channel 1 by default.
-- An output cell shows a bipolar level and a unison count from 1 to 8, default 1, and clicking it opens a popup for detune, blend and spread; *rejected:* no level, unison on the strip, and a taller scrolling matrix.
+- An output cell shows a bipolar level and a unison count from 1 to 16 (raised from 8 on 2026-11-09), default 1, and clicking it opens a popup for detune, blend and spread; *rejected:* no level, unison on the strip, and a taller scrolling matrix.
 - Unison copies render per cell, so each copy re-renders every generator on that slot.
 
 **Mixer strips and the patcher**

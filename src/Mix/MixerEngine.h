@@ -174,7 +174,10 @@ public:
     }
 
     /** The depth of a full PM cell, in radians at the fundamental. */
-    static constexpr double pmIndexAtFull = 5.0;
+    static constexpr double pmIndexAtFull = 20.0;
+
+    /** How many of the note's own fundamentals a full FM cell deviates by. */
+    static constexpr double fmDeviationAtFull = 4.0;
 
     /** One sample's phase offset in cycles from PM source `modulator` at `depth`, -1..1. */
     [[nodiscard]] static double pmOffsetCycles(const double modulator, const double depth) noexcept
@@ -182,11 +185,11 @@ public:
         return modulator * depth * pmIndexAtFull / juce::MathConstants<double>::twoPi;
     }
 
-    /** One sample's phase advance in cycles from FM source `modulator`: a full cell deviates by the note's own fundamental. */
+    /** One sample's phase advance in cycles from FM source `modulator`: a full cell deviates by fmDeviationAtFull fundamentals. */
     [[nodiscard]] static double fmAdvanceCycles(const double modulator, const double depth, const double fundamentalHz,
                                                 const double sampleRate) noexcept
     {
-        return modulator * depth * fundamentalHz / sampleRate;
+        return modulator * depth * fmDeviationAtFull * fundamentalHz / sampleRate;
     }
 
     /** The largest magnitude a modulator reaches a cell with, since a generator's sum is unnormalised. */

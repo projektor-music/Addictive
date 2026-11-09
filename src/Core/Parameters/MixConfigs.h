@@ -74,7 +74,7 @@ public:
     static constexpr int unisonCountLane = 0, unisonDetuneLane = 1, unisonBlendLane = 2, unisonSpreadLane = 3;
     static constexpr float unisonLaneMax = 1200.0f;
 
-    /** Lane ranges and defaults; count is 1..8, detune in cents, blend and spread in percent. */
+    /** Lane ranges and defaults; count is 1..16, detune in cents, blend and spread in percent. */
     static constexpr float unisonCountDefault = 1.0f;
     static constexpr float unisonDetuneMax = 100.0f, unisonDetuneDefault = 20.0f;
     static constexpr float unisonBlendMax = 100.0f, unisonBlendDefault = 0.0f;
