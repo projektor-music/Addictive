@@ -99,7 +99,7 @@ int PanelComponent::getContentTop() const
     if (!config.hasHeader())
         return 0;
 
-    // The padding's top edge, already scaled by the global step, taken as the distance between the
+    // The padding's top edge, taken as the distance between the
     // two box accessors rather than by resolving the key again -- BaseComponent owns that
     // arithmetic and resolveEdges() is private to it. Subtracting the border box's own Y keeps this
     // correct if a panel ever gains a margin as well.

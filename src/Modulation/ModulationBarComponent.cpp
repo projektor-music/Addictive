@@ -92,7 +92,6 @@ void ModulationBarComponent::resized()
     {
         const auto slot = row.removeFromLeft(config.getChipWidth());
 
-        // Placed by hand, out of GlobalScaleManager's downscale step, because the bar's height never scales and the row scrolls instead of shrinking.
         chip->setBounds(slot.withSizeKeepingCentre(config.getChipWidth(), chip->getFixedHeight().value_or(slot.getHeight())));
 
         row.removeFromLeft(config.getChipGap());

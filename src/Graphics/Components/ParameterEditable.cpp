@@ -145,6 +145,12 @@ bool ParameterEditable::handleParameterPopupClick(const juce::MouseEvent& e)
     if (! e.mods.isPopupMenu())
         return false;
 
+    if (popup != nullptr)
+    {
+        dismissParameterPopup();
+        return true;
+    }
+
     raiseParameterPopup();
 
     // True whether or not a popup actually opened. The gesture was a right-click either way, and

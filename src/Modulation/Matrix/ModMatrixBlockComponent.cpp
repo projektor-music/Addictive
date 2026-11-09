@@ -215,7 +215,6 @@ void ModMatrixBlockComponent::resized()
     std::vector<LayoutParticipant*> bipolarRow { bipolarToggle.get() };
     std::vector<LayoutParticipant*> depthRow { depthField.get() };
 
-    // Through layoutRow() rather than setBounds(), because that call is where the editor-wide downscale applies.
     layoutRow(nameRow, top);
     layoutRow(removeRow, removeArea);
     layoutRow(bipolarRow, bipolarArea);

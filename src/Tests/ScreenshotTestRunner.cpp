@@ -17,7 +17,6 @@
 #include "Core/Analysis/AudioTap.h"
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
-#include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
 #include "Effects/Canvas/EffectUiContext.h"
@@ -220,11 +219,6 @@ void ScreenshotTestRunner::registerEntries()
 
 juce::Image ScreenshotTestRunner::renderEntry(const Entry& entry)
 {
-    // Reset to the 1300x700 reference (global step 1.0) before every entry, so a previous
-    // entry's own build() lambda setting GlobalScaleManager to exercise the global downscale
-    // step can never leak into the next one.
-    GlobalScaleManager::getInstance().updateFromEditorWidth(Constants::width);
-
     auto component = entry.build();
     component->setSize(entry.width, entry.height);
 

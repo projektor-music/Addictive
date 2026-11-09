@@ -36,7 +36,7 @@ public:
     /**
         This participant as a juce::Component.
 
-        The box maths below needs getLocalBounds(), getTransform() and isTransformed(), which live
+        The box maths below needs getLocalBounds(), which lives
         on juce::Component -- and this class deliberately does not derive it. Every implementer
         returns *this; the two overloads exist because all the helpers below are const.
     */
@@ -60,9 +60,6 @@ public:
 
     /** This widget's fixed height in pixels, or std::nullopt if that axis flexes. */
     [[nodiscard]] virtual std::optional<int> getFixedHeight() const;
-
-    /** Whether layoutRow() renders this at the editor-wide downscale step; false keeps its authored size. */
-    [[nodiscard]] virtual bool followsEditorScale() const { return true; }
 
     /**
         True only when both axes flex. Derived from the two getters and deliberately not virtual,
@@ -108,20 +105,12 @@ public:
         matching CSS. Callable from any hand-written resized() or paint(); BaseComponent::layoutRow()
         is one caller among many rather than the owner of this logic.
 
-        Edges are scaled by GlobalScaleManager's editor-wide step, but ONLY when this widget is
-        not already transformed. A widget that layoutRow() gave a fixed axis carries an
-        AffineTransform::scale(step) that already cascades to everything painted inside it, so
-        scaling the edges here too would apply the step twice. An untransformed widget renders
-        1:1 and must scale its own edges, or they would stay at full size while everything around
-        them shrank.
-
         Clamped to a non-negative size, and throws on an unpopulated key, as getBorderBounds() is.
     */
     [[nodiscard]] juce::Rectangle<int> getContentBounds() const;
 
     /**
-        This widget's total horizontal margin -- left + right -- scaled exactly as
-        getBorderBounds() scales it. Zero when no margin key is set.
+        This widget's total horizontal margin -- left + right. Zero when no margin key is set.
 
         For a parent sizing a slot: the margin lives INSIDE this widget's own bounds, so handing
         it a slot of exactly the size it should render at would render that size minus the margin.
@@ -129,16 +118,15 @@ public:
     */
     [[nodiscard]] int getTotalMarginWidth() const;
 
-    /** This widget's total vertical margin -- top + bottom -- scaled as getTotalMarginWidth() is. */
+    /** This widget's total vertical margin -- top + bottom. Zero when no margin key is set. */
     [[nodiscard]] int getTotalMarginHeight() const;
 
     /**
         The left plus right padding this participant insets its content by, in resolved pixels.
 
         The padding counterpart of getTotalMarginWidth(), and public for the same reason: a caller
-        sizing something to fit this participant's content needs the number, and resolving it from
-        the config itself would miss the global scale step that resolveEdges() applies. Zero when no
-        padding key is set.
+        sizing something to fit this participant's content needs the number. Zero when no padding key
+        is set.
     */
     [[nodiscard]] int getTotalPaddingWidth() const;
 
@@ -160,14 +148,13 @@ public:
         gained a digit or a minus sign. Text too wide for its box still overflows horizontally;
         that is deliberate, and is a width-allocation problem rather than a font-sizing one.
 
-        @param maxTextHeight The config's authored textHeight, in unscaled pixels.
+        @param maxTextHeight The config's authored textHeight, in pixels.
     */
     [[nodiscard]] float resolveTextHeight(int maxTextHeight) const;
 
 private:
     /**
-        Resolves one optional key to its EdgeConfig and scales the four edges by the step, as the
-        single place both the trimming and the extent accessors get their numbers from.
+        Resolves one optional key to its EdgeConfig's four edges, as the single place both the trimming and the extent accessors get their numbers from.
 
         @param key The EdgeType to resolve. std::nullopt yields an all-zero border.
     */

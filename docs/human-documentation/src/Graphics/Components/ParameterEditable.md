@@ -82,3 +82,5 @@ The contract a widget implements to say "I edit a parameter, and it can be typed
 ## Parented to the navigation host (2026-10-04)
 
 The popup is parented to the navigation host when there is one, opens in keyboard mode while navigation mode is on, and returns focus to the raising control when closed by Escape or Enter.
+
+- 2026-11-09: a right-click while this control's popup is open closes it, because every menu trigger in the plugin toggles.

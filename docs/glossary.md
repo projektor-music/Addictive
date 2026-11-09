@@ -97,7 +97,7 @@ A component's width and height are each independently either fixed (frozen at an
 
 ### Scale step / ladder
 
-The graceful-degradation mechanism for a fixed-axis component that no longer fits at its authored size (resizes plan §4.3, 2026-07-10; simplified to a single global trigger 2026-07-12): `Constants::componentScaleSteps` authors a downscale-only ladder (`{0.5, 0.6, 0.7, 0.8, 0.9, 1.0}`), and `GlobalScaleManager` picks the largest rung that fits the editor's current overall size relative to its 1300×700 reference, applied via a uniform `AffineTransform::scale()` in `BaseComponent::layoutRow()` (and `TuningPanelComponent::resized()`'s hand-written internal split, which inherits it via cascade rather than computing its own) so a component's authored logical size never changes, only its on-screen footprint. Distinct from **per-axis fixedness** above, which decides *whether* an axis is fixed at all — the ladder only kicks in once at least one fixed axis exists. See `docs/conventions.md`'s "Global (editor-wide) downscale step" entry. An earlier version also had a *local* trigger (`BaseComponent::selectScaleStep()`, one component against its own immediate row/panel's allotted space, composed with the global one via `effectiveScaleStep()`) — removed 2026-07-12 after it caused a real double-scaling bug (see `docs/conventions.md`'s "no local... starvation check anymore" entry); the ladder now has exactly one trigger. Not to be confused with a possible future user-facing "global zoom" (upscale-capable, its own separate ladder, unbuilt) — same word, different mechanism.
+*(removed 2026-11-09)* — The editor-wide 0.5–1.0 downscale that shrank fixed-size components below 1300 wide; the window now stops at 1300×720 instead.
 
 ### Unit
 

@@ -298,9 +298,6 @@ void LfoComponent::resized()
     // label somewhere near it -- the arrangement the locked slot's three columns already use.
     const auto labelRow = content.removeFromTop(labelHeight);
 
-    // Through layoutRow() rather than setBounds() even for a single child, because that call is the
-    // one place the editor-wide downscale step is applied. Laying a child out by hand would opt it
-    // out of GlobalScaleManager without anything reporting it.
     std::vector<LayoutParticipant*> editorRow { editor.get() };
     layoutRow(editorRow, editorArea);
 

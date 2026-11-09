@@ -12,7 +12,6 @@
 #include "MixTabComponent.h"
 
 #include "Core/Managers/ColorManager.h"
-#include "Core/Managers/GlobalScaleManager.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
 //==============================================================================
@@ -41,26 +40,18 @@ void MixTabComponent::paint(juce::Graphics& g)
 
 void MixTabComponent::resized()
 {
-    // The grid takes the editor's scale step rather than squeezing, because its cells have no narrower form.
-    const float step = GlobalScaleManager::getInstance().getScale();
-
-    matrix->setTransform(juce::AffineTransform::scale(step));
-    matrix->setBounds(0, 0, juce::roundToInt((float) getWidth() / step), 1);
-    matrix->setSize(matrix->getWidth(), matrix->getRequiredHeight());
-
-    // At the same step, under the matrix, as a fixed-width row centred in what the matrix spans.
+    // The strips are a fixed-width row centred in the tab, and the matrix spans exactly that row.
     const int gap = stripConfig.getStripGap();
     const int stripWidth = stripConfig.getStripWidth();
     const int rowWidth = Constants::outputBusCount * stripWidth + (Constants::outputBusCount - 1) * gap;
-    const int left = (matrix->getWidth() - rowWidth) / 2;
+    const int left = (getWidth() - rowWidth) / 2;
+
+    matrix->setBounds(left, 0, rowWidth, 1);
+    matrix->setSize(rowWidth, matrix->getRequiredHeight());
+
     const int top = matrix->getHeight() + stripConfig.getTopGap();
     const int stripHeight = authoredHeight - top - stripConfig.getPadding();
 
     for (int channel = 0; channel < Constants::outputBusCount; ++channel)
-    {
-        auto& strip = *strips[(size_t) channel];
-
-        strip.setTransform(juce::AffineTransform::scale(step));
-        strip.setBounds(left + channel * (stripWidth + gap), top, stripWidth, stripHeight);
-    }
+        strips[(size_t) channel]->setBounds(left + channel * (stripWidth + gap), top, stripWidth, stripHeight);
 }

@@ -15,7 +15,6 @@
 
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Core/Managers/UserSettingsManager.h"
-#include "Core/Managers/GlobalScaleManager.h"
 #include "Core/FileHandling/UserFolders.h"
 #include "Graphics/Components/Relayout.h"
 #include "Graphics/Configs/SkinManager.h"
@@ -614,8 +613,7 @@ void AddictiveAudioProcessorEditor::layoutModulatorDock()
     // reservation was for: nothing below it moved when the bar arrived.
     modulationBar->setBounds(dock.removeFromTop(Constants::modulatorAssignBarHeight));
 
-    // Both cards hang from the dock's BOTTOM rather than from the bar, so the authored gaps hold at
-    // every global scale step instead of only at the one where the card is its full height.
+    // Both cards hang from the dock's BOTTOM rather than from the bar, so the authored bottom gap holds.
     const int cardTop = modulatorPanel->getHeight() - Constants::modulatorCardBottomGap
                       - ahdsrCard->getHeight();
 
@@ -766,13 +764,6 @@ bool AddictiveAudioProcessorEditor::keyPressed(const juce::KeyPress& key)
 
 void AddictiveAudioProcessorEditor::resized()
 {
-    // Must run before any child layout below. Every setBounds() call in this function triggers a
-    // cascade of child resized() calls, and the layout pass inside those reads the global scale step
-    // to decide what each fixed-axis component renders at -- so the step has to already reflect
-    // *this* pass's size. Moving this line down by even one statement gives that first cascade the
-    // previous size's step.
-    GlobalScaleManager::getInstance().updateFromEditorWidth(getWidth());
-
     juce::Rectangle bounds = getLocalBounds();
     mainPanel->setBounds(bounds);
 

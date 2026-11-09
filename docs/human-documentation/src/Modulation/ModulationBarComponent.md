@@ -113,3 +113,5 @@ Each chip's bottom edge rises 3 px while its top stays, so the bar shows below e
 - Chips rebuild from the present list and scroll sideways, since 18 chips at 84 px exceed the dock.
 
 Chips are placed by hand rather than through `layoutRow()`, because the bar's height never scales and the row scrolls instead of shrinking.
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

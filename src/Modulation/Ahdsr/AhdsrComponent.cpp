@@ -117,9 +117,6 @@ void AhdsrComponent::resized()
     const int graphHeight = juce::roundToInt((float) content.getHeight() * config.getGraphHeightRatio());
     const auto graphArea = content.removeFromTop(graphHeight);
 
-    // Through layoutRow() rather than setBounds() even for a single child, because that call is the
-    // one place the editor-wide downscale step is applied. Laying a child out by hand would opt it
-    // out of GlobalScaleManager without anything reporting it.
     std::vector<LayoutParticipant*> graphRow { graph.get() };
     layoutRow(graphRow, graphArea);
 

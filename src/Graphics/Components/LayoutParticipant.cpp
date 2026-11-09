@@ -8,7 +8,6 @@
 
 #include "LayoutParticipant.h"
 
-#include "Core/Managers/GlobalScaleManager.h"
 #include "Graphics/Configs/ConfigFactory.h"
 
 #include <cmath>
@@ -81,18 +80,7 @@ juce::BorderSize<int> LayoutParticipant::resolveEdges(std::optional<ConfigKeys::
 
     const EdgeConfig& edges = ConfigFactory::getInstance().getEdgeConfig(*key);
 
-    // A transform this widget was given by its parent's layoutRow() already scales everything
-    // painted inside it, edges included -- scaling here as well would square the step. Only the
-    // untransformed case, which renders 1:1, has to scale its own edges. Reading isTransformed()
-    // rather than re-deriving layoutRow's own fixed-axis branch means this stays correct whoever
-    // applied the transform, and setTransform(identity) resets JUCE's stored transform to null, so
-    // layoutRow clearing a step of 1.0 correctly reports as untransformed here.
-    const float step = asComponent().isTransformed() ? 1.0f : GlobalScaleManager::getInstance().getScale();
-
-    const auto scaled = [step](int edge) { return (int) std::round((float) edge * step); };
-
-    return { scaled(edges.getTop()), scaled(edges.getLeft()),
-             scaled(edges.getBottom()), scaled(edges.getRight()) };
+    return { edges.getTop(), edges.getLeft(), edges.getBottom(), edges.getRight() };
 }
 
 juce::Rectangle<int> LayoutParticipant::removeEdges(juce::Rectangle<int> bounds,

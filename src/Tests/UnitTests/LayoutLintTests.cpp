@@ -15,7 +15,6 @@
 #include <vector>
 
 #include "Core/Managers/FontManager.h"
-#include "Core/Managers/GlobalScaleManager.h"
 #include "Core/Managers/UserSettingsManager.h"
 #include "Core/Util/Constants.h"
 #include "Effects/Canvas/EffectsCanvasComponent.h"
@@ -225,9 +224,7 @@ private:
         if (thickness <= 0.0f || outline.isEmpty())
             return;
 
-        // Scaled with the editor's downscale for an untransformed widget, as its padding is; a transformed one is measured unscaled.
-        const float step = component.isTransformed() ? 1.0f : GlobalScaleManager::getInstance().getScale();
-        const float inner = thickness + (isIcon ? iconClearance : textClearance) * step - clearanceTolerance;
+        const float inner = thickness + (isIcon ? iconClearance : textClearance) - clearanceTolerance;
         const float lineWidth = juce::jmin(width, (float) box.getWidth());
         const auto justification = text.getTextJustification();
 

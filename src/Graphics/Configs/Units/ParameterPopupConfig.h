@@ -32,7 +32,7 @@
     in the component, the same split TuningComponent settled -- a ratio says how a unit divides,
     where the box model owns how far things sit apart.
 
-    fixedWidth/fixedHeight are absolute pixel constants authored against the 1300x700 reference,
+    fixedWidth/fixedHeight are absolute pixel constants authored against the 1300x720 reference,
     like every other fixed size in the config tree. A popup is positioned rather than laid out, so
     unlike most components both axes are expected to be set rather than to flex.
 */

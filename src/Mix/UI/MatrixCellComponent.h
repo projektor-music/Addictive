@@ -49,6 +49,9 @@ public:
     /** Opens the mode menu or the unison popup, for the keyboard's inward move. */
     void openSecondary();
 
+    /** The mode or count box, in screen space, so the press that opened a popup from it can toggle it shut. */
+    [[nodiscard]] juce::Rectangle<int> getSecondaryScreenBounds() const;
+
     /** The normalised value a double-click on the amount writes. */
     [[nodiscard]] float getResetDefault() const;
 

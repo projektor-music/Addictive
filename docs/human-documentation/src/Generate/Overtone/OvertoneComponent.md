@@ -220,3 +220,5 @@ and these describe a single exit.
 
 - A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.
 - The level carries a Title Case title, which a screen reader announces as the group's name.
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

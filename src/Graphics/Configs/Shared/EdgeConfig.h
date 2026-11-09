@@ -23,9 +23,7 @@
     InsetConfig, PaddingConfig) would become a lie the first time that happened. The type says
     "four edges"; what those numbers mean is the owning field's job to say, not this class's.
 
-    Values are authored in unscaled pixels, the same units as fixedWidth/fixedHeight. Applying the
-    editor-wide downscale step is the reader's job -- this class stores what was authored and
-    scales nothing.
+    Values are authored in pixels, the same units as fixedWidth/fixedHeight.
 
     Unlike StateColorConfig, the other Shared config, there is no fallback or resolve logic. The
     constructors expand the CSS-style shorthands into four stored values once, so every getter is a

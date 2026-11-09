@@ -71,7 +71,16 @@ MixMatrixComponent::~MixMatrixComponent()
 
 void MixMatrixComponent::openUnison(const int slot, const int channel)
 {
+    const int column = Constants::matrixSlotCount + channel;
+    const bool openHere = unisonPopup != nullptr && unisonRow == slot && unisonColumn == column;
+
     closeUnison();
+
+    if (openHere)
+        return;
+
+    unisonRow = slot;
+    unisonColumn = column;
 
     unisonPopup = std::make_unique<UnisonPopupComponent>(config, slot * Constants::matrixSlotCount + channel, domainState, watcher);
     unisonPopup->onDismiss = [this]
@@ -101,12 +110,19 @@ void MixMatrixComponent::closeUnison()
 
     juce::Desktop::getInstance().removeGlobalMouseListener(this);
     unisonPopup.reset();
+    unisonRow = unisonColumn = -1;
 }
 
 void MixMatrixComponent::mouseDown(const juce::MouseEvent& event)
 {
-    if (unisonPopup != nullptr && ! unisonPopup->getScreenBounds().contains(event.getScreenPosition()))
-        closeUnison();
+    if (unisonPopup == nullptr || unisonPopup->getScreenBounds().contains(event.getScreenPosition()))
+        return;
+
+    // The count box that opened it is left to its own click, which toggles the popup shut.
+    if (cells[(size_t) unisonRow][(size_t) unisonColumn]->getSecondaryScreenBounds().contains(event.getScreenPosition()))
+        return;
+
+    closeUnison();
 }
 
 void MixMatrixComponent::glowRow(const int slot)
@@ -128,9 +144,12 @@ int MixMatrixComponent::getRequiredHeight() const
     return rowY(Constants::matrixSlotCount) - config.getRowGap();
 }
 
-int MixMatrixComponent::columnWidth() const
+int MixMatrixComponent::columnX(const int column) const
 {
-    return (getWidth() - config.getLeftGap() - config.getLabelWidth() - config.getRightGap()) / columnCount;
+    const int gridX = config.getLeftGap() + config.getLabelWidth();
+    const int gridWidth = getWidth() - gridX - config.getRightGap();
+
+    return gridX + column * gridWidth / columnCount;
 }
 
 int MixMatrixComponent::rowY(const int row) const
@@ -142,13 +161,13 @@ void MixMatrixComponent::paint(juce::Graphics& g)
 {
     const int gridX = config.getLeftGap() + config.getLabelWidth();
     const int gridBottom = getRequiredHeight();
-    const int halfWidth = Constants::matrixSlotCount * columnWidth();
+    const int halfWidth = columnX(Constants::matrixSlotCount) - gridX;
 
     g.setColour(colourOf(config.getModTintKey()).withAlpha(config.getTintOpacity()));
     g.fillRect(gridX, 0, halfWidth, gridBottom);
 
     g.setColour(colourOf(config.getOutputTintKey()).withAlpha(config.getTintOpacity()));
-    g.fillRect(gridX + halfWidth, 0, Constants::outputBusCount * columnWidth(), gridBottom);
+    g.fillRect(gridX + halfWidth, 0, columnX(columnCount) - gridX - halfWidth, gridBottom);
 
     g.setColour(colourOf(config.getLabelKey()));
     g.setFont(FontManager::getInstance().get(FontManager::Mono).withHeight(columnLabelFontHeight));
@@ -158,7 +177,7 @@ void MixMatrixComponent::paint(juce::Graphics& g)
         const auto label = column < Constants::matrixSlotCount ? MixConfigs::slotName(column)
                                                                : "Ch " + juce::String(column - Constants::matrixSlotCount + 1);
 
-        g.drawText(label, gridX + column * columnWidth(), 0, columnWidth(), config.getHeaderHeight(), juce::Justification::centred, false);
+        g.drawText(label, columnX(column), 0, columnX(column + 1) - columnX(column), config.getHeaderHeight(), juce::Justification::centred, false);
     }
 
     g.setFont(FontManager::getInstance().get(FontManager::Mono).withHeight(rowLabelFontHeight));
@@ -179,9 +198,7 @@ void MixMatrixComponent::paintOverChildren(juce::Graphics& g)
 
 void MixMatrixComponent::resized()
 {
-    const int gridX = config.getLeftGap() + config.getLabelWidth();
-
     for (int row = 0; row < Constants::matrixSlotCount; ++row)
         for (int column = 0; column < columnCount; ++column)
-            cells[(size_t) row][(size_t) column]->setBounds(gridX + column * columnWidth(), rowY(row), columnWidth(), config.getRowHeight());
+            cells[(size_t) row][(size_t) column]->setBounds(columnX(column), rowY(row), columnX(column + 1) - columnX(column), config.getRowHeight());
 }

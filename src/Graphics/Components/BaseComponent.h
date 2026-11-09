@@ -49,35 +49,6 @@
 class BaseComponent  : public juce::Component, public LayoutParticipant, public Navigable
 {
 public:
-    /**
-        Which of a fixed axis's two descriptions applyScaledFootprint() treats as authoritative.
-
-        The two are normally the same number: a caller that built the footprint as
-        round(fixed * step) has said the same thing twice, and taking the authored constant is that
-        number without a division's rounding. `exact` exists for the caller that deliberately made
-        them differ.
-    */
-    enum class FootprintFit
-    {
-        /**
-            A fixed axis resolves to its authored constant; only a flexing axis is divided out.
-
-            The default, and what a row member wants: the child lays its own interior out at exactly
-            the size it was designed against, whatever the step.
-        */
-        authoredFixedAxes,
-
-        /**
-            Every axis is the footprint divided by the step, fixed or not.
-
-            For a caller whose footprint is deliberately NOT round(fixed * step) -- the chain strip
-            adds one unscaled outline column to its locked slot's footprint, and under the default
-            that column would silently vanish at every step below 1.0. The cost is that the child
-            lays out at a slightly different logical size than it declares.
-        */
-        exact
-    };
-
     BaseComponent() = default;
     ~BaseComponent() override;
 
@@ -118,53 +89,13 @@ public:
         substitute a different distribution strategy -- weighted growth instead of the even split,
         say. A parent still has to call it from its own resized(); this never runs by itself.
 
-        Every fixed-axis child is rendered at the one editor-wide downscale step, by handing its
-        FlexBox-assigned footprint to applyScaledFootprint(). The child's logical bounds stay at its
-        authored constants, with any flexing axis compensated so the transformed footprint still
-        fills its slot exactly -- only the on-screen footprint shrinks. A child with no fixed axis,
-        or a step of 1.0, has any previous transform cleared. Recomputed from scratch on every call,
-        with no hysteresis. A child whose followsEditorScale() is false keeps its authored size at step 1.0.
-
-        There is exactly one transform application point per component, and that is load-bearing
-        rather than incidental: a JUCE transform cascades to everything painted inside a component,
-        so two levels each applying their own step would multiply. Do not reintroduce a per-child
-        or per-row scale calculation here.
+        Every child is placed at its authored size; nothing is scaled.
     */
     virtual void layoutRow(const std::vector<LayoutParticipant*>& children, juce::Rectangle<int> bounds,
                            juce::FlexBox::Direction direction = juce::FlexBox::Direction::row,
                            juce::FlexItem::AlignSelf fixedChildAlignment = juce::FlexItem::AlignSelf::flexStart);
 
 protected:
-    /**
-        Places `child` so it occupies `footprint` on screen while its own layout still runs at its
-        authored, unscaled size.
-
-        The editor-wide downscale has exactly one application point and this is it. setTransform()
-        scales a component's logical bounds AND its position together, relative to its parent's
-        origin, so to land back on `footprint` the logical rectangle handed to setBounds() is
-        `footprint` divided by `step` on all four components. Under FootprintFit::authoredFixedAxes a
-        fixed axis instead resolves to its authored constant directly, which is the same number
-        without the round trip through a division; a flexing axis is compensated so its transformed
-        size still fills the footprint.
-
-        A `step` of 1.0 or above clears any previous transform and sets `footprint` directly, and the
-        two `fit` modes agree there. Stateless: recomputed fresh every pass, with no hysteresis, so
-        calling it repeatedly with the same arguments is free of side effects.
-
-        Protected and static: only a parent places a child, and this needs no state of the parent's.
-        A component that positions a fixed-size child itself rather than through layoutRow() MUST go
-        through here -- doing it by hand opts that child out of the downscale silently, with no
-        compiler error and with correct results at the reference size.
-
-        @param child     The child to place. Its own getFixedWidth()/getFixedHeight() decide which
-                         axes resolve to an authored constant.
-        @param footprint The on-screen rectangle it should occupy, in its parent's coordinates.
-        @param step      The editor-wide scale, from GlobalScaleManager::getScale().
-        @param fit       Whether a fixed axis snaps to its authored constant or honours `footprint`.
-    */
-    static void applyScaledFootprint(LayoutParticipant& child, juce::Rectangle<int> footprint, float step,
-                                     FootprintFit fit = FootprintFit::authoredFixedAxes);
-
     /**
         Adopts the config-declared fixed size, per axis. A flexing axis keeps whatever size the
         component already has.

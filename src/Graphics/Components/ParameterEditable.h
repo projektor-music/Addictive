@@ -107,7 +107,8 @@ protected:
         Call first from a mouse-down handler to deal with the right-click raise.
 
         Returns true when the event was a popup raise and the caller should not process it further
-        -- which is what keeps a right-click from also starting a drag gesture.
+        -- which is what keeps a right-click from also starting a drag gesture. A right-click while
+        this control's popup is open closes it instead of raising another.
 
         @param e The mouse event being handled.
     */

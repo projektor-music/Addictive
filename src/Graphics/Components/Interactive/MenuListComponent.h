@@ -267,8 +267,7 @@ private:
     /**
         The horizontal padding one row insets its label by, or 0 for an empty list.
 
-        Asked of a row rather than resolved from the config here, because edge sizes are scaled by the
-        global step and the row is the thing that knows whether it carries a transform.
+        Asked of a row rather than resolved from the config here, because the row owns its padding key.
     */
     [[nodiscard]] int rowPaddingWidth() const;
 
@@ -416,8 +415,6 @@ private:
 
     // What this list's own labels measure, from the last setNodes(). Cached rather than measured on
     // demand because measuring lays out glyphs, and an open/close cycle must allocate nothing.
-    // Stale only if the global scale step changes while
-    // a menu is built but closed, which costs a few pixels of padding and nothing else.
     int measuredColumn = 0;
 
     // How many columns the grid settled on. Decided while sizing, where the window's width is known,

@@ -96,3 +96,5 @@ The vertical twin of `getTotalPaddingWidth()`, added so the output module can si
 ## followsEditorScale() (2026-10-03)
 
 A participant returning false keeps its authored size when the editor downscales, which the output section needs.
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

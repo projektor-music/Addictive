@@ -48,12 +48,8 @@
     a reader is most likely to reverse, and it follows from where the locked slot has to sit: two of
     its controls are per-note and are therefore applied after everything the inserts do.
 
-    **The locked slot is the one child this component places itself, and it goes through the shared
-    footprint rule.** It declares a fixed width -- the tuning column's -- so it has to shrink with
-    the editor exactly as that column does, and BaseComponent::applyScaledFootprint() is the single
-    place that rule lives. A plain setBounds() here would opt the slot out of the downscale silently:
-    no compiler error, correct at the reference size, and a 200px slot under a 100px column at the
-    ladder's floor.
+    **The locked slot is the one child this component places itself.** It declares a fixed width,
+    the tuning column's, so the two line up.
 
     **A slot component is a face onto a BLOCK, and a screen position is what the chain's order list
     decides.** So the five insert slots are built once, one per block, and never rebuilt -- a reorder
@@ -120,7 +116,7 @@ public:
     /**
         One extra column on the LOCKED slot's right, past the width it shares with the tuning column.
 
-        Judged by eye against the running plugin rather than derived: at every scale the slot's right
+        Judged by eye against the running plugin rather than derived: the slot's right
         outline already lands on the same column the tuning column's units draw theirs on, and it
         still reads as one pixel short. So the slot draws one column wider than the width it is
         given, and its right outline sits just outside that column's box rather than on its edge.
@@ -129,11 +125,6 @@ public:
         number that has to AGREE with the tuning column, and a 201 authored there would break that
         agreement everywhere it is asserted. It also takes the gutter after the locked slot from 24px
         to the mockups' 23.
-
-        UNSCALED, like the row divider's single row and for the same reason: it is an outline pixel,
-        and outlines are drawn at their authored width at every step. That is why the slot is placed
-        with BaseComponent::FootprintFit::exact -- under the default its fixed width would snap back
-        to the authored constant and swallow this column at every step below 1.0.
     */
     static constexpr int sharedOutlineColumn = 1;
 
@@ -220,13 +211,8 @@ public:
         The strip's whole outward surface. Valid once the component has been given bounds; before
         that it describes an empty content band rather than being undefined.
 
-        **These are on-screen FOOTPRINTS, not the slots' own bounds.** The locked slot's width is
-        multiplied by the editor-wide step here, plus sharedOutlineColumn, and that slot is placed by
-        the same footprint rule layoutRow() uses -- so below a step of 1.0 its own getBounds() is
-        LARGER than what this returns and it carries a transform. Anything comparing the two must compare
-        getBoundsInParent(). The five insert slots declare no fixed size, carry no transform, and so
-        are unaffected; they simply tile whatever the locked slot leaves, which is more of it as the
-        editor shrinks.
+        The locked slot's rectangle is its fixed width plus sharedOutlineColumn, and the five insert
+        slots tile whatever it leaves.
 
         @param index 0 .. slotCount - 1. Out-of-range returns an empty rectangle.
     */
@@ -237,9 +223,7 @@ public:
         bands.
 
         Derived rather than authored, and that matters twice over: it is exactly the padding the
-        insert slots keep, so the two can never disagree, and LayoutParticipant's bands are already
-        scaled by the editor-wide step -- an authored number would be a raw one and would drift at
-        any scale but 1.0.
+        insert slots keep, so the two can never disagree.
 
         Empty on every side before the strip has been given bounds, apart from the clipped row, which
         is a constant.

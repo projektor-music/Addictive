@@ -1804,7 +1804,7 @@ ConfigFactory::ConfigFactory()
                     357, 204, AhdsrPanel_Padding));
 
     // No fixed height here even though the dock has one. Constants::modulatorPanelHeight owns that
-    // number, because Constants::minHeight is derived from it at compile time and a config read at
+    // number, because Constants::minTabAreaHeight is derived from it at compile time and a config read at
     // runtime cannot feed a constexpr. A fixed height here as well would be a second copy of one
     // value, which is the drift the single-source rule exists to prevent -- and an inert one, since
     // PluginEditor positions this panel by hand rather than through layoutRow().
@@ -1899,7 +1899,7 @@ ConfigFactory::ConfigFactory()
     // Fixed-height as of 2026-09-10, flexible width. 400 is authored rather than derived: it is the
     // height the generator is meant to be READ at, where Constants::generatorMinHeight's 223 is only
     // the height below which its rows stop fitting. The tab viewport scrolls whenever the window
-    // cannot give it 410 -- which includes the 1300x700 reference, deliberately, since a viewport
+    // cannot give it 410 -- which includes the 1300x720 reference, deliberately, since a viewport
     // that fires only in a 33px band between two window sizes is one nobody ever sees.
     //
     // The space left below it at a tall window is accepted and temporary: it stops being empty when
@@ -2402,7 +2402,7 @@ ConfigFactory::ConfigFactory()
     mixMatrixConfigs.emplace(MixMatrix,
         MixMatrixConfig(MatrixCellField, MatrixCellButton, MixMatrix_ModTint, MixMatrix_OutputTint, MixMatrix_Label,
                         EffectsCanvasMenuDropdown, MixMatrix_Glow, UnisonPopupPanel, UnisonPopupLabel, UnisonPopupField, MatrixDetuneKnob,
-                        0.06f, 0.25f, 4, 36, 12, 16, 38, 2, 2, 1, 18, 150, 112, 4, 24, 2, 46, 6));
+                        0.06f, 0.25f, 4, 36, 0, 16, 38, 2, 2, 1, 18, 150, 112, 4, 24, 2, 46, 6));
 
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,

@@ -180,6 +180,11 @@ void MatrixCellComponent::resized()
     secondary->setBounds(area);
 }
 
+juce::Rectangle<int> MatrixCellComponent::getSecondaryScreenBounds() const
+{
+    return secondary->getScreenBounds();
+}
+
 void MatrixCellComponent::openSecondary()
 {
     if (kind != Kind::Modulation)

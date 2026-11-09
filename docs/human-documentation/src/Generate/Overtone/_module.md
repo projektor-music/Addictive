@@ -51,7 +51,7 @@ For most of its life there was **no [`HarmonicEditor`](docs/human-documentation/
 
 **And two things survived that shouldn't have:** `OvertoneComponent` carried an `APVTS::Listener` inheritance that nothing registered, and a public `registry` member — both leftovers of the same split. **Both were cleaned up on 2026-08-08**: the listener base and its empty `parameterChanged` are gone, and `registry` is private (a getter, not a public field, if access is ever needed again). See [`docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md).
 
-**A layout arc followed, and it ended in a reversal.** `OvertoneComponent::resized()` originally used percentage fraction math; `a2df52c` made it the **first production consumer of `layoutRow()`**. A five-commit correctness arc on [`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md) then ended with the per-component local scaling system being **removed entirely** in favour of a single editor-wide step — see that file and [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md).
+**A layout arc followed, and it ended in a reversal.** `OvertoneComponent::resized()` originally used percentage fraction math; `a2df52c` made it the **first production consumer of `layoutRow()`**. A five-commit correctness arc on [`TuningPanelComponent`](docs/human-documentation/src/Generate/Overtone/TuningPanelComponent.md) then ended with the per-component local scaling system being **removed entirely** in favour of a single editor-wide step — see that file and `docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`.
 
 **The pitch-modulation era (2026-07-13 → 07-16) is the best-documented stretch here** — four commits and five `lessons.md` entries covering an unbounded-voice-growth fix, parameter-pointer caching, and five correctness bugs found by manual testing. All of it is in [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 
@@ -107,3 +107,5 @@ For most of its life there was **no [`HarmonicEditor`](docs/human-documentation/
 - [`src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.cpp`](src/Generate/Overtone/Units/Views/WaveformComputedViewComponent.cpp)
 - [`src/Generate/Overtone/WaveformReconstruction.h`](src/Generate/Overtone/WaveformReconstruction.h)
 - [`src/Generate/Overtone/WaveformReconstruction.cpp`](src/Generate/Overtone/WaveformReconstruction.cpp)
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

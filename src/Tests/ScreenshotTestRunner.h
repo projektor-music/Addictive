@@ -105,9 +105,7 @@ public:
         existed. It changes what is written and reported, never what is rendered, so a detailed run
         and a plain one must produce identical outcomes.
 
-        Entries are independent by construction: the global scale is reset to the reference size
-        before each one, so an entry that deliberately exercises a downscale cannot leak into the
-        next. That makes results order-independent.
+        Entries are independent by construction, since each builds a fresh component.
 
         Refuses to run at all when the suite fails uniqueness validation, or when `onlyKeyName` is
         ambiguous or matches nothing -- the reason arrives in `Report::error`, never as a silently
@@ -196,8 +194,7 @@ private:
         One thing to screenshot: what to call it, how big to render it, and how to build it.
 
         `build` is a factory rather than a stored component, so each run gets a fresh instance and
-        one entry cannot inherit another's state. It may also set global state -- the scale step, for
-        instance -- to put the component into the situation being captured.
+        one entry cannot inherit another's state.
 
         `afterSize` exists for the states a constructor cannot reach. Anything that depends on the
         component's bounds -- an opened menu positions itself against its trigger -- has to run after
@@ -234,8 +231,7 @@ private:
     /**
         Builds and snapshots one entry, returning the image in a fixed pixel format.
 
-        Resets the global scale step to the reference size first, so whatever the previous entry's
-        build lambda did to it cannot affect this one. The format conversion is what makes the
+        The format conversion is what makes the
         comparison and the written PNG independent of whatever format the snapshot came back in.
     */
     static juce::Image renderEntry(const Entry& entry);

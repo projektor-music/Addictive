@@ -3,7 +3,7 @@
 ## Related docs
 - Parent module doc: [`docs/human-documentation/src/Core/_module.md`](docs/human-documentation/src/Core/_module.md).
 - [`docs/conventions.md`](docs/conventions.md) → the "global downscale step" entry, which `componentScaleSteps` backs.
-- Its main consumers: [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md), [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
+- Its main consumers: `docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`, [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), [`docs/human-documentation/src/Core/Parameters/ParameterRegistry.md`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md), [`docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md`](docs/human-documentation/src/Generate/Overtone/OvertoneEngine.md).
 - Sibling constants file with the same origin date and the same open centralization question: [`docs/human-documentation/src/Core/Parameters/ParameterConfigs.md`](docs/human-documentation/src/Core/Parameters/ParameterConfigs.md).
 - What the analysis ceiling sizes: [`docs/human-documentation/src/Core/Analysis/AudioTap.md`](docs/human-documentation/src/Core/Analysis/AudioTap.md).
 
@@ -12,7 +12,7 @@ A header-only class -- a named scope with a deleted constructor, never instantia
 
 ## Design reasoning
 
-**1300×700 is a *reference* size, not a fixed one — and almost everything else here is derived from it.** `minWidth` is half of it and `maxWidth`/`maxHeight` double it, expressed as arithmetic on `width`/`height` rather than as independent literals, so changing the reference moves the whole envelope coherently. (`minHeight` was `height / 2` too until 2026-08-23 — see below.) The reference is also the denominator [`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) measures the editor against, and the default [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) opens at.
+**1300×700 is a *reference* size, not a fixed one — and almost everything else here is derived from it.** `minWidth` is half of it and `maxWidth`/`maxHeight` double it, expressed as arithmetic on `width`/`height` rather than as independent literals, so changing the reference moves the whole envelope coherently. (`minHeight` was `height / 2` too until 2026-08-23 — see below.) The reference is also the denominator `GlobalScaleManager` measures the editor against, and the default [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) opens at.
 
 **`harmonicAmount = 512` is a locked decision with two stated grounds**: it **matches another plugin's convention** (Harmor uses 512), so users arrive already familiar with the range, and it covers most use cases. Note this constant is load-bearing well beyond the engine — it multiplies straight into the DAW-visible parameter count (512 volume + 512 phase = 1024 parameters registered by [`ParameterRegistry`](docs/human-documentation/src/Core/Parameters/ParameterRegistry.md)), so it is really a parameter-budget decision as much as a DSP one.
 
@@ -78,7 +78,7 @@ between two constants that nothing else would report breaking.
 
 > Worth keeping as a general lesson, since it recurs: a long-held technical assumption survived eight months of development and was corrected the first time it had to be **explained to someone else**. _(A related note sometimes attached to this history — that the generator was "scoped at 64 harmonics with 512 as the target" — is **incorrect**: 64 was only ever implemented **for the video**, never used in actual development, and was never a step toward 512.)_
 
-**`componentScaleSteps` arrived with the resizes work** (`f86ec7a`), and its meaning narrowed sharply afterwards. It was originally consumed by a **per-component local starvation check** as well as the global one; `62b413a` (2026-07-12) removed the local mechanism entirely after the two compounded multiplicatively, and since then the ladder has exactly one consumer — [`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md). The full arc is in that file's History.
+**`componentScaleSteps` arrived with the resizes work** (`f86ec7a`), and its meaning narrowed sharply afterwards. It was originally consumed by a **per-component local starvation check** as well as the global one; `62b413a` (2026-07-12) removed the local mechanism entirely after the two compounded multiplicatively, and since then the ladder has exactly one consumer — `GlobalScaleManager`. The full arc is in that file's History.
 
 **`draggableTextLabelSensitivity` was added with the tuning fields** (`00dbac6`, 2026-06-27), and later turned out to be at the centre of a real bug: the **octave** field's sensitivity was **25× smaller** than every other tuning field despite covering by far the narrowest range, requiring roughly 780px of drag per step. The correction is counter-intuitive and worth stating — sensitivity is normalized-value-per-pixel, so a **narrower** range needs a **larger** constant to keep per-step drag distance consistent, not a smaller one. The in-code comment describing it as "finer sensitivity" read as intentional, which is what made the bug easy to miss.
 
@@ -102,7 +102,7 @@ The alternative — leaving `minHeight` authored and remembering to raise it whe
   ladder as driven by "a component's fixed axis not fitting **its allotted space**" — the per-component local
   mechanism deleted at `62b413a`. The rungs were always correct; only the described trigger was wrong. The
   comment is now a `/** */` block stating the real trigger (the editor's overall size, via
-  [`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md)), plus the
+  `GlobalScaleManager`), plus the
   ascending-order invariant the snap-down search depends on. The two related sites — the four stale
   `effectiveScaleStep()` references in `GlobalScaleManager.h` and the one in `PluginEditor.cpp` — were closed
   in the same pass.
@@ -136,8 +136,8 @@ All members are `static constexpr` data members of `class Constants`, whose cons
 - [`src/Core/Util/Constants.h`](src/Core/Util/Constants.h) *(header-only class; no `.cpp`)*
 
 **Related — source for files this doc refers to:**
-- [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
-- [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
+- `src/Core/Managers/GlobalScaleManager.h`
+- `src/Core/Managers/GlobalScaleManager.cpp`
 - [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
 - [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
 - [`src/Generate/Overtone/OvertoneEngine.h`](src/Generate/Overtone/OvertoneEngine.h)
@@ -154,3 +154,5 @@ All members are `static constexpr` data members of `class Constants`, whose cons
 ## Keyboard navigation (2026-10-04)
 
 - `navigationKeyStepPixels` is 2, the drag pixels one arrow press stands for on every control, and the four ring constants size the navigation ring.
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

@@ -2,7 +2,7 @@
 
 ## Related docs
 - Its processor: [`docs/human-documentation/src/PluginProcessor.md`](docs/human-documentation/src/PluginProcessor.md).
-- Singletons it bootstraps: [`docs/human-documentation/src/Core/Managers/ColorManager.md`](docs/human-documentation/src/Core/Managers/ColorManager.md), [`docs/human-documentation/src/Core/Managers/FontManager.md`](docs/human-documentation/src/Core/Managers/FontManager.md), [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md).
+- Singletons it bootstraps: [`docs/human-documentation/src/Core/Managers/ColorManager.md`](docs/human-documentation/src/Core/Managers/ColorManager.md), [`docs/human-documentation/src/Core/Managers/FontManager.md`](docs/human-documentation/src/Core/Managers/FontManager.md), [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md), `docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`.
 - What it lays out: [`docs/human-documentation/src/Graphics/_module.md`](docs/human-documentation/src/Graphics/_module.md), [`docs/human-documentation/src/Graphics/Configs/ConfigFactory.md`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md), [`docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md).
 - [`docs/plugin-vision.md`](docs/plugin-vision.md) §4 "Interface Layout" (LOCKED) — the design this file is an early sketch of.
 
@@ -22,7 +22,7 @@ this class assumes those are already populated.
 by the [`ConfigFactory`](docs/human-documentation/src/Graphics/Configs/ConfigFactory.md) singleton, which outlives the editor. This is the payoff of the key-based config
 system; an earlier design had the editor owning config objects and passing them down.
 
-**[`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) is updated first in `resized()`, before any child layout**, and this ordering is a
+**`GlobalScaleManager` is updated first in `resized()`, before any child layout**, and this ordering is a
 hard requirement rather than a tidiness preference: the cascade of child `resized()` calls that follows
 reads `getScale()` to decide what to render at, so a stale value would be used for a whole pass. It is
 temporal coupling the type system cannot express, which is why it carries a comment.
@@ -133,7 +133,7 @@ inline argument lists, then a `const PanelConfig&` (`c4901a0`), then a `ConfigKe
 the last of those.
 
 **The resizes work added both of its most important behaviours.** `2daaa59` introduced
-[`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) and the `resized()` ordering requirement, and the
+`GlobalScaleManager` and the `resized()` ordering requirement, and the
 window-size persistence arrived with [`UserSettingsManager`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md)
 (`c6665ed`) — which is *why* that manager exists at all.
 
@@ -355,8 +355,8 @@ Every member of `AddictiveAudioProcessorEditor`, one line each, grouped by role.
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 - [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
 - [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
-- [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
-- [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
+- `src/Core/Managers/GlobalScaleManager.h`
+- `src/Core/Managers/GlobalScaleManager.cpp`
 - [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
 - [`src/Generate/Overtone/OvertoneComponent.cpp`](src/Generate/Overtone/OvertoneComponent.cpp)
 - [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
@@ -413,3 +413,5 @@ The editor implements `NavigationHost`, so parameter popups are parented to it, 
 The rack's cards sit in a horizontal viewport with no visible bar, because the developer wants the rack to scroll in the final plugin rather than shrink its cards at narrow widths.
 
 **Live cables for the Mod Matrix (2026-10-29).** The editor hands the Mod Matrix a function listing one `LiveCable` per patch cable, named "<source instance> > <destination instance>", so the add-parameter menu offers only cables that exist.
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

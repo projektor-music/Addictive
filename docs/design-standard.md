@@ -67,6 +67,7 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - A scrolling area scrolls from the wheel anywhere over it, and the innermost area whose content overflows takes the wheel, even at the end of its travel.
 - A readout changes the moment a setting it depends on changes.
 - Hover never replaces a state indication, per `conventions.md`.
+- Pressing the control that opened a menu or popup while it is open closes it, and never reopens it.
 
 ## How a design is produced
 

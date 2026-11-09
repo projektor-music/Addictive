@@ -69,11 +69,6 @@
     in the chain alters it -- so it did not belong among the strip's two occupancy colours; and it
     spans two siblings, which only their parent can place.
 
-    **Everything it draws by hand is measured in scaled pixels.** It flexes on both axes, so
-    layoutRow() gives it no transform -- correctly, since only the marks it paints itself need the
-    step. It therefore reads the step and multiplies, exactly as layoutRow() does for a fixed-size
-    child. See scaleStep().
-
     **The arrow lives entirely above the divider line, and is allowed to vanish.** It ran down into a
     band the locked slot reserved for it for one day, and that read as a line entering a box rather
     than a signal leaving one. It now stops a gap short of the divider and starts a gap below the
@@ -139,13 +134,8 @@ public:
         The arrow's rectangle in this component's coordinates: the tuning column's slack, less one
         gap at each end.
 
-        In SCALED pixels, and in THIS component's coordinate space throughout. Every authored number
-        the arrow is built from -- the two gaps, the head length and the spread -- is multiplied by
-        the editor-wide step, because this component carries no transform to do it for them; and the
-        tuning column's content bottom is converted out of that panel's own space rather than added
-        to its position, since a transformed panel reports the two in different scales. The minimum-length rule scales with them, so
-        "shorter than a head plus an equal stem" stays the same statement at every step rather than
-        becoming stricter as the window shrinks.
+        In this component's coordinate space throughout, with the tuning column's content bottom
+        converted out of that panel's own space.
 
         EMPTY whenever that slack is too short to hold a head plus an equal stem, which includes the
         minimum window height -- callers must handle an empty arrow as a normal outcome rather than
@@ -217,19 +207,6 @@ private:
         push" rather than dereferencing.
     */
     std::atomic<float>* harmonicCountParameter = nullptr;
-
-    /**
-        The editor-wide scale the marks this component draws by hand are measured in.
-
-        This component carries no transform of its own -- it flexes on both axes, so layoutRow()
-        gives it none -- which means its authored pixel numbers are the only thing in its painting
-        that would not shrink with the editor. Read here rather than at each use site so the arrow's
-        four numbers cannot end up measured in two different scales.
-
-        Message-thread only, like every other reader of the global step: it is written during the
-        editor's own resize pass with no lock.
-    */
-    [[nodiscard]] float scaleStep() const;
 
     /**
         Held only so the references outlive the children they were handed to at construction;

@@ -101,3 +101,5 @@ Nothing could have caught it. Every screenshot entry renders one component in is
 - The level carries a Title Case title, which a screen reader announces as the group's name.
 
 The card wires the scrollbar's zoom handles to the graph's `setViewRange()` as a third one-directional wire, added 2026-10-31.
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

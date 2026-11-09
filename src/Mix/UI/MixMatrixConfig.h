@@ -14,7 +14,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 
 //==============================================================================
-/** Style and layout data for the Mix tab's grid and its cells; every size is in pixels at the 1300x700 reference. */
+/** Style and layout data for the Mix tab's grid and its cells; every size is in pixels at the 1300x720 reference. */
 class MixMatrixConfig
 {
 public:

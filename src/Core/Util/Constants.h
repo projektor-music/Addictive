@@ -22,8 +22,7 @@
     a host can change is by definition not a constant and belongs in the parameter or
     settings systems instead.
 
-    Units are pixels for the width/height family and dimensionless ratios for the scale
-    ladder.
+    Units are pixels for the width/height family.
 
     Widget-level tuning values do not belong here -- those live on a component's own config, so
     they can differ per instance and become live-editable. This file is for facts that are the
@@ -35,10 +34,12 @@ public:
     /** Nothing to construct: this type is a named scope for shared facts, not an object. */
     Constants() = delete;
 
+    /** The editor's default size, which is also its minimum: nothing shrinks below it. */
     static constexpr int width = 1300;
-    static constexpr int height = 700;
+    static constexpr int height = 720;
 
-    static constexpr int minWidth = width / 2;
+    static constexpr int minWidth = width;
+    static constexpr int minHeight = height;
     static constexpr int maxWidth = width * 2;
     static constexpr int maxHeight = height * 2;
 
@@ -83,17 +84,12 @@ public:
     static constexpr int modulatorAssignBarGap = 2;
     static constexpr int keyboardStripHeight = 80;
 
-    /** The one-pixel separator between the tab area and the dock. Named so minHeight can include it. */
+    /** The one-pixel separator between the tab area and the dock. Named so minTabAreaHeight can subtract it. */
     static constexpr int editorSeparatorHeight = 1;
 
-    /**
-        The shortest the tab area is allowed to become. Unchanged at 200.
-
-        It is no longer what stops the generator rendering broken -- the tab viewport does that, by
-        holding the generator at generatorMinHeight and scrolling instead. This is now a usability
-        floor: how much of the tab area is worth showing at all.
-    */
-    static constexpr int minTabAreaHeight = 200;
+    /** The tab area's height at the minimum window size, what is left after the fixed regions. */
+    static constexpr int minTabAreaHeight = minHeight - headerHeight - editorSeparatorHeight
+                                          - modulatorPanelHeight - keyboardStripHeight;
 
     /**
         The shortest the generator may be laid out at without its rows stopping fitting.
@@ -115,18 +111,6 @@ public:
         either unit's fixed height and that test says this constant is stale.
     */
     static constexpr int generatorMinHeight = 223;
-
-    /**
-        Derived rather than authored, and declared after everything it is made of. An authored
-        minimum would silently stop holding the moment the dock's height changed -- the exact drift
-        this whole family is arranged to prevent.
-
-        The generator no longer contributes to it: the tab viewport holds the generator at
-        generatorMinHeight and scrolls below that, so the window's minimum is about how much is worth
-        showing rather than about what renders correctly.
-    */
-    static constexpr int minHeight = headerHeight + editorSeparatorHeight + minTabAreaHeight
-                                         + modulatorPanelHeight + keyboardStripHeight;
 
     /**
         Where the generator sits inside its tab panel: its inset on the vertical axis, and the
@@ -233,7 +217,7 @@ public:
     /**
         Inset of the anchor envelope card from the modulator panel's left edge, in pixels.
 
-        Authored against the 1300x700 reference like every other layout constant here, and a
+        Authored against the 1300x720 reference like every other layout constant here, and a
         placeholder in the sense that the two-tier modulator strip will eventually own where cards
         sit -- at which point this stops being a position and becomes the strip's own padding.
     */
@@ -398,7 +382,7 @@ public:
     static constexpr int logHistoryCapacity = 2000;
 
     // Derived rather than authored, and declared after the three values it is made of -- the same
-    // arrangement minHeight uses above, and for the same reason: an authored sample count would
+    // arrangement minTabAreaHeight uses above, and for the same reason: an authored sample count would
     // silently stop matching the durations the moment any of them changed.
     static constexpr int analysisTapCapacitySamples =
         (int) ((analysisMaxWindowMilliseconds + analysisTriggerHeadroomMilliseconds)
@@ -412,28 +396,4 @@ public:
     static_assert(analysisTapCapacitySamples * 1000.0 / analysisMaxSampleRate
                       >= analysisMaxWindowMilliseconds + analysisTriggerHeadroomMilliseconds,
                   "The analysis tap's capacity no longer covers its own window plus trigger headroom");
-
-    /**
-        Downscale-only ladder for the single, editor-wide component scale. GlobalScaleManager
-        takes editorWidth / width and snaps it DOWN to the largest rung here that is <= that
-        ratio (falling back to the floor rung if even that doesn't fit);
-        BaseComponent::layoutRow() then renders every fixed-axis child at that one step via a
-        uniform AffineTransform::scale().
-
-        WIDTH only, since 2026-09-10. It used to be the smaller of the width and height
-        ratios, so a wide short editor shrank every control; a window too short for its
-        contents now scrolls instead, and nothing outside the tab area flexes with height.
-
-        Must stay sorted ascending -- the snap-down search walks it in reverse and takes the
-        first rung that fits, and treats the first element as the floor.
-
-        Deliberately capped at 1.0, and NOT the place for a future user-facing global-zoom
-        feature. That would need its own separate list with values above 1.0 (e.g. 1.5f/2.0f),
-        which this ladder's steps would apply on top of as a *base* scale. The two can't share
-        one list because they are materially different mechanisms: this one is automatic and
-        driven by available space, whereas auto-upscaling from available space is circular --
-        growing a fixed component starves its flexible siblings, which changes the very
-        measurement the decision came from.
-    */
-    static constexpr std::array<float, 6> componentScaleSteps { 0.5f, 0.6f, 0.7f, 0.8f, 0.9f, 1.0f };
 };

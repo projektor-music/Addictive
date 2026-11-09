@@ -50,9 +50,7 @@
     panel's colour roles outright instead of holding matching copies, so the cue cannot drift.
 
     Layout: the graph takes the config's share of the content height and the stage row takes the
-    rest. Both splits go through BaseComponent::layoutRow(), which is the single point at which the
-    editor-wide downscale step is applied -- a component laying itself out by hand would silently
-    opt out of it.
+    rest. Both splits go through BaseComponent::layoutRow().
 
     Call order: as PanelComponent requires, this class's resized() positions its own children first
     and chains to the base last, because the base's child-visibility pass reads the positions this

@@ -297,7 +297,6 @@ void ModMatrixStripComponent::resized()
     std::vector<LayoutParticipant*> bypassRow { bypassToggle.get() };
     std::vector<LayoutParticipant*> deleteRow { deleteButton.get() };
 
-    // Through layoutRow() rather than setBounds(), because that call is where the editor-wide downscale applies.
     layoutRow(nameRow, nameArea);
     layoutRow(amountLabelRow, amountLabelArea);
     layoutRow(bypassRow, bypassArea);

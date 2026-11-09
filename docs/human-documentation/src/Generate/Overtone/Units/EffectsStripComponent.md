@@ -306,3 +306,5 @@ say anything the single lit colour does not already say.
 ## 2026-10-28 — The locked slot no longer overhangs the strip
 
 The locked slot sits inside the strip and leaves its top edge undrawn instead of overhanging by one clipped row, so the divider above stays its only top line.
+
+- 2026-11-09: the locked slot is placed with a plain setBounds() now that the editor-wide downscale is gone.

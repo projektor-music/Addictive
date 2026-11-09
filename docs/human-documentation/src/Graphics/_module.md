@@ -70,7 +70,7 @@ Three things in the current folder are its successors, none percentage-based: to
 
 That single problem is why **both** the config system ([`docs/human-documentation/src/Graphics/Configs/_module.md`](docs/human-documentation/src/Graphics/Configs/_module.md)) **and** the inheritance-based [`BaseComponent`](docs/human-documentation/src/Graphics/Components/BaseComponent.md) structure were created — both pull positioning and config *out* of the individual components.
 
-On the layout mechanism specifically, percentages *could* have been kept. FlexBox won because the resize logic being implemented "would fit better with a flexbox over percentage-calculation-based implementations" — a fit judgement about the resize behaviour, not a verdict that percentages were broken. *(The scaling machinery that actually shipped is a discrete downscale-only step ladder in [`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md), Core-side. Noted here only so it isn't re-derived.)*
+On the layout mechanism specifically, percentages *could* have been kept. FlexBox won because the resize logic being implemented "would fit better with a flexbox over percentage-calculation-based implementations" — a fit judgement about the resize behaviour, not a verdict that percentages were broken. *(The scaling machinery that actually shipped is a discrete downscale-only step ladder in `GlobalScaleManager`, Core-side. Noted here only so it isn't re-derived.)*
 
 **Why the 16-primitive taxonomy was dropped: it was a wishlist, never a built design.** The vault was "one of the very first things I wrote, most of it before I started coding," when the developer had "forgotten the actual requirements of what JUCE components needed" and "had a very different vision for the plugin."
 
@@ -114,8 +114,8 @@ Only the types with a real consumer were ever built — `Button`, `Panel`, `BoxS
 - [`src/Graphics/Configs/ConfigKeys.h`](src/Graphics/Configs/ConfigKeys.h)
 - [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
 - [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
-- [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
-- [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
+- `src/Core/Managers/GlobalScaleManager.h`
+- `src/Core/Managers/GlobalScaleManager.cpp`
 - [`src/Graphics/Components/General/HeaderComponent.h`](src/Graphics/Components/General/HeaderComponent.h)
 - [`src/Graphics/Components/General/HeaderComponent.cpp`](src/Graphics/Components/General/HeaderComponent.cpp)
 - [`src/Graphics/Components/Interactive/MenuDropdownComponent.h`](src/Graphics/Components/Interactive/MenuDropdownComponent.h)
@@ -137,3 +137,5 @@ Only the types with a real consumer were ever built — `Button`, `Panel`, `BoxS
 - [`src/Graphics/Units/TuningComponent.cpp`](src/Graphics/Units/TuningComponent.cpp)
 - [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.h`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.h)
 - [`src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp`](src/Graphics/Components/Viewport/ViewportHorizontalComponent.cpp)
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

@@ -28,8 +28,8 @@
     header config: the two happen to be similar and mean different things, and tying them would make
     a restyle of the header silently change how far a window may be dragged off-screen.
 
-    Every value is in pixels and none of them scales with the global step -- a window is a free-floating
-    surface rather than part of the laid-out interface, so it keeps its size when the editor grows.
+    Every value is in pixels -- a window is a free-floating surface rather than part of the laid-out
+    interface, so it keeps its size when the editor grows.
 */
 class FloatingWindowConfig
 {

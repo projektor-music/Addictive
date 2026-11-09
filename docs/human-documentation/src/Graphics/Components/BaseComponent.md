@@ -90,3 +90,5 @@ Every member of `BaseComponent`, one line each:
 
 - Every widget is now a `Navigable`, Transparent by default, which fills the keyboard-focus slot this class had reserved; `setNavigationRole()` also makes a stop want keyboard focus.
 - A level reports the group role, a Transparent component the ignored role so its children are promoted, and a leaf its own kind's role.
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

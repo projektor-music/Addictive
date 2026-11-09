@@ -42,11 +42,11 @@ This is the clearest abandoned-approach/successor pair in `Core/`, and both side
 
 **The two newest Managers are inventions of this repo.**
 - **`UserSettingsManager`** (`c6665ed`, 2026-07-05) — user-scoped preferences as distinct from preset content. It is the class the split/merge arc above was performed *on*.
-- **`GlobalScaleManager`** (resizes plan) — the scale-step ladder (`f86ec7a`) plus the editor-wide downscale step (`2daaa59`, 2026-07-12). It arrived **late in a five-commit correctness arc** and ultimately replaced a per-component local mechanism entirely; see [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) for that reversal, which is the second-largest in this folder.
+- **`GlobalScaleManager`** (resizes plan) — the scale-step ladder (`f86ec7a`) plus the editor-wide downscale step (`2daaa59`, 2026-07-12). It arrived **late in a five-commit correctness arc** and ultimately replaced a per-component local mechanism entirely; see `docs/human-documentation/src/Core/Managers/GlobalScaleManager.md` for that reversal, which is the second-largest in this folder.
 
 ## Open questions / friction with Plugin-vision
 
-- **The singleton choice is provisional, and the two halves of it have different confidence.** For `ColorManager`/`FontManager` the developer does **not recall** the reasoning — they are the pattern of their time (day-one code), and everything since has matched them. For **[`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) he is actively doubtful**: it was an **AI-suggested decision he accepted on trust**, and he now reads it as "a bit much for 1 value" given it holds editor-lifetime state that [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) could simply own. → Treat the singleton posture here as **provisional-pending-demo**, and specifically flag `GlobalScaleManager` as a candidate to become editor-owned.
+- **The singleton choice is provisional, and the two halves of it have different confidence.** For `ColorManager`/`FontManager` the developer does **not recall** the reasoning — they are the pattern of their time (day-one code), and everything since has matched them. For **`GlobalScaleManager` he is actively doubtful**: it was an **AI-suggested decision he accepted on trust**, and he now reads it as "a bit much for 1 value" given it holds editor-lifetime state that [`PluginEditor`](docs/human-documentation/src/PluginEditor.md) could simply own. → Treat the singleton posture here as **provisional-pending-demo**, and specifically flag `GlobalScaleManager` as a candidate to become editor-owned.
 
   > **The pattern's origin, and it weakens the pattern rather than justifying it.** A single exchange on
   > **2025-10-26** (thread "Additive synth project vault") is where it starts. The developer wrote:
@@ -75,7 +75,7 @@ This is the clearest abandoned-approach/successor pair in `Core/`, and both side
 
 - [`docs/human-documentation/src/Core/Managers/ColorManager.md`](docs/human-documentation/src/Core/Managers/ColorManager.md) — the colour palette; the only Manager that loads from embedded binary data by default.
 - [`docs/human-documentation/src/Core/Managers/FontManager.md`](docs/human-documentation/src/Core/Managers/FontManager.md) — the five font aliases, loaded once.
-- [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) — the single editor-wide downscale step.
+- `docs/human-documentation/src/Core/Managers/GlobalScaleManager.md` — the single editor-wide downscale step.
 - [`docs/human-documentation/src/Core/Managers/UserSettingsManager.md`](docs/human-documentation/src/Core/Managers/UserSettingsManager.md) — user-scoped preferences (oversampling factor, editor size).
 
 ## Source files
@@ -87,11 +87,13 @@ This is the clearest abandoned-approach/successor pair in `Core/`, and both side
 - [`src/Graphics/Configs/ConfigFactory.cpp`](src/Graphics/Configs/ConfigFactory.cpp)
 - [`src/Core/Managers/FontManager.h`](src/Core/Managers/FontManager.h)
 - [`src/Core/Managers/FontManager.cpp`](src/Core/Managers/FontManager.cpp)
-- [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
-- [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
+- `src/Core/Managers/GlobalScaleManager.h`
+- `src/Core/Managers/GlobalScaleManager.cpp`
 - [`src/Core/FileHandling/JsonFileLoader.h`](src/Core/FileHandling/JsonFileLoader.h)
 - [`src/Core/FileHandling/JsonFileLoader.cpp`](src/Core/FileHandling/JsonFileLoader.cpp)
 - [`src/PluginEditor.h`](src/PluginEditor.h)
 - [`src/PluginEditor.cpp`](src/PluginEditor.cpp)
 - [`src/Core/Managers/UserSettingsManager.h`](src/Core/Managers/UserSettingsManager.h)
 - [`src/Core/Managers/UserSettingsManager.cpp`](src/Core/Managers/UserSettingsManager.cpp)
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

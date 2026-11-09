@@ -47,14 +47,8 @@
     palette's transparent role, which means "do not draw". No painting code knows this panel is
     invisible.
 
-    Do not add getFixedWidth()/getFixedHeight() overrides. The base class's default -- forwarding
-    the config's values verbatim -- is correct, and an earlier version of this class overrode
-    them to propagate its own scale step outward, which is exactly what made two scale factors
-    compound into one far smaller one. Its row-claimed size must stay a plain authored constant:
-    a JUCE transform applies to everything painted inside a component, so whatever downscale the
-    parent applies to this panel already cascades to TuningComponent for free. That is why
-    resized() can position its child in this panel's own logical, unscaled bounds and needs no
-    starvation or step logic at all.
+    Do not add getFixedWidth()/getFixedHeight() overrides: the base class's default, forwarding
+    the config's values verbatim, is correct.
 */
 class TuningPanelComponent  : public PanelComponent
 {

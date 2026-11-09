@@ -54,7 +54,7 @@ public:
                                outline.
         @param outlineKey      Key for the colour of the box the unit draws around itself.
         @param fixedWidth      Pixel width the unit keeps on that axis -- an absolute constant
-                               authored against the 1300x700 reference, never derived from the
+                               authored against the 1300x720 reference, never derived from the
                                window's actual size at runtime. std::nullopt means that axis flexes.
         @param fixedHeight     Pixel height, same rule as fixedWidth.
         @param paddingKey      Key for the unit's padding -- the band inside its own border that its

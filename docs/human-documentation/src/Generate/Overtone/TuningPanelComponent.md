@@ -5,7 +5,7 @@
 - Base class: [`docs/human-documentation/src/Graphics/Components/General/PanelComponent.md`](docs/human-documentation/src/Graphics/Components/General/PanelComponent.md); the row mechanism: [`docs/human-documentation/src/Graphics/Components/BaseComponent.md`](docs/human-documentation/src/Graphics/Components/BaseComponent.md).
 - The component it wraps: [`docs/human-documentation/src/Graphics/Units/TuningComponent.md`](docs/human-documentation/src/Graphics/Units/TuningComponent.md).
 - Its parent: [`docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md).
-- The mechanism that replaced its own scaling logic: [`docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md).
+- The mechanism that replaced its own scaling logic: `docs/human-documentation/src/Core/Managers/GlobalScaleManager.md`.
 - [`docs/lessons.md`](docs/lessons.md) — three 2026-07-12 entries, all about this file.
 
 ## Role
@@ -45,7 +45,7 @@ This is the clearest abandoned-approach/successor pair in the folder, and every 
 4. **`6c29b75`** — split the step computation in two. `getFixedWidth()` runs *before* the row assigns this pass's width, so it can only check height (checking its own width would be circular); `resized()` runs *after* both axes are known and has no such excuse. Sharing one helper between them had silently dropped width-based starvation entirely. *The general lesson: when a helper exists to avoid circularity for one caller, check whether that constraint applies to the others before reusing it.*
 5. **`62b413a`** — **the whole local mechanism was deleted.** Propagating a step outward meant the parent's `layoutRow()` treated an already-shrunk value as an ordinary authored size and applied *its own* step on top. Two ~0.7 factors compound to ~0.5, three to ~0.34; the developer observed `TuningComponent` rendering at roughly **0.2× against an intended 0.5× floor**. The fix was not a better calculation but **removing the layer**: `BaseComponent::selectScaleStep()`/`effectiveScaleStep()` and `layoutRow()`'s per-child accounting all went, leaving one editor-wide step applied at exactly one point per component.
 
-**So the current class is the post-reversal shape**: no overrides, no step computation, `resized()` a plain unconditional `removeFromTop()`. Its tests (`TuningPanelComponentTests.cpp`, added at `dbd5f0a` with a real [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) integration case confirming [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) absorbs exactly the freed width) were rewritten to trigger through [`GlobalScaleManager`](docs/human-documentation/src/Core/Managers/GlobalScaleManager.md) instead, and the `TuningComponent_Starved` screenshot baseline was repurposed — reproducing **byte-for-byte identical** to the approved image.
+**So the current class is the post-reversal shape**: no overrides, no step computation, `resized()` a plain unconditional `removeFromTop()`. Its tests (`TuningPanelComponentTests.cpp`, added at `dbd5f0a` with a real [`OvertoneComponent`](docs/human-documentation/src/Generate/Overtone/OvertoneComponent.md) integration case confirming [`HarmonicEditor`](docs/human-documentation/src/Generate/Overtone/Units/HarmonicEditor.md) absorbs exactly the freed width) were rewritten to trigger through `GlobalScaleManager` instead, and the `TuningComponent_Starved` screenshot baseline was repurposed — reproducing **byte-for-byte identical** to the approved image.
 
 **A screenshot-testing wrinkle worth knowing:** this panel's own screenshot entry renders through a `FixedSizeHarness` — a resizable wrapper whose `resized()` runs a real `layoutRow()` pass — because the screenshot runner force-`setSize()`s entries, which would otherwise defeat the very fixed-size behaviour under test.
 
@@ -77,8 +77,8 @@ The panel gained a second child and two more constructor references. [`MusicalSc
 - [`src/Generate/Overtone/TuningPanelComponent.cpp`](src/Generate/Overtone/TuningPanelComponent.cpp)
 
 **Related — source for files this doc refers to:**
-- [`src/Core/Managers/GlobalScaleManager.h`](src/Core/Managers/GlobalScaleManager.h)
-- [`src/Core/Managers/GlobalScaleManager.cpp`](src/Core/Managers/GlobalScaleManager.cpp)
+- `src/Core/Managers/GlobalScaleManager.h`
+- `src/Core/Managers/GlobalScaleManager.cpp`
 - [`src/Generate/Overtone/Units/HarmonicEditor.h`](src/Generate/Overtone/Units/HarmonicEditor.h)
 - [`src/Generate/Overtone/Units/HarmonicEditor.cpp`](src/Generate/Overtone/Units/HarmonicEditor.cpp)
 - [`src/Generate/Overtone/OvertoneComponent.h`](src/Generate/Overtone/OvertoneComponent.h)
@@ -93,3 +93,5 @@ The panel gained a second child and two more constructor references. [`MusicalSc
 
 - A navigation level: a bordered section the keyboard steps into with Page Down, its groups flattened into it.
 - The level carries a Title Case title, which a screen reader announces as the group's name.
+
+- 2026-11-09: the developer removed the editor-wide downscale because shrunk controls were too small to use and the ladder cost more than a smaller window is worth, so 1300×720 is now the default and minimum size; rejected: keeping the 0.5–1.0 ladder.

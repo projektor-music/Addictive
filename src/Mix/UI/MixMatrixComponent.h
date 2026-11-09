@@ -49,14 +49,14 @@ private:
     /** Ends the glow. */
     void timerCallback() override;
 
-    /** Opens the unison popup for output cell `slot`, `channel`, in the direction with room. */
+    /** Opens the unison popup for output cell `slot`, `channel`, in the direction with room, or closes it when it is already open there. */
     void openUnison(int slot, int channel);
 
     /** Closes the unison popup. */
     void closeUnison();
 
-    /** One column's width. */
-    [[nodiscard]] int columnWidth() const;
+    /** Column `column`'s left edge, 0..columnCount; the grid's width is shared out so the last column ends at the right gap. */
+    [[nodiscard]] int columnX(int column) const;
 
     /** Row `row`'s top. */
     [[nodiscard]] int rowY(int row) const;
@@ -69,6 +69,9 @@ private:
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
     std::unique_ptr<UnisonPopupComponent> unisonPopup;
+
+    // The output cell the popup is open for, as row and grid column.
+    int unisonRow = -1, unisonColumn = -1;
 
     int glowingRow = -1;
 

@@ -231,8 +231,6 @@ void ModulationRowComponent::resized()
     std::vector<LayoutParticipant*> depthRow { depthField.get() };
     std::vector<LayoutParticipant*> nameRow { sourceName.get() };
 
-    // Through layoutRow() rather than setBounds(), because that call is the one place the
-    // editor-wide downscale step is applied.
     layoutRow(bipolarRow, bipolarArea);
     layoutRow(depthRow, depthArea);
     layoutRow(nameRow, content);
