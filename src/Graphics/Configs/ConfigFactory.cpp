@@ -2408,7 +2408,7 @@ ConfigFactory::ConfigFactory()
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,
                            EffectsCanvas_Cable, EffectsCanvas_CableDelete, EffectFace_NodeOutput, EffectFace_NodeInput,
                            10, 44, 6, 32, 24, 8, 4, 1, 2, 2.0f, 1.0f));
-    generatorAddSlotConfigs.emplace(GeneratorAddSlot, GeneratorAddSlotConfig(ConfirmPopupButton, 4, 24));
+    generatorAddSlotConfigs.emplace(GeneratorAddSlot, GeneratorAddSlotConfig(InsertSlotComponent));
 
     // 280x100 holds a two-line question over one row of 80x24 buttons inside 10px of padding.
     confirmPopupConfigs.emplace(ConfirmPopup,

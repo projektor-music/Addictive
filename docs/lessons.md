@@ -662,3 +662,6 @@ A default saw's peak is 1.852 x its series gain, because the alternating phases 
 
 ### 2026-11-01 · #ui,parameters · src/Graphics/Components/ParameterEditable.cpp
 A widget listening on the same EditableParameter its popup writes through hears no echo, so the popup's onCommitted repaints it.
+
+### 2026-11-09 · #ui,popup,navigation · src/Graphics/Units/ConfirmPopupComponent.cpp
+ConfirmPopupComponent::showOver() refused any anchor that was its own NavigationHost, so the editor's generator-removal confirm never opened and Remove Generator silently did nothing; the parentless guard must apply only when there is no host. A headless editor test reaches it, because the editor is a NavigationHost with or without a peer.

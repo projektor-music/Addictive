@@ -46,8 +46,10 @@ public:
     /**
         Covers `anchor`'s NavigationHost, or its top-level component outside one, and takes keyboard focus.
 
-        @returns false and does nothing when that cover would be `anchor` itself, which is the
-                 headless and parentless case.
+        `anchor` may be the NavigationHost itself, as the editor is when it asks.
+
+        @returns false and does nothing when `anchor` has no host and is its own top-level
+                 component, which is the parentless case.
     */
     bool showOver(juce::Component& anchor);
 

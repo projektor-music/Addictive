@@ -9,6 +9,9 @@
 #include <JuceHeader.h>
 
 #include "Core/Util/Constants.h"
+#include "Generate/GeneratorAddSlotComponent.h"
+#include "Generate/GeneratorListComponent.h"
+#include "Generate/Routing/RoutingStripComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Navigation/NavigationRegionComponent.h"
@@ -234,7 +237,7 @@ public:
 
         beginTest("at the reference window size the tab area scrolls");
         {
-            // The reason the height was authored above the tab area it gets at 1300x700: a viewport
+            // The reason the height was authored above the tab area it gets at 1300x720: a viewport
             // that only ever fires in a 33px band between two window sizes is a viewport nobody sees.
             const auto regions = Editor::verticalRegionsFor(Constants::height, Constants::modulatorPanelHeight);
 
@@ -393,6 +396,74 @@ public:
                 for (const auto point : points)
                     expect(dynamic_cast<NavigationRegionComponent*>(editor.getComponentAt(point)) == nullptr,
                            "a navigation region takes the click at " + point.toString());
+            }
+
+            settings.setEditorWidth(savedWidth);
+            settings.setEditorHeight(savedHeight);
+            settings.save(AddictiveAudioProcessorEditor::getSettingsFile());
+        }
+
+        // A reported bug: after a removal the cables stayed drawn and the '+' kept the removed generator's gap.
+        beginTest("removing a generator drops its cables and lifts the '+'");
+        {
+            auto& settings = UserSettingsManager::getInstance();
+            settings.load(AddictiveAudioProcessorEditor::getSettingsFile());
+
+            const int savedWidth = settings.getEditorWidth();
+            const int savedHeight = settings.getEditorHeight();
+
+            {
+                AddictiveAudioProcessor processor;
+                auto& roster = processor.getGeneratorRoster();
+
+                AddictiveAudioProcessorEditor editor(processor);
+                editor.setVisible(true);
+                editor.setSize(Constants::width, Constants::height);
+
+                const auto tick = [&editor]
+                {
+                    for (int pass = 0; pass < 8; ++pass)
+                        editor.domainStateWatcher.timerCallback();
+                };
+
+                auto& list = *editor.generatorList;
+                GeneratorAddSlotComponent* addSlot = nullptr;
+
+                for (auto* child : list.getChildren())
+                    if (auto* slot = dynamic_cast<GeneratorAddSlotComponent*>(child))
+                        addSlot = slot;
+
+                expect(addSlot != nullptr, "the list holds no '+'");
+                jassert(addSlot != nullptr);
+
+                // Added from the '+' and removed through the confirm, as a user does it.
+                addSlot->onTypeChosen(GeneratorRoster::Type::Overtone);
+                tick();
+
+                const int added = 1;
+                expect(roster.contains(added), "the '+' added no generator");
+                expect(editor.routingStrip->nodePosition(added).has_value(), "the added generator has no output node");
+
+                editor.generateViewport->setViewPosition(0, editor.generateViewport->getViewedComponent()->getHeight());
+                tick();
+
+                editor.requestGeneratorRemoval(added);
+                expect(editor.generatorRemoveConfirm != nullptr, "the removal asked nothing");
+
+                if (editor.generatorRemoveConfirm != nullptr)
+                    editor.generatorRemoveConfirm->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+
+                tick();
+
+                expect(! editor.routingStrip->nodePosition(added).has_value(), "the removed generator still has an output node");
+                expect(roster.getCables().slotsOf(added).empty(), "the removed generator still has cables");
+
+                expect(! roster.contains(added), "the confirm removed nothing");
+                expect(addSlot->isVisible(), "the '+' is not showing");
+                expectEquals(addSlot->getY(), list.generatorAt(0).getBottom()
+                                                      + ConfigFactory::getInstance().getGeneratorListConfig(ConfigKeys::GeneratorList).getGeneratorGap());
+
+                expectEquals(list.getHeight(), list.getRequiredHeight());
             }
 
             settings.setEditorWidth(savedWidth);

@@ -17,11 +17,12 @@
 
 #include "Generate/GeneratorListConfig.h"
 #include "Generate/GeneratorRoster.h"
+#include "Generate/Overtone/Units/InsertSlotConfig.h"
 #include "Graphics/Components/BaseComponent.h"
-#include "Graphics/Components/Interactive/ButtonTextComponent.h"
+#include "Graphics/Components/Interactive/MenuListComponent.h"
 
 //==============================================================================
-/** The '+' slot; a click swaps it for one row per type, and choosing or Escape swaps it back. */
+/** The '+' slot under the generators: the modulator rack's painted square, opening a dropdown of generator types. */
 class GeneratorAddSlotComponent final : public BaseComponent
 {
 public:
@@ -31,17 +32,21 @@ public:
     /** Called with the chosen type. */
     std::function<void(GeneratorRoster::Type)> onTypeChosen;
 
-    void resized() override;
-    bool keyPressed(const juce::KeyPress& key) override;
+    void paint(juce::Graphics& g) override;
+    void mouseUp(const juce::MouseEvent& event) override;
+
+    /** Opens the menu. */
+    bool activate() override;
 
 private:
-    /** Shows the picker rows instead of the '+', or the reverse. */
-    void setPicking(bool shouldPick);
+    /** Opens the menu on the square, or hides it when it is open. */
+    void openMenu();
 
-    const GeneratorAddSlotConfig& config;
-    std::unique_ptr<ButtonTextComponent> addButton;
-    std::unique_ptr<ButtonTextComponent> overtoneRow;
-    bool picking = false;
+    /** The square, centred in this slot. */
+    [[nodiscard]] juce::Rectangle<int> getSquareBounds() const;
+
+    const InsertSlotConfig& config;
+    std::unique_ptr<MenuListComponent> menu;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(GeneratorAddSlotComponent)
 };

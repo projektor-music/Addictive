@@ -32,6 +32,8 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - A graph lines up with the controls stacked under it, edge for edge, with equal gaps above and below it.
 - Before choosing sizes, the fixed sizes along a row or column are summed against the space it gets, and a size is changed in the design when they do not fit.
 - A grouping, label or accent band exists only when it tells the user something they need.
+- Every add button is the modulator rack's painted '+' square, and it opens a plain dropdown.
+- Sections stacked in one tab share one width and one left edge.
 
 ## Text
 

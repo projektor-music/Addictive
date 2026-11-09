@@ -58,19 +58,13 @@ private:
 class GeneratorAddSlotConfig
 {
 public:
-    /**
-        @param buttonKey Key for the '+' and for each picker row.
-        @param padding   Pixels between the slot's edge and what it holds.
-        @param rowHeight One picker row's height in pixels.
-    */
-    GeneratorAddSlotConfig(ConfigKeys::ButtonTextType buttonKey, int padding, int rowHeight)
-        : buttonKey(buttonKey), padding(padding), rowHeight(rowHeight)
+    /** @param insertSlotKey Key for the insert slot whose dummy square and picker the slot shares, as the modulator rack's '+' does. */
+    explicit GeneratorAddSlotConfig(ConfigKeys::InsertSlotType insertSlotKey)
+        : insertSlotKey(insertSlotKey)
     {
     }
 
-    [[nodiscard]] ConfigKeys::ButtonTextType getButtonKey() const { return buttonKey; }
-    [[nodiscard]] int getPadding()   const { return padding; }
-    [[nodiscard]] int getRowHeight() const { return rowHeight; }
+    [[nodiscard]] ConfigKeys::InsertSlotType getInsertSlotKey() const { return insertSlotKey; }
 
     /** Field-by-field equality, so a whole config can be compared in one expression. */
     bool operator==(const GeneratorAddSlotConfig&) const = default;
@@ -79,16 +73,12 @@ public:
     [[nodiscard]] static const FieldTable<GeneratorAddSlotConfig>& describeFields()
     {
         static const FieldTable<GeneratorAddSlotConfig> table {
-            Fields::member("buttonKey", &GeneratorAddSlotConfig::buttonKey),
-            Fields::member("padding", &GeneratorAddSlotConfig::padding),
-            Fields::member("rowHeight", &GeneratorAddSlotConfig::rowHeight),
+            Fields::member("insertSlotKey", &GeneratorAddSlotConfig::insertSlotKey),
         };
 
         return table;
     }
 
 private:
-    ConfigKeys::ButtonTextType buttonKey;
-    int padding;
-    int rowHeight;
+    ConfigKeys::InsertSlotType insertSlotKey;
 };

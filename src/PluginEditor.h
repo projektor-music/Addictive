@@ -230,6 +230,9 @@ private:
     // The layout lint shows each tab in turn, which only selectTab() can do.
     friend class LayoutLintTests;
 
+    // The generator-removal test ticks the watcher and reads the list and the strip.
+    friend class EditorLayoutTests;
+
     /** Which tab is showing, and so which of the four buttons is lit. */
     enum class Tab { Generate, Mix, Effect, Assign };
 

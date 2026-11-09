@@ -245,7 +245,7 @@ Addictive/
 │   │   ├── MixerEngine                  # The per-voice stage from generators through slots, AM and RM cells and sends to the eight stereo buses
 │   │   └── MixerTopology                # The evaluation order of the matrix slots and which edges are feedback
 │   ├── Generate/                        # The Generate tab's section folder (flat per-tab layout); one subfolder per oscillator type. Sibling Mix/ is deliberately NOT created until it is built; Effects/ exists since 2026-10-16; Modulation/ now exists because the anchor AHDSR is being built
-│   │   ├── GeneratorAddSlotComponent    # The '+' slot; a click swaps it for one row per type
+│   │   ├── GeneratorAddSlotComponent    # The '+' slot: a painted square opening a dropdown of generator types
 │   │   ├── GeneratorListComponent       # Every held generator stacked, then the '+' slot when another fits
 │   │   ├── GeneratorListConfig          # Layout and style data for the list and its '+' slot
 │   │   ├── Routing/                     # The OSC tab's cables into the fixed slots M1 to M8

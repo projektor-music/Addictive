@@ -42,7 +42,7 @@ bool ConfirmPopupComponent::showOver(juce::Component& anchor)
     auto* host = NavigationHost::findFor(anchor);
     auto* top = host != nullptr ? &host->asNavigationHostComponent() : anchor.getTopLevelComponent();
 
-    if (top == nullptr || top == &anchor)
+    if (top == nullptr || (host == nullptr && top == &anchor))
         return false;
 
     setBounds(top->getLocalBounds());

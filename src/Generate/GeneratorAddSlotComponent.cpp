@@ -11,64 +11,77 @@
 #include <JuceHeader.h>
 #include "GeneratorAddSlotComponent.h"
 
+#include <vector>
+
+#include "Generate/Overtone/Units/InsertSlotComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
+#include "Graphics/Navigation/Navigable.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
 
 //==============================================================================
 
-GeneratorAddSlotComponent::GeneratorAddSlotComponent(const ConfigKeys::GeneratorAddSlotType key)
-    : config(ConfigFactory::getInstance().getGeneratorAddSlotConfig(key))
+namespace
 {
+    // A leaf id rather than a positional index, for the reason the insert slot's menu uses them.
+    const juce::String overtoneId { "overtone" };
+}
+
+//==============================================================================
+
+GeneratorAddSlotComponent::GeneratorAddSlotComponent(const ConfigKeys::GeneratorAddSlotType key)
+    : config(ConfigFactory::getInstance().getInsertSlotConfig(
+          ConfigFactory::getInstance().getGeneratorAddSlotConfig(key).getInsertSlotKey()))
+{
+    setNavigationRole(Role::Leaf);
+    setTitle("Add Generator");
     ManualAnchor::set(*this, ManualAnchors::generatorAdd);
-    setWantsKeyboardFocus(true);
 
-    addButton = std::make_unique<ButtonTextComponent>(config.getButtonKey(), "+");
-    overtoneRow = std::make_unique<ButtonTextComponent>(config.getButtonKey(), "Overtone");
+    menu = std::make_unique<MenuListComponent>(ConfigFactory::getInstance().getMenuDropdownConfig(config.getPickerKey()));
+    menu->onDismiss = [this] { menu->hide(); };
+}
 
-    ManualAnchor::set(*addButton, ManualAnchors::generatorAdd);
-    ManualAnchor::set(*overtoneRow, ManualAnchors::generatorAdd);
+void GeneratorAddSlotComponent::paint(juce::Graphics& g)
+{
+    InsertSlotComponent::paintDummySquare(g, getSquareBounds(), config);
+}
 
-    addButton->onClick = [this] { setPicking(true); };
+void GeneratorAddSlotComponent::mouseUp(const juce::MouseEvent& event)
+{
+    if (! event.mods.isPopupMenu())
+        openMenu();
+}
 
-    overtoneRow->onClick = [this]
+bool GeneratorAddSlotComponent::activate()
+{
+    openMenu();
+
+    return true;
+}
+
+void GeneratorAddSlotComponent::openMenu()
+{
+    if (menu->isShowing())
     {
-        setPicking(false);
+        menu->hide();
+        return;
+    }
+
+    const std::vector<MenuNode> nodes { MenuNode { "Overtone", overtoneId, {} } };
+
+    menu->setNodes(nodes, [this](const juce::String&, bool)
+    {
+        menu->hide();
 
         if (onTypeChosen)
             onTypeChosen(GeneratorRoster::Type::Overtone);
-    };
+    });
 
-    addAndMakeVisible(addButton.get());
-    addChildComponent(overtoneRow.get());
+    if (menu->showFor(*this, getSquareBounds()) && Navigable::isKeyboardActivationInProgress())
+        menu->beginKeyboardNavigation();
 }
 
-void GeneratorAddSlotComponent::resized()
+juce::Rectangle<int> GeneratorAddSlotComponent::getSquareBounds() const
 {
-    const auto content = getLocalBounds().reduced(config.getPadding());
-
-    addButton->setBounds(content);
-    overtoneRow->setBounds(content.withSizeKeepingCentre(content.getWidth(), config.getRowHeight()));
-}
-
-bool GeneratorAddSlotComponent::keyPressed(const juce::KeyPress& key)
-{
-    if (picking && key == juce::KeyPress::escapeKey)
-    {
-        setPicking(false);
-        return true;
-    }
-
-    return false;
-}
-
-void GeneratorAddSlotComponent::setPicking(const bool shouldPick)
-{
-    picking = shouldPick;
-
-    addButton->setVisible(! picking);
-    overtoneRow->setVisible(picking);
-
-    if (picking && isShowing())
-        grabKeyboardFocus();
+    return getLocalBounds().withSizeKeepingCentre(config.getDummySquareSize(), config.getDummySquareSize());
 }
