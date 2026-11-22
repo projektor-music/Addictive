@@ -25,6 +25,53 @@ namespace
     constexpr int toggleWidth = 30, removeWidth = 22, knobWidth = 30;
 }
 
+//==============================================================================
+// PressWatcher
+
+NodePopupComponent::PressWatcher::PressWatcher(NodePopupComponent& ownerToReport)
+    : owner(ownerToReport)
+{
+}
+
+NodePopupComponent::PressWatcher::~PressWatcher()
+{
+    if (listeningGlobally)
+        juce::Desktop::getInstance().removeGlobalMouseListener(this);
+}
+
+void NodePopupComponent::PressWatcher::watchKnob(juce::Component& knob)
+{
+    knob.addMouseListener(this, true);
+}
+
+void NodePopupComponent::PressWatcher::startGlobal()
+{
+    if (listeningGlobally) return;
+    juce::Desktop::getInstance().addGlobalMouseListener(this);
+    listeningGlobally = true;
+}
+
+void NodePopupComponent::PressWatcher::mouseDown(const juce::MouseEvent& event)
+{
+    const auto* pressed = event.originalComponent;
+    const bool inside = pressed == &owner || (pressed != nullptr && owner.isParentOf(pressed));
+
+    if (inside)
+    {
+        // Only gain knobs and the desktop feed this listener, so an inside press is a gain press.
+        if (! owner.pinned)
+            owner.pin();
+
+        return;
+    }
+
+    if (owner.pinned && ! ParameterPopupComponent::isInsideAnyPopup(pressed) && owner.onOutsideClick)
+        owner.onOutsideClick();
+}
+
+//==============================================================================
+// NodePopupComponent
+
 NodePopupComponent::NodePopupComponent(const ConfigKeys::NodePopupType key, const EffectsPatch::NodeRef nodeToShow,
                                        const bool showsOutput, EffectUiContext& contextToUse)
     : PanelComponent(ConfigFactory::getInstance().getNodePopupConfig(key).getPanelKey()),
@@ -94,6 +141,7 @@ void NodePopupComponent::rebuildRows()
 
             ManualAnchor::set(*row.gain, ManualAnchors::nodePopupGain);
             addAndMakeVisible(row.gain.get());
+            pressWatcher.watchKnob(*row.gain);
         }
 
         row.mute = std::make_unique<ButtonTextComponent>(config.getToggleKey(), "M");
@@ -133,6 +181,18 @@ void NodePopupComponent::rebuildRows()
         const auto emptied = onEmptied;
         emptied();
     }
+}
+
+void NodePopupComponent::pin()
+{
+    pinned = true;
+
+    // A turn later, so the press that pinned the popup is not taken for an outside one.
+    juce::MessageManager::callAsync([safe = juce::Component::SafePointer<NodePopupComponent>(this)]
+    {
+        if (safe != nullptr)
+            safe->pressWatcher.startGlobal();
+    });
 }
 
 bool NodePopupComponent::keyPressed(const juce::KeyPress& key)

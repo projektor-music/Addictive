@@ -128,7 +128,7 @@ Like the mode, it is saved with the patch and cannot be automated.
 
 ### Beginner
 
-Rest the pointer on a node to see its cables, each with a gain, mute, solo and delete.
+Rest the pointer on a node to see its cables, each with a gain, mute, solo and delete. Once you press a cable gain, the popup stays open until you click outside it.
 
 ### Advanced
 

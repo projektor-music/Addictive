@@ -31,3 +31,5 @@ The cables on one node, each with this end's gain, mute, solo and delete.
 - [`src/Effects/Canvas/NodePopupConfig.h`](src/Effects/Canvas/NodePopupConfig.h)
 
 The popup has no empty state: it never opens on a cable-less node, and it asks its owner to close it when its last cable goes.
+
+A press on a cable gain pins the popup, because the developer wanted a drag that leaves the popup to keep it open and only a click outside to close it.

@@ -641,6 +641,15 @@ bool EffectsCanvasComponent::openNodePopup(const EffectsPatch::NodeRef node, con
         });
     };
 
+    nodePopup->onOutsideClick = [this]
+    {
+        juce::MessageManager::callAsync([safe = juce::Component::SafePointer<EffectsCanvasComponent>(this)]
+        {
+            if (safe != nullptr)
+                safe->closeNodePopup();
+        });
+    };
+
     return true;
 }
 
@@ -818,7 +827,7 @@ void EffectsCanvasComponent::timerCallback()
         // A modulator armed keeps the popup open, so its controls stay droppable targets.
         const bool armed = context.modulation != nullptr && context.modulation->getArmed() != ModulationSourceId::None;
 
-        if (! armed && ! pointerKeepsPopup(pointer))
+        if (! armed && ! nodePopup->isPinned() && ! pointerKeepsPopup(pointer))
             closeNodePopup();
 
         return;

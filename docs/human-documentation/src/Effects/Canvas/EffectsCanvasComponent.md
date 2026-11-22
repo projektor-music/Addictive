@@ -43,3 +43,5 @@ Alt+left-click on a cable deletes it, highlighting the target while Alt is held,
 Fit is the only view button, in the amp envelope's Fit style, and the 100% button is gone.
 
 - 2026-10-23: `openWindow()` wraps the editor in an `EffectWindowContentComponent`, so every effect window carries its instance's preset browser.
+
+The hover-close skips a pinned node popup, because the developer wanted a gain drag that leaves the popup to keep it open and only a click outside to close it.
