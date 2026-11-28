@@ -665,3 +665,6 @@ A widget listening on the same EditableParameter its popup writes through hears 
 
 ### 2026-11-09 · #ui,popup,navigation · src/Graphics/Units/ConfirmPopupComponent.cpp
 ConfirmPopupComponent::showOver() refused any anchor that was its own NavigationHost, so the editor's generator-removal confirm never opened and Remove Generator silently did nothing; the parentless guard must apply only when there is no host. A headless editor test reaches it, because the editor is a NavigationHost with or without a peer.
+
+### 2026-11-28 · #ui,panel,ownership · src/Generate/GeneratorListComponent.cpp
+A PanelComponent whose header has a close button deletes itself on that click unless its parent is the editor, so any owner holding it in a unique_ptr must rewire header->onClose, as GeneratorListComponent and ModulatorRackComponent do.

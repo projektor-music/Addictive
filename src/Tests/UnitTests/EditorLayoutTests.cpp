@@ -470,6 +470,65 @@ public:
             settings.setEditorHeight(savedHeight);
             settings.save(AddictiveAudioProcessorEditor::getSettingsFile());
         }
+
+        // A reported bug: a generator's 'X' crashed the plugin, because the panel's own close deleted a generator the list owns.
+        beginTest("a generator's close button removes it through the confirm");
+        {
+            auto& settings = UserSettingsManager::getInstance();
+            settings.load(AddictiveAudioProcessorEditor::getSettingsFile());
+
+            const int savedWidth = settings.getEditorWidth();
+            const int savedHeight = settings.getEditorHeight();
+
+            {
+                AddictiveAudioProcessor processor;
+                auto& roster = processor.getGeneratorRoster();
+
+                AddictiveAudioProcessorEditor editor(processor);
+                editor.setVisible(true);
+                editor.setSize(Constants::width, Constants::height);
+
+                const auto tick = [&editor]
+                {
+                    for (int pass = 0; pass < 8; ++pass)
+                        editor.domainStateWatcher.timerCallback();
+                };
+
+                const int added = roster.add(GeneratorRoster::Type::Overtone);
+                tick();
+
+                auto& list = *editor.generatorList;
+                auto& closed = list.generatorAt(added);
+                auto* header = closed.getHeader();
+
+                expect(header != nullptr && header->onClose != nullptr, "the generator has no close button");
+                jassert(header != nullptr && header->onClose != nullptr);
+
+                header->onClose();
+                expect(editor.generatorRemoveConfirm != nullptr, "the close button asked nothing");
+
+                if (editor.generatorRemoveConfirm != nullptr)
+                    editor.generatorRemoveConfirm->keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+
+                tick();
+
+                expect(! roster.contains(added), "the close button removed nothing");
+                expect(closed.getParentComponent() == &list, "the close button took the generator out of the list");
+                expect(! closed.isVisible(), "the removed generator still shows");
+
+                // The last generator cannot go, so its close button asks nothing, as its disabled menu item does.
+                list.generatorAt(0).getHeader()->onClose();
+
+                expect(editor.generatorRemoveConfirm == nullptr || editor.generatorRemoveConfirm->getParentComponent() == nullptr,
+                       "the last generator's close button asked");
+                expect(roster.contains(0), "the last generator went");
+                expect(list.generatorAt(0).getParentComponent() == &list, "the last generator left the list");
+            }
+
+            settings.setEditorWidth(savedWidth);
+            settings.setEditorHeight(savedHeight);
+            settings.save(AddictiveAudioProcessorEditor::getSettingsFile());
+        }
     }
 
 private:

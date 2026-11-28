@@ -576,6 +576,11 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
 void AddictiveAudioProcessorEditor::requestGeneratorRemoval(const int generator)
 {
     auto& roster = audioProcessor.getGeneratorRoster();
+
+    // Refused here rather than at the close button, which stays enabled on the last generator.
+    if (! roster.canRemove(generator))
+        return;
+
     const int assignments = roster.assignmentCount(generator);
 
     const auto message = "Remove Overtone " + juce::String(generator + 1)

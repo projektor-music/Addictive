@@ -32,12 +32,18 @@ GeneratorListComponent::GeneratorListComponent(const ConfigKeys::GeneratorListTy
                                                              watcher, processor.getGeneratorOutputTap(generator),
                                                              floatingLayer, modulation);
 
+        const auto requestRemoval = [this, generator]
+        {
+            if (onRemoveRequested)
+                onRemoveRequested(generator);
+        };
+
         if (auto* browser = component->getPresetBrowser())
-            browser->setWindowAction("Remove Generator", [this, generator]
-            {
-                if (onRemoveRequested)
-                    onRemoveRequested(generator);
-            });
+            browser->setWindowAction("Remove Generator", requestRemoval);
+
+        // Load-bearing, because the panel's default close deletes a panel this list owns.
+        if (auto* header = component->getHeader())
+            header->onClose = requestRemoval;
 
         addChildComponent(component.get());
         generators[(size_t) generator] = std::move(component);

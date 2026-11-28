@@ -210,7 +210,7 @@ public:
     [[nodiscard]] static juce::Rectangle<int> generatorBoundsIn(juce::Rectangle<int> panelBounds,
                                                                 int generatorHeight) noexcept;
 
-    /** Asks over the dimmed window, then removes `generator` and forgets its preset name. */
+    /** Asks over the dimmed window, then removes `generator` and forgets its preset name; does nothing when the roster refuses its removal. */
     void requestGeneratorRemoval(int generator);
 
     /**

@@ -47,7 +47,7 @@ public:
     /** Called when the required height changes. */
     std::function<void()> onContentChanged;
 
-    /** Runs the dimmed confirm for `generator`'s removal, naming how many assignments go. */
+    /** Fired by a generator's close button and its Remove Generator item; runs the dimmed confirm for `generator`'s removal. */
     std::function<void(int generator)> onRemoveRequested;
 
     void resized() override;
