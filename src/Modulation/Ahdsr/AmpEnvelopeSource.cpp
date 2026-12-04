@@ -56,3 +56,13 @@ void AmpEnvelopeSource::publish(int voice, float level) noexcept
     if (juce::isPositiveAndBelow(voice, Constants::maxVoices))
         levels[(size_t) voice] = level;
 }
+
+void AmpEnvelopeSource::publishPlayhead(const float position) noexcept
+{
+    playhead.store(position, std::memory_order_relaxed);
+}
+
+float AmpEnvelopeSource::getPlayheadPosition() const noexcept
+{
+    return playhead.load(std::memory_order_relaxed);
+}

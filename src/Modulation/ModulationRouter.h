@@ -316,6 +316,9 @@ public:
     */
     [[nodiscard]] float publishedValue(ModTarget target) const noexcept;
 
+    /** `source`'s playhead, as ModulationSource::getPlayheadPosition() states it; -1 for a source never added. Any thread. */
+    [[nodiscard]] float playheadFor(ModulationSourceId source) const noexcept;
+
 private:
     /** One target's resolved row is this wide: one column per voice, plus the voiceless column. */
     static constexpr int rowWidth = Constants::maxVoices + 1;

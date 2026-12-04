@@ -139,6 +139,12 @@ public:
     /** The current level, a linear gain in [0, 1]. A peek: does **not** advance. */
     [[nodiscard]] float getLevel() const { return level; }
 
+    /** The stage, Attack = 0 to Release = 4, plus 0..1 progress through it; -1 in Idle. Sustain reports its start. */
+    [[nodiscard]] float getPlayheadPosition() const
+    {
+        return stage == Stage::Idle ? -1.0f : (float) ((int) stage - 1) + juce::jlimit(0.0f, 1.0f, phase);
+    }
+
 private:
     /**
         How far one sample moves a stage's phase, given the stage's length in milliseconds.

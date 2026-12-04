@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include <array>
+#include <atomic>
 
 #include "Core/Util/Constants.h"
 #include "Modulation/Ahdsr/AhdsrEnvelope.h"
@@ -60,10 +61,19 @@ public:
     /** Always true: each voice has its own envelope. */
     [[nodiscard]] bool isPerVoice() const noexcept override { return true; }
 
+    /** The most recently started voice's stage and progress, as of the last advance(). */
+    [[nodiscard]] float getPlayheadPosition() const noexcept override;
+
 private:
     std::array<ModulatedRead, ModulationTargets::envOffsetCount> reads;
     std::array<AhdsrEnvelope, Constants::maxVoices> envelopes;
     std::array<float, Constants::maxVoices> levels {};
+
+    // Audio thread only: the voice the playhead follows, -1 before any note.
+    int newestVoice = -1;
+
+    // Written by advance() for the interface to poll.
+    std::atomic<float> playhead { -1.0f };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(EnvelopeSource)
 };

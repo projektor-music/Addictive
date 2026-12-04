@@ -162,8 +162,17 @@ void VoicePool::refreshEnvelopeSettings()
 void VoicePool::advanceChunk(const int chunkLength)
 {
     // Before the router reads its sources, so this chunk's rows see the envelopes as they stand.
+    const Voice* newest = nullptr;
+
     for (const auto& note : voices)
+    {
         ampEnvelopeSource.publish(note.voiceIndex, note.isActive ? note.envelope.getLevel() : 0.0f);
+
+        if (note.isActive && (newest == nullptr || note.noteOnSequence > newest->noteOnSequence))
+            newest = &note;
+    }
+
+    ampEnvelopeSource.publishPlayhead(newest != nullptr ? newest->envelope.getPlayheadPosition() : -1.0f);
 
     router.advanceChunk(chunkLength);
 

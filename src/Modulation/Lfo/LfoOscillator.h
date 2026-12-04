@@ -79,7 +79,7 @@ public:
     /** Copies `fromVoice`'s phase to `voice`, so the two read the same point of the cycle. */
     void noteOnContinuing(int voice, int fromVoice) override;
 
-    /** Does nothing: a cycle has no release, so a note-off leaves the phase where it is. */
+    /** Leaves the phase where it is, since a cycle has no release; the playhead stops following a released newest voice. */
     void noteOff(int voice) override;
 
     /** Advances the shared phase and every voice phase by one chunk's worth of cycles. */
@@ -93,6 +93,9 @@ public:
 
     /** The phase a voice is currently at, 0..1, for the card's playhead. Callable from any thread. */
     [[nodiscard]] float getPhase(int voice) const noexcept;
+
+    /** The most recently started voice's phase while its key is held, else -1. */
+    [[nodiscard]] float getPlayheadPosition() const noexcept override;
 
 private:
     /** Re-reads the curve if and only if the entry's version counter has moved since the last check. */
@@ -130,6 +133,10 @@ private:
     // is invisible, and nothing else is ordered against it.
     std::array<std::atomic<float>, Constants::maxVoices> voicePhases {};
     std::atomic<float> sharedPhase { 0.0f };
+
+    // The voice the playhead follows and whether its key is still down; -1 before any note.
+    std::atomic<int> newestVoice { -1 };
+    std::atomic<bool> newestHeld { false };
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LfoOscillator)
 };

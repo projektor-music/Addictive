@@ -67,23 +67,36 @@ void LfoOscillator::reset()
         phase.store(0.0f, std::memory_order_relaxed);
 
     sharedPhase.store(0.0f, std::memory_order_relaxed);
+    newestVoice.store(-1, std::memory_order_relaxed);
+    newestHeld.store(false, std::memory_order_relaxed);
 }
 
 void LfoOscillator::noteOn(const int voice)
 {
     if (juce::isPositiveAndBelow(voice, Constants::maxVoices))
+    {
         voicePhases[(size_t) voice].store(0.0f, std::memory_order_relaxed);
+        newestVoice.store(voice, std::memory_order_relaxed);
+        newestHeld.store(true, std::memory_order_relaxed);
+    }
 }
 
 void LfoOscillator::noteOnContinuing(const int voice, const int fromVoice)
 {
     if (juce::isPositiveAndBelow(voice, Constants::maxVoices) && juce::isPositiveAndBelow(fromVoice, Constants::maxVoices))
+    {
         voicePhases[(size_t) voice].store(voicePhases[(size_t) fromVoice].load(std::memory_order_relaxed),
                                           std::memory_order_relaxed);
+        newestVoice.store(voice, std::memory_order_relaxed);
+        newestHeld.store(true, std::memory_order_relaxed);
+    }
 }
 
-void LfoOscillator::noteOff(int)
+void LfoOscillator::noteOff(const int voice)
 {
+    // The phase is left where it is, since a cycle has no release; only the playhead stops following.
+    if (voice == newestVoice.load(std::memory_order_relaxed))
+        newestHeld.store(false, std::memory_order_relaxed);
 }
 
 //==============================================================================
@@ -166,6 +179,14 @@ float LfoOscillator::getPhase(const int voice) const noexcept
         return sharedPhase.load(std::memory_order_relaxed);
 
     return voicePhases[(size_t) voice].load(std::memory_order_relaxed);
+}
+
+float LfoOscillator::getPlayheadPosition() const noexcept
+{
+    if (! newestHeld.load(std::memory_order_relaxed))
+        return -1.0f;
+
+    return getPhase(newestVoice.load(std::memory_order_relaxed));
 }
 
 float LfoOscillator::valueFor(const int voice) const noexcept

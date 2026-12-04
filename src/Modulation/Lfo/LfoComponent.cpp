@@ -164,6 +164,20 @@ LfoComponent::LfoComponent(const ConfigKeys::LfoType key, const int instanceNumb
 
     watcher.watch(this, triggerEntry, watchRateDivisor, [this] { refreshMenuSelections(); });
 
+    // The playhead, on the card and in the pop-out when one is open; about 30 times a second.
+    if (modulation != nullptr)
+        watcher.watchTick(this, 2, [this]
+        {
+            const float position = modulation->getRouter().playheadFor(ModulationTargets::lfoSource(instance));
+
+            editor->setPlayhead(position);
+
+            if (const auto window = floatingLayer.findWindowForOwner(this);
+                window != FloatingLayerComponent::invalidWindowId)
+                if (auto* popOut = dynamic_cast<CurveEditorComponent*>(floatingLayer.getContent(window)))
+                    popOut->setPlayhead(position);
+        });
+
     refreshMenuSelections();
     refreshRateBinding();
 

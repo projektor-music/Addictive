@@ -17,3 +17,8 @@
 // one that includes the header -- the reason every polymorphic base in the project keeps its
 // destructor definition.
 ModulationSource::~ModulationSource() = default;
+
+float ModulationSource::getPlayheadPosition() const noexcept
+{
+    return -1.0f;
+}

@@ -219,6 +219,9 @@ public:
     */
     [[nodiscard]] juce::Rectangle<int> getPlotBounds() const;
 
+    /** Draws a vertical playhead at curve position `position` (0..1), or none when negative; repaints only on a change. */
+    void setPlayhead(float position);
+
     /** Forwards the config's margin and padding keys. */
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getMarginKey()  const override { return config.getMarginKey();  }
     [[nodiscard]] std::optional<ConfigKeys::EdgeType> getPaddingKey() const override { return config.getPaddingKey(); }
@@ -247,6 +250,8 @@ protected:
     virtual void appendReferenceValues(std::vector<float>& values) const;
 
 private:
+    // The playhead setPlayhead() last received, negative for none.
+    float playhead = -1.0f;
     /** What a press grabbed: one of the control points, one of the segments, or nothing. */
     enum class Grab
     {

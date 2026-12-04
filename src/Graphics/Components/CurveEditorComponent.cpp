@@ -409,6 +409,17 @@ juce::Point<float> CurveEditorComponent::toCurveSpace(const juce::Point<float> p
 
 //==============================================================================
 
+void CurveEditorComponent::setPlayhead(const float position)
+{
+    const float next = position < 0.0f ? -1.0f : position;
+
+    if (next == playhead)
+        return;
+
+    playhead = next;
+    repaint();
+}
+
 void CurveEditorComponent::paint(juce::Graphics& g)
 {
     const auto plot = getPlotBounds().toFloat();
@@ -510,6 +521,14 @@ void CurveEditorComponent::paint(juce::Graphics& g)
 
     g.setColour(curveColour);
     g.strokePath(line, juce::PathStrokeType(config.getCurveThickness()));
+
+    // Under the handles, so a point sitting on the playhead stays grabbable to the eye.
+    if (playhead >= 0.0f)
+    {
+        g.setColour(colour(config.getHandleKey()));
+        g.drawVerticalLine(juce::roundToInt(plot.getX() + positionToFraction(juce::jlimit(0.0f, 1.0f, playhead)) * plot.getWidth()),
+                           plot.getY(), plot.getBottom());
+    }
 
     // Bend handles first, so a control point drawn on top of one reads as the primary control --
     // the same order they are hit-tested in.

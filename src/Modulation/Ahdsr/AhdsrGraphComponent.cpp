@@ -74,6 +74,40 @@ AhdsrGraphComponent::~AhdsrGraphComponent()
     for (auto* parameter : parameters)
         if (parameter != nullptr)
             parameter->removeListener(this);
+
+    if (playheadWatcher != nullptr)
+        playheadWatcher->unwatchAll(this);
+}
+
+void AhdsrGraphComponent::followPlayhead(ModulationUiState& modulation, const ModulationSourceId source)
+{
+    if (playheadWatcher != nullptr)
+        playheadWatcher->unwatchAll(this);
+
+    playheadWatcher = &modulation.getWatcher();
+
+    // Every other tick, about 30 times a second: smooth enough to read a stage passing, and a
+    // repaint only when the position actually moved.
+    playheadWatcher->watchTick(this, 2, [this, &modulation, source]
+    {
+        const float position = modulation.getRouter().playheadFor(source);
+
+        if (position != playheadPosition)
+        {
+            playheadPosition = position;
+            repaint();
+        }
+    });
+}
+
+float AhdsrGraphComponent::playheadX(const float originX, const SegmentWidths& widths, const float position)
+{
+    const std::array<float, 5> ordered { widths.attack, widths.hold, widths.decay, widths.plateau, widths.release };
+
+    const int segment = juce::jlimit(0, 4, (int) std::floor(position));
+    const float progress = segment == 3 ? 0.0f : juce::jlimit(0.0f, 1.0f, position - (float) segment);
+
+    return boundaryX(originX, widths, segment) + ordered[(size_t) segment] * progress;
 }
 
 void AhdsrGraphComponent::parameterValueChanged(int, float)
@@ -398,6 +432,14 @@ void AhdsrGraphComponent::paint (juce::Graphics& g)
         g.setColour(curveColour);
         g.strokePath(curve, juce::PathStrokeType(config.getCurveThickness(), juce::PathStrokeType::curved,
                                                  juce::PathStrokeType::rounded));
+
+        // Inside the clip, so a playhead scrolled out of view is cut at the frame like the curve is.
+        if (playheadPosition >= 0.0f)
+        {
+            g.setColour(colour(config.getHandleKey()));
+            g.drawVerticalLine(juce::roundToInt(playheadX(origin, widths, playheadPosition)),
+                               plot.getY(), plot.getBottom());
+        }
     }
 
     g.setColour(outlineColour);

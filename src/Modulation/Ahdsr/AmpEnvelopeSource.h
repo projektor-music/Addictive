@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include <array>
+#include <atomic>
 
 #include "Core/Util/Constants.h"
 #include "Modulation/ModulationSource.h"
@@ -57,6 +58,13 @@ public:
     /** Records `voice`'s current envelope level; ignored for a voice out of range. */
     void publish(int voice, float level) noexcept;
 
+    /** Records where the most recently started note's envelope is, in getPlayheadPosition()'s units. */
+    void publishPlayhead(float position) noexcept;
+
+    /** The position publishPlayhead() last recorded. */
+    [[nodiscard]] float getPlayheadPosition() const noexcept override;
+
 private:
     std::array<float, Constants::maxVoices> levels {};
+    std::atomic<float> playhead { -1.0f };
 };

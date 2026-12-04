@@ -80,4 +80,14 @@ public:
 
     /** Whether each voice reads its own value. False means one shared value for every voice. */
     [[nodiscard]] virtual bool isPerVoice() const noexcept = 0;
+
+    /**
+        Where the most recently started note is in this source's drawn shape, for its card's playhead.
+
+        A whole-number segment plus 0..1 progress through it: an envelope's segments are its stages from
+        Attack = 0 to Release = 4, and a cyclic source has only segment 0. Negative while no note sounds,
+        which hides the playhead; that is also the default for a source with no shape to point into.
+        Callable from any thread.
+    */
+    [[nodiscard]] virtual float getPlayheadPosition() const noexcept;
 };

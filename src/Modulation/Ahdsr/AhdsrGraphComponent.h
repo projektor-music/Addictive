@@ -23,6 +23,7 @@
 
 #include "Modulation/Ahdsr/AhdsrBinding.h"
 #include "Modulation/Ahdsr/AhdsrGraphConfig.h"
+#include "Modulation/ModulationUiState.h"
 
 //==============================================================================
 /**
@@ -73,8 +74,15 @@ public:
     */
     AhdsrGraphComponent(ConfigKeys::AhdsrGraphType key, ParameterRegistry& registry, const AhdsrBinding& binding);
 
-    /** Deregisters from all eight parameters; required, since they outlive this component. */
+    /** Deregisters from all eight parameters and drops the playhead poll; required, since both outlive this component. */
     ~AhdsrGraphComponent() override;
+
+    /**
+        Polls `source`'s playhead through `modulation`'s watcher and draws it as a vertical line while a note sounds.
+
+        `modulation` must outlive this component. Calling it again replaces the source followed.
+    */
+    void followPlayhead(ModulationUiState& modulation, ModulationSourceId source);
 
     /**
         The five values the graph draws, in the units it draws them in.
@@ -108,6 +116,13 @@ public:
         /** Total width of the four time segments -- everything the time axis actually covers. */
         [[nodiscard]] float timeWidth() const { return attack + hold + decay + release; }
     };
+
+    /**
+        The x of `position` -- a stage from Attack = 0 to Release = 4 plus 0..1 progress -- on a graph whose
+        time axis starts at `originX` with `widths`; sustain progress is ignored, since the plateau has no time.
+        Pure and static, for the same reason as absoluteWidths().
+    */
+    [[nodiscard]] static float playheadX(float originX, const SegmentWidths& widths, float position);
 
     /**
         The segment widths at a given scale: one shared ms-per-pixel, so a 2 ms stage really is drawn
@@ -379,6 +394,12 @@ private:
 
     /** Applies a vertical drag to a tension handle, or to the sustain level. */
     void dragVertically(const juce::MouseEvent& e, juce::Rectangle<float> plot, const StageTimes& times);
+
+    // Set by followPlayhead(); null while the graph follows nothing.
+    DomainStateWatcher* playheadWatcher = nullptr;
+
+    // The last polled playhead, negative while no note sounds.
+    float playheadPosition = -1.0f;
 
     void parameterValueChanged(int parameterIndex, float newValue) override;
     void parameterGestureChanged(int parameterIndex, bool gestureIsStarting) override;

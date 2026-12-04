@@ -68,6 +68,7 @@ AhdsrBinding AhdsrBinding::envelope(const int instance)
     binding.title = "Env " + juce::String(instance + 1);
     binding.manualAnchor = ManualAnchors::envelope;
     binding.sustainInDecibels = false;
+    binding.source = ModulationTargets::envelopeSource(instance);
 
     return binding;
 }

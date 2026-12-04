@@ -36,6 +36,9 @@ struct AhdsrBinding
     /** The card's manual entry. */
     juce::String manualAnchor;
 
+    /** The modulation source whose playhead the graph follows. */
+    ModulationSourceId source = ModulationSourceId::AmpEnv;
+
     /** Whether sustain is stored in decibels rather than as a percentage. */
     bool sustainInDecibels = true;
 

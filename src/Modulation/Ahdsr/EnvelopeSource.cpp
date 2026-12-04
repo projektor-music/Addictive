@@ -33,12 +33,17 @@ void EnvelopeSource::reset()
         envelope.reset();
 
     levels.fill(0.0f);
+    newestVoice = -1;
+    playhead.store(-1.0f, std::memory_order_relaxed);
 }
 
 void EnvelopeSource::noteOn(const int voice)
 {
     if (juce::isPositiveAndBelow(voice, Constants::maxVoices))
+    {
         envelopes[(size_t) voice].noteOn();
+        newestVoice = voice;
+    }
 }
 
 void EnvelopeSource::noteOnContinuing(const int voice, const int fromVoice)
@@ -50,6 +55,7 @@ void EnvelopeSource::noteOnContinuing(const int voice, const int fromVoice)
 
     envelopes[(size_t) voice] = envelopes[(size_t) fromVoice];
     levels[(size_t) voice] = levels[(size_t) fromVoice];
+    newestVoice = voice;
 }
 
 void EnvelopeSource::noteOff(const int voice)
@@ -89,6 +95,14 @@ void EnvelopeSource::advance(const int samples, const ModulationContext& context
 
         levels[(size_t) voice] = envelope.getLevel();
     }
+
+    playhead.store(newestVoice >= 0 ? envelopes[(size_t) newestVoice].getPlayheadPosition() : -1.0f,
+                   std::memory_order_relaxed);
+}
+
+float EnvelopeSource::getPlayheadPosition() const noexcept
+{
+    return playhead.load(std::memory_order_relaxed);
 }
 
 float EnvelopeSource::valueFor(const int voice) const noexcept

@@ -36,6 +36,9 @@ AhdsrComponent::AhdsrComponent(ConfigKeys::AhdsrType key, const AhdsrBinding& bi
 
     graph = std::make_unique<AhdsrGraphComponent>(config.getGraphKey(), registry, binding);
     ManualAnchor::set(*graph, ManualAnchors::ampEnvGraph);
+
+    if (modulation != nullptr)
+        graph->followPlayhead(*modulation, binding.source);
     addAndMakeVisible(graph.get());
 
     scrollBar = std::make_unique<ScrollBarHorizontalComponent>(config.getScrollBarKey());

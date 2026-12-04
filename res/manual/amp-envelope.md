@@ -86,11 +86,15 @@ From 0.1 ms to 16 s, default 50 ms.
 
 ### Beginner
 
-Drag the handles to change the stages directly.
+Drag the handles to change the stages directly. While a note plays, a vertical line shows where it is in the envelope.
 
 ### Advanced
 
-Drag the bend handles to change a stage's curve rather than its length: a sharply bent decay sounds snappier than a straight one of the same time.
+Drag the bend handles to change a stage's curve rather than its length: a sharply bent decay sounds snappier than a straight one of the same time. Watch the line while you play to see whether a short note ever reaches the sustain plateau.
+
+### Expert
+
+The line follows the most recently played note, waits at the start of the plateau while the key is held, and disappears once that note has finished its release.
 
 ## Fit Envelope {#ampEnv.fit}
 

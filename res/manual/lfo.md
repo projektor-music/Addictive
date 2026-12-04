@@ -12,7 +12,7 @@ Open the pop-out when drawing a detailed curve, and keep the card small in the d
 
 ### Beginner
 
-The shape the LFO repeats; drag points to draw it.
+The shape the LFO repeats; drag points to draw it. While you hold a key, a vertical line shows where the LFO is in its cycle.
 
 ### Advanced
 
@@ -20,7 +20,7 @@ Draw a curve that falls quickly and rises slowly for a pumping, sidechain-like m
 
 ### Expert
 
-A run of points, each with a position, a value and a bend, defaulting to a two-point rising ramp.
+A run of points, each with a position, a value and a bend, defaulting to a two-point rising ramp; the playing line follows the most recently pressed key and stops showing when that key is released.
 
 ## Trigger {#lfo1Trigger}
 

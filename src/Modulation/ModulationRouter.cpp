@@ -352,6 +352,12 @@ int ModulationRouter::indexFor(const ModTarget target) const noexcept
     return bindingIndexForTarget[number];
 }
 
+float ModulationRouter::playheadFor(const ModulationSourceId source) const noexcept
+{
+    const auto* found = sourceFor(source);
+    return found != nullptr ? found->getPlayheadPosition() : -1.0f;
+}
+
 ModulationSource* ModulationRouter::sourceFor(const ModulationSourceId id) const noexcept
 {
     const auto slot = (size_t) id;
