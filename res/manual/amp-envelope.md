@@ -24,7 +24,7 @@ An interesting parameter to add some slight randomization to when creating pluck
 
 ### Expert
 
-Keep it above a millisecond unless you want a click at the start of each note, which can be useful for percussive sounds.
+From 0.1 ms to 16 s, default 2 ms. Keep it above a millisecond unless you want a click at the start of each note, which can be useful for percussive sounds.
 
 ## Hold {#ampEnvHold}
 

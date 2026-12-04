@@ -475,9 +475,13 @@ private:
                     expect(known.contains(entry.anchor), "orphan anchor " + entry.anchor);
 
                     // isDocumentedAt() cannot see a missing middle band, so every band is read directly.
-                    for (int band = 0; band < manualLevelCount; ++band)
-                        expect(! entry.bands[(size_t) band].empty(),
-                               entry.anchor + " has no " + manualLevelName(static_cast<ManualLevel>(band)) + " band");
+                    // Bands may stop early but never skip a level, since a reader at the skipped level
+                    // would see nothing added and then find more one level up.
+                    expect(! entry.bands[0].empty(), entry.anchor + " has no Beginner band");
+                    for (int band = 1; band < manualLevelCount; ++band)
+                        expect(entry.bands[(size_t) band].empty() || ! entry.bands[(size_t) band - 1].empty(),
+                               entry.anchor + " has a " + manualLevelName(static_cast<ManualLevel>(band))
+                                   + " band without the band below it");
                 };
 
                 check(chapter.overview);
