@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include <optional>
+
 #include "Core/Managers/ColorManager.h"
 
 #include "Core/Parameters/DomainStateEditableParameter.h"
@@ -21,12 +23,14 @@
 #include "Core/Util/Constants.h"
 
 #include "Graphics/Components/BaseComponent.h"
+#include "Graphics/Components/Interactive/MenuListComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
 #include "Graphics/Components/Viewport/ViewportHorizontalComponent.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
+#include "HarmonicBankOperations.h"
 #include "HarmonicEditorConfig.h"
 
 //==============================================================================
@@ -175,7 +179,34 @@ public:
     */
     static float calculateInverseSlopedSliderValue(double sliderValue, int harmonicIndex, double slopeAmount, float snapAmount, bool snapToHalf = true);
 
+    /** Whether a left drag paints every bar it crosses rather than dragging one bar; the bin menu toggles it. */
+    [[nodiscard]] bool isDrawModeOn() const noexcept { return drawMode; }
+
+    /** Turns draw mode on or off, taking the bars out of the input path while it is on. */
+    void setDrawMode(bool shouldDraw);
+
 private:
+    using Bank = HarmonicBankOperations::Bank;
+
+    /**
+        Paints bars along a left drag while draw mode is on, and opens the bin menu on a right click there.
+
+        A separate listener on the scrolled content rather than this component, because the bars stop
+        taking the mouse in draw mode and their events then land on the content panel instead.
+    */
+    class DrawGesture : public juce::MouseListener
+    {
+    public:
+        explicit DrawGesture(HarmonicEditor& owner) : owner(owner) {}
+
+        void mouseDown(const juce::MouseEvent& event) override;
+        void mouseDrag(const juce::MouseEvent& event) override;
+        void mouseUp(const juce::MouseEvent& event) override;
+
+    private:
+        HarmonicEditor& owner;
+    };
+
     /**
         The component's authored geometry values. Pixels unless stated otherwise.
 
@@ -344,6 +375,70 @@ private:
         tick.
     */
     void applyHarmonicCountToBars();
+
+    /**
+        Opens the bin menu for bar `index` of `bank`, at `point` in this component's coordinates.
+
+        Its first entry raises that bar's typed-entry popup, which is what right-clicking a bar did
+        before the menu took the gesture.
+    */
+    void openBinMenu(Bank bank, int index, juce::Point<int> point);
+
+    /** Runs a menu entry's id against bar `index` of `bank`. */
+    void handleBinMenuChoice(const juce::String& id, Bank bank, int index);
+
+    /** Applies `operation` to the whole of `bank`, around bar `index`, and writes the result to domain state. */
+    void applyBankOperation(HarmonicBankOperations::Operation operation, Bank bank, int index);
+
+    /** Copies every value of `bank` to the plugin clipboard. */
+    void copyBank(Bank bank);
+
+    /** Overwrites `bank` with a bank of the same kind from the plugin clipboard; does nothing when it holds another kind. */
+    void pasteBank(Bank bank);
+
+    /** `bank`'s values as stored in domain state. */
+    [[nodiscard]] HarmonicBankOperations::Values readBank(Bank bank) const;
+
+    /** Writes every value of `values` into `bank`'s domain state entry. */
+    void writeBank(Bank bank, const HarmonicBankOperations::Values& values);
+
+    /** The clipboard kind a copied `bank` is stored under, so a volume bank never pastes into phase. */
+    [[nodiscard]] static juce::Identifier clipboardKind(Bank bank);
+
+    /** The bar of `bank` at `index`. */
+    [[nodiscard]] BoxSliderVerticalComponent& barAt(Bank bank, int index) const;
+
+    /** The bank whose bars cover height `y` of the scrolled content, or nothing over the label strip. */
+    [[nodiscard]] std::optional<Bank> bankAt(int y) const;
+
+    /** The bar index under `x` of the scrolled content, clamped to the bank. */
+    [[nodiscard]] int indexAt(int x) const;
+
+    /**
+        Sets bar `index` of `bank` to the display value at height `y` of the scrolled content, and stores it.
+
+        Volume goes through the slope conversion exactly as a drag does, so drawing at slope 1 paints
+        relative to the saw series. Bars above the harmonic count are skipped, as they take no input.
+    */
+    void drawBar(Bank bank, int index, float displayValue);
+
+    /** The 0..1 display value height `y` of the scrolled content stands for on `bank`'s bars. */
+    [[nodiscard]] float displayValueAt(Bank bank, int y) const;
+
+    /** Draws from the last painted bar to (`x`, `y`) in content coordinates, filling every bar in between. */
+    void drawTo(juce::Point<int> contentPoint);
+
+    std::unique_ptr<MenuListComponent> binMenu;
+    DrawGesture drawGesture { *this };
+    bool drawMode = false;
+
+    // The bank a draw stroke started in, and the bar and display value it last painted, so a fast
+    // stroke fills the bars it skipped between two mouse events.
+    std::optional<Bank> drawBank;
+    int lastDrawIndex = 0;
+    float lastDrawValue = 0.0f;
+
+    juce::Random random;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HarmonicEditor)
 };

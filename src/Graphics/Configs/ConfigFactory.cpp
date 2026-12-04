@@ -1721,6 +1721,14 @@ ConfigFactory::ConfigFactory()
                            1, 90, 240,
                            std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
 
+    menuDropdownConfigs.emplace(HarmonicEditorMenuDropdown,
+        MenuDropdownConfig(InsertSlotMenuItem,
+                           WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
+                           FontManager::Main, 13, 1.0f, 3.0f,
+                           WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
+                           1, 90, 240,
+                           std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
+
     // One column, since both lists are three or four short words -- there is nothing here a second
     // column would relieve, and a wrapped list over a 320px card would open wider than the card.
     // Centred rather than the default left: the card's bottom row reads as one row of controls only

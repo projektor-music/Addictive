@@ -36,6 +36,14 @@ BoxSliderVerticalComponent::BoxSliderVerticalComponent(ConfigKeys::BoxSliderVert
 
 void BoxSliderVerticalComponent::mouseDown(const juce::MouseEvent& e)
 {
+    // Ahead of the popup check, which would otherwise take the right click for itself.
+    if (e.mods.isPopupMenu() && onContextMenu)
+    {
+        auto callback = onContextMenu;
+        callback();
+        return;
+    }
+
     // First and returning early: chaining on a right-click would fire onDragStart and open a host
     // change gesture with no mouseUp to close it. Inert on a bar with no parameter published.
     if (handleParameterPopupClick(e))
@@ -46,6 +54,18 @@ void BoxSliderVerticalComponent::mouseDown(const juce::MouseEvent& e)
     BaseInteractiveSliderComponent::mouseDown(e);
     lastDragPos = e.position;
     dragProportion = valueToProportionOfLength(getValue());
+}
+
+bool BoxSliderVerticalComponent::activateAlternative()
+{
+    if (onContextMenu)
+    {
+        auto callback = onContextMenu;
+        callback();
+        return true;
+    }
+
+    return raiseParameterPopup();
 }
 
 bool BoxSliderVerticalComponent::adjust(const int dx, const int dy, const bool fine)

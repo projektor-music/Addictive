@@ -1091,3 +1091,15 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 ### Unison copy
 
 A voice's extra harmonic state for one output cell above count 1, drawn from one generator's bounded pool and detuned and panned by its place; `OvertoneEngine::startCopy`.
+
+### Bin menu
+
+The harmonic editor's right-click menu on a volume or phase bar: Type value, Draw mode, Copy, Paste, and the Clear, Shape, Randomize and Transform folders, where Lower and Higher mean the bars below and above the one right-clicked (2026-12-04).
+
+### Draw mode
+
+A harmonic editor state, toggled from the bin menu, in which a left drag paints every bar it crosses instead of dragging one bar (2026-12-04).
+
+### Plugin clipboard
+
+`PluginClipboard`, the plugin's own one-item clipboard shared by every editor in the process; a paste target only accepts the kind it copied from (2026-12-04).

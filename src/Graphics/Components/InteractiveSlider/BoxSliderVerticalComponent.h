@@ -108,7 +108,7 @@ public:
     [[nodiscard]] const TempoSource* getEditableTempo() const override { return nullptr; }
 
     /**
-        Raises the parameter popup on a right-click, or begins tracking a drag.
+        Calls onContextMenu or raises the parameter popup on a right-click, or begins tracking a drag.
 
         The popup check runs first and returns early, so a right-click never reaches
         juce::Slider::mouseDown -- which would otherwise fire onDragStart and open a host change
@@ -126,8 +126,15 @@ public:
     /** Raises the parameter popup, since a parameter has no click action of its own. */
     bool activate() override { return raiseParameterPopup(); }
 
-    /** Raises the parameter popup, as a right click does. */
-    bool activateAlternative() override { return raiseParameterPopup(); }
+    /** Does what a right click does: calls onContextMenu when set, else raises the parameter popup. */
+    bool activateAlternative() override;
+
+    /**
+        When set, a right click and activateAlternative() call this instead of raising the parameter popup.
+
+        For an owner whose context menu offers the popup as one of its entries, so typed entry stays reachable.
+    */
+    std::function<void()> onContextMenu;
 
     void paint (juce::Graphics&) override;
 

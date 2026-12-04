@@ -12,13 +12,62 @@
 #include "HarmonicEditor.h"
 
 #include "Core/Parameters/DomainStateConfigs.h"
+#include "Core/Util/PluginClipboard.h"
 
 #include "Graphics/Configs/ConfigKeys.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderVerticalComponent.h"
 #include "Graphics/Components/InteractiveSlider/BoxSliderHorizontalComponent.h"
+#include "Graphics/Navigation/Navigable.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
+
+//==============================================================================
+namespace
+{
+    using Operation = HarmonicBankOperations::Operation;
+
+    const juce::String typeValueId { "type" };
+    const juce::String drawModeId  { "draw" };
+    const juce::String copyId      { "copy" };
+    const juce::String pasteId     { "paste" };
+
+    /** One operation's row: the folder it sits in, its label in each bank, and whether choosing it keeps the menu open. */
+    struct OperationRow
+    {
+        Operation operation;
+        const char* id;
+        const char* folder;
+        const char* volumeLabel;
+        const char* phaseLabel;
+        bool keepOpen;
+    };
+
+    // Randomizing keeps the menu open, so a roll that did not land can be rolled again at once.
+    const OperationRow operationRows[] = {
+        { Operation::ClearAll,            "clear.all",       "Clear",     "All",                  "All",           false },
+        { Operation::ClearLower,          "clear.lower",     "Clear",     "Lower",                "Lower",         false },
+        { Operation::ClearHigher,         "clear.higher",    "Clear",     "Higher",               "Higher",        false },
+        { Operation::Saw,                 "shape.saw",       "Shape",     "Saw",                  "Saw series",    false },
+        { Operation::Square,              "shape.square",    "Shape",     "Square",               "Square series", false },
+        { Operation::RandomGaps,          "shape.gaps",      "Shape",     "Random gaps",          "Random gaps",   true  },
+        { Operation::ProgressiveFade,     "shape.fade",      "Shape",     "Progressive fade",     "",              false },
+        { Operation::RandomizeAll,        "random.all",      "Randomize", "All",                  "All",           true  },
+        { Operation::RandomizeLower,      "random.lower",    "Randomize", "Lower",                "Lower",         true  },
+        { Operation::RandomizeHigher,     "random.higher",   "Randomize", "Higher",               "Higher",        true  },
+        { Operation::RandomizeSawAll,     "random.sawall",   "Randomize", "All (saw skewed)",     "",              true  },
+        { Operation::RandomizeSawLower,   "random.sawlower", "Randomize", "Lower (saw skewed)",   "",              true  },
+        { Operation::RandomizeSawHigher,  "random.sawhigher","Randomize", "Higher (saw skewed)",  "",              true  },
+        { Operation::RandomizeRandomBins, "random.bins",     "Randomize", "",                     "Random bins",   true  },
+        { Operation::OctaveUp,            "move.up",         "Transform", "Shift octave up",      "Shift octave up",   false },
+        { Operation::OctaveDown,          "move.down",       "Transform", "Shift octave down",    "Shift octave down", false },
+        { Operation::Repeat,              "move.repeat",     "Transform", "Repeat bins",          "Repeat bins",       false },
+        { Operation::ExcludeEven,         "move.even",       "Transform", "Exclude even",         "Exclude even",      false },
+        { Operation::ExcludeOdd,          "move.odd",        "Transform", "Exclude odd",          "Exclude odd",       false },
+    };
+
+    const char* const operationFolders[] = { "Clear", "Shape", "Randomize", "Transform" };
+}
 
 //==============================================================================
 
@@ -59,10 +108,19 @@ HarmonicEditor::HarmonicEditor(const ConfigKeys::HarmonicEditorType key,
     // an outside write and the bank redrawing, and a full-bank refresh already runs at drag rate.
     watcher.watch(this, volumeHandle, 4, [this] { refreshVolumeBarsFromState(); });
     watcher.watch(this, phaseHandle, 4, [this] { refreshPhaseBarsFromState(); });
+
+    binMenu = std::make_unique<MenuListComponent>(
+        ConfigFactory::getInstance().getMenuDropdownConfig(ConfigKeys::HarmonicEditorMenuDropdown));
+    binMenu->onDismiss = [this] { binMenu->hide(); };
+
+    // Nested events too, so a stroke that starts on a harmonic number still reaches the gesture.
+    harmonic_content_panel->addMouseListener(&drawGesture, true);
 }
 
 HarmonicEditor::~HarmonicEditor()
 {
+    harmonic_content_panel->removeMouseListener(&drawGesture);
+
     // Required rather than tidy: the watcher belongs to the editor and outlives this component, so a
     // watch left registered would call into a destroyed object on the next tick. Both watches go in
     // one call, which is what keying them by owner is for.
@@ -114,8 +172,10 @@ void HarmonicEditor::applyHarmonicCountToBars()
             // setEnabled() alone would not do it: JUCE delivers mouse events to a disabled
             // component and only juce::Slider's OWN handlers check isEnabled(), while these bars
             // override mouseDown() and mouseDrag() without that guard -- so both the drag and the
-            // typed-entry popup would still fire under the scrim.
-            bar->setInterceptsMouseClicks(sounding, sounding);
+            // typed-entry popup would still fire under the scrim. Draw mode takes every bar out as
+            // well, so its strokes land on the content panel the draw gesture listens to.
+            const bool takesInput = sounding && ! drawMode;
+            bar->setInterceptsMouseClicks(takesInput, takesInput);
         }
     }
 }
@@ -291,6 +351,13 @@ void HarmonicEditor::createControls()
             domainState, watcher, volumeHandle, i, DomainStateConfigs::harmonicVolumeDisplayName(i),
             ParameterFormats::Unit::Normalised, DomainStateConfigs::harmonicVolumeDecimals);
         harmonic_volumes[i]->setEditableParameter(harmonic_volume_editables[i].get());
+        harmonic_volumes[i]->onContextMenu = [this, i]
+            {
+                const auto& bar = *harmonic_volumes[i];
+                const auto point = Navigable::isKeyboardActivationInProgress() ? bar.getLocalBounds().getCentre()
+                                                                               : bar.getMouseXYRelative();
+                openBinMenu(Bank::Volume, i, getLocalPoint(&bar, point));
+            };
 
         harmonic_volumes[i]->onDragStart = [this]
             {
@@ -342,6 +409,13 @@ void HarmonicEditor::createControls()
             domainState, watcher, phaseHandle, i, DomainStateConfigs::harmonicPhaseDisplayName(i),
             ParameterFormats::Unit::Normalised, DomainStateConfigs::harmonicPhaseDecimals);
         harmonic_phases[i]->setEditableParameter(harmonic_phase_editables[i].get());
+        harmonic_phases[i]->onContextMenu = [this, i]
+            {
+                const auto& bar = *harmonic_phases[i];
+                const auto point = Navigable::isKeyboardActivationInProgress() ? bar.getLocalBounds().getCentre()
+                                                                               : bar.getMouseXYRelative();
+                openBinMenu(Bank::Phase, i, getLocalPoint(&bar, point));
+            };
 
         harmonic_phases[i]->onDragStart = [this]
             {
@@ -538,4 +612,307 @@ float HarmonicEditor::calculateInverseSlopedSliderValue(const double sliderValue
         : defaultValue + ((1.0 - defaultValue) / (1.0 - pivot)) * (tmp - pivot);
 
     return static_cast<float>(result);
+}
+
+//==============================================================================
+void HarmonicEditor::setDrawMode(const bool shouldDraw)
+{
+    if (drawMode == shouldDraw)
+        return;
+
+    drawMode = shouldDraw;
+    drawBank.reset();
+    applyHarmonicCountToBars();
+
+    // A stroke must paint rather than scroll the bank, so the viewport stops panning on a drag while
+    // draw mode is on.
+    harmonic_viewport->setScrollOnDragMode(drawMode ? juce::Viewport::ScrollOnDragMode::never
+                                                    : juce::Viewport::ScrollOnDragMode::all);
+    harmonic_content_panel->setMouseCursor(drawMode ? juce::MouseCursor::CrosshairCursor
+                                                    : juce::MouseCursor::NormalCursor);
+}
+
+void HarmonicEditor::openBinMenu(const Bank bank, const int index, const juce::Point<int> point)
+{
+    if (binMenu->isShowing())
+        binMenu->hide();
+
+    std::vector<MenuNode> nodes;
+    nodes.push_back({ "Type value...", typeValueId, {} });
+
+    MenuNode draw { "Draw mode", drawModeId, {} };
+    draw.checked = drawMode;
+    nodes.push_back(draw);
+
+    nodes.push_back({ "Copy", copyId, {} });
+
+    MenuNode paste { "Paste", pasteId, {} };
+    paste.enabled = PluginClipboard::getInstance().holds(clipboardKind(bank));
+    nodes.push_back(paste);
+
+    for (const auto* folder : operationFolders)
+    {
+        MenuNode folderNode { folder, {}, {} };
+
+        for (const auto& row : operationRows)
+        {
+            if (juce::String(row.folder) != folder || ! HarmonicBankOperations::isOffered(row.operation, bank))
+                continue;
+
+            MenuNode leaf { bank == Bank::Volume ? row.volumeLabel : row.phaseLabel, row.id, {} };
+            leaf.keepOpenOnSelect = row.keepOpen;
+            folderNode.children.push_back(leaf);
+        }
+
+        nodes.push_back(folderNode);
+    }
+
+    binMenu->setNodes(nodes, [this, bank, index](const juce::String& id, const bool keepOpen)
+    {
+        if (! keepOpen)
+            binMenu->hide();
+
+        handleBinMenuChoice(id, bank, index);
+    });
+
+    if (binMenu->showAt(*this, point) && Navigable::isKeyboardActivationInProgress())
+        binMenu->beginKeyboardNavigation();
+}
+
+void HarmonicEditor::handleBinMenuChoice(const juce::String& id, const Bank bank, const int index)
+{
+    if (id == typeValueId)
+    {
+        barAt(bank, index).raiseParameterPopup();
+        return;
+    }
+
+    if (id == drawModeId)
+    {
+        setDrawMode(! drawMode);
+        return;
+    }
+
+    if (id == copyId)
+    {
+        copyBank(bank);
+        return;
+    }
+
+    if (id == pasteId)
+    {
+        pasteBank(bank);
+        return;
+    }
+
+    for (const auto& row : operationRows)
+    {
+        if (id == row.id)
+        {
+            applyBankOperation(row.operation, bank, index);
+            return;
+        }
+    }
+}
+
+void HarmonicEditor::applyBankOperation(const HarmonicBankOperations::Operation operation, const Bank bank,
+                                        const int index)
+{
+    auto values = readBank(bank);
+
+    // Repeat copies what the user sees, so at a non-zero slope the pattern is repeated relative to
+    // the saw series rather than as raw gains; every other operation works on stored values.
+    const bool inDisplaySpace = operation == Operation::Repeat && bank == Bank::Volume;
+    const double slope = slopeSlider->getValue();
+    const float snapAmount = config.getSnapAmount();
+
+    if (inDisplaySpace)
+        for (int i = 0; i < Constants::harmonicAmount; ++i)
+            values[(size_t) i] = calculateSlopedSliderValue(values[(size_t) i], i, slope, snapAmount, false);
+
+    HarmonicBankOperations::apply(operation, bank, values, index, harmonicCount, random);
+
+    if (inDisplaySpace)
+        for (int i = 0; i < Constants::harmonicAmount; ++i)
+            values[(size_t) i] = juce::jlimit(0.0f, 1.0f,
+                calculateInverseSlopedSliderValue(values[(size_t) i], i, slope, snapAmount, false));
+
+    writeBank(bank, values);
+}
+
+void HarmonicEditor::copyBank(const Bank bank)
+{
+    const auto values = readBank(bank);
+
+    juce::Array<juce::var> list;
+    for (const float value : values)
+        list.add(value);
+
+    juce::ValueTree tree(clipboardKind(bank));
+    tree.setProperty("values", list, nullptr);
+    PluginClipboard::getInstance().set(tree);
+}
+
+void HarmonicEditor::pasteBank(const Bank bank)
+{
+    const auto tree = PluginClipboard::getInstance().get(clipboardKind(bank));
+    const auto* list = tree.getProperty("values").getArray();
+
+    if (list == nullptr)
+        return;
+
+    auto values = readBank(bank);
+
+    for (int i = 0; i < juce::jmin(list->size(), Constants::harmonicAmount); ++i)
+        values[(size_t) i] = juce::jlimit(0.0f, 1.0f, (float) (*list)[i]);
+
+    writeBank(bank, values);
+}
+
+HarmonicBankOperations::Values HarmonicEditor::readBank(const Bank bank) const
+{
+    const auto handle = bank == Bank::Volume ? volumeHandle : phaseHandle;
+
+    HarmonicBankOperations::Values values {};
+    for (int i = 0; i < Constants::harmonicAmount; ++i)
+        values[(size_t) i] = domainState.get(handle, i);
+
+    return values;
+}
+
+void HarmonicEditor::writeBank(const Bank bank, const HarmonicBankOperations::Values& values)
+{
+    const auto handle = bank == Bank::Volume ? volumeHandle : phaseHandle;
+
+    for (int i = 0; i < Constants::harmonicAmount; ++i)
+        domainState.set(handle, i, values[(size_t) i]);
+}
+
+juce::Identifier HarmonicEditor::clipboardKind(const Bank bank)
+{
+    static const juce::Identifier volumeKind { "HarmonicVolumeBank" };
+    static const juce::Identifier phaseKind { "HarmonicPhaseBank" };
+    return bank == Bank::Volume ? volumeKind : phaseKind;
+}
+
+BoxSliderVerticalComponent& HarmonicEditor::barAt(const Bank bank, const int index) const
+{
+    const int clamped = juce::jlimit(0, Constants::harmonicAmount - 1, index);
+    return bank == Bank::Volume ? *harmonic_volumes[clamped] : *harmonic_phases[clamped];
+}
+
+std::optional<HarmonicEditor::Bank> HarmonicEditor::bankAt(const int y) const
+{
+    if (y < harmonic_volumes[0]->getBottom())
+        return Bank::Volume;
+
+    if (y >= harmonic_phases[0]->getY())
+        return Bank::Phase;
+
+    return std::nullopt;
+}
+
+int HarmonicEditor::indexAt(const int x) const
+{
+    return juce::jlimit(0, Constants::harmonicAmount - 1, x / juce::jmax(1, harmonicSliderWidth));
+}
+
+float HarmonicEditor::displayValueAt(const Bank bank, const int y) const
+{
+    const auto& bar = barAt(bank, 0);
+    const float proportion = 1.0f - (float) (y - bar.getY()) / (float) juce::jmax(1, bar.getHeight());
+    return juce::jlimit(0.0f, 1.0f, proportion);
+}
+
+void HarmonicEditor::drawBar(const Bank bank, const int index, const float displayValue)
+{
+    if (index >= harmonicCount)
+        return;
+
+    auto& bar = barAt(bank, index);
+    bar.setValue(displayValue, juce::dontSendNotification);
+    bar.repaint();
+
+    if (bank == Bank::Volume)
+    {
+        const bool snapToHalf = ! juce::ModifierKeys::getCurrentModifiersRealtime().isCtrlDown();
+        domainState.set(volumeHandle, index,
+                        calculateInverseSlopedSliderValue(displayValue, index, slopeSlider->getValue(),
+                                                          config.getSnapAmount(), snapToHalf));
+    }
+    else
+    {
+        domainState.set(phaseHandle, index, displayValue);
+    }
+}
+
+void HarmonicEditor::drawTo(const juce::Point<int> contentPoint)
+{
+    if (! drawBank.has_value())
+        return;
+
+    const int index = indexAt(contentPoint.x);
+    const float value = displayValueAt(*drawBank, contentPoint.y);
+
+    // Every bar between the last painted one and this one gets the straight line between the two
+    // values, so a fast stroke leaves no unpainted bars behind it.
+    const int steps = std::abs(index - lastDrawIndex);
+    const int direction = index >= lastDrawIndex ? 1 : -1;
+
+    for (int step = 1; step <= steps; ++step)
+    {
+        const float t = (float) step / (float) steps;
+        drawBar(*drawBank, lastDrawIndex + step * direction, lastDrawValue + (value - lastDrawValue) * t);
+    }
+
+    if (steps == 0)
+        drawBar(*drawBank, index, value);
+
+    lastDrawIndex = index;
+    lastDrawValue = value;
+}
+
+void HarmonicEditor::DrawGesture::mouseDown(const juce::MouseEvent& event)
+{
+    if (! owner.drawMode)
+        return;
+
+    const auto point = event.getEventRelativeTo(owner.harmonic_content_panel.get()).getPosition();
+    const auto bank = owner.bankAt(point.y);
+
+    if (! bank.has_value())
+        return;
+
+    if (event.mods.isPopupMenu())
+    {
+        owner.openBinMenu(*bank, owner.indexAt(point.x),
+                          owner.getLocalPoint(owner.harmonic_content_panel.get(), point));
+        return;
+    }
+
+    // Suspended for the stroke, for the reason a bar drag suspends it: each painted value would come
+    // back through the watch a tick later and fight the bars still being painted.
+    owner.refreshSuspended = true;
+    owner.drawBank = bank;
+    owner.lastDrawIndex = owner.indexAt(point.x);
+    owner.lastDrawValue = owner.displayValueAt(*bank, point.y);
+    owner.drawBar(*bank, owner.lastDrawIndex, owner.lastDrawValue);
+}
+
+void HarmonicEditor::DrawGesture::mouseDrag(const juce::MouseEvent& event)
+{
+    if (! owner.drawMode || event.mods.isPopupMenu())
+        return;
+
+    owner.drawTo(event.getEventRelativeTo(owner.harmonic_content_panel.get()).getPosition());
+}
+
+void HarmonicEditor::DrawGesture::mouseUp(const juce::MouseEvent&)
+{
+    if (! owner.drawBank.has_value())
+        return;
+
+    owner.drawBank.reset();
+    owner.refreshSuspended = false;
+    owner.refreshBarsFromState();
 }

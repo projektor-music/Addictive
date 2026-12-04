@@ -279,6 +279,7 @@ namespace ConfigKeys
         LfoMenuDropdown,                // Shared style for the LFO card's trigger and timebase dropdowns
         ModulationChipMenuDropdown,     // The list a chip's right-click opens
         EffectsCanvasMenuDropdown,      // The canvas's right-click add menu
+        HarmonicEditorMenuDropdown,     // The harmonic editor's right-click bin menu
     };
 
     enum MenuItemType
