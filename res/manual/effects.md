@@ -2,85 +2,53 @@
 
 ### Beginner
 
-The Effects tab is a canvas where you place effects as faces and connect them with cables, from Audio In to Audio Out.
+The Effect tab is a canvas where you add effects and connect them with cables, from the Audio In blocks, one for each mixer channel, to Audio Out. This is where a sound gets its space, movement and character: reverb, delay, chorus, distortion, filtering, EQ and compression.
 
 ### Advanced
 
-From the keyboard, arrows move between effects, Ctrl+N adds one, Ctrl+E opens its window and Delete removes it. Ctrl+L picks an effect's nodes with Up and Down; on an output, Ctrl+L or Enter arms a cable, and the same key on another effect connects it. Escape drops an armed cable, and the arrow away from the effect opens a node's cables.
-
-### Expert
-
-Drag empty canvas to pan, scroll to zoom, right-click empty canvas to add an effect, drag between nodes to connect, and press Delete to remove the selected effects; keyboard keys for the canvas arrive with its keyboard model.
+Effects can run in series or in parallel: cable one output into several effects, and their cables sum wherever they meet again. Each effect can be added up to eight times. From the keyboard, the arrows move between effects, Ctrl+N adds one, Ctrl+E opens its window and Delete removes it; Ctrl+L picks an effect's nodes with Up and Down, Ctrl+L or Enter on an output arms a cable, the same key on another effect connects it, and Escape drops an armed cable.
 
 ## Canvas {#effectsCanvas}
 
 ### Beginner
 
-Drag empty space to pan, scroll to zoom about the pointer, and right-click to add an effect where you clicked.
+Drag empty space to pan, scroll to zoom around the pointer, and right-click to add an effect where you clicked.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Hold Alt and drag to select several faces, Ctrl-click a header to add or remove one, and drag any selected header to move them all; the view and every position are saved with the patch. Hold Alt and click a cable to delete it.
+Hold Alt and drag to select several faces, Ctrl-click a header to add or remove one, and drag any selected header to move them all; hold Alt and click a cable to delete it. The view and every position are saved with the patch.
 
 ## Fit {#effectsCanvas.fit}
 
 ### Beginner
 
-Zooms and pans so every effect is on screen.
-
-### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
-
-Never zooms in past 100 %, so a small patch stays at its real size.
+Zooms and pans so every effect is on screen, never zooming in past 100 %, so a small patch stays at its real size.
 
 ## Effect Face {#effectFace}
 
 ### Beginner
 
-One effect on the canvas: its name, a picture of what it does, and its four main knobs, with its nodes just outside its edges, inputs darker than outputs, lighting up under the pointer.
+One effect on the canvas: its name, a picture of what it does and its main knobs, with its nodes just outside its edges, inputs darker than outputs, lighting up under the pointer.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Double-click the picture or press the header's pop-out button to open every parameter in a window; drag the header to move the face.
+Double-click the picture or press the header's pop-out button to open every parameter in a window, and drag the header to move the face.
 
 ## Bypass {#effectFace.bypass}
 
 ### Beginner
 
-The power button in the header lets the sound pass through this effect unchanged while it is lit.
+The power button in the header; while it is lit, the sound passes through this effect unchanged.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Bypass crossfades over a few milliseconds and stays time-aligned, so it can be automated or modulated without clicks.
+Bypass crossfades over a few milliseconds and can be modulated, so an LFO or envelope can switch an effect in and out in time with the music without clicks.
 
 ## Remove {#effectFace.remove}
 
 ### Beginner
 
-Removes this effect and every cable attached to it.
-
-### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
-
-Removing resets the effect, so adding it again starts from its defaults rather than from where you left it.
+Removes this effect and every cable attached to it; adding it again starts from its defaults rather than from where you left it.
 
 ## Effect Parameter {#effectParameter}
 
@@ -90,53 +58,33 @@ One of this effect's controls; drag it to change the value.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
 Every effect parameter can be automated by the host and modulated by any modulator.
 
 ## Mode {#effectEditor.mode}
 
 ### Beginner
 
-Chooses which flavour of the effect runs. The arrows step to the previous or next choice.
+Chooses which flavour of the effect runs; the arrows step to the previous or next choice.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-A mode is part of the patch rather than a parameter, so it is not automatable; switch modes between sections, not inside them.
+A mode is saved with the patch but cannot be automated or modulated, so switch modes between sections rather than inside them.
 
 ## Option {#effectEditor.option}
 
 ### Beginner
 
-Chooses the mode's secondary setting, such as the delay's time unit or the filter's slope. The arrows step to the previous or next choice.
-
-### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
-
-Like the mode, it is saved with the patch and cannot be automated.
+Chooses the mode's secondary setting, such as the delay's time unit or the filter's slope; the arrows step to the previous or next choice. Like the mode, it is saved with the patch and cannot be automated.
 
 ## Node Popup {#nodePopup}
 
 ### Beginner
 
-Rest the pointer on a node to see its cables, each with a gain, mute, solo and delete. Once you press a cable gain, the popup stays open until you click outside it.
+Rest the pointer on a node to see its cables, each with a gain, mute, solo and delete; once you press a cable's gain, the popup stays open until you click outside it.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-The popup stays open while a modulator is armed, so you can drop a modulator onto a cable gain, mute or solo.
+The popup also stays open while a modulator is armed, so you can drop a modulator onto a cable's gain, mute or solo.
 
 ## Cable Gain {#nodePopup.gain}
 
@@ -146,25 +94,17 @@ Sets how loud this cable is at this end.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+A cable has a gain at each end and the two multiply, so the source end sets a send level and the destination end trims what arrives. Modulate it to fade an effect path in and out.
 
 ### Expert
 
-A cable has a gain at each end and the two multiply, so the source end sets a send level and the destination end trims what arrives.
+From -60 to +6 dB, default 0, skewed so -12 dB sits at the centre.
 
 ## Mute {#nodePopup.mute}
 
 ### Beginner
 
-Silences this cable.
-
-### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
-
-Muting keeps the cable and its gains, so you can A/B a path without rebuilding it.
+Silences this cable while keeping it and its gains, so you can compare a path with and without it.
 
 ## Solo {#nodePopup.solo}
 
@@ -174,50 +114,30 @@ Silences every other cable sharing this cable's source or destination.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
 Only one cable is soloed at a time, which makes it a quick way to hear one branch of a split or one input of a sum.
 
 ## Delete {#nodePopup.delete}
 
 ### Beginner
 
-Removes this cable.
-
-### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
-
-Deleting resets the cable's gains, mute and solo, so a new cable in the same place starts clean.
+Removes this cable; a new cable in the same place starts with its gains, mute and solo reset.
 
 ## Audio In {#audioIn}
 
 ### Beginner
 
-Where the generator's sound enters the effects: a title-only block with one output node on its right.
+Where a mixer channel's sound enters the effects, one block for each channel: a title-only block with one output node on its right.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Connect it straight to Audio Out to hear the generator dry, alongside any effect paths.
+Connect it straight to Audio Out to hear that channel dry alongside any effect paths; a new patch connects Audio In 1 straight to Audio Out.
 
 ## Audio Out {#audioOut}
 
 ### Beginner
 
-Where the effects' sound leaves for the host: a title-only block with one input node on its left.
+Where the effects' sound leaves for your host: a title-only block with one input node on its left.
 
 ### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
 
 Everything cabled into it is summed, so parallel paths add up here.

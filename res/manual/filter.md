@@ -2,11 +2,11 @@
 
 ### Beginner
 
-A clean filter that removes or boosts part of the spectrum: low pass, high pass, band pass, notch or peak. The face's curve includes Drive and Mix, so at 0 % Mix it lies flat.
+A clean filter that removes or boosts part of the spectrum: low pass, high pass, band pass, notch or peak. Use it to darken a sound, thin out its low end, or sweep it for a build-up.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Modulate Cutoff with an envelope for plucks and squelchy basses, or with an LFO for wobbles. The face's curve includes Drive and Mix, so at 0 % Mix it lies flat.
 
 ### Expert
 
@@ -16,15 +16,15 @@ A zero-delay state-variable filter, so the cutoff can sweep at audio rate from a
 
 ### Beginner
 
-Chooses what the filter keeps: lows, highs, a band, everything but a band, or a boosted band.
+Chooses what the filter keeps: Low Pass keeps the lows, High Pass the highs, Band Pass a band, Notch everything but a band, and Peak boosts or cuts a band.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Low Pass is the classic synth filter for basses and plucks, High Pass clears the low end out of pads and effects, and a moving Notch gives a phaser-like sweep.
 
 ### Expert
 
-Peak boosts or cuts by Peak Gain around the cutoff; the others leave the passband at unity.
+Low Pass, High Pass, Band Pass, Notch or Peak, default Low Pass; Peak boosts or cuts by Peak Gain around the cutoff, and the others leave the passband at unity.
 
 ## Slope {#filter.slope}
 
@@ -34,67 +34,67 @@ How steeply the filter cuts beyond the cutoff: 6 to 48 dB per octave for Low Pas
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Gentle slopes sound natural, while steep ones remove frequencies decisively, such as clearing the low end under a bass. Resonance does nothing at 6 dB.
 
 ### Expert
 
-Every 12 dB adds a stage in series and 6 and 18 dB add a gentler one ahead of them; resonance rides on the sharpest stage, so it does nothing at 6 dB.
+Default 12 dB; every 12 dB adds a stage in series, 6 and 18 dB add a gentler one ahead of them, and resonance rides on the sharpest stage.
 
 ## Cutoff {#filter.cutoff}
 
 ### Beginner
 
-The frequency where the filter starts to act.
+The frequency where the filter starts to act; turn it down on a low pass for a darker sound.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+It is the control to modulate: an envelope gives each note a bright start that closes down, and an LFO gives wobbles.
 
 ### Expert
 
-Cutoff glides smoothly in pitch within each block, so fast automation and modulation stay clean.
+From 20 Hz to 20 kHz, default 1 kHz, skewed so 1 kHz sits at the centre; it glides smoothly in pitch within each block, so fast automation and modulation stay clean.
 
 ## Resonance {#filter.resonance}
 
 ### Beginner
 
-Emphasises the frequencies right at the cutoff.
+Emphasises the frequencies right at the cutoff, for a sharper, more vocal sound.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Push it high with a moving cutoff for squelchy acid lines and whistling sweeps.
 
 ### Expert
 
-At 0 % the filter is perfectly flat up to the cutoff; push it high for a ringing, vocal peak.
+From 0 to 100 %, default 10 %; at 0 % the filter is perfectly flat up to the cutoff.
 
 ## Drive {#filter.drive}
 
 ### Beginner
 
-Saturates the sound before it is filtered.
+Saturates the sound before it is filtered, for extra grit and warmth.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Drive adds harmonics that the filter then shapes, so a driven low pass sounds thicker than a clean one at the same cutoff.
 
 ### Expert
 
-At 0 dB the drive stage is skipped entirely, so the filter stays clean until you turn it up.
+From 0 to 24 dB, default 0; at 0 dB the drive stage is skipped entirely.
 
 ## Key Track {#filter.keyTrack}
 
 ### Beginner
 
-Makes the cutoff follow the note you play.
+Makes the cutoff follow the note you play, so high notes do not sound duller than low ones.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Around 50 % keeps a bass's tone balanced across the keyboard, and 100 % makes a resonant peak play in tune with the notes.
 
 ### Expert
 
-At 100 % the cutoff moves one octave per octave played, pivoting around C3.
+From 0 to 100 %, default 0; at 100 % the cutoff moves one octave per octave played, pivoting on middle C (MIDI note 60).
 
 ## Spread {#filter.spread}
 
@@ -104,11 +104,11 @@ Moves the left and right cutoffs apart for a wider sound.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Combine it with a moving cutoff for a sweep that travels across the stereo field, and keep it at 0 on basses that must stay centred.
 
 ### Expert
 
-The left channel goes down and the right up by half the spread each, in semitones.
+From -24 to 24 semitones, default 0; the left cutoff goes down and the right one up by half the spread each.
 
 ## Peak Gain {#filter.peakGain}
 
@@ -118,11 +118,11 @@ How much the Peak type boosts or cuts around the cutoff.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Boost to sweep a resonant band through a sound, or cut to tame a harsh frequency; the other types ignore it.
 
 ### Expert
 
-Only the Peak type uses it; at 24 dB its gain is shared between the two stages.
+From -24 to 24 dB, default 6 dB; at a 24 dB slope the gain is shared between the two stages.
 
 ## Mix {#filter.mix}
 
@@ -132,11 +132,11 @@ Blends the filtered sound with the original.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Below 100 % the dry signal returns, which softens a steep cut without moving the cutoff.
 
 ### Expert
 
-Below 100 % the dry signal returns, which softens a steep cut without moving the cutoff.
+From 0 to 100 %, default 100 %.
 
 ## Output {#filter.output}
 
@@ -146,8 +146,8 @@ Sets the filter's output level.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Use it to match the level after a deep cut or a strong resonance, so a comparison with bypass is fair.
 
 ### Expert
 
-Use it to match the level after a deep cut or a strong resonance, so a bypass comparison is fair.
+From -24 to +12 dB, default 0.

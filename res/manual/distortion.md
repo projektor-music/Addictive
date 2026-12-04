@@ -2,11 +2,11 @@
 
 ### Beginner
 
-Adds grit, warmth or destruction by bending the waveform, from gentle saturation to wavefolding.
+Adds grit, warmth or destruction by bending the waveform, from gentle saturation to wavefolding. Use it to make a bass growl, a lead cut through, or a pad sound warmer.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Distorting a sound adds new harmonics, so a filter or EQ after it shapes the result far more than one before it; the built-in pre and post cuts cover the most common moves.
 
 ### Expert
 
@@ -20,11 +20,11 @@ Chooses the kind of distortion, grouped as Analog, Pedal, Clipping, Shaping and 
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Tube and Tape are warm and forgiving, Overdrive, Distortion and Fuzz are guitar-pedal flavours, Soft Clip and Hard Clip round or square off the peaks, Asymmetric and Rectify add even harmonics and octave-up tones, and Wavefold and Sine Fold fold the wave back on itself for metallic, synthetic overtones.
 
 ### Expert
 
-Tube clips its negative half lower for warm even harmonics; Tape adds a soft saturation with a touch of hysteresis; Diode bites sharply and unevenly; Overdrive clips only the highs and keeps the lows clean, in the Tube Screamer style; Distortion is a hard op-amp clip with a darkening tone filter; Fuzz saturates heavily and gates out as notes decay; Soft Clip and Hard Clip round or square off the peaks; Asymmetric and Rectify add even harmonics and octave-up tones; Wavefold and Sine Fold fold the wave back on itself for metallic, synthetic overtones.
+Tube, Tape, Diode, Overdrive, Distortion, Fuzz, Soft Clip, Hard Clip, Asymmetric, Rectify, Wavefold or Sine Fold, default Tube. Tube clips its negative half lower for even harmonics, Tape adds a touch of hysteresis, Diode bites sharply and unevenly, Overdrive clips only the highs and keeps the lows clean, Distortion is a hard op-amp clip with a darkening tone filter, and Fuzz gates out as notes decay.
 
 ## Drive {#dist.drive}
 
@@ -34,25 +34,25 @@ How hard the sound is pushed into the distortion.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Modulate it with an envelope so each note starts dirty and cleans up as it fades, or the other way round; with Auto Gain at 100 % the level stays roughly constant as you raise it.
 
 ### Expert
 
-With Auto Gain at 100 % the output level stays roughly constant as you raise it.
+From 0 to 48 dB, default 12 dB.
 
 ## Bias {#dist.bias}
 
 ### Beginner
 
-Shifts the waveform before it is distorted, making the effect uneven.
+Shifts the waveform before it is distorted, making the effect uneven and adding even harmonics.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Small amounts add a warm, tube-like asymmetry, while large ones make the distortion lopsided and buzzy; modulate it for a tone that moves without changing in level.
 
 ### Expert
 
-Bias is added before Drive, so its full range moves the curve across the whole input; DC Filter removes the offset it creates.
+From -100 to 100 %, default 0, added before Drive so its full range moves the curve across the whole input; DC Filter removes the offset it creates.
 
 ## Character {#dist.character}
 
@@ -62,11 +62,11 @@ Each mode's own secondary control.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+It sets the asymmetry for Tube, the hardness for the clips, the tone for the pedals and the fold offset for the folders, so sweep it after choosing a mode.
 
 ### Expert
 
-It sets asymmetry for Tube, hardness for the clips, tone for the pedals, and the fold offset for the folders.
+From 0 to 100 %, default 50 %.
 
 ## Pre Low Cut {#dist.preLowCut}
 
@@ -76,11 +76,11 @@ Removes lows before the distortion, for a tighter sound.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Raise it to keep a bass's sub out of the distortion, so the low end stays clean while the upper harmonics growl.
 
 ### Expert
 
-A fixed 12 dB per octave slope.
+From 20 Hz to 2 kHz, default 20 Hz, skewed so 200 Hz sits at the centre, with a fixed 12 dB per octave slope.
 
 ## Pre High Cut {#dist.preHighCut}
 
@@ -90,11 +90,11 @@ Removes highs before the distortion, for a smoother sound.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Lower it to tame fizz, since high frequencies going in come out as harsh, dense overtones.
 
 ### Expert
 
-A fixed 12 dB per octave slope.
+From 1 kHz to 20 kHz, default 20 kHz, skewed so 6 kHz sits at the centre, with a fixed 12 dB per octave slope.
 
 ## Post Low Cut {#dist.postLowCut}
 
@@ -104,11 +104,11 @@ Removes lows after the distortion.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Use it to clear the muddy low end that heavy distortion builds up.
 
 ### Expert
 
-A fixed 12 dB per octave slope.
+From 20 Hz to 2 kHz, default 20 Hz, skewed so 200 Hz sits at the centre, with a fixed 12 dB per octave slope.
 
 ## Post High Cut {#dist.postHighCut}
 
@@ -118,11 +118,11 @@ Removes harsh highs after the distortion.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+A post high cut around 5 to 8 kHz turns a fizzy distortion into a warm, amp-like one.
 
 ### Expert
 
-A fixed 12 dB per octave slope.
+From 1 kHz to 20 kHz, default 20 kHz, skewed so 6 kHz sits at the centre, with a fixed 12 dB per octave slope.
 
 ## Post Tilt {#dist.postTilt}
 
@@ -132,25 +132,25 @@ Tilts the distorted tone darker or brighter.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+It is a quick way to balance a distortion without reaching for an EQ: tilt down for warmth, up for presence.
 
 ### Expert
 
-It pivots at 1 kHz, cutting half the gain below and adding half above.
+From -12 to 12 dB, default 0; it pivots at 1 kHz, cutting half the gain below and adding half above.
 
 ## Mix {#dist.mix}
 
 ### Beginner
 
-Blends the distorted sound with the original. The face's curve bends toward the straight line as Mix falls.
+Blends the distorted sound with the original; the face's curve bends toward a straight line as Mix falls.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Blending a heavily driven signal under the clean one adds bite while keeping the original's body and punch.
 
 ### Expert
 
-The dry signal is delayed to match the oversampling, so blending never smears the phase.
+From 0 to 100 %, default 100 %; the dry signal is delayed to match the oversampling, so blending never smears the phase.
 
 ## Output {#dist.output}
 
@@ -160,11 +160,11 @@ Sets the distortion's output level.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Use it to match levels for a fair comparison with bypass.
 
 ### Expert
 
-Use it to match levels for a fair bypass comparison.
+From -24 to +12 dB, default 0.
 
 ## Auto Gain {#dist.autoGain}
 
@@ -174,39 +174,39 @@ Turns the output down as Drive goes up, so louder never fools you into thinking 
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Lower it when you want Drive to make the sound louder as well as dirtier, such as for a swell.
 
 ### Expert
 
-At 100 % it divides by the square root of the drive gain.
+From 0 to 100 %, default 100 %; at 100 % it divides by the square root of the drive gain.
 
 ## DC Filter {#dist.dcFilter}
 
 ### Beginner
 
-Removes the offset Bias leaves behind, which keeps the sound centred.
+Removes the offset Bias leaves behind, which keeps the sound centred; leave it on unless you want that offset in the sound.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+The offset is inaudible on its own but eats headroom and can thump when a note starts or stops.
 
 ### Expert
 
-A 10 Hz high pass after the shaper; turn it off to keep Bias's offset in the sound.
+On or off, default on; a 10 Hz high pass after the shaper.
 
 ## Pre Filter {#dist.preFilter}
 
 ### Beginner
 
-Turns Pre Low Cut and Pre High Cut on or off together, so the full signal can reach the shaper.
+Turns Pre Low Cut and Pre High Cut on or off together, so the full signal can reach the distortion.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Switch it off to compare the filtered and unfiltered input quickly without losing the cut settings.
 
 ### Expert
 
-Off, the two cuts leave the path, including the 20 Hz floor of Pre Low Cut.
+On or off, default on; off, both cuts leave the path, including Pre Low Cut's 20 Hz floor.
 
 ## Post Filter {#dist.postFilter}
 
@@ -216,8 +216,8 @@ Turns Post Low Cut and Post High Cut on or off together, so nothing trims the di
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Switch it off to compare the filtered and unfiltered result quickly without losing the cut settings.
 
 ### Expert
 
-Off, the two cuts leave the path, including the 20 Hz floor of Post Low Cut.
+On or off, default on; off, both cuts leave the path, including Post Low Cut's 20 Hz floor.
