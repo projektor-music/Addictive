@@ -2,15 +2,15 @@
 
 ### Beginner
 
-Shapes any parameter over the life of a note, without touching the note's volume. Press its X to remove it.
+Shapes any control over the life of each note without touching its volume, such as a filter that opens and closes with every pluck or a pitch drop at the start of a kick. Press its X to remove it.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+It runs apart from the Amp Envelope, so a filter sweep can outlast or undercut the note's loudness. Drag the graph's bend handles to change a stage's curve, just as on the Amp Envelope.
 
 ### Expert
 
-Each voice runs its own copy, and an envelope's stages are modulation targets themselves. It runs apart from the Amp Envelope, so a filter sweep can outlast or undercut the note's loudness.
+Each note runs its own copy, and the envelope's stages are modulation targets themselves, so another modulator can vary its timing.
 
 ## Attack {#env1Attack}
 
@@ -20,11 +20,11 @@ How long the envelope takes to rise to full level.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+A short attack gives a sharp, snappy movement and a long one a slow swell, such as a filter that opens gradually on a pad.
 
 ### Expert
 
-From 0.1 ms to 16 s, default 2 ms, skewed so 400 ms sits at the centre of the control.
+From 0.1 ms to 16 s, default 2 ms, skewed so 400 ms sits at the centre.
 
 ## Hold {#env1Hold}
 
@@ -34,11 +34,11 @@ How long the envelope stays at full level before it starts to fall.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+A short hold keeps a filter fully open for a moment at the start of each note, for an extra-bright attack.
 
 ### Expert
 
-From 0 to 16 s, default 0, so a fresh envelope has four stages in practice.
+From 0 to 16 s, default 0.
 
 ## Decay {#env1Decay}
 
@@ -48,11 +48,11 @@ How long the envelope takes to fall from full level to the sustain level.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+With sustain at 0 this is the length of the whole sweep: short for a pluck's filter snap or a kick's pitch drop, long for a slow fade.
 
 ### Expert
 
-From 0.1 ms to 16 s, default 500 ms. With sustain at 0, this is the length of the whole sweep.
+From 0.1 ms to 16 s, default 500 ms.
 
 ## Sustain {#env1Sustain}
 
@@ -62,21 +62,21 @@ The level the envelope stays at while the key is held.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Leave it at 0 for plucks and one-shot sweeps, and raise it to hold a filter partly open on sustained notes.
 
 ### Expert
 
-A percentage of full level, default 0, so a fresh envelope falls away and its shape is audible as soon as it is assigned.
+From 0 to 100 %, default 0, so a fresh envelope falls away and its shape is heard as soon as it is assigned.
 
 ## Release {#env1Release}
 
 ### Beginner
 
-How long the envelope takes to fall to nothing after the key is let go.
+How long the envelope takes to fall to nothing after the key is released.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Keep it close to the Amp Envelope's release, or the movement may stop early or carry on oddly while the note fades.
 
 ### Expert
 

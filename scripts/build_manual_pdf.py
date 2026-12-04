@@ -6,9 +6,8 @@ Usage:
 
 Reads res/manual/contents.md with the same rule the plugin uses -- a line of two spaces per depth,
 "- " and a file name -- concatenates the files in that order into build/manual/manual.md, and renders
-"build/manual/Addictive Manual.pdf". Each heading is pushed down by its file's depth, the three band
-headings are dropped so an element's bands read as consecutive paragraphs, and the Advanced
-placeholder line is dropped until real Advanced notes exist.
+"build/manual/Addictive Manual.pdf". Each heading is pushed down by its file's depth, and the band
+headings are dropped so an element's bands read as consecutive paragraphs.
 
 Needs pandoc and typst on PATH; exits 1 with an install hint when either is missing, and otherwise
 with pandoc's own exit code.
@@ -29,7 +28,6 @@ PDF = OUTPUT_DIR / 'Addictive Manual.pdf'
 CONTENTS_LINE = re.compile(r'^((?:  )*)- (\S+\.md)\s*$')
 HEADING = re.compile(r'^(#+) (.*)$')
 BAND_HEADING = re.compile(r'^### (Beginner|Advanced|Expert)\s*$')
-ADVANCED_PLACEHOLDER = '*Advanced notes are still to be written.*'
 
 
 def require(tool, hint):
@@ -59,7 +57,7 @@ def find_file(name):
 
 
 def rewrite(text, depth):
-    """One file's text with its headings pushed down by `depth`, band headings and the placeholder dropped."""
+    """One file's text with its headings pushed down by `depth` and its band headings dropped."""
     lines = []
     in_fence = False
     for line in text.splitlines():
@@ -70,7 +68,7 @@ def rewrite(text, depth):
             continue
 
         if not in_fence:
-            if BAND_HEADING.match(line) or line.strip() == ADVANCED_PLACEHOLDER:
+            if BAND_HEADING.match(line):
                 continue
 
             heading = HEADING.match(line)
