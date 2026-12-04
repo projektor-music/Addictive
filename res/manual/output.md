@@ -2,57 +2,57 @@
 
 ### Beginner
 
-The oscillator's last stage: its volume, mute, polarity and clipping.
+The generator's last stage: its volume, whether the Amp Envelope shapes it, mute, polarity and clipping.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Every switch here can be modulated, so an LFO can gate, flip or clip the generator in time with the music.
 
 ### Expert
 
-Volume is applied to each voice before they are summed; then come Mute, Invert and finally the clip stage, Hard Clip limiting the sum to full scale and Soft Clip rounding it with a tanh curve. Because Volume sits before the clip, it is also the drive control for both clip stages.
+Each note passes through Volume and the Amp Envelope, then Mute, Invert and the clip stage, so a clip bends every note on its own rather than the chord as a whole. Because Volume comes before the clip, it is also the drive control for both clip stages.
 
 ## Volume {#oscVolume}
 
 ### Beginner
 
-The oscillator's level.
+The generator's level.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+With a clip stage on, Volume sets how hard the clipper is driven, so lowering it cleans the sound up as well as quietening it.
 
 ### Expert
 
-From -60 to 0 dB, default 0, where -60 dB is silence. With Soft Clip on, this sets how hard the clipper is driven, so lowering it cleans the sound up as well as quietening it.
+From -60 to 0 dB, default 0, skewed so -6 dB sits at the centre, where -60 dB is silence.
 
 ## Amp Env {#osc_amp_env}
 
 ### Beginner
 
-Whether the Amp Envelope shapes this generator.
+Whether the Amp Envelope shapes this generator's volume.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Turn it off to hold the generator at full level and shape it with an added envelope instead; the note still ends when the Amp Envelope's release ends.
 
 ### Expert
 
-On by default. Turn it off to hold the generator at full level and shape it with an added envelope; the note still ends when the Amp Envelope's release ends.
+On or off, default on.
 
 ## Mute {#osc_mute}
 
 ### Beginner
 
-Silences the oscillator.
+Silences the generator.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+The notes keep running while muted, so unmuting resumes what is already playing; route a square LFO to it for rhythmic gating.
 
 ### Expert
 
-Off by default; the voices keep running while muted, so unmuting resumes what is already playing. Route an LFO drawn as a square to it for rhythmic gating of the whole oscillator.
+On or off, default off.
 
 ## Invert {#osc_polarity}
 
@@ -62,36 +62,36 @@ Flips the waveform upside down.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+On its own it sounds the same, but when this generator is layered with another, inverting one can cancel or reinforce their shared low end.
 
 ### Expert
 
-Off by default; it multiplies the output by -1. On its own it sounds the same, but when this sound is layered with another, inverting one can cancel or reinforce their shared low end.
+On or off, default off; it multiplies the output by -1.
 
 ## Hard Clip {#osc_hard_clip}
 
 ### Beginner
 
-Cuts off anything louder than full scale.
+Cuts off anything louder than full scale, for a harsh, buzzy edge.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Push Volume high with it on for a square-like edge with strong odd harmonics; switching it on switches Soft Clip off.
 
 ### Expert
 
-Off by default; it limits the output to -1..1 and wins over Soft Clip when both are on. Push Volume high with it on for a harsh, square-like edge that adds strong odd harmonics.
+On or off, default off; it limits each note to -1..1, and wins over Soft Clip if modulation turns both on.
 
 ## Soft Clip {#osc_soft_clip}
 
 ### Beginner
 
-Rounds off loud peaks smoothly.
+Rounds off loud peaks smoothly, for warm saturation.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+It rounds peaks gradually rather than cutting them off, so it thickens a sound without the harshness of Hard Clip; switching it on switches Hard Clip off.
 
 ### Expert
 
-Off by default; it passes the output through a tanh curve. Use it for warm saturation that rounds loud peaks gradually rather than cutting them off.
+On or off, default off; it passes each note through a tanh curve.

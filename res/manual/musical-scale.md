@@ -2,43 +2,43 @@
 
 ### Beginner
 
-Snaps the oscillator's pitch to a key and scale, so transposing never leaves the scale.
+Snaps the generator's pitch to a key and scale, so transposing or modulating its pitch never leaves the scale.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Use Cent for detune and chorus-like thickening, since the scale never pulls it back into tune.
 
 ### Expert
 
-The snap takes the note plus Octave and Semitone, plus Coarse Pitch while Coarse is on, and Cent is added after it so it is never corrected away. Use Cent for detune and chorus-like thickening, since the scale will never pull it back into tune.
+The snap takes the note plus Octave and Semitone, plus Coarse Pitch while Coarse is on; Cent is added after the snap, so it is never corrected away.
 
 ## Key {#osc_scale_key}
 
 ### Beginner
 
-The scale's root note.
+The scale's root note; set it to the key of your track.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Set Key and Scale to match the track first, so any transposition or pitch modulation you add afterwards stays in key.
 
 ### Expert
 
-Twelve keys from C, default C, each the root the chosen scale is built on. Set Key and Scale to match the track first, then any transposition or pitch modulation you add stays in key.
+Twelve keys from C to B, default C.
 
 ## Scale {#osc_scale_type}
 
 ### Beginner
 
-Which scale notes snap to; Off leaves pitch alone.
+Which scale notes snap to; Off leaves the pitch alone.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+A pentatonic scale is the forgiving choice for modulated pitch, because it has no semitone steps to land on a clash. Scales with several modes open them as a submenu.
 
 ### Expert
 
-Off, Diatonic, Harmonic Minor, Melodic Minor, Pentatonic Major, Pentatonic Minor, Blues or Whole Tone, default Off; scales with several modes open them as a submenu. A pentatonic scale is the forgiving choice for modulated pitch, because it has no semitone steps to land on a clash.
+Off, Diatonic, Harmonic Minor, Melodic Minor, Pentatonic Major, Pentatonic Minor, Blues or Whole Tone, default Off.
 
 ## Coarse {#osc_scale_coarse}
 
@@ -48,22 +48,22 @@ When on, sliding Coarse Pitch walks the scale in steps; when off, it glides free
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Turn it off and modulate Coarse Pitch for slides and vibrato that glide freely around the snapped note.
 
 ### Expert
 
-On by default: Coarse Pitch is added before the snap, so sliding it walks the scale in steps. Turn it off and modulate Coarse Pitch for slides and vibrato that glide freely around the snapped note.
+On or off, default on; when on, Coarse Pitch is added before the snap, and when off, after it.
 
 ## Freq {#osc_scale_freq_offset}
 
 ### Beginner
 
-When on, the frequency offset leaves the note itself where the scale put it.
+When on, Frequency Offset leaves the note itself where the scale put it and shifts only the harmonics above it.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Leave it on to make a sound metallic and inharmonic while it still plays in key.
 
 ### Expert
 
-On by default: the first harmonic ignores the frequency offset, so the note stays where the scale put it while every higher partial still shifts; it does nothing while the scale is Off. Leave it on to make a sound metallic and inharmonic while it still plays in key.
+On or off, default on; when on, the first harmonic ignores the frequency offset, and it does nothing while Scale is Off.

@@ -2,15 +2,15 @@
 
 ### Beginner
 
-Transposes the oscillator by octaves, semitones and cents, and shifts its harmonics in hertz.
+Transposes the generator by octaves, semitones and cents, and shifts its harmonics in hertz.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Use Octave and Semitone to place a layer, Cent to detune it against another generator, and Coarse Pitch for pitch movement.
 
 ### Expert
 
-Octave, Semitone, Cent and Coarse Pitch add into one total in semitones, and the pitch is multiplied by two to the power of that total over 12. Frequency Offset is the exception: it adds hertz to each harmonic instead of scaling them all.
+Octave, Semitone, Cent and Coarse Pitch add into one total in semitones, and the pitch is multiplied by two to the power of that total over 12; Frequency Offset instead adds hertz to each harmonic.
 
 ## Octave {#octave}
 
@@ -20,11 +20,11 @@ Moves the pitch in whole octaves.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Drop a bass an octave here rather than playing lower, so the keyboard range you play stays comfortable.
 
 ### Expert
 
-Steps from -4 to 4, default 0, worth 12 semitones each. Drop a bass an octave here rather than playing lower, so the keyboard range you play stays comfortable.
+From -4 to 4, default 0, worth 12 semitones each.
 
 ## Semitone {#semitone}
 
@@ -34,11 +34,11 @@ Moves the pitch in semitone steps.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Set a fifth (7) or an octave and a fifth (19) to make this generator a harmonic layer above another.
 
 ### Expert
 
-Steps from -48 to 48, default 0. Set a fifth (7) or an octave and a fifth (19) to make this oscillator a harmonic layer above another sound.
+From -48 to 48, default 0.
 
 ## Cent {#cent}
 
@@ -48,11 +48,11 @@ Detunes the pitch by hundredths of a semitone.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+A few cents between two generators thickens them, and a few cents of slow LFO gives a gentle drift that keeps a static additive tone from sounding sterile.
 
 ### Expert
 
-From -100 to 100, default 0, added after the scale snap so it is never corrected away. A few cents of slow LFO here gives a gentle drift that keeps a static additive tone from sounding sterile.
+From -100 to 100, default 0, added after the scale snap so it is never corrected away.
 
 ## Coarse Pitch {#coarsePitch}
 
@@ -62,22 +62,22 @@ Slides the pitch smoothly in semitones.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Route an envelope to it with a short decay for a pitch drop at the start of each note, the classic way to make a kick or a zappy pluck.
 
 ### Expert
 
-From -48 to 48 semitones in 0.01 steps, default 0, retuned live while a note sounds. Route an envelope to it with a short decay for a pitch drop at the start of each note, the classic way to make a kick or a pluck.
+From -48 to 48 semitones in 0.01 steps, default 0, and it retunes a sounding note live.
 
 ## Frequency Offset {#frequencyOffset}
 
 ### Beginner
 
-Adds a fixed number of hertz to every harmonic, which makes the sound inharmonic.
+Adds a fixed number of hertz to every harmonic, which makes the sound inharmonic, from gently beating to bell-like and metallic.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Small offsets of a few hertz beat against the note for slow movement, while large ones give bells and metallic tones.
 
 ### Expert
 
-From -10000 to 10000 Hz, default 0, added to every harmonic rather than to the note, so the partials stop being whole multiples of the note and the tone turns inharmonic. Small offsets of a few hertz beat against the note for movement, while large ones give bells and metallic tones.
+From -10000 to 10000 Hz, default 0, added to every harmonic rather than to the note, so the harmonics stop being whole multiples of the note.

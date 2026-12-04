@@ -6,78 +6,46 @@ Shows the sound as one drawn cycle, as the measured output, or as a spectrum.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Keep the display on Measured or Spectrum while you play, and on Computed while you edit with no note held.
+Keep the display on Computed while you edit with no note held, and switch to Measured or Spectrum while you play.
 
 ## Computed {#waveform.viewComputed}
 
 ### Beginner
 
-Shows one cycle of the waveform the harmonics describe.
+Shows one cycle of the waveform the harmonics describe, before any modulation.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Use Computed while shaping harmonics with no note held: it draws the cycle your edits describe before any modulation, so a sharp corner here means strong upper harmonics before you hear them.
+A sharp corner in the cycle means strong upper harmonics, so you can see brightness before you hear it.
 
 ## Measured {#waveform.viewMeasured}
 
 ### Beginner
 
-Shows what the oscillator is actually playing, like an oscilloscope.
+Shows what the generator is actually playing, like an oscilloscope.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Use Measured while playing to see what the modulation and clip stages are actually doing to the wave, such as how hard Hard Clip is flattening its peaks.
+Use it while playing to see what modulation and the clip stages do to the wave, such as how hard Hard Clip flattens its peaks. It shows the sum of every note, so play one note at a time to read a clear shape.
 
 ## Spectrum {#waveform.viewSpectrum}
 
 ### Beginner
 
-Shows how loud each frequency in the output is.
+Shows how loud each frequency in the generator's output is.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Use Spectrum to check what the inserts and frequency offset have done to the harmonics: evenly spaced peaks mean a pitched tone, uneven ones an inharmonic one.
+Use it to check what the inserts and Frequency Offset have done to the harmonics: evenly spaced peaks mean a pitched tone, uneven ones an inharmonic one.
 
 ## Scale {#waveform.scale}
 
 ### Beginner
 
-Chooses whether the trace fills the view or keeps its true size.
-
-### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
-
-Use Absolute to compare how loud two settings really are, and Normalised to study the shape of a quiet wave.
+Normalised stretches the trace to fill the view, and Absolute keeps its true size, so you can study the shape of a quiet wave or compare how loud two settings really are.
 
 ## Time {#waveform.time}
 
 ### Beginner
 
-Chooses how many milliseconds the measured view shows.
-
-### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
-
-Pick a short time to read one or two cycles of a high note, and a long one to watch a slow LFO or envelope move the wave.
+How many milliseconds the measured view shows: a short time reads one or two cycles of a high note, and a long one shows a slow LFO or envelope moving the wave.

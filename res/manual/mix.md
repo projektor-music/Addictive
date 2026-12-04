@@ -2,15 +2,15 @@
 
 ### Beginner
 
-One grid: each row is a slot M1 to M8, the first eight columns let slots shape each other, and the last eight feed the mixer channels.
+One grid: each row is a slot M1 to M8, the first eight columns let slots shape each other through PM, FM, AM and RM, and the last eight send them to the mixer channels.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Let a simple generator on one slot modulate a richer one on another for classic FM tones, and send slots to different channels to give each its own level, pan and width.
 
 ### Expert
 
-A slot is the sum of whatever is cabled to it on the OSC tab, voice by voice. The two halves carry a slight tint so the grid reads as one surface with two jobs.
+A slot is the sum of whatever is cabled to it on the Generate tab, note by note, so every voice runs its own matrix. The two halves carry a slight tint so the grid reads as one surface with two jobs.
 
 ## Send {#mix.send}
 
@@ -20,41 +20,39 @@ How much of a slot reaches a mixer channel.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+A negative level inverts the slot, which can cancel or reinforce what another slot sends to the same channel.
 
 ### Expert
 
-From -100 to 100, where a negative level inverts the slot. Every slot feeds channel 1 at 100 by default.
+From -100 to 100, default 100 from every slot to channel 1 and 0 to the other channels.
 
 ## Unison {#mix.unison}
 
 ### Beginner
 
-Stacks detuned copies of a slot on one mixer channel: click the count box to set how many, and turn the small knob beside it to set how far apart they sit.
+Stacks detuned copies of a slot on one mixer channel for a wider, thicker sound, like the supersaw of trance leads: click the count box to set how many, and turn the small knob beside it to set how far apart they sit.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+The count box opens Count, Detune, Blend and Spread: Blend fades the outer copies in against the middle one, and Spread sets how wide they pan. Keep basses at a count of 1 so the low end stays solid and centred, and save wide unison for leads and pads.
 
 ### Expert
 
-A count of 2 to 16 renders that many copies of every generator on the slot, each detuned and panned by its place. Detune is the outermost copies' distance in cents, Blend from 0 to 100 fades the outer copies against the middle, and Spread sets how far they pan. Total power stays that of one voice, and a change reaches the next note. Each generator holds 128 copies.
+Count runs from 1 to 16, default 1; Detune from 0 to 100 cents, default 20, the outermost copies' distance; Blend from 0 to 100 %, default 0; Spread from 0 to 100 %, default 50 %. Every generator on the slot renders that many copies, each detuned and panned by its place, the total power stays that of one voice, a change reaches the next note, and each generator holds 128 copies.
 
 ## Modes {#mix.modes}
 
 ### Beginner
 
-How one slot shapes another: PM and FM bend its pitch, AM and RM move its level. Click a cell's mode box to choose, and drag its amount. PM is the classic "FM" sound.
+How one slot shapes another: PM and FM bend its pitch for metallic, bell-like and aggressive tones, while AM and RM move its level for tremolo and robotic ring-modulated sounds. Click a cell's mode box to choose, and drag its amount; PM is the sound most synths call "FM".
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+A source tuned to a whole-number multiple of the destination keeps the result pitched, while other tunings give clangorous, inharmonic tones. The source's level sets how strong the modulation is, so an envelope on the source generator's volume gives a bright attack that mellows, the classic FM bass and electric piano. A negative amount inverts the source.
 
 ### Expert
 
-A full PM cell is an index of 20 radians at the fundamental, and a full FM cell deviates by four times the note's own fundamental, both taken from the source after its generators' levels and Amp Env, so a generator's level is its index. PM and FM move each partial by its own ratio, the same time shift a phase rotation is; AM and RM multiply the destination by the source, after its generators have rendered. RM at 100 is a plain product, and AM at 100 moves the level between silence and full. A negative amount inverts the source, and a modulator is limited to 8 in either direction.
-
-A source reaches a destination with its own modulation already applied. A cell that closes a loop reads the sample before, and a slot modulating itself reads the average of its last two; slots joined by a loop render one sample at a time, which costs far more than a plain voice.
+Mode is PM, FM, AM or RM, default PM, and the amount runs from -100 to 100 %, default 0. A full PM cell is an index of 20 radians at the fundamental and a full FM cell deviates by four times the note's own fundamental, both read from the source after its generators' levels and Amp Env, and a modulator is limited to 8 in either direction. RM at 100 % is a plain product, and AM at 100 % moves the level between silence and full. A cell that closes a loop reads the sample before, a slot modulating itself reads the average of its last two, and slots joined by a loop render one sample at a time, which costs far more than a plain voice.
 
 ## Channel Strip {#mix.strip}
 
@@ -64,8 +62,8 @@ One mixer channel: its volume fader, level meter, mute, solo, pan and width.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Width only widens what unison has spread, so add unison first. Mute beats Solo, and several channels can be soloed at once.
 
 ### Expert
 
-Volume runs from -60 to +6 dB, where -60 is silence. Width runs from 0, mono, to 200 and works per voice, so it only widens what unison has spread. Mute beats Solo, and several channels can be soloed at once.
+Volume runs from -60 to +6 dB, default 0, skewed so -6 dB sits at the centre, where -60 dB is silence; Pan from -100, full left, to 100, full right, default 0; Width from 0 %, mono, to 200 %, default 100 %, applied note by note.

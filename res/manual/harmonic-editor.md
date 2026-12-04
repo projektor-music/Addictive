@@ -2,68 +2,52 @@
 
 ### Beginner
 
-The bars set each harmonic's volume and phase; drag across them to draw a spectrum.
+The bars set each harmonic's volume and phase, lowest harmonic on the left; drag across them to draw a spectrum.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Each bar is one harmonic, lowest on the left; draw broad slopes for the overall brightness first, then fix single bars for the details.
+Draw broad slopes for the overall brightness first, then fix single bars for the details. Double-click a bar to reset it, and note that the washed-out bars above the harmonic count are silent and cannot be edited.
 
 ## Harmonic Volume {#harmonic_volume}
 
 ### Beginner
 
-How loud each harmonic is.
+How loud each harmonic is. Loud low harmonics give a full, warm sound, while loud high harmonics make it bright and buzzy.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Silence every even harmonic for a hollow, square-like tone, keep only a few low harmonics for an organ, or leave single high harmonics standing for glassy, bell-like overtones.
 
 ### Expert
 
-From 0 to 1 per harmonic; the default gives harmonic n a level of 0.54 / n, which is a sawtooth. Silence every even harmonic for a hollow, square-like tone, or keep only a few low harmonics for an organ.
+From 0 to 1 per harmonic; the default gives harmonic n a level of 0.54 / n, which is a sawtooth.
 
 ## Harmonic Phase {#harmonic_phase}
 
 ### Beginner
 
-Where in its cycle each harmonic starts.
+Where in its cycle each harmonic starts. On its own it barely changes the sound, but it changes the waveform's shape.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
+Phase changes how the effects after the generator react, since distortion and clipping respond to a waveform's shape rather than its spectrum, so listen for it through Hard Clip, Soft Clip or a Distortion effect.
 
 ### Expert
 
-From 0 to 1 cycle per harmonic; harmonics 1, 3, 5 and so on default to half a cycle and the rest to 0. Phase changes the waveform's shape more than its steady timbre, so listen for it through Hard Clip or Soft Clip, which react to the shape.
+From 0 to 1 cycle per harmonic; harmonics 1, 3, 5 and so on default to half a cycle and the rest to 0.
 
 ## Zoom {#harmonicEditor.zoom}
 
 ### Beginner
 
-Widens or narrows the bars.
-
-### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
-
-Zoom out to draw the overall slope across many harmonics at once, and zoom in to set single upper harmonics precisely.
+Widens or narrows the bars, so you can see many harmonics at once or edit a few precisely.
 
 ## Slope {#harmonicEditor.slope}
 
 ### Beginner
 
-Displays the volumes relative to the default sawtooth, so small harmonics are easier to edit.
+Shows the volumes relative to the default sawtooth, so the small upper harmonics become large enough to edit; it changes only the view, never the sound.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Turn Slope up when editing the quiet upper harmonics: it shows them relative to the default sawtooth, so small changes there become large enough to draw. It changes only the view, never the sound.
+At full Slope a sawtooth reads as a flat row of half-height bars and a bar snaps to that height as you drag; hold Ctrl while dragging to edit finely around it without snapping.

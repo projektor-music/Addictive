@@ -2,82 +2,58 @@
 
 ### Beginner
 
-The strip along the top switches between the four tabs and holds the main preset browser and the manual-mode button.
+The strip along the top switches between the four tabs and holds the main preset browser, the main menu and the manual-mode button.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Switching tabs never changes the sound, so flip between them freely while a note is held to compare what each section is doing.
+Switching tabs never changes the sound, so flip between them while a note is held to compare what each section is doing.
 
 ## Generate {#header.tabGenerate}
 
 ### Beginner
 
-Shows the Generate tab, where the oscillator is built.
+Shows the Generate tab, where the generators build the raw tone from harmonics and are cabled into the mixer.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Start every patch here: the oscillator's harmonics decide most of the character before any modulation or effect is added.
+Start every patch here: the harmonics decide most of a sound's character before any mixing, effect or modulation is added.
 
 ## Mix {#header.tabMix}
 
 ### Beginner
 
-Shows the Mix tab, which is empty in this version.
+Shows the Mix tab, where the matrix lets the generators shape each other and sends them to the mixer channels.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Nothing lives here yet, so the generator's own Output section is where to set level for now.
+Clicking a matrix slot at the end of a cable on the Generate tab opens this tab with that slot's row highlighted.
 
 ## Effect {#header.tabEffect}
 
 ### Beginner
 
-Shows the Effect tab, which is empty in this version.
+Shows the Effect tab, a canvas where you add effects and cable them between the mixer's output and the plugin's output.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Nothing lives here yet; the insert slots under the generator are where to shape the sound after the oscillator for now.
+Build the effect chain after the generators already sound right, since an effect colours everything that reaches it.
 
 ## Assign {#header.tabAssign}
 
 ### Beginner
 
-Shows the Assign tab, where every modulated control has a strip listing its modulators.
+Shows the Assign tab, where every modulated control has a strip listing the modulators that move it.
 
 ### Advanced
 
-*Advanced notes are still to be written.*
-
-### Expert
-
-Open it to review, scale and silence modulation per control rather than per modulator.
+Open it to review, scale and bypass modulation per control rather than per modulator.
 
 ## Manual Mode {#header.manualMode}
 
 ### Beginner
 
-Switches manual mode on and off. F1 does the same from anywhere in the window.
+Switches manual mode on and off; F1 does the same from anywhere in the window.
 
 ### Advanced
-
-*Advanced notes are still to be written.*
-
-### Expert
 
 Keep F1 under one hand while patching: switch manual mode on, click the control you are unsure of, read, then switch it off and try the idea straight away.
