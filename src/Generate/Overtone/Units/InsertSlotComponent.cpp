@@ -502,7 +502,9 @@ void InsertSlotComponent::mouseUp(const juce::MouseEvent& event)
 {
     if (isEmpty())
     {
-        openPicker();
+        if (getDummyBounds().contains(event.getPosition()))
+            openPicker();
+
         return;
     }
 
@@ -553,14 +555,34 @@ void InsertSlotComponent::paint(juce::Graphics& g)
 
 void InsertSlotComponent::paintDummy(juce::Graphics& g) const
 {
-    paintDummySquare(g, getDummyBounds(), config);
+    paintDummySquare(g, getDummyBounds(), config, dummyHovered);
+}
+
+void InsertSlotComponent::mouseMove(const juce::MouseEvent& event)
+{
+    const bool over = isEmpty() && getDummyBounds().contains(event.getPosition());
+
+    if (over != dummyHovered)
+    {
+        dummyHovered = over;
+        repaint();
+    }
+}
+
+void InsertSlotComponent::mouseExit(const juce::MouseEvent&)
+{
+    if (dummyHovered)
+    {
+        dummyHovered = false;
+        repaint();
+    }
 }
 
 void InsertSlotComponent::paintDummySquare(juce::Graphics& g, const juce::Rectangle<int> square,
-                                           const InsertSlotConfig& config)
+                                           const InsertSlotConfig& config, const bool hovered)
 {
     const auto& dummy = ConfigFactory::getInstance().getStateColorConfig(config.getDummyKey());
-    g.setColour(ColorManager::getInstance().get(dummy.getBase()));
+    g.setColour(ColorManager::getInstance().get(hovered ? dummy.getHover() : dummy.getBase()));
 
     g.drawRect(square, 1);
 

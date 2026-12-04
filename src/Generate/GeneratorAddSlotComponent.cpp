@@ -43,7 +43,22 @@ GeneratorAddSlotComponent::GeneratorAddSlotComponent(const ConfigKeys::Generator
 
 void GeneratorAddSlotComponent::paint(juce::Graphics& g)
 {
-    InsertSlotComponent::paintDummySquare(g, getSquareBounds(), config);
+    InsertSlotComponent::paintDummySquare(g, getSquareBounds(), config, isMouseOver());
+}
+
+bool GeneratorAddSlotComponent::hitTest(const int x, const int y)
+{
+    return getSquareBounds().contains(x, y);
+}
+
+void GeneratorAddSlotComponent::mouseEnter(const juce::MouseEvent&)
+{
+    repaint();
+}
+
+void GeneratorAddSlotComponent::mouseExit(const juce::MouseEvent&)
+{
+    repaint();
 }
 
 void GeneratorAddSlotComponent::mouseUp(const juce::MouseEvent& event)

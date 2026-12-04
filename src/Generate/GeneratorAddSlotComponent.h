@@ -35,6 +35,12 @@ public:
     void paint(juce::Graphics& g) override;
     void mouseUp(const juce::MouseEvent& event) override;
 
+    /** Only the square takes the pointer, so the click area and the hover colour match the drawn button. */
+    bool hitTest(int x, int y) override;
+
+    void mouseEnter(const juce::MouseEvent& event) override;
+    void mouseExit(const juce::MouseEvent& event) override;
+
     /** Opens the menu. */
     bool activate() override;
 

@@ -45,7 +45,22 @@ ModulatorAddCardComponent::ModulatorAddCardComponent(ModulatorRoster& rosterToUs
 
 void ModulatorAddCardComponent::paint(juce::Graphics& g)
 {
-    InsertSlotComponent::paintDummySquare(g, getSquareBounds(), config);
+    InsertSlotComponent::paintDummySquare(g, getSquareBounds(), config, isMouseOver());
+}
+
+bool ModulatorAddCardComponent::hitTest(const int x, const int y)
+{
+    return getSquareBounds().contains(x, y);
+}
+
+void ModulatorAddCardComponent::mouseEnter(const juce::MouseEvent&)
+{
+    repaint();
+}
+
+void ModulatorAddCardComponent::mouseExit(const juce::MouseEvent&)
+{
+    repaint();
 }
 
 void ModulatorAddCardComponent::mouseUp(const juce::MouseEvent& event)

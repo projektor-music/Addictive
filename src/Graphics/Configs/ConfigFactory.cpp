@@ -441,12 +441,12 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(InsertSlotTextLabelDraggable_ValueDisplay,
         StateColorConfig(ColorManager::Text_main));
 
-    // Both are single-state deliberately: neither is interactive, so a hover or select colour on
-    // either would be a key nothing can ever reach.
+    // Single-state deliberately: it is not interactive, so a hover or select colour would be a key nothing can reach.
     stateColorConfigs.emplace(InsertSlot_Disabled,
         StateColorConfig(ColorManager::Foreground_2));
+    // Hovers like the slot's pop-out outline, so every '+' square reads as a button.
     stateColorConfigs.emplace(InsertSlot_Dummy,
-        StateColorConfig(ColorManager::Foreground_2));
+        StateColorConfig(ColorManager::Foreground_2, { {Hover, ColorManager::Foreground_3} }));
 
     // The LFO's pop-out colours, under the slot's own keys.
     stateColorConfigs.emplace(InsertSlotButtonIcon_Background,

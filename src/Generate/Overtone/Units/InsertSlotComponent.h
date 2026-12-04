@@ -137,8 +137,12 @@ public:
     /** Opens the picker when empty; an occupied slot does nothing, since its pop-out button opens the editor. */
     bool activate() override;
 
-    /** Draws the empty state's square and "+" in `square`, for any surface that adds something. */
-    static void paintDummySquare(juce::Graphics& g, juce::Rectangle<int> square, const InsertSlotConfig& config);
+    /** Draws the empty state's square and "+" in `square`, in the hover colour when `hovered`, for any surface that adds something. */
+    static void paintDummySquare(juce::Graphics& g, juce::Rectangle<int> square, const InsertSlotConfig& config,
+                                 bool hovered = false);
+
+    void mouseMove(const juce::MouseEvent& event) override;
+    void mouseExit(const juce::MouseEvent& event) override;
 
     /** Opens the move menu, as a right click on the header does. */
     bool activateAlternative() override;
@@ -268,6 +272,9 @@ private:
 
     /** Draws the empty state's square, with its "+" centred inside it. */
     void paintDummy(juce::Graphics& g) const;
+
+    // Whether the pointer is over the empty slot's square, which is the only part of an empty slot that takes a click.
+    bool dummyHovered = false;
 
     /** Draws the dim label of a target the occupying effect cannot reach, in its depth column. */
     void paintDisabledTarget(juce::Graphics& g, juce::Rectangle<int> column, int index) const;
