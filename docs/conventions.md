@@ -671,6 +671,7 @@ The §10 grammar's open sub-decisions, settled in one grilling session; the plan
 - Manual entries follow `res/manual/amp-envelope.md` (revised 2026-12-04): Beginner says in one to three plain sentences what the element does and what sounds it suits, Advanced gives sound-design tips and secondary gestures, and Expert gives a parameter's range and default plus the internals that shape the sound.
 - An entry needs only a Beginner band, because some controls are so simple a few lines tell even an expert everything (a zoom's values matter to nobody); *rejected:* the 2026-10-05 rule that every entry has all three bands.
 - Bands stop early but never skip a level, because a reader who sets Advanced and sees nothing added should not then find more at Expert; `ManualCoverageTests` enforces both.
+- A chapter's picture is rendered by `scripts/render_manual_screenshots.py` into `res/manual/images/`, referenced by bare file name right after the chapter's first Beginner paragraph, and re-rendered whenever the component it shows changes.
 - Every Expert band on a parameter states its range and default.
 - Every new interactive element gets an anchor at construction; `ManualCoverageTests` fails until it does.
 - **Monotonic coverage rule:** the set of *documented elements* must be non-decreasing with expertise level — every element covered at a lower level is covered at all higher ones, and the constants system is Expert-only. So no beginner is shown a constants control and no expert finds an obvious parameter undocumented; content per element still differs by level.

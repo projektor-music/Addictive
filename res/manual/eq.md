@@ -4,6 +4,8 @@
 
 An eight-band equaliser for shaping the tone: boost or cut any part of the spectrum, or trim the lows and highs away. Use it to remove mud, add air, or carve room for other sounds.
 
+![The EQ window](eq.png)
+
 ### Advanced
 
 Cut narrow and boost wide: a narrow cut removes a harsh ring without dulling the sound, while a wide boost warms or brightens it naturally. The face shows the combined curve, and the numbered band dots live in the pop-out window.

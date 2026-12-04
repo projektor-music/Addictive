@@ -63,19 +63,19 @@ DistortionEditorComponent::DistortionEditorComponent(const int slotToUse, Effect
     ManualAnchor::set(*modeMenu, ManualAnchors::distMode);
     addAndMakeVisible(modeMenu.get());
 
-    dcFilterToggle = std::make_unique<ButtonTextComponent>(ConfigKeys::EffectFaceBypassButton, "DC Filter");
+    dcFilterToggle = std::make_unique<ButtonTextComponent>(ConfigKeys::EffectEditorToggleButton, "DC Filter");
     dcFilterToggle->setToggleState(context.patch.isDcFilterOn(slot), juce::dontSendNotification);
     dcFilterToggle->onToggle = [this](const bool on) { context.patch.setDcFilterOn(slot, on); };
     ManualAnchor::set(*dcFilterToggle, ManualAnchors::distDcFilter);
     addAndMakeVisible(dcFilterToggle.get());
 
-    preFilterToggle = std::make_unique<ButtonTextComponent>(ConfigKeys::EffectFaceBypassButton, "Pre Filter");
+    preFilterToggle = std::make_unique<ButtonTextComponent>(ConfigKeys::EffectEditorToggleButton, "Pre Filter");
     preFilterToggle->setToggleState(context.patch.isPreFilterOn(slot), juce::dontSendNotification);
     preFilterToggle->onToggle = [this](const bool on) { context.patch.setPreFilterOn(slot, on); };
     ManualAnchor::set(*preFilterToggle, ManualAnchors::distPreFilter);
     addAndMakeVisible(preFilterToggle.get());
 
-    postFilterToggle = std::make_unique<ButtonTextComponent>(ConfigKeys::EffectFaceBypassButton, "Post Filter");
+    postFilterToggle = std::make_unique<ButtonTextComponent>(ConfigKeys::EffectEditorToggleButton, "Post Filter");
     postFilterToggle->setToggleState(context.patch.isPostFilterOn(slot), juce::dontSendNotification);
     postFilterToggle->onToggle = [this](const bool on) { context.patch.setPostFilterOn(slot, on); };
     ManualAnchor::set(*postFilterToggle, ManualAnchors::distPostFilter);
@@ -106,8 +106,8 @@ DistortionEditorComponent::DistortionEditorComponent(const int slotToUse, Effect
     // The knob groups this effect's window shows, in reading order.
     layout = std::make_unique<EffectEditorLayout>(*this, EffectType::Distortion, std::vector<EffectEditorLayout::Group> {
             { "Drive", { "drive", "bias", "character" } },
-            { "Pre Filter", { "preLowCut", "preHighCut" } },
-            { "Post Filter", { "postLowCut", "postHighCut", "postTilt" } },
+            { "Pre Filter", { "preLowCut", "preHighCut" }, 2, preFilterToggle.get() },
+            { "Post Filter", { "postLowCut", "postHighCut", "postTilt" }, 2, postFilterToggle.get() },
             { "Output", { "mix", "output", "autoGain" } },
         }, EffectEditorLayout::Picture::Beside);
 
@@ -139,5 +139,5 @@ juce::Rectangle<int> DistortionEditorComponent::getPreferredBounds() const
 
 void DistortionEditorComponent::resized()
 {
-    layout->layout(getLocalBounds(), { { modeMenu.get(), 0 }, { dcFilterToggle.get(), toggleWidth }, { preFilterToggle.get(), toggleWidth }, { postFilterToggle.get(), toggleWidth } }, curve.get());
+    layout->layout(getLocalBounds(), { { modeMenu.get(), 0 }, { dcFilterToggle.get(), toggleWidth } }, curve.get());
 }

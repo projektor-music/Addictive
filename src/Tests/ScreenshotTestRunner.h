@@ -128,6 +128,14 @@ public:
     juce::String approve(const juce::String& keyName);
 
     /**
+        Renders every manual picture into `folder` as `<name>.png`, for the manual's Markdown to show.
+
+        Not part of the regression suite: nothing is compared, and a picture is not a screenshot key.
+        Returns how many pictures could not be written.
+    */
+    int renderManualImages(const juce::File& folder);
+
+    /**
         Every registered entry's qualified "ComponentType::keyName", in registration order.
 
         This is the form the runner prints and the form both --key and --approve accept, so a name
@@ -227,6 +235,9 @@ private:
         every entry rather than replace them.
     */
     void registerEntries();
+
+    /** The pictures renderManualImages() writes, built on first use so the regression run never pays for them. */
+    [[nodiscard]] std::vector<Entry> manualEntries();
 
     /**
         Builds and snapshots one entry, returning the image in a fixed pixel format.

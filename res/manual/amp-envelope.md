@@ -4,6 +4,8 @@
 
 Shapes every note's volume over time: attack determines how long the note rises, hold determines how long the note stays at full volume, decay determines how long the note takes to fade out to the sustain volume, sustain is the volume at which the note it held at the end of the decay stage and release is how long it takes for the note to fade out after the note is released.
 
+![The Amp Envelope card](amp-envelope.png)
+
 ### Advanced
 
 The attack, decay and hold stage have a curve option allowing you to change the shape of the stage, from rising/falling quickly at the beginning of the period of each stage to rising/falling quickly at the end of the period of the stage, with in between settings allowing for a linear rise/fall. Short attack and decay with sustain at the bottom give plucks; long attack and release give pads, which work best with sustain at 0dB.

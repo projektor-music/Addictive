@@ -4,6 +4,8 @@
 
 Places the sound in a space, from a small room to a vast ambient wash. Use a little to make a dry synth sound natural, or a lot for pads, atmospheres and huge leads.
 
+![The Reverb window](reverb.png)
+
 ### Advanced
 
 Start from the mode and tonality closest to the space you hear in your head, then set Decay and Size; keep Low Cut up so the tail does not muddy the bass. The face's picture is one impulse response over 0 to 30 s, early reflections as bright ticks over the grey tail, with 2 s at the middle.

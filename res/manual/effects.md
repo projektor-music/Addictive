@@ -4,6 +4,8 @@
 
 The Effect tab is a canvas where you add effects and connect them with cables, from the Audio In blocks, one for each mixer channel, to Audio Out. This is where a sound gets its space, movement and character: reverb, delay, chorus, distortion, filtering, EQ and compression.
 
+![The effects canvas](effects.png)
+
 ### Advanced
 
 Effects can run in series or in parallel: cable one output into several effects, and their cables sum wherever they meet again. Each effect can be added up to eight times. From the keyboard, the arrows move between effects, Ctrl+N adds one, Ctrl+E opens its window and Delete removes it; Ctrl+L picks an effect's nodes with Up and Down, Ctrl+L or Enter on an output arms a cable, the same key on another effect connects it, and Escape drops an armed cable.

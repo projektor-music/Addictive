@@ -82,6 +82,19 @@ namespace
         even though the runner itself treats it as neither pass nor fail: an unapproved baseline must
         not exit 0, or a key nobody ever approved would report success while verifying nothing.
     */
+    /** Renders the manual's pictures into the folder `args[1]` names, relative to the working directory. */
+    int runManualShots(const juce::StringArray& args)
+    {
+        if (args.size() < 2)
+        {
+            std::cout << "Usage: Addictive_Tests manualshots <folder>\n";
+            return 1;
+        }
+
+        ScreenshotTestRunner runner;
+        return runner.renderManualImages(juce::File::getCurrentWorkingDirectory().getChildFile(args[1])) == 0 ? 0 : 1;
+    }
+
     int runScreenshotTests(const juce::StringArray& args)
     {
         ScreenshotTestRunner runner;
@@ -377,6 +390,7 @@ namespace
                       "  unittest [--filter <name>]\n"
                       "  screenshot [--key <[ComponentType::]keyName>] [--details]\n"
                       "  screenshot --approve <[ComponentType::]keyName>\n"
+                      "  manualshots <folder>\n"
                       "  nulltest <test-case.json> [--index <n>] [--details]\n"
                       "  nulltest <test-case.json> --approve <n>\n"
                       "  nulltest --write-default-preset <path>\n"
@@ -413,6 +427,9 @@ int main(int argc, char* argv[])
 
     if (args[0] == "nulltest")
         return runNullTests(args);
+
+    if (args[0] == "manualshots")
+        return runManualShots(args);
 
     if (args[0] == "bench")
         return runBenchmark(args);

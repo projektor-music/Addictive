@@ -1470,6 +1470,11 @@ ConfigFactory::ConfigFactory()
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
                          FontManager::Icon, 14, 1.0f, 0.0f, true));
 
+    // The header button's colours in the text font, since a word drawn in the icon font loses every glyph the icons do not have.
+    buttonTextConfigs.emplace(EffectEditorToggleButton,
+        ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,
+                         FontManager::Main, 12, 1.0f, 0.0f, true));
+
     // The header button style, square, so a card's bypass and a block's polarity match the buttons beside them.
     buttonTextConfigs.emplace(ModMatrixCardButton,
         ButtonTextConfig(HeaderButton_Background, HeaderButton_Outline, HeaderButton_Text,

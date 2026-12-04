@@ -11,6 +11,7 @@
 #include "ScreenshotTestRunner.h"
 
 #include <cmath>
+#include <iostream>
 #include <map>
 #include <vector>
 
@@ -19,7 +20,9 @@
 #include "Core/Managers/FontManager.h"
 #include "Core/Parameters/ParameterConfigs.h"
 #include "Core/Util/Constants.h"
+#include "Effects/Canvas/EffectUi.h"
 #include "Effects/Canvas/EffectUiContext.h"
+#include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Effects/Canvas/EffectsCanvasComponent.h"
 
 #include "Generate/Overtone/OvertoneComponent.h"
@@ -217,10 +220,89 @@ void ScreenshotTestRunner::registerEntries()
 
 //==============================================================================
 
+std::vector<ScreenshotTestRunner::Entry> ScreenshotTestRunner::manualEntries()
+{
+    std::vector<Entry> pictures;
+
+    // The regression entries the manual shows as they are, under the manual's file names.
+    const std::pair<const char*, const char*> reused[] = { { "OvertoneComponent", "overtone" },
+                                                           { "HarmonicEditor", "harmonic-editor" },
+                                                           { "EffectsStripComponent", "effects-strip" },
+                                                           { "MixTab", "mix" },
+                                                           { "EffectsCanvas", "effects" } };
+
+    for (const auto& [keyName, picture] : reused)
+        for (const auto& entry : entries)
+            if (entry.keyName == keyName)
+            {
+                auto copy = entry;
+                copy.keyName = picture;
+                pictures.push_back(copy);
+            }
+
+    auto& registry = processor->getParameterRegistry();
+
+    // Width and height 0 keep the size the component gives itself.
+    pictures.push_back({ "AhdsrComponent", "amp-envelope", 0, 0, [&registry]() -> std::unique_ptr<juce::Component>
+    {
+        return std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, AhdsrBinding::ampEnvelope(), registry);
+    } });
+
+    // One window per effect type at the size it opens at, each a fresh instance at its defaults.
+    const std::pair<EffectType, const char*> effects[] = { { EffectType::Filter, "filter" }, { EffectType::Eq, "eq" },
+                                                           { EffectType::Compressor, "compressor" },
+                                                           { EffectType::Distortion, "distortion" },
+                                                           { EffectType::Chorus, "chorus" }, { EffectType::Delay, "delay" },
+                                                           { EffectType::Reverb, "reverb" } };
+
+    for (const auto& [type, picture] : effects)
+    {
+        pictures.push_back({ "EffectEditor", picture, 0, 0, [this, &registry, type = type]() -> std::unique_ptr<juce::Component>
+        {
+            auto& patch = processor->getEffectsPatch();
+            static EffectUiContext context { registry, processor->getDomainStateRegistry(), *domainStateWatcher, patch,
+                                             processor->getTempoSource(), nullptr, nullptr };
+
+            const int slot = patch.add(type, { 0.0f, 0.0f });
+            return EffectUi::createEditor(slot, context);
+        } });
+    }
+
+    return pictures;
+}
+
+int ScreenshotTestRunner::renderManualImages(const juce::File& folder)
+{
+    folder.createDirectory();
+    int failures = 0;
+
+    for (const auto& entry : manualEntries())
+    {
+        const auto file = folder.getChildFile(entry.keyName + ".png");
+        file.deleteFile();
+
+        juce::PNGImageFormat png;
+        std::unique_ptr<juce::FileOutputStream> stream(file.createOutputStream());
+
+        if (stream == nullptr || ! png.writeImageToStream(renderEntry(entry), *stream))
+        {
+            std::cout << "FAILED " << file.getFullPathName() << "\n";
+            ++failures;
+            continue;
+        }
+
+        std::cout << "wrote " << file.getFullPathName() << "\n";
+    }
+
+    return failures;
+}
+
 juce::Image ScreenshotTestRunner::renderEntry(const Entry& entry)
 {
     auto component = entry.build();
-    component->setSize(entry.width, entry.height);
+
+    if (entry.width > 0 && entry.height > 0)
+        component->setSize(entry.width, entry.height);
 
     // After sizing, deliberately: a menu positions its open list against the trigger's bounds, which
     // are meaningless until setSize() has run. Doing this in build() would place the list against an

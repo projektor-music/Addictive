@@ -4,6 +4,8 @@
 
 Evens out the level: loud parts are turned down, and quiet parts can be lifted up. Use it to make a sound punchier and more consistent, or to duck it under another sound.
 
+![The Compressor window](compressor.png)
+
 ### Advanced
 
 A slow attack with a medium release adds punch to plucks and basses, while a fast attack and release flatten a sound into a dense, upfront tone.

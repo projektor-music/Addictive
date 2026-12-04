@@ -4,6 +4,8 @@
 
 Adds grit, warmth or destruction by bending the waveform, from gentle saturation to wavefolding. Use it to make a bass growl, a lead cut through, or a pad sound warmer.
 
+![The Distortion window](distortion.png)
+
 ### Advanced
 
 Distorting a sound adds new harmonics, so a filter or EQ after it shapes the result far more than one before it; the built-in pre and post cuts cover the most common moves.

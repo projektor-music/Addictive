@@ -4,6 +4,8 @@
 
 A clean filter that removes or boosts part of the spectrum: low pass, high pass, band pass, notch or peak. Use it to darken a sound, thin out its low end, or sweep it for a build-up.
 
+![The Filter window](filter.png)
+
 ### Advanced
 
 Modulate Cutoff with an envelope for plucks and squelchy basses, or with an LFO for wobbles. The face's curve includes Drive and Mix, so at 0 % Mix it lies flat.

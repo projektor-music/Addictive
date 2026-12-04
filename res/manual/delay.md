@@ -4,6 +4,8 @@
 
 Repeats the sound as echoes, from tight slapback to long, filtered repeats. Use it to give plucks and leads space and rhythm.
 
+![The Delay window](delay.png)
+
 ### Advanced
 
 Sync the time to the tempo with dotted or triplet values for rhythmic echoes that fill the gaps between notes, and use Duck Amount so the echoes stay out of the way while you play. The face's picture shows the dry sound at the far left and each repeat spaced out by Time, the left side above the line and the right below, as tall as Feedback and Mix make it; in Diffuse the repeats are triangles that smear further as Diffusion rises.

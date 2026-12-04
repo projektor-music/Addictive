@@ -7,12 +7,14 @@ Usage:
 Reads res/manual/contents.md with the same rule the plugin uses -- a line of two spaces per depth,
 "- " and a file name -- concatenates the files in that order into build/manual/manual.md, and renders
 "build/manual/Addictive Manual.pdf". Each heading is pushed down by its file's depth, and the band
-headings are dropped so an element's bands read as consecutive paragraphs.
+headings are dropped so an element's bands read as consecutive paragraphs. Images are found in
+res/manual/images/ by file name, as the plugin finds them, and sized to the text column.
 
 Needs pandoc and typst on PATH; exits 1 with an install hint when either is missing, and otherwise
 with pandoc's own exit code.
 """
 
+import os
 import re
 import shutil
 import subprocess
@@ -28,6 +30,10 @@ PDF = OUTPUT_DIR / 'Addictive Manual.pdf'
 CONTENTS_LINE = re.compile(r'^((?:  )*)- (\S+\.md)\s*$')
 HEADING = re.compile(r'^(#+) (.*)$')
 BAND_HEADING = re.compile(r'^### (Beginner|Advanced|Expert)\s*$')
+IMAGE_LINE = re.compile(r'^!\[([^\]]*)\]\(([^)\s]+\.png)\)\s*$')
+
+# A picture this many pixels wide fills the text column; narrower ones keep their proportion of it.
+FULL_WIDTH_PIXELS = 1000
 
 
 def require(tool, hint):
@@ -56,6 +62,19 @@ def find_file(name):
     return matches[0]
 
 
+def png_width(path):
+    """The pixel width a PNG's header records."""
+    with open(path, 'rb') as file:
+        header = file.read(24)
+    return int.from_bytes(header[16:20], 'big')
+
+
+def sized_image(alt, name):
+    """An image line with a width, since Typst would otherwise place a screenshot at its pixel size."""
+    percent = min(100, round(100 * png_width(find_file(name)) / FULL_WIDTH_PIXELS))
+    return f'![{alt}]({name}){{width={percent}%}}'
+
+
 def rewrite(text, depth):
     """One file's text with its headings pushed down by `depth` and its band headings dropped."""
     lines = []
@@ -70,6 +89,10 @@ def rewrite(text, depth):
         if not in_fence:
             if BAND_HEADING.match(line):
                 continue
+
+            image = IMAGE_LINE.match(line)
+            if image:
+                line = sized_image(image.group(1), image.group(2))
 
             heading = HEADING.match(line)
             if heading:
@@ -90,7 +113,7 @@ def main():
     COMBINED.write_text('\n\n'.join(parts) + '\n', encoding='utf-8')
 
     result = subprocess.run(['pandoc', str(COMBINED), '--from', 'markdown', '--pdf-engine=typst', '--toc',
-                             f'--resource-path={MANUAL_ROOT}', '--metadata', 'title=Addictive Manual',
+                             f'--resource-path={os.pathsep.join([str(MANUAL_ROOT), str(MANUAL_ROOT / "images")])}', '--metadata', 'title=Addictive Manual',
                              '-o', str(PDF)],
                             cwd=str(PROJECT_ROOT))
 

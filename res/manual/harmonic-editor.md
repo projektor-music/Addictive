@@ -4,6 +4,8 @@
 
 The bars set each harmonic's volume and phase, lowest harmonic on the left; drag a bar up or down to change it, and right-click a bar for a menu of quick edits such as Clear, Saw, Square and Randomize.
 
+![The harmonic editor](harmonic-editor.png)
+
 ### Advanced
 
 Turn on Draw mode in the right-click menu to paint across many bars in one stroke, and turn it off again from the same menu to drag single bars. Lower and Higher in the menu mean the harmonics below and above the bar you right-clicked, so right-click the bar where the change should start. The Randomize entries keep the menu open, so you can roll again until a result fits. Copy and Paste move a whole row between generators, and Type value opens the bar's popup. Double-click a bar to reset it, and note that the washed-out bars above the harmonic count are silent and cannot be edited.

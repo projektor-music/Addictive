@@ -4,6 +4,8 @@
 
 One grid: each row is a slot M1 to M8, the first eight columns let slots shape each other through PM, FM, AM and RM, and the last eight send them to the mixer channels.
 
+![The Mix tab](mix.png)
+
 ### Advanced
 
 Let a simple generator on one slot modulate a richer one on another for classic FM tones, and send slots to different channels to give each its own level, pan and width.

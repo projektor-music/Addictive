@@ -39,6 +39,9 @@ public:
         juce::String title;
         juce::StringArray keys;
         int rows = 2;
+
+        /** A toggle switching the whole group, shown in place of the title so it sits on the knobs it switches; null shows the title. */
+        juce::Component* toggle = nullptr;
     };
 
     /** Whether the picture spans the width above the knobs, or stands square to their left. */
@@ -59,7 +62,7 @@ public:
     /** The smallest size at which nothing overlaps: every knob at minKnob and the picture at its minimum. */
     [[nodiscard]] juce::Rectangle<int> preferredBounds() const;
 
-    static constexpr int padding = 8, gap = 8, topRowHeight = 24, titleHeight = 16,
+    static constexpr int padding = 8, gap = 8, topRowHeight = 24, titleHeight = 20,
                          minCellWidth = 72, cellTextHeight = 40, minKnob = 40, maxKnob = 72,
                          minPictureHeight = 110, minPictureWidth = 240;
 

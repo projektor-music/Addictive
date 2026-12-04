@@ -141,6 +141,7 @@ namespace ConfigKeys
         ChannelStripButton,             // A mixer channel's Mute and Solo
         MatrixCellButton,               // A matrix cell's mode or count box
         ConfirmPopupButton,             // Shared style for the confirm popup's confirm and Cancel buttons
+        EffectEditorToggleButton,       // An effect window's latching text toggles, such as Distortion's DC, Pre and Post Filter
     };
 
     //==============================================================================

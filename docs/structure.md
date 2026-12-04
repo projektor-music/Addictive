@@ -53,6 +53,7 @@ Addictive/
 │   │   ├── jetbrains_mono/              # JetBrains Mono NL Regular + its SIL OFL 1.1 licence
 │   │   └── phosphor/                    # Phosphor regular-weight webfont source + its MIT license
 │   ├── manual/                          # The in-plugin manual's Markdown pages and images, also the PDF's source; manual.reload re-reads this folder live
+│   │   └── images/                      # The manual's pictures, rendered by scripts/render_manual_screenshots.py and referenced by bare file name from the pages
 │   │   ├── amp-envelope.md              # The anchor amplitude envelope and its graph
 │   │   ├── console.md                   # The console window and every command
 │   │   ├── contents.md                  # Orders the manual's files as a nested bullet list, two spaces per depth
@@ -96,7 +97,8 @@ Addictive/
 │   ├── check_warnings.py                # Runs clang-tidy on C++ files changed since main, then has claude --print judge each warning into a dated fix plan under docs/clang-tidy-check/
 │   ├── check_comments.py                # Checks src/ against conventions.md's "Code comments" section (coverage, empty stubs, /* vs /**, banned citations, @param placement, trailing comments); no build needed, exits 1 on findings
 │   ├── check_doc_links.py               # Resolves every ](target) under docs/ against the filesystem (missing, case-mismatch, raw space, non-root-relative); no build needed, exits 1 on findings
-│   ├── build_manual_pdf.py              # Concatenates res/manual/** in contents.md order, pushing headings down by depth and dropping band headings, and renders build/manual/Addictive Manual.pdf with pandoc and Typst
+│   ├── build_manual_pdf.py              # Concatenates res/manual/** in contents.md order, pushing headings down by depth, dropping band headings and sizing images to the text column, and renders build/manual/Addictive Manual.pdf with pandoc and Typst
+│   ├── render_manual_screenshots.py     # Builds Addictive_Tests (Debug) and runs its manualshots subcommand, rendering the manual's pictures into res/manual/images/
 │   ├── generate_enum_names.py           # Writes src/Core/Reflection/Generated/EnumNames.generated.h from ConfigKeys.h, ColorManager.h and FontManager.h; run by CMake as a custom command, never by hand
 │   ├── build_debug_tests.py             # Shared helper: builds Addictive_Tests (Debug) and locates its exe; imported by run_unit_tests.py/run_screenshot_tests.py/run_null_tests.py
 │   ├── run_unit_tests.py                # Builds Addictive_Tests (Debug) and runs its unittest subcommand
@@ -481,7 +483,7 @@ Addictive/
 │   │
 │   └── Tests/                           # Addictive_Tests console app; excluded from Addictive's own source glob
 │       ├── Main.cpp                     # Entry point; unittest/screenshot/nulltest/bench subcommands all implemented
-│       ├── ScreenshotTestRunner         # Idle-state UI screenshot regression harness; three keys, one per top-level screen -- HarmonicEditor, EffectsStripComponent and OvertoneComponent -- each rendered headlessly and diffed against its tests/screenshots/ baseline
+│       ├── ScreenshotTestRunner         # Idle-state UI screenshot regression harness; three keys, one per top-level screen -- HarmonicEditor, EffectsStripComponent and OvertoneComponent -- each rendered headlessly and diffed against its tests/screenshots/ baseline; its manualshots mode renders the manual's pictures, which are not keys and are never compared
 │       ├── NullTestRunner              # Audio rendering regression harness -- renders a JSON test case through a real AddictiveAudioProcessor, diffs against tests/audio/baselines/ WAVs. Applies BOTH halves of a preset -- domain state first, then parameters, mirroring the processor's own load order; a preset with no domain-state node resets every entry to its default, which is what the pre-2026-09-05 fixtures relied on implicitly
 │       ├── RenderFixture               # Loads a fixture preset and settings into a processor and prepares it; shared by NullTestRunner and BenchmarkRunner so both load identically
 │       ├── BenchmarkRunner             # Release CPU benchmark -- times processBlock() over a bench case's note schedule and reports CPU percent of real time, report-only, against tests/audio/bench_baseline.json

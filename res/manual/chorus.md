@@ -4,6 +4,8 @@
 
 Thickens and widens a sound by layering slightly delayed, gently wobbling copies of it. Use it to make pads lush, leads wide and plucks shimmer.
 
+![The Chorus window](chorus.png)
+
 ### Advanced
 
 Keep Low Cut up so the bass stays solid and centred, and use Mix to set how obvious the effect is. The face's picture traces each voice's delay over one cycle, scaled to fill the height.

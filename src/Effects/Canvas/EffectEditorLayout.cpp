@@ -21,7 +21,8 @@ EffectEditorLayout::EffectEditorLayout(juce::Component& ownerToUse, const Effect
     for (const auto& group : groups)
     {
         titles.push_back(std::make_unique<TextLabelStaticComponent>(ConfigKeys::EffectFaceTextLabelStatic, group.title));
-        owner.addAndMakeVisible(titles.back().get());
+        owner.addChildComponent(titles.back().get());
+        titles.back()->setVisible(group.toggle == nullptr);
     }
 }
 
@@ -156,7 +157,11 @@ void EffectEditorLayout::layout(const juce::Rectangle<int> bounds, const std::ve
         const auto& group = groups[index];
         const int groupColumns = columnsOf(group);
 
-        titles[index]->setBounds(x, knobArea.getY(), groupColumns * cellWidth, titleHeight);
+        const juce::Rectangle<int> titleRow(x, knobArea.getY(), groupColumns * cellWidth, titleHeight);
+        titles[index]->setBounds(titleRow);
+
+        if (group.toggle != nullptr)
+            group.toggle->setBounds(titleRow);
 
         // Left to right, then down, so a group reads in the order its keys are listed.
         for (int position = 0; position < group.keys.size(); ++position)
