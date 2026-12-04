@@ -668,3 +668,6 @@ ConfirmPopupComponent::showOver() refused any anchor that was its own Navigation
 
 ### 2026-11-28 · #ui,panel,ownership · src/Generate/GeneratorListComponent.cpp
 A PanelComponent whose header has a close button deletes itself on that click unless its parent is the editor, so any owner holding it in a unique_ptr must rewire header->onClose, as GeneratorListComponent and ModulatorRackComponent do.
+
+### 2026-12-04 · #dsp,pm,fm,aliasing · src/Generate/Overtone/OvertoneEngine.cpp
+Additive PM scales the phase offset by each harmonic's ratio, so a saw's upper harmonics get huge indices and alias at about -20 dB at every depth; fading each harmonic by its instantaneous-frequency reach brings it to the measurement floor, while AM/RM of two full-band saws alias at about -26 dB from the product alone.
