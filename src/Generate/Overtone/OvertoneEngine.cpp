@@ -39,6 +39,13 @@ static constexpr juce::int64 phaseRandomSeed = 0xADD1C7;
 
 static_assert(Constants::modulationChunkSamples <= HarmonicKernels::maxSamples);
 
+// The PM/FM band limit: a harmonic fades over at most the last tenth of the band below Nyquist, and the
+// deviation it is measured against releases over 30 ms, long enough to ride out one cycle of any
+// audio-rate modulator without the high harmonics pumping at the modulator's frequency.
+static constexpr double nyquistCycles = 0.5;
+static constexpr double bandLimitFadeCycles = 0.05;
+static constexpr double deviationReleaseSeconds = 0.03;
+
 OvertoneEngine::OvertoneEngine(const int generatorIndex, VoicePool& voicePool,
                                ParameterRegistry& registryReference,
                                DomainStateRegistry& domainStateReference,
@@ -1241,12 +1248,33 @@ void OvertoneEngine::renderModulatedHarmonics(VoiceHarmonics& note, const double
 
     bool stillPending = false;
 
+    // The kernel adds ratio * offset to every harmonic, so a harmonic's instantaneous frequency can
+    // reach its own increment plus ratio times the offset's largest step. Anything that can cross
+    // Nyquist aliases, which a saw under PM turns into broadband noise, so those harmonics are faded.
+    if (! note.modulatedLastSegment)
+        note.lastPhaseOffset = phaseOffset[0];
+
+    double deviation = std::abs(phaseOffset[0] - note.lastPhaseOffset);
+
+    for (int s = 1; s < numSamples; ++s)
+        deviation = std::max(deviation, std::abs(phaseOffset[s] - phaseOffset[s - 1]));
+
+    const double release = std::exp(-(double) numSamples / (deviationReleaseSeconds * sampleRate));
+    note.heldPhaseDeviation = std::max(deviation, note.heldPhaseDeviation * release);
+    note.lastPhaseOffset = phaseOffset[numSamples - 1];
+
     for (int h = 0; h < note.activeHarmonicCount; ++h)
     {
         const bool waiting = note.onsetSamplesRemaining[h] > 0;
         const double increment = note.frequency * (note.ratios[h] + offsetFor(h, offsetRatio, note.fundamentalLockedAtLastRetune)) / sampleRate;
 
-        note.gatedVolumes[h] = waiting || ! note.harmonicIsAudible[h] ? 0.0f : note.volumes[h];
+        // The fade never starts below the harmonic's own frequency, so a harmonic just under Nyquist
+        // keeps its full volume while the offset stands still.
+        const double reach = std::abs(increment) + std::abs((double) note.ratios[h]) * note.heldPhaseDeviation;
+        const double headroom = juce::jlimit(1.0e-9, bandLimitFadeCycles, nyquistCycles - std::abs(increment));
+        const auto bandLimit = (float) juce::jlimit(0.0, 1.0, (nyquistCycles - reach) / headroom);
+
+        note.gatedVolumes[h] = waiting || ! note.harmonicIsAudible[h] ? 0.0f : note.volumes[h] * bandLimit;
         modulatedIncrements[h] = increment;
         modulatedPhases[h] = (double) note.phases[h] + note.phaseAccumulator[h] * cyclesPerRadian + increment * elapsed;
 

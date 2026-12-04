@@ -473,6 +473,12 @@ private:
         /** Whether the last render took the modulated kernel, so the recurrence has to restart from the accumulators. */
         bool modulatedLastSegment = false;
 
+        /** The last phase offset a modulated segment received, so the next segment's first step is measured too. */
+        double lastPhaseOffset = 0.0;
+
+        /** The largest per-sample step of the phase offset lately, in cycles, held so the PM/FM band limit does not flutter. */
+        double heldPhaseDeviation = 0.0;
+
         /**
             The last output level this voice converted, in decibels, and the gain it converted to.
 
@@ -600,7 +606,12 @@ private:
     void renderNote(VoiceHarmonics& note, const float* envelopeGains, const double* phaseOffset, double* output,
                     int numSamples, int samplesBehind);
 
-    /** Renders `note` through the modulated kernel from its phase accumulators, which hold its unmodulated path. */
+    /**
+        Renders `note` through the modulated kernel from its phase accumulators, which hold its unmodulated path.
+
+        Fades out every harmonic whose instantaneous frequency the offset could push past Nyquist, so PM and FM
+        lose brightness as they deepen instead of folding the top harmonics back as noise.
+    */
     void renderModulatedHarmonics(VoiceHarmonics& note, const double* phaseOffset, double* output, int numSamples, int samplesBehind);
 
     /** Where `copySlots` keeps a copy. */

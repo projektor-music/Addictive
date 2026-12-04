@@ -48,11 +48,11 @@ How one slot shapes another: PM and FM bend its pitch for metallic, bell-like an
 
 ### Advanced
 
-A source tuned to a whole-number multiple of the destination keeps the result pitched, while other tunings give clangorous, inharmonic tones. The source's level sets how strong the modulation is, so an envelope on the source generator's volume gives a bright attack that mellows, the classic FM bass and electric piano. A negative amount inverts the source.
+A source tuned to a whole-number multiple of the destination keeps the result pitched, while other tunings give clangorous, inharmonic tones. As PM or FM deepens, the destination's top harmonics fade, so a saw under heavy PM sounds darker rather than noisy. The source's level sets how strong the modulation is, so an envelope on the source generator's volume gives a bright attack that mellows, the classic FM bass and electric piano. A negative amount inverts the source.
 
 ### Expert
 
-Mode is PM, FM, AM or RM, default PM, and the amount runs from -100 to 100 %, default 0. A full PM cell is an index of 20 radians at the fundamental and a full FM cell deviates by four times the note's own fundamental, both read from the source after its generators' levels and Amp Env, and a modulator is limited to 8 in either direction. RM at 100 % is a plain product, and AM at 100 % moves the level between silence and full. A cell that closes a loop reads the sample before, a slot modulating itself reads the average of its last two, and slots joined by a loop render one sample at a time, which costs far more than a plain voice.
+Mode is PM, FM, AM or RM, default PM, and the amount runs from -100 to 100 %, default 0. A full PM cell is an index of 20 radians at the fundamental and a full FM cell deviates by four times the note's own fundamental, both read from the source after its generators' levels and Amp Env, and a modulator is limited to 8 in either direction. RM at 100 % is a plain product, and AM at 100 % moves the level between silence and full. Under PM and FM every harmonic whose frequency the modulation could push past half the sample rate fades out, so a deep setting turns a bright source duller rather than into noise. A cell that closes a loop reads the sample before, a slot modulating itself reads the average of its last two, and slots joined by a loop render one sample at a time, which costs far more than a plain voice.
 
 ## Channel Strip {#mix.strip}
 
