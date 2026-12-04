@@ -50,6 +50,10 @@ void EffectKnobCellComponent::resized()
     valueField->setBounds(area.removeFromBottom(valueHeight));
     nameLabel->setBounds(area.removeFromBottom(nameHeight));
 
+    // As large as the space above the name allows, so a cell in a grown window carries a grown knob, and
+    // never below the configured size, which is what the face's fixed cells hold.
     const auto& knobConfig = ConfigFactory::getInstance().getKnobConfig(ConfigKeys::EffectFaceKnob);
-    knob->setBounds(area.withSizeKeepingCentre(knobConfig.getFixedWidth().value_or(40), knobConfig.getFixedHeight().value_or(40)));
+    const int minimum = juce::jmax(knobConfig.getFixedWidth().value_or(40), knobConfig.getFixedHeight().value_or(40));
+    const int side = juce::jmax(minimum, juce::jmin(area.getWidth(), area.getHeight()));
+    knob->setBounds(area.withSizeKeepingCentre(side, side));
 }

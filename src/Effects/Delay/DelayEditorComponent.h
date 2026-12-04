@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectEditorLayout.h"
+
 #include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Delay/DelayVisualizerComponent.h"
@@ -34,12 +36,10 @@ public:
 
     void resized() override;
 
-    /** Seven cells wide; the menu row, the timeline and two knob rows tall, with 8 px padding. */
+    /** The smallest size at which nothing overlaps; the window opens at it and every control grows from it. */
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24, timelineWidth = 320,
-                         timelineHeight = 100, padding = 8, columns = 7;
 
     /** The menus show what the patch holds. */
     void refreshMenusFromState();
@@ -49,4 +49,7 @@ private:
     std::unique_ptr<MenuStepperComponent> modeMenu, timeModeMenu;
     std::unique_ptr<DelayVisualizerComponent> timeline;
     std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
+
+    // After the cells, so it is destroyed first: it holds them by pointer.
+    std::unique_ptr<EffectEditorLayout> layout;
 };

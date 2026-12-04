@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectEditorLayout.h"
+
 #include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Compressor/CompressorGraphComponent.h"
@@ -34,12 +36,10 @@ public:
 
     void resized() override;
 
-    /** The menu row over the taller of the graph and the knob grid, with 8 px padding and gap. */
+    /** The smallest size at which nothing overlaps; the window opens at it and every control grows from it. */
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int graphSize = 240, cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24,
-                         padding = 8, gap = 8, gridColumns = 4;
 
     /** The menus show what the patch holds. */
     void refreshMenusFromState();
@@ -49,4 +49,7 @@ private:
     std::unique_ptr<MenuStepperComponent> modeMenu, detectorMenu;
     std::unique_ptr<CompressorGraphComponent> graph;
     std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
+
+    // After the cells, so it is destroyed first: it holds them by pointer.
+    std::unique_ptr<EffectEditorLayout> layout;
 };

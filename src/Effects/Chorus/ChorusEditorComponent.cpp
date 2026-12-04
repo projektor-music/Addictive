@@ -87,6 +87,20 @@ ChorusEditorComponent::ChorusEditorComponent(const int slotToUse, EffectUiContex
         context.watcher.watch(this, context.domainState.resolve(id), watchDivisor, [this] { refreshMenusFromState(); });
 
     refreshMenusFromState();
+    // The knob groups this effect's window shows, in reading order.
+    layout = std::make_unique<EffectEditorLayout>(*this, EffectType::Chorus, std::vector<EffectEditorLayout::Group> {
+            { "Motion", { "rate", "depth", "drift" } },
+            { "Voices", { "delay", "feedback", "spread", "character" } },
+            { "Tone", { "lowCut", "highCut" } },
+            { "Output", { "mix" } },
+        }, EffectEditorLayout::Picture::Above);
+
+    std::vector<juce::Component*> cellsByRow;
+
+    for (const auto& cell : cells)
+        cellsByRow.push_back(cell.get());
+
+    layout->setCells(cellsByRow);
 }
 
 ChorusEditorComponent::~ChorusEditorComponent()
@@ -107,23 +121,10 @@ void ChorusEditorComponent::refreshMenusFromState()
 
 juce::Rectangle<int> ChorusEditorComponent::getPreferredBounds() const
 {
-    return { 0, 0, columns * cellWidth + 2 * padding, menuRowHeight + viewHeight + 2 * cellHeight + 2 * padding };
+    return layout->preferredBounds();
 }
 
 void ChorusEditorComponent::resized()
 {
-    auto area = getLocalBounds().reduced(padding);
-    auto menuRow = area.removeFromTop(menuRowHeight);
-
-    modeMenu->setBounds(menuRow.removeFromLeft(menuRow.getWidth() / 2).reduced(2));
-    voicesMenu->setBounds(menuRow.reduced(2));
-
-    voiceView->setBounds(area.removeFromTop(viewHeight).withSizeKeepingCentre(viewWidth, viewHeight));
-
-    for (size_t index = 0; index < cells.size(); ++index)
-    {
-        const int column = (int) index % columns, row = (int) index / columns;
-        const auto cell = juce::Rectangle<int>(area.getX() + column * cellWidth, area.getY() + row * cellHeight, cellWidth, cellHeight);
-        cells[index]->setBounds(cell);
-    }
+    layout->layout(getLocalBounds(), { { modeMenu.get(), 0 }, { voicesMenu.get(), 0 } }, voiceView.get());
 }

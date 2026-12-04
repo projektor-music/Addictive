@@ -52,19 +52,22 @@ juce::Rectangle<int> EqEditorComponent::getPreferredBounds() const
 
 void EqEditorComponent::resized()
 {
+    // The curve takes every pixel the band strip and the global column leave, so a bigger window is a
+    // bigger curve, and the strip stays as wide as the curve so its columns sit under the bands they edit.
     auto area = getLocalBounds().reduced(padding);
-    auto top = area.removeFromTop(curveHeight);
+    auto stripArea = area.removeFromBottom(strip->getPreferredHeight());
+    area.removeFromBottom(gap);
 
-    curve->setBounds(top.removeFromLeft(curveWidth));
+    auto column = area.removeFromRight(EqBandStripComponent::columnWidth);
+    curve->setBounds(area);
 
     for (auto& cell : globalCells)
     {
-        const auto bounds = top.removeFromTop(EqBandStripComponent::cellHeight);
+        const auto bounds = column.removeFromTop(EqBandStripComponent::cellHeight);
 
         if (cell != nullptr)
             cell->setBounds(bounds);
     }
 
-    area.removeFromTop(gap);
-    strip->setBounds(area.removeFromTop(strip->getPreferredHeight()).removeFromLeft(curveWidth));
+    strip->setBounds(stripArea.withWidth(area.getWidth()));
 }

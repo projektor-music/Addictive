@@ -39,16 +39,6 @@ namespace
 
         return nodes;
     }
-
-    /** Table row `index`'s section (0 Global, 1 Early, 2 Late, 3 Ducking) and column within it. */
-    std::pair<int, int> cellOf(const int index) noexcept
-    {
-        if (index <= 4)  return { 0, index };
-        if (index <= 8)  return { 1, index - 5 };
-        if (index <= 16) return { 2, index - 9 };
-        if (index <= 18) return { 3, index - 17 };
-        return { 0, 5 };
-    }
 }
 
 ReverbEditorComponent::ReverbEditorComponent(const int slotToUse, EffectUiContext& contextToUse)
@@ -81,14 +71,6 @@ ReverbEditorComponent::ReverbEditorComponent(const int slotToUse, EffectUiContex
     view = std::make_unique<ReverbVisualizerComponent>(ConfigFactory::getInstance().getEffectFaceConfig(ConfigKeys::EffectFace), slot, context);
     addAndMakeVisible(view.get());
 
-    static const char* const titles[4] { "Global", "Early", "Late", "Ducking" };
-
-    for (size_t section = 0; section < sectionTitles.size(); ++section)
-    {
-        sectionTitles[section] = std::make_unique<TextLabelStaticComponent>(ConfigKeys::EffectFaceTextLabelStatic, titles[section]);
-        addAndMakeVisible(sectionTitles[section].get());
-    }
-
     auto& apvts = context.parameters.getAudioProcessorValueTreeState();
     const auto& table = EffectParameterSpecs::specsFor(EffectType::Reverb);
 
@@ -108,6 +90,20 @@ ReverbEditorComponent::ReverbEditorComponent(const int slotToUse, EffectUiContex
 
     for (const auto& id : { EffectConfigs::modeID, EffectConfigs::optionID })
         context.watcher.watch(this, context.domainState.resolve(id), watchDivisor, [this] { refreshFromState(); });
+    // The knob groups this effect's window shows, in reading order.
+    layout = std::make_unique<EffectEditorLayout>(*this, EffectType::Reverb, std::vector<EffectEditorLayout::Group> {
+            { "Global", { "mix", "preDelay", "size", "width", "balance", "shimmer" } },
+            { "Early", { "erSize", "erDiffusion", "erLowCut", "erHighCut" } },
+            { "Late", { "decay", "diffusion", "damping", "bassDecay", "modRate", "modDepth", "lowCut", "highCut" } },
+            { "Ducking", { "duckAmount", "duckRelease" } },
+        }, EffectEditorLayout::Picture::Above);
+
+    std::vector<juce::Component*> cellsByRow;
+
+    for (const auto& cell : cells)
+        cellsByRow.push_back(cell.get());
+
+    layout->setCells(cellsByRow);
 }
 
 ReverbEditorComponent::~ReverbEditorComponent()
@@ -136,32 +132,10 @@ void ReverbEditorComponent::refreshFromState()
 
 juce::Rectangle<int> ReverbEditorComponent::getPreferredBounds() const
 {
-    return { 0, 0, columns * cellWidth + 2 * padding,
-             menuRowHeight + viewHeight + (int) sectionTitles.size() * (titleHeight + cellHeight) + 2 * padding };
+    return layout->preferredBounds();
 }
 
 void ReverbEditorComponent::resized()
 {
-    auto area = getLocalBounds().reduced(padding);
-    auto menuRow = area.removeFromTop(menuRowHeight);
-
-    modeMenu->setBounds(menuRow.removeFromLeft(menuRow.getWidth() / 2).reduced(2));
-    tonalityMenu->setBounds(menuRow.reduced(2));
-
-    view->setBounds(area.removeFromTop(viewHeight).withSizeKeepingCentre(viewWidth, viewHeight));
-
-    const int sectionHeight = titleHeight + cellHeight;
-
-    for (size_t section = 0; section < sectionTitles.size(); ++section)
-        sectionTitles[section]->setBounds(area.getX(), area.getY() + (int) section * sectionHeight, area.getWidth(), titleHeight);
-
-    for (size_t index = 0; index < cells.size(); ++index)
-    {
-        if (cells[index] == nullptr)
-            continue;
-
-        const auto [section, column] = cellOf((int) index);
-        cells[index]->setBounds(area.getX() + column * cellWidth, area.getY() + section * sectionHeight + titleHeight,
-                                cellWidth, cellHeight);
-    }
+    layout->layout(getLocalBounds(), { { modeMenu.get(), 0 }, { tonalityMenu.get(), 0 } }, view.get());
 }

@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectEditorLayout.h"
+
 #include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Chorus/ChorusVisualizerComponent.h"
@@ -34,12 +36,10 @@ public:
 
     void resized() override;
 
-    /** Five cells wide; the menu row, the view and two knob rows tall, with 8 px padding. */
+    /** The smallest size at which nothing overlaps; the window opens at it and every control grows from it. */
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24, viewWidth = 240,
-                         viewHeight = 120, padding = 8, columns = 5;
 
     /** The menus show what the patch holds. */
     void refreshMenusFromState();
@@ -49,4 +49,7 @@ private:
     std::unique_ptr<MenuStepperComponent> modeMenu, voicesMenu;
     std::unique_ptr<ChorusVisualizerComponent> voiceView;
     std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
+
+    // After the cells, so it is destroyed first: it holds them by pointer.
+    std::unique_ptr<EffectEditorLayout> layout;
 };

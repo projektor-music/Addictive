@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectEditorLayout.h"
+
 #include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Filter/FilterVisualizerComponent.h"
@@ -34,11 +36,10 @@ public:
 
     void resized() override;
 
-    /** 8 x 72 wide, 24 + 140 + 80 tall, 8 px padding. */
+    /** The smallest size at which nothing overlaps; the window opens at it and every control grows from it. */
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24, responseHeight = 140, padding = 8;
 
     /** The menus show what the patch holds, the slope menu listing only what the type offers. */
     void refreshMenusFromState();
@@ -48,4 +49,7 @@ private:
     std::unique_ptr<MenuStepperComponent> typeMenu, slopeMenu;
     std::unique_ptr<FilterVisualizerComponent> response;
     std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
+
+    // After the cells, so it is destroyed first: it holds them by pointer.
+    std::unique_ptr<EffectEditorLayout> layout;
 };

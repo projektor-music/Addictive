@@ -89,6 +89,21 @@ DelayEditorComponent::DelayEditorComponent(const int slotToUse, EffectUiContext&
         for (auto& cell : cells)
             cell->repaint();
     });
+    // The knob groups this effect's window shows, in reading order.
+    layout = std::make_unique<EffectEditorLayout>(*this, EffectType::Delay, std::vector<EffectEditorLayout::Group> {
+            { "Time", { "time", "time2", "feedback", "feedback2" } },
+            { "Tone", { "lowCut", "highCut", "drive", "diffusion" } },
+            { "Modulation", { "modRate", "modDepth" } },
+            { "Ducking", { "duckAmount", "duckRelease" } },
+            { "Output", { "mix", "width" } },
+        }, EffectEditorLayout::Picture::Above);
+
+    std::vector<juce::Component*> cellsByRow;
+
+    for (const auto& cell : cells)
+        cellsByRow.push_back(cell.get());
+
+    layout->setCells(cellsByRow);
 }
 
 DelayEditorComponent::~DelayEditorComponent()
@@ -104,23 +119,10 @@ void DelayEditorComponent::refreshMenusFromState()
 
 juce::Rectangle<int> DelayEditorComponent::getPreferredBounds() const
 {
-    return { 0, 0, columns * cellWidth + 2 * padding, menuRowHeight + timelineHeight + 2 * cellHeight + 2 * padding };
+    return layout->preferredBounds();
 }
 
 void DelayEditorComponent::resized()
 {
-    auto area = getLocalBounds().reduced(padding);
-    auto menuRow = area.removeFromTop(menuRowHeight);
-
-    modeMenu->setBounds(menuRow.removeFromLeft(menuRow.getWidth() / 2).reduced(2));
-    timeModeMenu->setBounds(menuRow.reduced(2));
-
-    timeline->setBounds(area.removeFromTop(timelineHeight).withSizeKeepingCentre(timelineWidth, timelineHeight));
-
-    for (size_t index = 0; index < cells.size(); ++index)
-    {
-        const int column = (int) index % columns, row = (int) index / columns;
-        const auto cell = juce::Rectangle<int>(area.getX() + column * cellWidth, area.getY() + row * cellHeight, cellWidth, cellHeight);
-        cells[index]->setBounds(cell);
-    }
+    layout->layout(getLocalBounds(), { { modeMenu.get(), 0 }, { timeModeMenu.get(), 0 } }, timeline.get());
 }

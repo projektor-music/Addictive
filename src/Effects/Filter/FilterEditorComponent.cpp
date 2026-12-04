@@ -107,6 +107,18 @@ FilterEditorComponent::FilterEditorComponent(const int slotToUse, EffectUiContex
 
     for (const auto& id : { EffectConfigs::modeID, EffectConfigs::optionID })
         context.watcher.watch(this, context.domainState.resolve(id), watchDivisor, [this] { refreshMenusFromState(); });
+    // The knob groups this effect's window shows, in reading order.
+    layout = std::make_unique<EffectEditorLayout>(*this, EffectType::Filter, std::vector<EffectEditorLayout::Group> {
+            { "Filter", { "cutoff", "resonance", "keyTrack", "spread", "peakGain" } },
+            { "Output", { "drive", "mix", "output" } },
+        }, EffectEditorLayout::Picture::Above);
+
+    std::vector<juce::Component*> cellsByRow;
+
+    for (const auto& cell : cells)
+        cellsByRow.push_back(cell.get());
+
+    layout->setCells(cellsByRow);
 }
 
 FilterEditorComponent::~FilterEditorComponent()
@@ -125,22 +137,10 @@ void FilterEditorComponent::refreshMenusFromState()
 
 juce::Rectangle<int> FilterEditorComponent::getPreferredBounds() const
 {
-    return { 0, 0, 8 * cellWidth + 2 * padding, menuRowHeight + responseHeight + cellHeight + 2 * padding };
+    return layout->preferredBounds();
 }
 
 void FilterEditorComponent::resized()
 {
-    auto area = getLocalBounds().reduced(padding);
-    auto menuRow = area.removeFromTop(menuRowHeight);
-
-    typeMenu->setBounds(menuRow.removeFromLeft(menuRow.getWidth() / 2).reduced(2));
-    slopeMenu->setBounds(menuRow.reduced(2));
-
-    response->setBounds(area.removeFromTop(responseHeight).withSizeKeepingCentre(320, responseHeight));
-
-    for (size_t index = 0; index < cells.size(); ++index)
-    {
-        const auto cell = juce::Rectangle<int>(area.getX() + (int) index * cellWidth, area.getY(), cellWidth, cellHeight);
-        cells[index]->setBounds(cell);
-    }
+    layout->layout(getLocalBounds(), { { typeMenu.get(), 0 }, { slopeMenu.get(), 0 } }, response.get());
 }

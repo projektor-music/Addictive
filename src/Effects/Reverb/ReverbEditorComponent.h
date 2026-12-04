@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectEditorLayout.h"
+
 #include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Reverb/ReverbVisualizerComponent.h"
@@ -36,12 +38,11 @@ public:
 
     void resized() override;
 
-    /** Eight cells wide; the menu row, the view and four titled knob rows tall, with 8 px padding. */
+    /** The smallest size at which nothing overlaps; the window opens at it and every control grows from it. */
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24, viewWidth = 320,
-                         viewHeight = 110, titleHeight = 16, padding = 8, columns = 8, shimmerRow = 19;
+    static constexpr int shimmerRow = 19;
 
     /** Re-lists the tonalities for the current mode and shows Shimmer Amount only in Shimmer. */
     void refreshFromState();
@@ -50,10 +51,11 @@ private:
     EffectUiContext& context;
     std::unique_ptr<MenuStepperComponent> modeMenu, tonalityMenu;
     std::unique_ptr<ReverbVisualizerComponent> view;
-    /** Global, Early, Late, Ducking. */
-    std::array<std::unique_ptr<TextLabelStaticComponent>, 4> sectionTitles;
     /** In table order, null where a parameter did not resolve. */
     std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
+
+    // After the cells, so it is destroyed first: it holds them by pointer.
+    std::unique_ptr<EffectEditorLayout> layout;
     /** The mode the tonality menu was last listed for, so a tonality change alone does not re-list it. */
     int listedMode = -1;
 };

@@ -12,6 +12,8 @@
 
 #include <JuceHeader.h>
 
+#include "Effects/Canvas/EffectEditorLayout.h"
+
 #include "Effects/Canvas/EffectKnobCellComponent.h"
 #include "Effects/Canvas/EffectUiContext.h"
 #include "Effects/Distortion/DistortionVisualizerComponent.h"
@@ -35,12 +37,11 @@ public:
 
     void resized() override;
 
-    /** Six cells wide; the menu row, the curve and two knob rows tall, with 8 px padding. */
+    /** The smallest size at which nothing overlaps; the window opens at it and every control grows from it. */
     [[nodiscard]] juce::Rectangle<int> getPreferredBounds() const;
 
 private:
-    static constexpr int cellWidth = 72, cellHeight = EffectKnobCellComponent::cellHeight, menuRowHeight = 24, curveWidth = 240,
-                         curveHeight = 160, padding = 8, firstRowCount = 5, columns = 6, dcToggleWidth = 72, filterToggleWidth = 72;
+    static constexpr int toggleWidth = 72;
 
     /** The menu and the three filter toggles show what the patch holds. */
     void refreshMenuFromState();
@@ -51,4 +52,7 @@ private:
     std::unique_ptr<ButtonTextComponent> dcFilterToggle, preFilterToggle, postFilterToggle;
     std::unique_ptr<DistortionVisualizerComponent> curve;
     std::vector<std::unique_ptr<EffectKnobCellComponent>> cells;
+
+    // After the cells, so it is destroyed first: it holds them by pointer.
+    std::unique_ptr<EffectEditorLayout> layout;
 };

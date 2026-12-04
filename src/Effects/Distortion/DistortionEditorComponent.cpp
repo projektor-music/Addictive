@@ -103,6 +103,20 @@ DistortionEditorComponent::DistortionEditorComponent(const int slotToUse, Effect
 
     for (const auto& id : { EffectConfigs::distDcFilterID, EffectConfigs::distPreFilterID, EffectConfigs::distPostFilterID })
         context.watcher.watch(this, context.domainState.resolve(id), watchDivisor, [this] { refreshMenuFromState(); });
+    // The knob groups this effect's window shows, in reading order.
+    layout = std::make_unique<EffectEditorLayout>(*this, EffectType::Distortion, std::vector<EffectEditorLayout::Group> {
+            { "Drive", { "drive", "bias", "character" } },
+            { "Pre Filter", { "preLowCut", "preHighCut" } },
+            { "Post Filter", { "postLowCut", "postHighCut", "postTilt" } },
+            { "Output", { "mix", "output", "autoGain" } },
+        }, EffectEditorLayout::Picture::Beside);
+
+    std::vector<juce::Component*> cellsByRow;
+
+    for (const auto& cell : cells)
+        cellsByRow.push_back(cell.get());
+
+    layout->setCells(cellsByRow);
 }
 
 DistortionEditorComponent::~DistortionEditorComponent()
@@ -120,32 +134,10 @@ void DistortionEditorComponent::refreshMenuFromState()
 
 juce::Rectangle<int> DistortionEditorComponent::getPreferredBounds() const
 {
-    return { 0, 0, columns * cellWidth + 2 * padding, menuRowHeight + curveHeight + 2 * cellHeight + 2 * padding };
+    return layout->preferredBounds();
 }
 
 void DistortionEditorComponent::resized()
 {
-    auto area = getLocalBounds().reduced(padding);
-
-    const auto menuRow = area.removeFromTop(menuRowHeight);
-    const auto menuBounds = menuRow.withSizeKeepingCentre(curveWidth, menuRowHeight);
-    modeMenu->setBounds(menuBounds.reduced(2));
-    dcFilterToggle->setBounds(juce::Rectangle<int>(menuBounds.getRight(), menuRow.getY(), dcToggleWidth, menuRowHeight).reduced(2));
-
-    const auto curveBounds = area.removeFromTop(curveHeight).withSizeKeepingCentre(curveWidth, curveHeight);
-    curve->setBounds(curveBounds);
-    preFilterToggle->setBounds(juce::Rectangle<int>(curveBounds.getX() - filterToggleWidth, curveBounds.getY(), filterToggleWidth, menuRowHeight).reduced(2));
-    postFilterToggle->setBounds(juce::Rectangle<int>(curveBounds.getRight(), curveBounds.getY(), filterToggleWidth, menuRowHeight).reduced(2));
-
-    // Drive, Bias, Character and the pre cuts on the first row; the post cuts, tilt, mix, output and auto gain on the second.
-    for (size_t index = 0; index < cells.size(); ++index)
-    {
-        const bool firstRow = (int) index < firstRowCount;
-        const int column = firstRow ? (int) index : (int) index - firstRowCount;
-        const int rowWidth = (firstRow ? firstRowCount : columns) * cellWidth;
-        const int rowX = area.getX() + (area.getWidth() - rowWidth) / 2;
-
-        const auto cell = juce::Rectangle<int>(rowX + column * cellWidth, area.getY() + (firstRow ? 0 : cellHeight), cellWidth, cellHeight);
-        cells[index]->setBounds(cell);
-    }
+    layout->layout(getLocalBounds(), { { modeMenu.get(), 0 }, { dcFilterToggle.get(), toggleWidth }, { preFilterToggle.get(), toggleWidth }, { postFilterToggle.get(), toggleWidth } }, curve.get());
 }

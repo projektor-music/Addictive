@@ -80,6 +80,21 @@ CompressorEditorComponent::CompressorEditorComponent(const int slotToUse, Effect
 
     for (const auto& id : { EffectConfigs::modeID, EffectConfigs::optionID })
         context.watcher.watch(this, context.domainState.resolve(id), watchDivisor, [this] { refreshMenusFromState(); });
+    // The knob groups this effect's window shows, in reading order.
+    layout = std::make_unique<EffectEditorLayout>(*this, EffectType::Compressor, std::vector<EffectEditorLayout::Group> {
+            { "Downward", { "threshold", "ratio" } },
+            { "Upward", { "upThreshold", "upRatio" } },
+            { "Timing", { "attack", "release", "knee" } },
+            { "Detector", { "detectorLowCut", "stereoLink" } },
+            { "Output", { "makeup", "mix" } },
+        }, EffectEditorLayout::Picture::Beside);
+
+    std::vector<juce::Component*> cellsByRow;
+
+    for (const auto& cell : cells)
+        cellsByRow.push_back(cell.get());
+
+    layout->setCells(cellsByRow);
 }
 
 CompressorEditorComponent::~CompressorEditorComponent()
@@ -95,26 +110,10 @@ void CompressorEditorComponent::refreshMenusFromState()
 
 juce::Rectangle<int> CompressorEditorComponent::getPreferredBounds() const
 {
-    const int rows = ((int) cells.size() + gridColumns - 1) / gridColumns;
-    return { 0, 0, graphSize + gap + gridColumns * cellWidth + 2 * padding,
-             menuRowHeight + juce::jmax(graphSize, rows * cellHeight) + 2 * padding };
+    return layout->preferredBounds();
 }
 
 void CompressorEditorComponent::resized()
 {
-    auto area = getLocalBounds().reduced(padding);
-    auto menuRow = area.removeFromTop(menuRowHeight);
-
-    modeMenu->setBounds(menuRow.removeFromLeft(menuRow.getWidth() / 2).reduced(2));
-    detectorMenu->setBounds(menuRow.reduced(2));
-
-    graph->setBounds(area.removeFromLeft(graphSize).withHeight(graphSize));
-    area.removeFromLeft(gap);
-
-    for (size_t index = 0; index < cells.size(); ++index)
-    {
-        const int column = (int) index % gridColumns, row = (int) index / gridColumns;
-        const auto cell = juce::Rectangle<int>(area.getX() + column * cellWidth, area.getY() + row * cellHeight, cellWidth, cellHeight);
-        cells[index]->setBounds(cell);
-    }
+    layout->layout(getLocalBounds(), { { modeMenu.get(), 0 }, { detectorMenu.get(), 0 } }, graph.get());
 }

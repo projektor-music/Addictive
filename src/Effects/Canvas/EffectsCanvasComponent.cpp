@@ -272,6 +272,15 @@ void EffectsCanvasComponent::openWindow(const int slot, const bool takeFocus)
     {
         windows[slot] = id;
 
+        // The window opens at the editor's preferred size, which is the smallest at which its controls do
+        // not overlap, so it may grow from there but never shrink below it.
+        if (auto* window = layer->getWindow(id))
+        {
+            auto& constrainer = window->getConstrainer();
+            constrainer.setMinimumSize(juce::jmax(constrainer.getMinimumWidth(), window->getWidth()),
+                                       juce::jmax(constrainer.getMinimumHeight(), window->getHeight()));
+        }
+
         if (takeFocus)
             layer->focusWindow(id);
     }
