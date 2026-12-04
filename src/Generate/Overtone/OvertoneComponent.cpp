@@ -42,6 +42,9 @@ OvertoneComponent::OvertoneComponent(const int generator, const ConfigKeys::Over
     setTitle("Overtone " + juce::String(generator + 1));
     setHeaderTitle("Overtone " + juce::String(generator + 1));
 
+    if (auto* strip = getHeader())
+        strip->onContextClick = [this, strip](juce::Point<int>) { copyPasteMenu.toggleFor(*strip, strip->getLocalBounds()); };
+
     harmonicEditor = std::make_unique<HarmonicEditor>(ConfigKeys::HarmonicEditor, domainState, watcher, generator);
     tuningPanel = std::make_unique<TuningPanelComponent>(ConfigKeys::TuningPanel, registry,
                                                          domainState, watcher, modulation, generator);

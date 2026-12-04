@@ -280,6 +280,7 @@ namespace ConfigKeys
         ModulationChipMenuDropdown,     // The list a chip's right-click opens
         EffectsCanvasMenuDropdown,      // The canvas's right-click add menu
         HarmonicEditorMenuDropdown,     // The harmonic editor's right-click bin menu
+        CardMenuDropdown,               // The Copy / Paste menu a card's header right-click opens
     };
 
     enum MenuItemType

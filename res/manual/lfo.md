@@ -6,7 +6,7 @@ A low-frequency oscillator that repeats a curve you draw, for movement over time
 
 ### Advanced
 
-Open the pop-out when drawing a detailed curve, and keep the card small in the dock while you only adjust its rate.
+Open the pop-out when drawing a detailed curve, and keep the card small in the dock while you only adjust its rate. Right-click the card's header to copy the LFO and paste it onto another LFO; Paste with modulation also makes the destination drive everything the copied LFO drives.
 
 ## Curve {#lfo1Curve}
 

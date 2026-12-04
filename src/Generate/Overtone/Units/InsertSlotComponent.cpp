@@ -13,6 +13,9 @@
 
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Util/PluginClipboard.h"
+#include "Core/Util/StateTransfer.h"
+#include "Graphics/Components/Interactive/CopyPasteMenu.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Navigation/Navigable.h"
 #include "Graphics/Configs/Shared/StateColorConfig.h"
@@ -47,6 +50,11 @@ namespace
     const juce::String moveRightId = "moveRight";
     const juce::String phaseCyclesId = "phaseCycles";
     const juce::String detachId = "detach";
+
+    // What a copied insert is stored as on the plugin clipboard, with its type alongside so it only
+    // pastes onto an insert of the same type.
+    const juce::Identifier insertClipboardKind { "HarmonicInsert" };
+    const juce::Identifier insertTypeProperty { "type" };
 
     /** What each target's toggle reads: one letter, because it is an 18px square. */
     const std::array<juce::String, columnCount> targetLabels { "V", "P", "R" };
@@ -401,9 +409,24 @@ void InsertSlotComponent::openSlotMenu()
     if (description.hasExpandedEditor && layer != nullptr)
         nodes.push_back({ "Detach", detachId });
 
+    for (auto& node : CopyPasteMenu::nodes(canPasteInsert()))
+        nodes.push_back(node);
+
     slotMenu->setNodes(nodes, [this](const juce::String& id, bool)
     {
         slotMenu->hide();
+
+        if (id == CopyPasteMenu::copyId)
+        {
+            copyInsert();
+            return;
+        }
+
+        if (id == CopyPasteMenu::pasteId || id == CopyPasteMenu::pasteWithModulationId)
+        {
+            pasteInsert(id == CopyPasteMenu::pasteWithModulationId);
+            return;
+        }
 
         const int position = chain.getPositionOfBlock(block);
 
@@ -423,6 +446,46 @@ void InsertSlotComponent::openSlotMenu()
     if (auto* strip = getHeader())
         if (slotMenu->showFor(*strip, strip->getLocalBounds()) && Navigable::isKeyboardActivationInProgress())
             slotMenu->beginKeyboardNavigation();
+}
+
+void InsertSlotComponent::copyInsert()
+{
+    if (isEmpty())
+        return;
+
+    const auto layout = StateTransfer::insertLayout(generator, block);
+
+    juce::ValueTree copied(insertClipboardKind, { { insertTypeProperty, occupant } });
+    copied.appendChild(StateTransfer::captureSettings(layout, registry, domainState), nullptr);
+
+    if (modulation != nullptr)
+        copied.appendChild(StateTransfer::captureModulation(layout, modulation->getRouter()), nullptr);
+
+    PluginClipboard::getInstance().set(copied);
+}
+
+bool InsertSlotComponent::canPasteInsert() const
+{
+    const auto copied = PluginClipboard::getInstance().get(insertClipboardKind);
+    return ! isEmpty() && copied.isValid() && (int) copied.getProperty(insertTypeProperty, -1) == occupant;
+}
+
+void InsertSlotComponent::pasteInsert(const bool withModulation)
+{
+    if (! canPasteInsert())
+        return;
+
+    const auto copied = PluginClipboard::getInstance().get(insertClipboardKind);
+    const auto layout = StateTransfer::insertLayout(generator, block);
+
+    StateTransfer::applySettings(copied.getChildWithName(StateTransfer::settingsNode), layout, registry, domainState);
+
+    if (withModulation && modulation != nullptr)
+        StateTransfer::applyModulation(copied.getChildWithName(StateTransfer::modulationNode), layout,
+                                       modulation->getRouter(), domainState);
+
+    refreshTogglesFromState();
+    repaint();
 }
 
 void InsertSlotComponent::detachExpandedEditor()

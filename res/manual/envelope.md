@@ -10,7 +10,7 @@ It runs apart from the Amp Envelope, so a filter sweep can outlast or undercut t
 
 ### Expert
 
-Each note runs its own copy, and the envelope's stages are modulation targets themselves, so another modulator can vary its timing.
+Each note runs its own copy, and the envelope's stages are modulation targets themselves, so another modulator can vary its timing. Right-click the card's header to copy the envelope onto another added envelope; Paste with modulation replaces the destination's assignments with copies of the source's, both the ones it makes and the ones onto its stages.
 
 ## Attack {#env1Attack}
 

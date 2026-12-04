@@ -96,11 +96,15 @@ From 0 to 1000 %, default 100 %; the blend is linear, so past 200 % lowered harm
 
 ### Beginner
 
-Moves the effect left or right in the chain, switches Phase Cycles, or detaches its editor into its own window.
+Moves the effect left or right in the chain, switches Phase Cycles, detaches its editor into its own window, or copies and pastes the effect's settings.
 
 ### Advanced
 
-The same menu opens with a right-click on the slot's header; Phase Cycles appears only for an effect that has it, and Detach only for one with an editor.
+The same menu opens with a right-click on the slot's header; Phase Cycles appears only for an effect that has it, and Detach only for one with an editor. Paste works on an effect of the same type, in this generator or another one: Paste keeps the destination's own modulation, while Paste with modulation replaces it with the copied effect's.
+
+### Expert
+
+Copy takes the effect's knobs, depths, target toggles, Phase Cycles, options and curve, but not its bypass or place in the chain.
 
 ## Pop Out {#insertSlot.popOut}
 

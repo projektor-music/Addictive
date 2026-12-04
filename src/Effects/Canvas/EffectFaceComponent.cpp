@@ -12,6 +12,9 @@
 
 #include "Core/Managers/ColorManager.h"
 #include "Core/Parameters/EffectParameterSpecs.h"
+#include "Core/Util/PluginClipboard.h"
+#include "Core/Util/StateTransfer.h"
+#include "Effects/Patch/EffectPresetTarget.h"
 #include "Effects/Canvas/EffectUi.h"
 #include "Effects/Canvas/EffectsCanvasComponent.h"
 #include "Graphics/Navigation/NavigationHost.h"
@@ -69,6 +72,13 @@ EffectFaceComponent::EffectFaceComponent(const EffectFaceConfig& configToUse, co
         // Listened to from here so a press on the strip moves the face, while a press on one of its
         // buttons stays that button's.
         strip->addMouseListener(this, true);
+
+        // Audio In and Audio Out have no settings to copy.
+        if (! isEndpoint())
+        {
+            wireCopyPaste();
+            strip->onContextClick = [this, strip](juce::Point<int>) { copyPasteMenu.toggleFor(*strip, strip->getLocalBounds()); };
+        }
     }
 
     if (isEndpoint())
@@ -270,19 +280,62 @@ bool EffectFaceComponent::isHeaderEvent(const juce::MouseEvent& e) const
 
 void EffectFaceComponent::mouseDown(const juce::MouseEvent& e)
 {
-    if (isHeaderEvent(e) && onHeaderMouseDown)
+    // A right-click on the header belongs to its Copy / Paste menu rather than to the canvas drag.
+    if (isHeaderEvent(e) && onHeaderMouseDown && ! e.mods.isPopupMenu())
         onHeaderMouseDown(e);
+}
+
+void EffectFaceComponent::wireCopyPaste()
+{
+    // One kind for every effect, with the type alongside, so a paste only lands on the same type.
+    static const juce::Identifier effectKind { "Effect" };
+    static const juce::Identifier typeProperty { "type" };
+
+    const int type = (int) EffectConfigs::typeOfSlot(slot);
+    const auto layout = StateTransfer::effectLayout(slot);
+
+    copyPasteMenu.canPaste = [type]
+    {
+        const auto copied = PluginClipboard::getInstance().get(effectKind);
+        return copied.isValid() && (int) copied.getProperty(typeProperty, -1) == type;
+    };
+
+    copyPasteMenu.onCopy = [this, type, layout]
+    {
+        juce::ValueTree copied(effectKind, { { typeProperty, type } });
+        copied.appendChild(EffectPresetTarget(context.patch, context.parameters, context.domainState, slot).capture(), nullptr);
+
+        if (context.modulation != nullptr)
+            copied.appendChild(StateTransfer::captureModulation(layout, context.modulation->getRouter()), nullptr);
+
+        PluginClipboard::getInstance().set(copied);
+    };
+
+    copyPasteMenu.onPaste = [this, layout](const bool withModulation)
+    {
+        if (! copyPasteMenu.canPaste())
+            return;
+
+        const auto copied = PluginClipboard::getInstance().get(effectKind);
+
+        // The first child is the preset target's own capture, which loads into any instance of the type.
+        EffectPresetTarget(context.patch, context.parameters, context.domainState, slot).apply(copied.getChild(0));
+
+        if (withModulation && context.modulation != nullptr)
+            StateTransfer::applyModulation(copied.getChildWithName(StateTransfer::modulationNode), layout,
+                                           context.modulation->getRouter(), context.domainState);
+    };
 }
 
 void EffectFaceComponent::mouseDrag(const juce::MouseEvent& e)
 {
-    if (isHeaderEvent(e) && onHeaderMouseDrag)
+    if (isHeaderEvent(e) && onHeaderMouseDrag && ! e.mods.isPopupMenu())
         onHeaderMouseDrag(e);
 }
 
 void EffectFaceComponent::mouseUp(const juce::MouseEvent& e)
 {
-    if (isHeaderEvent(e) && onHeaderMouseUp)
+    if (isHeaderEvent(e) && onHeaderMouseUp && ! e.mods.isPopupMenu())
         onHeaderMouseUp(e);
 }
 

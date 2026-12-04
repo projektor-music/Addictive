@@ -12,6 +12,8 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/ParameterScope.h"
+#include "Core/Util/PluginClipboard.h"
+#include "Core/Util/StateTransfer.h"
 
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Core/Managers/UserSettingsManager.h"
@@ -32,6 +34,9 @@ namespace
     {
         return processor.wrapperType == juce::AudioProcessor::wrapperType_Standalone;
     }
+
+    /** What a copied generator is stored as on the plugin clipboard. */
+    const juce::Identifier generatorClipboardKind { "OvertoneGenerator" };
 }
 
 juce::File AddictiveAudioProcessorEditor::getSettingsFile()
@@ -444,6 +449,20 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
             p.getParameterRegistry(), p.getDomainStateRegistry(), oscillatorScope(generator), "overtone", "Overtone",
             juce::StringArray {}, nullptr, [](const juce::String& id) { return ParameterConfigs::firstGeneratorID(id); });
 
+    for (int generator = 0; generator < Constants::generatorSlotCount; ++generator)
+    {
+        auto& menu = generatorList->generatorAt(generator).copyPasteMenu;
+        menu.onCopy = [this, generator] { copyGenerator(generator); };
+        menu.onPaste = [this, generator](const bool withModulation) { pasteGenerator(generator, withModulation); };
+        menu.canPaste = [] { return PluginClipboard::getInstance().holds(generatorClipboardKind); };
+    }
+
+    generatorList->canPasteGenerator = [] { return PluginClipboard::getInstance().holds(generatorClipboardKind); };
+    generatorList->onPasteIntoNewGenerator = [this](const int generator, const bool withModulation)
+    {
+        pasteGenerator(generator, withModulation);
+    };
+
     modulationPresetTarget = std::make_unique<ScopePresetTarget>(p.getParameterRegistry(), p.getDomainStateRegistry(),
                                                                  ParameterScope::Modulation, "modulation", "Modulation",
                                                                  juce::StringArray { DomainStateConfigs::modAssignmentID, DomainStateConfigs::modStripID },
@@ -571,6 +590,31 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
 
     routingStrip->setBounds(generatorList->getRight() - strip.getNodeSize(), tabBounds.getY(), strip.getTotalWidth(), tabBounds.getHeight());
     routingStrip->refreshCables();
+}
+
+void AddictiveAudioProcessorEditor::copyGenerator(const int generator)
+{
+    juce::ValueTree copied(generatorClipboardKind);
+    copied.appendChild(overtonePresetTargets[(size_t) generator]->capture(), nullptr);
+    copied.appendChild(StateTransfer::captureModulation(StateTransfer::generatorLayout(generator),
+                                                        audioProcessor.getModulationRouter()), nullptr);
+    PluginClipboard::getInstance().set(copied);
+}
+
+void AddictiveAudioProcessorEditor::pasteGenerator(const int generator, const bool withModulation)
+{
+    const auto copied = PluginClipboard::getInstance().get(generatorClipboardKind);
+
+    if (! copied.isValid() || copied.getNumChildren() == 0)
+        return;
+
+    // The first child is the preset target's own capture, which loads into any generator.
+    overtonePresetTargets[(size_t) generator]->apply(copied.getChild(0));
+
+    if (withModulation)
+        StateTransfer::applyModulation(copied.getChildWithName(StateTransfer::modulationNode),
+                                       StateTransfer::generatorLayout(generator),
+                                       audioProcessor.getModulationRouter(), audioProcessor.getDomainStateRegistry());
 }
 
 void AddictiveAudioProcessorEditor::requestGeneratorRemoval(const int generator)

@@ -14,6 +14,8 @@
 #include <algorithm>
 
 #include "Core/Util/Constants.h"
+#include "Core/Util/PluginClipboard.h"
+#include "Core/Util/StateTransfer.h"
 #include "Graphics/Components/General/HeaderComponent.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Lfo/LfoComponent.h"
@@ -141,6 +143,44 @@ PanelComponent* ModulatorRackComponent::findCard(const ModulationSourceId source
     return nullptr;
 }
 
+void ModulatorRackComponent::openCopyPasteMenu(const ModulationSourceId source, juce::Component& header)
+{
+    const int lfo = ModulationTargets::lfoInstanceOf(source);
+    const auto layout = lfo >= 0 ? StateTransfer::lfoLayout(lfo)
+                                 : StateTransfer::envelopeLayout(ModulationTargets::envelopeInstanceOf(source));
+
+    // One kind per modulator type, so an LFO only ever pastes onto an LFO.
+    static const juce::Identifier lfoKind { "Lfo" };
+    static const juce::Identifier envelopeKind { "Envelope" };
+    const auto kind = lfo >= 0 ? lfoKind : envelopeKind;
+
+    copyPasteMenu.canPaste = [kind] { return PluginClipboard::getInstance().holds(kind); };
+
+    copyPasteMenu.onCopy = [this, layout, kind]
+    {
+        juce::ValueTree copied(kind);
+        copied.appendChild(StateTransfer::captureSettings(layout, registry, domainState), nullptr);
+        copied.appendChild(StateTransfer::captureModulation(layout, modulation.getRouter()), nullptr);
+        PluginClipboard::getInstance().set(copied);
+    };
+
+    copyPasteMenu.onPaste = [this, layout, kind](const bool withModulation)
+    {
+        const auto copied = PluginClipboard::getInstance().get(kind);
+
+        if (! copied.isValid())
+            return;
+
+        StateTransfer::applySettings(copied.getChildWithName(StateTransfer::settingsNode), layout, registry, domainState);
+
+        if (withModulation)
+            StateTransfer::applyModulation(copied.getChildWithName(StateTransfer::modulationNode), layout,
+                                           modulation.getRouter(), domainState);
+    };
+
+    copyPasteMenu.toggleFor(header, header.getLocalBounds());
+}
+
 std::unique_ptr<PanelComponent> ModulatorRackComponent::makeCard(const ModulationSourceId source)
 {
     std::unique_ptr<PanelComponent> panel;
@@ -154,7 +194,12 @@ std::unique_ptr<PanelComponent> ModulatorRackComponent::makeCard(const Modulatio
 
     // Load-bearing, because the panel's default close deletes the panel.
     if (auto* header = panel->getHeader())
+    {
         header->onClose = [this, source] { requestRemove(source); };
+
+        if (ModulationTargets::lfoInstanceOf(source) >= 0 || ModulationTargets::envelopeInstanceOf(source) >= 0)
+            header->onContextClick = [this, source, header](juce::Point<int>) { openCopyPasteMenu(source, *header); };
+    }
 
     return panel;
 }

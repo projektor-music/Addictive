@@ -22,6 +22,7 @@
 #include "Graphics/Components/BaseComponent.h"
 #include "Graphics/Components/General/FloatingLayerComponent.h"
 #include "Graphics/Components/General/PanelComponent.h"
+#include "Graphics/Components/Interactive/CopyPasteMenu.h"
 #include "Graphics/Units/ConfirmPopupComponent.h"
 
 #include "Modulation/ModulationUiState.h"
@@ -81,6 +82,9 @@ private:
     /** Removes `source`, asking first when it has assignments. */
     void requestRemove(ModulationSourceId source);
 
+    /** Opens the Copy / Paste menu for `source`'s card under its header; the mod wheel has none, being the only one of its type. */
+    void openCopyPasteMenu(ModulationSourceId source, juce::Component& header);
+
     ModulatorRoster& roster;
     ParameterRegistry& registry;
     DomainStateRegistry& domainState;
@@ -91,6 +95,9 @@ private:
     std::vector<Card> cards;
     std::unique_ptr<ModulatorAddCardComponent> addCard;
     std::unique_ptr<ConfirmPopupComponent> removeConfirm;
+
+    // One menu for every card, pointed at the card whose header was right-clicked.
+    CopyPasteMenu copyPasteMenu;
     ModulationSourceId pendingAdded = ModulationSourceId::None;
     int inset = 0;
 

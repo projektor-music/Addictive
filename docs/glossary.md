@@ -1103,3 +1103,7 @@ A harmonic editor state, toggled from the bin menu, in which a left drag paints 
 ### Plugin clipboard
 
 `PluginClipboard`, the plugin's own one-item clipboard shared by every editor in the process; a paste target only accepts the kind it copied from (2026-12-04).
+
+### Paste with modulation
+
+The second paste on every copyable card: besides the settings, it replaces the destination's modulation with the copied object's, mapped onto the destination's own controls; for a modulator that includes the assignments it makes (2026-12-04).

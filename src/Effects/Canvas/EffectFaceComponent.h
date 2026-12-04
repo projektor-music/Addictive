@@ -18,6 +18,7 @@
 #include "Effects/Patch/EffectsPatch.h"
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Components/General/TextLabelStaticComponent.h"
+#include "Graphics/Components/Interactive/CopyPasteMenu.h"
 #include "Graphics/Components/Interactive/ButtonTextComponent.h"
 #include "Graphics/Components/InteractiveSlider/KnobComponent.h"
 
@@ -109,6 +110,12 @@ private:
     const EffectFaceConfig& config;
     const int slot;
     EffectUiContext& context;
+
+    // The header's right-click menu: copies this effect's settings onto another effect of its type.
+    CopyPasteMenu copyPasteMenu;
+
+    /** Fills copyPasteMenu's three actions for this effect's slot and type. */
+    void wireCopyPaste();
     EffectsCanvasComponent* canvas;
     bool selected = false;
     /** Null for Audio In / Audio Out. */

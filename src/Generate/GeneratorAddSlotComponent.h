@@ -32,6 +32,12 @@ public:
     /** Called with the chosen type. */
     std::function<void(GeneratorRoster::Type)> onTypeChosen;
 
+    /** Whether the clipboard holds a generator, which adds Paste and Paste with modulation to the menu. */
+    std::function<bool()> canPaste;
+
+    /** Called when one of the two pastes is chosen. */
+    std::function<void(bool withModulation)> onPasteChosen;
+
     void paint(juce::Graphics& g) override;
     void mouseUp(const juce::MouseEvent& event) override;
 

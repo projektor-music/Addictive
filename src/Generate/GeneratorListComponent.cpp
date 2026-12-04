@@ -51,6 +51,14 @@ GeneratorListComponent::GeneratorListComponent(const ConfigKeys::GeneratorListTy
 
     addSlot = std::make_unique<GeneratorAddSlotComponent>(config.getAddSlotKey());
     addSlot->onTypeChosen = [this](const GeneratorRoster::Type type) { roster.add(type); };
+    addSlot->canPaste = [this] { return canPasteGenerator && canPasteGenerator(); };
+    addSlot->onPasteChosen = [this](const bool withModulation)
+    {
+        const int added = roster.add(GeneratorRoster::Type::Overtone);
+
+        if (added >= 0 && onPasteIntoNewGenerator)
+            onPasteIntoNewGenerator(added, withModulation);
+    };
     addChildComponent(addSlot.get());
 
     syncWithRoster();

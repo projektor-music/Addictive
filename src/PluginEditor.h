@@ -213,6 +213,12 @@ public:
     /** Asks over the dimmed window, then removes `generator` and forgets its preset name; does nothing when the roster refuses its removal. */
     void requestGeneratorRemoval(int generator);
 
+    /** Copies `generator`'s whole state and the modulation onto its controls to the plugin clipboard. */
+    void copyGenerator(int generator);
+
+    /** Pastes a copied generator over `generator`, replacing its modulation too when `withModulation`. */
+    void pasteGenerator(int generator, bool withModulation);
+
     /**
         Where user-scoped settings live on disk.
 

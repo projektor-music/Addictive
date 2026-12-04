@@ -273,6 +273,15 @@ private:
     /** Draws the empty state's square, with its "+" centred inside it. */
     void paintDummy(juce::Graphics& g) const;
 
+    /** Copies this block's settings and modulation to the plugin clipboard; an empty slot copies nothing. */
+    void copyInsert();
+
+    /** Whether the clipboard holds an insert of this slot's type. */
+    [[nodiscard]] bool canPasteInsert() const;
+
+    /** Pastes a copied insert of the same type over this block, replacing its modulation when `withModulation`. */
+    void pasteInsert(bool withModulation);
+
     // Whether the pointer is over the empty slot's square, which is the only part of an empty slot that takes a click.
     bool dummyHovered = false;
 

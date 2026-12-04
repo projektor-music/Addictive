@@ -161,6 +161,7 @@ Addictive/
 │   │   │   └── TempoSource              # Caches the host's BPM and TRANSPORT from processBlock() into atomics so the message thread can read them; JUCE allows the playhead to be dereferenced nowhere else. Falls back to 120 BPM and never returns a value unsafe to divide by. The bar position follows the tempo's rule -- a host that stops reporting leaves the cached value alone -- where the play state does not, since JUCE reports it as a plain bool. setFixedTransport() LATCHES: an offline runner has no playhead, and without an injector a transport-locked modulator could not be null-tested at all
 │   │   └── Util/
 │   │       ├── Constants.h              # Global compile-time constants (dimensions, sensitivity values, etc.)
+│   │       ├── StateTransfer            # Copies one object's settings and modulation onto another of its type: per-type layouts (insert, LFO, envelope, and the targets of a generator or effect) plus the capture/apply pair the cards' Copy / Paste menus call
 │   │       └── PluginClipboard          # The plugin's one-item, process-wide clipboard; the copied ValueTree's type names its kind, so a paste target only ever receives its own kind
 │   │
 │   ├── Effects/                         # The Effects tab's section folder (flat per-tab layout), created 2026-10-16 for the effects patcher
@@ -323,6 +324,7 @@ Addictive/
 │   │   │   │   ├── MenuDropdownComponent # Click-to-open trigger showing selected text; owns a MenuListComponent and tells it where to appear, closes on outside click or selection. Holds no open/closed flag — that state lives on the list
 │   │   │   │   ├── MenuFolderComponent  # A row that opens a submenu instead of selecting: a menu item plus a trailing caret. Styled from MenuItemConfig, the SAME config its sibling rows use, since folder and item rows are permanently co-located and must agree on background/divider/font/height
 │   │   │   │   ├── MenuItemComponent    # One row in an opened menu list; hover/clicked colour states, label + index are ctor args
+│   │   │   │   ├── CopyPasteMenu        # The Copy / Paste / Paste with modulation entries every copyable card offers, as its own menu or merged into a card's menu
 │   │   │   │   ├── MenuListComponent    # The floating row list a menu opens: owns the rows, floats over the top-level component to escape clipping, and reports outside clicks via onDismiss. Extracted out of MenuDropdownComponent 2026-08-08 so a menu button or right-click point can open one too
 │   │   │   │   ├── ScrollBarHorizontalComponent # Horizontal scrollbar over a VIRTUAL range -- one whose content is drawn, not a real child, so juce::Viewport's own bars cannot serve it. Told (start, visible, extent) and reports a new start; holds no copy of what it scrolls. Drawn thinner than it is tall, the surplus being grab area
 │   │   │   │   ├── MenuNode             # Plain value type describing menu CONTENT: label, stable id, children. Children non-empty = folder. Not a component -- the one non-component header in Components/, co-located with the menu family that owns it

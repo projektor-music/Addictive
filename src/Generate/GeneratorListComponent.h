@@ -50,6 +50,12 @@ public:
     /** Fired by a generator's close button and its Remove Generator item; runs the dimmed confirm for `generator`'s removal. */
     std::function<void(int generator)> onRemoveRequested;
 
+    /** Whether the clipboard holds a generator, which offers Paste in the '+' slot's menu. */
+    std::function<bool()> canPasteGenerator;
+
+    /** Fired after Paste in the '+' slot's menu added `generator`, so the owner pastes the clipboard into it. */
+    std::function<void(int generator, bool withModulation)> onPasteIntoNewGenerator;
+
     void resized() override;
 
 private:

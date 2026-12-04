@@ -34,6 +34,7 @@
 #include "OvertoneConfig.h"
 
 #include "Modulation/ModulationUiState.h"
+#include "Graphics/Components/Interactive/CopyPasteMenu.h"
 
 //==============================================================================
 /**
@@ -107,6 +108,9 @@ public:
 
     /** Called on Ctrl+L, which starts routing this generator from the keyboard. */
     std::function<void()> onArmCable;
+
+    /** The menu a right-click on the header opens; its owner sets what Copy and Paste do. */
+    CopyPasteMenu copyPasteMenu;
 
     bool keyPressed(const juce::KeyPress& key) override;
 

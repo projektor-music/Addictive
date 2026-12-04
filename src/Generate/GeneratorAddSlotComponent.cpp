@@ -14,6 +14,7 @@
 #include <vector>
 
 #include "Generate/Overtone/Units/InsertSlotComponent.h"
+#include "Graphics/Components/Interactive/CopyPasteMenu.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Navigation/Navigable.h"
 #include "Manual/ManualAnchor.h"
@@ -82,11 +83,25 @@ void GeneratorAddSlotComponent::openMenu()
         return;
     }
 
-    const std::vector<MenuNode> nodes { MenuNode { "Overtone", overtoneId, {} } };
+    std::vector<MenuNode> nodes { MenuNode { "Overtone", overtoneId, {} } };
 
-    menu->setNodes(nodes, [this](const juce::String&, bool)
+    // The two pastes and not Copy, since an empty slot has nothing to copy.
+    if (canPaste && canPaste())
+        for (const auto& node : CopyPasteMenu::nodes(true))
+            if (node.id != CopyPasteMenu::copyId)
+                nodes.push_back(node);
+
+    menu->setNodes(nodes, [this](const juce::String& id, bool)
     {
         menu->hide();
+
+        if (id == CopyPasteMenu::pasteId || id == CopyPasteMenu::pasteWithModulationId)
+        {
+            if (auto callback = onPasteChosen)
+                callback(id == CopyPasteMenu::pasteWithModulationId);
+
+            return;
+        }
 
         if (onTypeChosen)
             onTypeChosen(GeneratorRoster::Type::Overtone);

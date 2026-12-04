@@ -16,7 +16,7 @@ Adds another generator to the patch, up to eight: click the '+' under the last g
 
 ### Advanced
 
-A new generator takes the lowest free number, starts at its defaults and sounds from the next note you play.
+A new generator takes the lowest free number, starts at its defaults and sounds from the next note you play. After copying a generator, the '+' menu also offers Paste and Paste with modulation, which add a new generator holding the copy.
 
 ## Remove Generator {#generator.remove}
 

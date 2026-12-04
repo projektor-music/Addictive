@@ -1721,6 +1721,14 @@ ConfigFactory::ConfigFactory()
                            1, 90, 240,
                            std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
 
+    menuDropdownConfigs.emplace(CardMenuDropdown,
+        MenuDropdownConfig(InsertSlotMenuItem,
+                           WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
+                           FontManager::Main, 13, 1.0f, 3.0f,
+                           WaveformDisplayMenuDropdown_ListBackground, WaveformDisplayMenuDropdown_ListOutline,
+                           1, 90, 240,
+                           std::nullopt, std::nullopt, std::nullopt, MenuDropdown_Padding));
+
     menuDropdownConfigs.emplace(HarmonicEditorMenuDropdown,
         MenuDropdownConfig(InsertSlotMenuItem,
                            WaveformDisplayMenu_Background, WaveformDisplayMenu_Outline, WaveformDisplayMenu_Text,
