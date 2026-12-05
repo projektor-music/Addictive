@@ -671,3 +671,18 @@ A PanelComponent whose header has a close button deletes itself on that click un
 
 ### 2026-12-04 · #dsp,pm,fm,aliasing · src/Generate/Overtone/OvertoneEngine.cpp
 Additive PM scales the phase offset by each harmonic's ratio, so a saw's upper harmonics get huge indices and alias at about -20 dB at every depth; fading each harmonic by its instantaneous-frequency reach brings it to the measurement floor, while AM/RM of two full-band saws alias at about -26 dB from the product alone.
+
+### 2026-12-05 · #dsp,pm,fm,aliasing · src/Generate/Overtone/OvertoneEngine.cpp
+A PM/FM band limit held from the phase offset's largest step silenced the whole note under any bright square or saw modulator, because its edge steps the phase past Nyquist in a single sample; weighing each harmonic by the share of samples that alias keeps the note and still fades a sustained sweep.
+
+### 2026-12-05 · #dsp,pm,fm,reference · src/Mix/MixerEngine.h
+Rendered at C0, Serum 2's PD is PM at 16pi x amount^4, its PD (Self) is one-sample feedback PM at 1.2pi x amount^2, Vital's FM <- Osc is PM at 12pi x amount^2, and Serum 2's FM, FML and FME deviate by an amount not relative to the note, so at C0 they lose all pitch from 20 %.
+
+### 2026-12-05 · #dsp,fm,feedback · src/Mix/MixerEngine.cpp
+True FM feeding itself is the Adler equation: once the deviation passes one fundamental the phase locks to a fixed point and the output is DC, and below that the pitch already falls by sqrt(1 - D^2).
+
+### 2026-12-05 · #dsp,pm,feedback · src/Mix/MixerEngine.cpp
+Feedback PM of a saw depends on its direction: a rising saw reinforces its own slope and turns to noise, while a falling one, like the default saw here, damps it and stays clean until the amount is negated.
+
+### 2026-12-05 · #testing,reference,tooling · TODO.txt
+Spotify's pedalboard renders Serum 2 and Vital headlessly: Serum 2 loads only from its inner Contents/x86_64-win/Serum2.vst3 with plugin_name 'Serum 2', Vital's VST3 state is a VST2 chunk wrapping its JSON preset whose wavetables can be swapped, and Phase Plant exposes only macros and an opaque state, so it cannot be scripted.
