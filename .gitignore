@@ -64,3 +64,15 @@ docs/extra/chatgpt/
 
 # Generated enum name tables (written by scripts/generate_enum_names.py at build time)
 src/Core/Reflection/Generated/
+
+# Kept on this machine only, never pushed: the private scratch list, superseded docs, agent tooling,
+# and leftover mockups, host graphs, the Projucer project and an old findings note.
+TODO.txt
+docs_old/
+.claude/
+.agents/
+skills-lock.json
+/*.png
+/*.filtergraph
+/*.jucer
+/FINDINGS.md
