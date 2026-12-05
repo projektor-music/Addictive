@@ -2420,10 +2420,11 @@ ConfigFactory::ConfigFactory()
                            ChannelStripButton, ChannelStrip_Background, ChannelStrip_Outline, ChannelStrip_Meter,
                            4, 60, 36, 12, 14, 18, 16, 2, 14, 4, 4, 12, 156, 40, 116));
 
+    // The unison popup's six rows of 24 with 2 between, inside 4 of padding, are its 162.
     mixMatrixConfigs.emplace(MixMatrix,
         MixMatrixConfig(MatrixCellField, MatrixCellButton, MixMatrix_ModTint, MixMatrix_OutputTint, MixMatrix_Label,
                         EffectsCanvasMenuDropdown, MixMatrix_Glow, UnisonPopupPanel, UnisonPopupLabel, UnisonPopupField, MatrixDetuneKnob,
-                        0.06f, 0.25f, 4, 36, 0, 16, 38, 2, 2, 1, 18, 150, 112, 4, 24, 2, 46, 6));
+                        0.06f, 0.25f, 4, 36, 0, 16, 38, 2, 2, 1, 18, 150, 162, 4, 24, 2, 46, 6));
 
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,

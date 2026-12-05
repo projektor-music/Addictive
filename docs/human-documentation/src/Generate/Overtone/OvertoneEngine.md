@@ -642,3 +642,8 @@ A per-voice insert computes its response for each voice every chunk, so Hz, keyt
 - Each harmonic now fades by the share of a segment's samples on which the phase offset pushes it past Nyquist, gliding over 2 ms, instead of by the largest step held for 30 ms.
 - The held largest step silenced whole notes under a bright square or saw modulator, whose edge steps the phase past Nyquist in one sample, which the developer heard as gaps and clicks.
 - The segment's steps are sorted with running sums, so a harmonic costs two binary searches instead of a pass over the samples.
+
+## Copy phases (2026-12-05)
+
+- A unison copy rolls its phase from its own draw, hashed from its owner's, so Randomize 0 starts every copy in phase and the developer hears the retrigger they expect.
+- The hash keeps copies off the generator's sequence, so adding unison never changes a later note's draw.

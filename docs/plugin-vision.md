@@ -206,8 +206,13 @@ Two sections stacked vertically:
 - A self cell reaches 1.2π radians on the square of the amount, as Serum 2's PD (Self) was measured to (2026-12-05).
 - A self cell offers PM, AM and RM but not FM, because FM feeding itself stalls into DC, and an older patch's diagonal FM runs as PM (2026-12-05); *rejected:* FM on the diagonal acting as PM feedback, and true FM capped below one fundamental.
 - The second eight columns feed the eight mixer channels, and every slot feeds channel 1 by default.
-- An output cell shows a bipolar level and a unison count from 1 to 16 (raised from 8 on 2026-11-09), default 1, and clicking it opens a popup for detune, blend and spread; *rejected:* no level, unison on the strip, and a taller scrolling matrix.
+- An output cell shows a bipolar level and a unison count from 1 to 16 (raised from 8 on 2026-11-09), default 1, and clicking it opens a popup for detune, spacing, blend, spread and style; *rejected:* no level, unison on the strip, and a taller scrolling matrix.
 - Unison copies render per cell, so each copy re-renders every generator on that slot.
+- Unison has two styles per cell, Standard by default and Tight for the original sound, because the developer liked the original but wanted the default to sound like Serum 2 and Vital (2026-12-05).
+- Both styles pan neighbouring copies hard to opposite sides at Spread 100, as Serum 2 and Vital were measured to (2026-12-05); *rejected:* keeping Tight's flat-left, sharp-right order.
+- Blend runs as in Serum 2 and Vital, 0 the middle copy or pair alone and 100 every copy equal, default 80, in both styles (2026-12-05); *rejected:* the original direction in Tight only, and the original direction in both.
+- Spacing offers Linear, Exponential, Inv. Exponential and Random, from Serum 2's detune modes, because the developer wanted them (2026-12-05); *rejected:* Vital's power curve alone, and Serum 2's even spacing alone.
+- At Randomize 0 every unison copy starts in phase, because the developer expects a retrigger there, and above it each copy rolls its own phase (2026-12-05).
 
 **Mixer strips and the patcher**
 - A strip holds volume, pan, width, mute, solo and a level meter; I15 stands, with no EQ or filter, and volume, pan and width are automatable.

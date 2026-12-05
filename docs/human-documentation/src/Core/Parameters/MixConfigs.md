@@ -5,3 +5,8 @@ The mixer's ids, ranges and defaults in one place: every slot feeds channel 1 by
 ## 2026-12-05 — runningMode
 
 - `runningMode()` is the one place deciding that an FM cell on the diagonal runs as PM, so the engine and the cell's menu cannot disagree.
+
+## Unison style and spacing (2026-12-05)
+
+- `UnisonStyle` and `UnisonSpacing` are their own Enum[64] entries rather than new lanes of `mix_unison`, because a changed stride resets the whole entry on loading an older preset.
+- The Blend default is 80, because Blend now runs the references' way and Vital's default is 80.

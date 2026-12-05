@@ -692,6 +692,19 @@ float OvertoneEngine::phaseRollCycles(const float randomUnit, const float random
     return (randomUnit * 2.0f - 1.0f) * halfWidth;
 }
 
+float OvertoneEngine::copyDraw(const float ownerDraw, const int cell, const int copyIndex) noexcept
+{
+    // SplitMix64's finaliser, so neighbouring copies of one owner land far apart rather than in step.
+    auto z = (juce::uint64) juce::roundToInt(ownerDraw * 16777216.0f)
+             + 0x9E3779B97F4A7C15ull * (juce::uint64) (cell * Constants::maxUnisonCount + copyIndex + 1);
+
+    z = (z ^ (z >> 30)) * 0xBF58476D1CE4E5B9ull;
+    z = (z ^ (z >> 27)) * 0x94D049BB133111EBull;
+    z ^= z >> 31;
+
+    return (float) (z >> 40) / 16777216.0f;
+}
+
 bool OvertoneEngine::chainInputsChanged()
 {
     ChainInputs current;
@@ -871,7 +884,7 @@ void OvertoneEngine::applyCookedArraysToActiveNotes()
         for (int h = 0; h < Constants::harmonicAmount; ++h)
         {
             note.volumes[h] = cookedVolumes[h];
-            note.phases[h]  = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll + note.unisonRotationCycles);
+            note.phases[h]  = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll);
             note.ratios[h]  = cookedRatios[h];
         }
 
@@ -973,7 +986,7 @@ bool OvertoneEngine::refreshVoiceResponse(VoiceHarmonics& note) noexcept
     {
         note.volumes[(size_t) h] = cookedVolumes[(size_t) h] * note.responseGains[(size_t) h];
         note.phases[(size_t) h]  = rotatedPhaseCycles(cookedPhases[(size_t) h], cookedRatios[(size_t) h],
-                                                      note.phaseRoll + note.unisonRotationCycles)
+                                                      note.phaseRoll)
                                        + note.responsePhases[(size_t) h];
     }
 
@@ -1030,8 +1043,7 @@ void OvertoneEngine::moveVoice(const int voice)
             retuneHarmonics(note, tunedFrequencyOf(note));
 }
 
-bool OvertoneEngine::startCopy(const int voice, const int cell, const int copyIndex, const double detuneSemitones,
-                               const float phaseRotationCycles)
+bool OvertoneEngine::startCopy(const int voice, const int cell, const int copyIndex, const double detuneSemitones)
 {
     if (freeCopies.empty())
     {
@@ -1048,11 +1060,10 @@ bool OvertoneEngine::startCopy(const int voice, const int cell, const int copyIn
     note.voiceIndex = voice;
     note.isStarted = true;
     note.unisonDetuneSemitones = detuneSemitones;
-    note.unisonRotationCycles = phaseRotationCycles;
     note.copyTableIndex = copyTableIndexOf(voice, cell, copyIndex);
 
-    // The owner's draw, so a copy adds no draw and a patch's later notes keep theirs.
-    note.randomUnit = voiceHarmonics[(size_t) voice].randomUnit;
+    // Hashed from the owner's draw, so a copy adds no draw and a patch's later notes keep theirs.
+    note.randomUnit = copyDraw(voiceHarmonics[(size_t) voice].randomUnit, cell, copyIndex);
 
     copySlots[(size_t) note.copyTableIndex] = slot;
     initialiseNote(note);
@@ -1136,7 +1147,7 @@ void OvertoneEngine::initialiseNote(VoiceHarmonics& note)
         // already been applied, and what is left for this loop is the one thing that cannot be
         // shared, because it is different for every note by definition.
         note.volumes[h] = cookedVolumes[h];
-        note.phases[h]  = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll + note.unisonRotationCycles);
+        note.phases[h]  = rotatedPhaseCycles(cookedPhases[h], cookedRatios[h], note.phaseRoll);
         note.ratios[h]  = cookedRatios[h];
     }
 

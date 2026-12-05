@@ -1096,6 +1096,14 @@ One entry in `tests/audio/bench_cases.json`: a preset, a note schedule and a dur
 
 A voice's extra harmonic state for one output cell above count 1, drawn from one generator's bounded pool and detuned and panned by its place; `OvertoneEngine::startCopy`.
 
+### Unison style
+
+*(settled 2026-12-05)* — How a unison cell weighs its copies against Blend: Standard fades the middle copy or pair against the rest, and Tight, the original sound, fades each copy by its distance from the middle; `UnisonStyle`.
+
+### Unison spacing
+
+*(settled 2026-12-05)* — How a unison cell places its copies inside the detune range: Linear, Exponential, Inv. Exponential or Random; `UnisonSpacing`.
+
 ### Bin menu
 
 The harmonic editor's right-click menu on a volume or phase bar: Type value, Draw mode, Copy, Paste, and the Clear, Shape, Randomize and Transform folders, where Lower and Higher mean the bars below and above the one right-clicked (2026-12-04).

@@ -31,3 +31,11 @@ Slots in a cycle render one sample at a time, since M4 in `docs/plugin-vision.md
 - PM and FM cells reach their full depth (20 radians, four fundamentals) on the fourth power of the amount, the curve Serum 2's PD was measured to use, chosen by the developer over Vital's square curve at 20 or 38 radians and over the old linear scale.
 - A self cell scales its feedback to 1.2π radians on the square of the amount, as Serum 2's PD (Self) was measured to, because the 20 radians of a cross cell turned feedback into noise from 10 % up.
 - An FM cell on the diagonal runs as PM, since true FM feeding itself stalls into DC once it deviates by more than one fundamental.
+
+## Unison styles, spacing and spread (2026-12-05)
+
+- Copies pan hard left and right alternately up the detune range at Spread 100, because Serum 2 and Vital both do and the old pan by detune position measured 5 to 8 dB narrower.
+- The pan law is equal power at unity in the centre, so widening a unison no longer drops it 3 dB the way the balance law did.
+- Blend now runs as in the references, 0 the middle copy or pair alone and 100 every copy equal, and the developer chose that for both styles over keeping the old direction.
+- Standard weighs the middle copy or pair against the rest, and Tight keeps the old taper by distance from the middle, flipped to the new Blend direction.
+- Spacing's Exponential and Inv. Exponential are the square and the quarter sine Serum 2's Exp and Inv were measured to be, and Random draws from a seeded generator only when chosen, so other spacings leave the sequence alone.

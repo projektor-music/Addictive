@@ -164,14 +164,17 @@ public:
     /** Copy `index` of `count`'s place in -1..1, evenly spaced; 0 for a count of 1. */
     [[nodiscard]] static float unisonPosition(int index, int count) noexcept;
 
-    /** Copy `position`'s gain: its blend-weighted share, normalised so the copies' powers sum to 1; a count of 2 stays equal, having only outer copies. */
-    [[nodiscard]] static float unisonGain(float position, float blendPercent, int count) noexcept;
+    /** Copy `index` of `count`'s place in the detune range, -1..1, under `spacing`; `draw`, 0..1, places it under Random, and an odd count's middle copy stays at 0. */
+    [[nodiscard]] static float unisonDetunePlace(int index, int count, UnisonSpacing spacing, float draw) noexcept;
 
-    /** Copy `position`'s pan in -1..1 at `spreadPercent`. */
-    [[nodiscard]] static float unisonPan(const float position, const float spreadPercent) noexcept
-    {
-        return position * spreadPercent / 100.0f;
-    }
+    /** Copy `index` of `count`'s side, 1 right and -1 left: neighbours in detune order alternate from the flattest on the right, and an odd count's middle copy is 0. */
+    [[nodiscard]] static float unisonSide(int index, int count) noexcept;
+
+    /** Copy `index` of `count`'s gain at `blendPercent` under `style`, normalised so the copies' powers sum to 1. */
+    [[nodiscard]] static float unisonGain(int index, int count, float blendPercent, UnisonStyle style) noexcept;
+
+    /** A copy's left and right gains at `pan`, -1..1: equal power, exactly 1 and 1 in the centre, so a spread never changes loudness. */
+    [[nodiscard]] static std::pair<float, float> unisonPanGains(float pan) noexcept;
 
     /** The depth of a full PM cell between two slots, in radians at the fundamental. */
     static constexpr double pmIndexAtFull = 20.0;
@@ -330,7 +333,10 @@ private:
     int baseSlots = 0xff;
     bool copyInUse = false;
 
-    DomainStateRegistry::Handle cablesHandle, cellModesHandle, unisonHandle;
+    DomainStateRegistry::Handle cablesHandle, cellModesHandle, unisonHandle, unisonStyleHandle, unisonSpacingHandle;
     DomainStateRegistry& domainState;
     double sampleRate = 44100.0;
+
+    // Random spacing's draws, reseeded in prepare() so a render repeats.
+    juce::Random unisonRandom;
 };

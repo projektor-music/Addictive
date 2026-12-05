@@ -182,7 +182,7 @@ public:
     static inline juce::String versionProperty = "version";
 
     /** The current layout version. See versionProperty for when this is bumped. */
-    static constexpr int layoutVersion = 1;
+    static constexpr int layoutVersion = 2;
 
     /** `id` for generator `generator`, 0-based. @see ParameterConfigs::generatorID */
     [[nodiscard]] static juce::String generatorEntryID(const int generator, const juce::String& id)
@@ -1090,6 +1090,10 @@ public:
                                  MixConfigs::cellCount, 1, 0.0f, (float) ModulationMode::RM, alwaysZero });
         declarations.push_back({ ParameterScope::Mix, MixConfigs::unisonID, Kind::Float,
                                  MixConfigs::cellCount, MixConfigs::unisonLaneCount, 0.0f, MixConfigs::unisonLaneMax, soloUnison });
+        declarations.push_back({ ParameterScope::Mix, MixConfigs::unisonStyleID, Kind::Enum,
+                                 MixConfigs::cellCount, 1, 0.0f, (float) UnisonStyle::Tight, alwaysZero });
+        declarations.push_back({ ParameterScope::Mix, MixConfigs::unisonSpacingID, Kind::Enum,
+                                 MixConfigs::cellCount, 1, 0.0f, (float) UnisonSpacing::Random, alwaysZero });
         declarations.push_back({ ParameterScope::Mix, MixConfigs::channelMuteID, Kind::Bool,
                                  Constants::outputBusCount, 1, 0.0f, 1.0f, alwaysFalse });
         declarations.push_back({ ParameterScope::Mix, MixConfigs::channelSoloID, Kind::Bool,

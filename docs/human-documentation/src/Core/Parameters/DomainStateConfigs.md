@@ -329,3 +329,7 @@ sorted, still flat and still neutral -- rather than a shape nobody drew.
 **2026-10-31:** Per-generator entries are declared in one loop, and `generator_roster` and `osc_amp_env` join them for the multi-generator design.
 
 The standard series gain moved from 0.67 to 0.54 because the default saw peaked at +1.85 dB, and the fixed trim on the output was rejected.
+
+## Layout version 2 (2026-12-05)
+
+- The layout version is 2 because unison Blend changed meaning, 0 now being the middle copy alone rather than every copy equal.

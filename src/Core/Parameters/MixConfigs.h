@@ -18,6 +18,12 @@
 /** How a modulation cell moves its destination. */
 enum class ModulationMode { PM, FM, AM, RM };
 
+/** How a unison cell weighs its copies against Blend: Standard fades the middle copy or pair against the rest, Tight fades copies by their distance from the middle. */
+enum class UnisonStyle { Standard, Tight };
+
+/** How a unison cell places its copies between its outermost pair. */
+enum class UnisonSpacing { Linear, Exponential, InverseExponential, Random };
+
 //==============================================================================
 /** The mixer's ids, ranges and defaults. */
 class MixConfigs
@@ -33,6 +39,12 @@ public:
 
     /** Float[64] x stride 4 of unison count, detune cents, blend, spread; written by gm-10. */
     static inline const juce::String unisonID { "mix_unison" };
+
+    /** Enum[64], UnisonStyle per cell, default Standard. */
+    static inline const juce::String unisonStyleID { "mix_unison_style" };
+
+    /** Enum[64], UnisonSpacing per cell, default Linear. */
+    static inline const juce::String unisonSpacingID { "mix_unison_spacing" };
 
     /** Bool[8]. */
     static inline const juce::String channelMuteID { "mix_channel_mute" };
@@ -85,7 +97,7 @@ public:
     /** Lane ranges and defaults; count is 1..16, detune in cents, blend and spread in percent. */
     static constexpr float unisonCountDefault = 1.0f;
     static constexpr float unisonDetuneMax = 100.0f, unisonDetuneDefault = 20.0f;
-    static constexpr float unisonBlendMax = 100.0f, unisonBlendDefault = 0.0f;
+    static constexpr float unisonBlendMax = 100.0f, unisonBlendDefault = 80.0f;
     static constexpr float unisonSpreadMax = 100.0f, unisonSpreadDefault = 50.0f;
 
     /** How many cells the matrix's modulation half holds. */

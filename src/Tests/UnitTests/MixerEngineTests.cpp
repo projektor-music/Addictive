@@ -9,6 +9,8 @@
 #include <JuceHeader.h>
 
 #include <algorithm>
+#include <array>
+#include <cmath>
 
 #include "Core/Parameters/MixConfigs.h"
 #include "Core/Util/Constants.h"
@@ -467,34 +469,130 @@ public:
 
         beginTest("a count of 1 is exactly the base voice");
         {
-            expect(juce::exactlyEqual(MixerEngine::unisonPosition(0, 1), 0.0f));
-            expect(juce::exactlyEqual(MixerEngine::unisonGain(0.0f, 37.0f, 1), 1.0f));
-            expect(juce::exactlyEqual(MixerEngine::unisonPan(0.0f, 50.0f), 0.0f));
+            for (const auto style : { UnisonStyle::Standard, UnisonStyle::Tight })
+                expect(juce::exactlyEqual(MixerEngine::unisonGain(0, 1, 37.0f, style), 1.0f));
+
+            for (const auto spacing : allSpacings)
+                expect(juce::exactlyEqual(MixerEngine::unisonDetunePlace(0, 1, spacing, 0.9f), 0.0f));
+
+            expect(juce::exactlyEqual(MixerEngine::unisonSide(0, 1), 0.0f));
         }
 
-        beginTest("copy powers sum to 1 for every count and blend");
+        beginTest("spacings follow Serum 2's curves and keep the outermost pair at the detune");
         {
-            for (int count = 1; count <= Constants::maxUnisonCount; ++count)
+            for (int count = 2; count <= Constants::maxUnisonCount; ++count)
             {
-                for (const float blend : { 0.0f, 40.0f, 100.0f })
+                for (int index = 0; index < count; ++index)
                 {
-                    float power = 0.0f;
-
-                    for (int index = 0; index < count; ++index)
+                    const float position = MixerEngine::unisonPosition(index, count);
+                    const auto place = [index, count](const UnisonSpacing spacing)
                     {
-                        const float gain = MixerEngine::unisonGain(MixerEngine::unisonPosition(index, count), blend, count);
-                        power += gain * gain;
-                    }
+                        return MixerEngine::unisonDetunePlace(index, count, spacing, 0.5f);
+                    };
 
-                    expectWithinAbsoluteError(power, 1.0f, 1.0e-5f);
+                    expectWithinAbsoluteError(place(UnisonSpacing::Linear), position, 1.0e-6f);
+                    expectWithinAbsoluteError(place(UnisonSpacing::Exponential), position * std::abs(position), 1.0e-6f);
+                    expectWithinAbsoluteError(place(UnisonSpacing::InverseExponential),
+                                              std::sin(position * juce::MathConstants<float>::halfPi), 1.0e-6f);
+                }
+
+                for (const auto spacing : { UnisonSpacing::Linear, UnisonSpacing::Exponential, UnisonSpacing::InverseExponential })
+                {
+                    expectWithinAbsoluteError(MixerEngine::unisonDetunePlace(0, count, spacing, 0.5f), -1.0f, 1.0e-6f);
+                    expectWithinAbsoluteError(MixerEngine::unisonDetunePlace(count - 1, count, spacing, 0.5f), 1.0f, 1.0e-6f);
                 }
             }
         }
 
-        beginTest("blend 100 silences the outermost copies");
+        beginTest("random spacing places a copy anywhere in the range and keeps an odd count's middle on pitch");
+        {
+            expectWithinAbsoluteError(MixerEngine::unisonDetunePlace(0, 4, UnisonSpacing::Random, 0.0f), -1.0f, 1.0e-6f);
+            expectWithinAbsoluteError(MixerEngine::unisonDetunePlace(3, 4, UnisonSpacing::Random, 0.75f), 0.5f, 1.0e-6f);
+            expect(juce::exactlyEqual(MixerEngine::unisonDetunePlace(3, 7, UnisonSpacing::Random, 0.9f), 0.0f));
+        }
+
+        beginTest("copies alternate sides in detune order, mirrored, with an odd count's middle centred");
+        {
+            for (int count = 2; count <= Constants::maxUnisonCount; ++count)
+            {
+                for (int index = 0; index < count; ++index)
+                {
+                    const float side = MixerEngine::unisonSide(index, count);
+                    const bool middle = count % 2 == 1 && index == count / 2;
+
+                    expect(juce::exactlyEqual(std::abs(side), middle ? 0.0f : 1.0f));
+                    expect(juce::exactlyEqual(side, -MixerEngine::unisonSide(count - 1 - index, count)));
+
+                    if (index + 1 < count / 2)
+                        expect(juce::exactlyEqual(side, -MixerEngine::unisonSide(index + 1, count)));
+                }
+
+                expect(juce::exactlyEqual(MixerEngine::unisonSide(0, count), 1.0f), "the flattest copy pans right");
+            }
+        }
+
+        beginTest("the spread law keeps a copy's power and is exactly 1 and 1 in the centre");
+        {
+            const auto centre = MixerEngine::unisonPanGains(0.0f);
+
+            expectWithinAbsoluteError(centre.first, 1.0f, 1.0e-6f);
+            expectWithinAbsoluteError(centre.second, 1.0f, 1.0e-6f);
+            expectWithinAbsoluteError(MixerEngine::unisonPanGains(1.0f).first, 0.0f, 1.0e-6f);
+            expectWithinAbsoluteError(MixerEngine::unisonPanGains(-1.0f).second, 0.0f, 1.0e-6f);
+
+            for (const float pan : { -1.0f, -0.4f, 0.3f, 1.0f })
+            {
+                const auto [left, right] = MixerEngine::unisonPanGains(pan);
+                expectWithinAbsoluteError(left * left + right * right, 2.0f, 1.0e-5f);
+            }
+        }
+
+        beginTest("copy powers sum to 1 for every count, blend and style");
+        {
+            for (const auto style : { UnisonStyle::Standard, UnisonStyle::Tight })
+            {
+                for (int count = 1; count <= Constants::maxUnisonCount; ++count)
+                {
+                    for (const float blend : { 0.0f, 40.0f, 100.0f })
+                    {
+                        float power = 0.0f;
+
+                        for (int index = 0; index < count; ++index)
+                            power += juce::square(MixerEngine::unisonGain(index, count, blend, style));
+
+                        expectWithinAbsoluteError(power, 1.0f, 1.0e-5f);
+                    }
+                }
+            }
+        }
+
+        beginTest("Standard blend 0 sounds only the middle copy or pair, and blend 100 sounds every copy equally");
+        {
+            for (int count = 2; count <= Constants::maxUnisonCount; ++count)
+            {
+                for (int index = 0; index < count; ++index)
+                {
+                    const bool middle = index == count / 2 || (count % 2 == 0 && index == count / 2 - 1);
+                    const float silent = MixerEngine::unisonGain(index, count, 0.0f, UnisonStyle::Standard);
+
+                    expect(middle ? silent > 0.0f : juce::exactlyEqual(silent, 0.0f));
+                    expectWithinAbsoluteError(MixerEngine::unisonGain(index, count, 100.0f, UnisonStyle::Standard),
+                                              1.0f / std::sqrt((float) count), 1.0e-6f);
+                }
+            }
+        }
+
+        beginTest("Tight blend 100 sounds every copy equally, and blend 0 silences the outermost copies");
         {
             for (int count = 3; count <= Constants::maxUnisonCount; ++count)
-                expect(juce::exactlyEqual(MixerEngine::unisonGain(1.0f, 100.0f, count), 0.0f));
+            {
+                expect(juce::exactlyEqual(MixerEngine::unisonGain(0, count, 0.0f, UnisonStyle::Tight), 0.0f));
+                expect(juce::exactlyEqual(MixerEngine::unisonGain(count - 1, count, 0.0f, UnisonStyle::Tight), 0.0f));
+
+                for (int index = 0; index < count; ++index)
+                    expectWithinAbsoluteError(MixerEngine::unisonGain(index, count, 100.0f, UnisonStyle::Tight),
+                                              1.0f / std::sqrt((float) count), 1.0e-6f);
+            }
         }
 
         beginTest("copies replace the cell's base send and pan by their place");
@@ -522,10 +620,10 @@ public:
             fixture.mixer.finishVoice(0, chunk);
             fixture.mixer.writeSegment(fixture.buses, 0, chunk);
 
-            const float expected = 0.5f * MixerEngine::unisonGain(-1.0f, 0.0f, 2);
+            const float expected = 0.5f * MixerEngine::unisonGain(0, 2, 0.0f, UnisonStyle::Standard) * std::sqrt(2.0f);
 
-            expectWithinAbsoluteError(fixture.buses.getSample(0, 3), expected, 1.0e-6f);
-            expect(juce::exactlyEqual(fixture.buses.getSample(1, 3), 0.0f));
+            expectWithinAbsoluteError(fixture.buses.getSample(0, 3), 0.0f, 1.0e-6f);
+            expectWithinAbsoluteError(fixture.buses.getSample(1, 3), expected, 1.0e-6f);
         }
 
         beginTest("voices sum in doubles until the bus");
@@ -553,6 +651,10 @@ public:
 
 private:
     static constexpr int chunk = Constants::modulationChunkSamples;
+
+    static constexpr std::array<UnisonSpacing, 4> allSpacings {
+        UnisonSpacing::Linear, UnisonSpacing::Exponential, UnisonSpacing::InverseExponential, UnisonSpacing::Random
+    };
 
     static double signal(const int sample) { return std::sin(0.1 * sample) * 0.3; }
 

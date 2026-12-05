@@ -115,7 +115,7 @@ void MixMatrixComponent::closeUnison()
 
 void MixMatrixComponent::mouseDown(const juce::MouseEvent& event)
 {
-    if (unisonPopup == nullptr || unisonPopup->getScreenBounds().contains(event.getScreenPosition()))
+    if (unisonPopup == nullptr || unisonPopup->containsScreenPoint(event.getScreenPosition()))
         return;
 
     // The count box that opened it is left to its own click, which toggles the popup shut.

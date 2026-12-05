@@ -285,6 +285,27 @@ public:
                 expectWithinAbsoluteError(both[sample], 2.0f * single[sample], 1.0e-5f);
         }
 
+        beginTest("undetuned copies at random phase 0 start in phase, so four render twice one voice");
+        {
+            BankFixture single;
+            BankFixture stacked;
+            auto& state = stacked.processor.getDomainStateRegistry();
+            const auto unison = state.resolve(MixConfigs::unisonID);
+
+            state.set(unison, 0, 4.0f, MixConfigs::unisonCountLane);
+            state.set(unison, 0, 0.0f, MixConfigs::unisonDetuneLane);
+            state.set(unison, 0, 100.0f, MixConfigs::unisonBlendLane);
+            state.set(unison, 0, 0.0f, MixConfigs::unisonSpreadLane);
+
+            const auto one = single.renderNote(16);
+            const auto four = stacked.renderNote(16);
+
+            expect(peakOf(one) > 0.01f, "nothing rendered");
+
+            for (size_t sample = 0; sample < one.size(); ++sample)
+                expectWithinAbsoluteError(four[sample], 2.0f * one[sample], 1.0e-4f);
+        }
+
         beginTest("a generator added mid-note starts on the next note");
         {
             BankFixture reference;

@@ -342,6 +342,9 @@ public:
     */
     [[nodiscard]] static float phaseRollCycles(float randomUnit, float randomizePercent) noexcept;
 
+    /** Copy `copyIndex` of `cell`'s own draw in 0..1, hashed from its owner's `ownerDraw` so a copy takes nothing from the generator's sequence. */
+    [[nodiscard]] static float copyDraw(float ownerDraw, int cell, int copyIndex) noexcept;
+
     /**
         `sample` shaped by whichever clip is engaged, or returned unchanged when neither is.
 
@@ -380,8 +383,8 @@ public:
     /** Retunes `voice` and its copies after the pool moved it. */
     void moveVoice(int voice);
 
-    /** Starts a copy of `voice` for slot and channel `cell` at `detuneSemitones` and `phaseRotationCycles`; false when the pool is empty. */
-    bool startCopy(int voice, int cell, int copyIndex, double detuneSemitones, float phaseRotationCycles);
+    /** Starts a copy of `voice` for slot and channel `cell` at `detuneSemitones`, with its own phase roll; false when the pool is empty. */
+    bool startCopy(int voice, int cell, int copyIndex, double detuneSemitones);
 
     /** Frees every copy of `voice`. */
     void releaseCopies(int voice);
@@ -463,9 +466,6 @@ private:
 
         /** A unison copy's offset from the tuned pitch, applied after any scale snap; 0 on a base voice. */
         double unisonDetuneSemitones = 0.0;
-
-        /** A unison copy's start rotation in cycles, kept so a cook reaching it keeps it; 0 on a base voice. */
-        float unisonRotationCycles = 0.0f;
 
         /** Where `copySlots` names this copy, or -1 on a base voice. */
         int copyTableIndex = -1;

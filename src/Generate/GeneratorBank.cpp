@@ -19,12 +19,6 @@
 
 //==============================================================================
 
-namespace
-{
-    /** How far each unison copy's start phase turns from the last, in cycles: the golden ratio, deterministic for null tests. */
-    constexpr float unisonRotationCycles = 0.618034f;
-}
-
 GeneratorBank::GeneratorBank(ParameterRegistry& registry, DomainStateRegistry& domainState, ModulationRouter& router,
                              GeneratorRoster& rosterToUse)
     : pool(registry, domainState, router), roster(rosterToUse), mixer(domainState, router)
@@ -84,8 +78,7 @@ void GeneratorBank::voiceStarted(const int voice, const float velocity, int /*co
                 continue;
 
             for (int copy = 0; copy < mixer.unisonCount(voice, cell); ++copy)
-                engines[(size_t) generator]->startCopy(voice, cell, copy, mixer.unisonDetuneSemitones(voice, cell, copy),
-                                                       (float) copy * unisonRotationCycles);
+                engines[(size_t) generator]->startCopy(voice, cell, copy, mixer.unisonDetuneSemitones(voice, cell, copy));
         }
     }
 }

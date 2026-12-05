@@ -20,10 +20,18 @@
 
 //==============================================================================
 
+namespace
+{
+    /** Random spacing's seed, fixed so a null test renders the same copies every run. */
+    constexpr juce::int64 unisonRandomSeed = 0x5EED0;
+}
+
 MixerEngine::MixerEngine(DomainStateRegistry& domainStateReference, ModulationRouter& router)
     : cablesHandle(domainStateReference.resolve(MixConfigs::generatorCablesID)),
       cellModesHandle(domainStateReference.resolve(MixConfigs::cellModeID)),
       unison((size_t) Constants::maxVoices), unisonHandle(domainStateReference.resolve(MixConfigs::unisonID)),
+      unisonStyleHandle(domainStateReference.resolve(MixConfigs::unisonStyleID)),
+      unisonSpacingHandle(domainStateReference.resolve(MixConfigs::unisonSpacingID)),
       domainState(domainStateReference)
 {
     for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
@@ -53,6 +61,7 @@ MixerEngine::MixerEngine(DomainStateRegistry& domainStateReference, ModulationRo
 void MixerEngine::prepare(const double newSampleRate)
 {
     sampleRate = newSampleRate;
+    unisonRandom.setSeed(unisonRandomSeed);
 }
 
 void MixerEngine::beginSegment() noexcept
@@ -198,18 +207,61 @@ float MixerEngine::unisonPosition(const int index, const int count) noexcept
     return count > 1 ? -1.0f + 2.0f * (float) index / (float) (count - 1) : 0.0f;
 }
 
-float MixerEngine::unisonGain(const float position, const float blendPercent, const int count) noexcept
+float MixerEngine::unisonDetunePlace(const int index, const int count, const UnisonSpacing spacing, const float draw) noexcept
 {
-    const float blend = count > 2 ? blendPercent / 100.0f : 0.0f;
+    const float position = unisonPosition(index, count);
+
+    // The curves Serum 2 measured: its Exp is the square and its Inv the quarter sine.
+    switch (spacing)
+    {
+        case UnisonSpacing::Exponential:        return position * std::abs(position);
+        case UnisonSpacing::InverseExponential: return std::sin(position * juce::MathConstants<float>::halfPi);
+        case UnisonSpacing::Random:             return count % 2 == 1 && index == count / 2 ? 0.0f : draw * 2.0f - 1.0f;
+        case UnisonSpacing::Linear:
+        default:                                return position;
+    }
+}
+
+float MixerEngine::unisonSide(const int index, const int count) noexcept
+{
+    const int mirrored = count - 1 - index;
+
+    if (index == mirrored)
+        return 0.0f;
+
+    // Counted from the nearer edge, so the pair at each distance splits across the two sides.
+    const int fromEdge = juce::jmin(index, mirrored);
+    const float flatSide = fromEdge % 2 == 0 ? 1.0f : -1.0f;
+
+    return index < mirrored ? flatSide : -flatSide;
+}
+
+float MixerEngine::unisonGain(const int index, const int count, const float blendPercent, const UnisonStyle style) noexcept
+{
+    const float blend = blendPercent / 100.0f;
+
+    const auto weight = [count, blend, style](const int copy)
+    {
+        if (style == UnisonStyle::Tight)
+            return count > 2 ? 1.0f - (1.0f - blend) * std::abs(unisonPosition(copy, count)) : 1.0f;
+
+        const bool middle = copy == count / 2 || (count % 2 == 0 && copy == count / 2 - 1);
+        return middle ? 1.0f : blend;
+    };
+
     float power = 0.0f;
 
-    for (int index = 0; index < count; ++index)
-    {
-        const float weight = 1.0f - blend * std::abs(unisonPosition(index, count));
-        power += weight * weight;
-    }
+    for (int copy = 0; copy < count; ++copy)
+        power += juce::square(weight(copy));
 
-    return (1.0f - blend * std::abs(position)) / std::sqrt(power);
+    return weight(index) / std::sqrt(power);
+}
+
+std::pair<float, float> MixerEngine::unisonPanGains(const float pan) noexcept
+{
+    const float angle = (1.0f + pan) * juce::MathConstants<float>::pi * 0.25f;
+
+    return { juce::MathConstants<float>::sqrt2 * std::cos(angle), juce::MathConstants<float>::sqrt2 * std::sin(angle) };
 }
 
 bool MixerEngine::isCabledTo(const int generator, const int slot) const noexcept
@@ -306,14 +358,18 @@ void MixerEngine::resetVoice(const int voice) noexcept
         const float detune = domainState.get(unisonHandle, cell, MixConfigs::unisonDetuneLane);
         const float blend = domainState.get(unisonHandle, cell, MixConfigs::unisonBlendLane);
         const float spread = domainState.get(unisonHandle, cell, MixConfigs::unisonSpreadLane);
+        const auto style = (UnisonStyle) std::lround(domainState.get(unisonStyleHandle, cell));
+        const auto spacing = (UnisonSpacing) std::lround(domainState.get(unisonSpacingHandle, cell));
 
         for (int copy = 0; copy < count; ++copy)
         {
-            const float position = unisonPosition(copy, count);
-            const auto [panLeft, panRight] = balanceGains(unisonPan(position, spread));
+            // Drawn only under Random, so another spacing leaves the sequence where it was.
+            const float draw = spacing == UnisonSpacing::Random ? unisonRandom.nextFloat() : 0.0f;
+            const float place = unisonDetunePlace(copy, count, spacing, draw);
+            const auto [panLeft, panRight] = unisonPanGains(unisonSide(copy, count) * spread / 100.0f);
 
-            latched.copies[(size_t) cell][(size_t) copy] = { (double) position * (double) detune / 100.0,
-                                                             unisonGain(position, blend, count), panLeft, panRight };
+            latched.copies[(size_t) cell][(size_t) copy] = { (double) place * (double) detune / 100.0,
+                                                             unisonGain(copy, count, blend, style), panLeft, panRight };
         }
     }
 }
