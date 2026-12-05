@@ -333,6 +333,7 @@ Python 3, run as `python scripts/<name>.py` from the project root.
 | [`launch_host_debug.py`](scripts/launch_host_debug.py) | Builds `Addictive_VST3` (Debug) and opens AudioPluginHost with it loaded. |
 | [`launch_standalone_debug.py`](scripts/launch_standalone_debug.py) | Builds and launches `Addictive_Standalone` (Debug). |
 | [`build_release_vst3.py`](scripts/build_release_vst3.py) | Release build of `Addictive_VST3`, with the bundle placed alone in `VST3 Release/`. |
+| [`build_installer.py`](scripts/build_installer.py) | Release VST3, CLAP and standalone, packaged as this platform's installers in `build/installers/`; GitHub Actions runs it on Windows, macOS and Linux. |
 | [`run_pluginval.py`](scripts/run_pluginval.py) | Release build, then `pluginval` at strictness 5. Needs `pluginval` on PATH. |
 | [`build_debug_tests.py`](scripts/build_debug_tests.py) | Shared helper — builds `Addictive_Tests` (Debug, always reconfigured) and locates the exe. |
 | [`run_unit_tests.py`](scripts/run_unit_tests.py) | Runs the `juce::UnitTest` suites. `--filter <exact suite name>`. |
@@ -362,6 +363,7 @@ Python 3, run as `python scripts/<name>.py` from the project root.
 | claude CLI | `check_warnings.py` | `irm https://claude.ai/install.ps1 \| iex` |
 | pandoc | Required for `build_manual_pdf.py` | [pandoc.org/installing](https://pandoc.org/installing.html) |
 | Typst | Required for `build_manual_pdf.py` | `winget install --id Typst.Typst` |
+| Inno Setup 6 | `build_installer.py` on Windows | `winget install JRSoftware.InnoSetup` |
 
 MinGW is not used — JUCE 8 blocks it on Windows. If clang-tidy errors on MSVC flags, uncomment the
 `--extra-arg=--driver-mode=cl` line in `check_warnings.py`.

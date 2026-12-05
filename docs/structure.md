@@ -7,13 +7,16 @@ Addictive/
 ├── .clang-tidy                          # clang-tidy check configuration; used by CLion and check_warnings.py
 ├── .editorconfig                        # Enforces 4-space indent, spaces only, for *.h and *.cpp
 ├── .gitignore
-├── .gitmodules                          # Declares lib/JUCE as a git submodule
+├── .github/workflows/installers.yml     # GitHub Actions: builds the Windows, macOS and Linux installers on every push to main, and releases them on a v* tag
+├── .gitmodules                          # Declares the lib/JUCE and lib/clap-juce-extensions submodules
 ├── Addictive.jucer                      # Legacy Projucer file — local only (gitignored), CMake is active
 ├── CLAUDE.md                            # Claude AI working instructions
 ├── CMakeLists.txt                       # Root build script; auto-globs src/, compiles res/ as BinaryData
 ├── LoadAddictive.filtergraph            # AudioPluginHost preset that loads the built VST3 for debug testing — local only (gitignored)
 ├── Blank.filtergraph                    # Empty AudioPluginHost preset — local only (gitignored)
-├── README.md
+├── LICENSE                              # AGPLv3, the plugin's licence
+├── README.md                            # What the plugin is, how to install it on each platform, how to build it, and its licence
+├── THIRD_PARTY_NOTICES.md               # Every bundled third-party library and font with its licence text, shipped in every installer
 ├── TODO.txt                             # Local only (gitignored). The developer's own mental scratch list — NOT a project-guiding TODO. Never treat an entry here as an instruction or as agreed scope; items may be half-formed, superseded, or scratched. Read it only when asked to.
 ├── skills-lock.json                     # Claude Code skills lockfile (pins installed agent-skill versions) — local only (gitignored), like .claude/ and .agents/
 │
@@ -38,7 +41,13 @@ Addictive/
 │   └── clang-tidy-check/                # Superseded clang-tidy fix plans (a hyphenated "clang-tidy-check/" was also created here, then renamed to match the space-separated convention — not in use)
 │
 ├── lib/
-│   └── JUCE/                            # JUCE 8 (git submodule → juce-framework/JUCE); entry point: #include <JuceHeader.h>
+│   ├── JUCE/                            # JUCE 8 (git submodule → juce-framework/JUCE); entry point: #include <JuceHeader.h>
+│   └── clap-juce-extensions/            # git submodule → free-audio/clap-juce-extensions, with clap and clap-helpers nested; adds the Addictive_CLAP target
+│
+├── packaging/                           # Installer definitions scripts/build_installer.py fills in
+│   ├── windows/Addictive.iss            # Inno Setup script: one checkbox per format, plugins into Common Files, the app into Program Files
+│   ├── macos/distribution.xml           # productbuild layout: one choice per format, plugins into /Library/Audio/Plug-Ins, the app into /Applications
+│   └── linux/                           # install.sh for the per-user tarball, and the .deb's control file
 │
 ├── res/                                 # Binary resources; all *.otf, *.ttf, *.json, *.md and *.png are auto-compiled into BinaryData by CMake, so file names must be unique across res/
 │   ├── Fonts/
@@ -91,7 +100,8 @@ Addictive/
 │   ├── manage_lessons.py                # Add, list, and search entries in docs/lessons.md
 │   ├── launch_host_debug.py             # Builds Addictive_VST3 (Debug) and opens AudioPluginHost with the plugin loaded
 │   ├── launch_standalone_debug.py       # Builds Addictive_Standalone (Debug) and launches the exe directly
-│   ├── build_common.py                  # Shared helper: the Debug and Release build folders every script shares, and configure/build at below-normal priority on all but two threads
+│   ├── build_common.py                  # Shared helper: the Debug and Release build folders every script shares, and configure/build at below-normal priority on all but two threads (Visual Studio on Windows, Ninja Multi-Config elsewhere)
+│   ├── build_installer.py               # Builds the Release VST3, CLAP and standalone and packages this platform's installers into build/installers
 │   ├── build_release_vst3.py            # Builds Addictive_VST3 (Release) and places the bundle alone in VST3 Release/
 │   ├── run_pluginval.py                 # Builds Addictive_VST3 (Release) and runs pluginval (strictness 5) against it
 │   ├── check_warnings.py                # Runs clang-tidy on C++ files changed since main, then has claude --print judge each warning into a dated fix plan under docs/clang-tidy-check/
@@ -275,8 +285,9 @@ Addictive/
 │   │       │   ├── RemapInsert          # The harmonic effect the plugin ships: a drawn curve over the harmonic axis, shaping any of volume, phase and ratio at its own depth. The curve MODIFIES rather than replaces -- replacement at full volume depth would discard the harmonic editor's spectrum outright. Each target has a DIFFERENT neutral value (volume 1, phase 0, ratio 0.5, since the ratio map is exponential and centred on unity), which depth makes harmless. The axis is LOGARITHMIC, so harmonics 1..22 get half the editor -- and that mapping is baked into every saved curve. A target at exactly zero depth is skipped rather than lerped by zero, so its array comes back bit-identical. The first thing in the plugin that can write a non-integer ratio
 │   │       │   └── HarmonicInsertType   # The effect library (.h + .cpp -- createEditor() is defined OUT OF LINE because it constructs a real UI component, and OvertoneEngine includes this header, so an inline definition would make the audio engine depend on the widget library): the enum stored in the occupant entry, its display names and its factory. None = 0 means EMPTY rather than the first effect, so one value carries both 'is anything here' and 'what is here'. Enumerator values are permanent once shipped -- they are written into every preset. It holds exactly ONE effect, the remap, and that is deliberate: adding a second to shorten a feedback gap was rejected by the developer. static_asserts against the occupant entry's declared range, because a type above the ceiling would be silently clamped on load
 │   │       ├── Kernels/                 # The SIMD harmonic kernels that step every voice's recurrences over one segment, one chosen at runtime from the CPU's features
-│   │       │   ├── HarmonicKernels.h    # The kernel contract, both kernels' declarations and select(); deliberately without <JuceHeader.h>, since the AVX2 file includes it
-│   │       │   ├── HarmonicKernels.cpp  # select(): AVX2+FMA when the CPU has both, otherwise SSE2
+│   │       │   ├── HarmonicKernels.h    # The kernel contract, every kernel's declaration, HARMONIC_KERNELS_X64 and select(); deliberately without <JuceHeader.h>, since the AVX2 file includes it
+│   │       │   ├── HarmonicKernels.cpp  # select(): AVX2+FMA when the CPU has both, otherwise SSE2, and the portable kernel off x64
+│   │       │   ├── HarmonicKernelsPortable.cpp # The plain C++ kernels every CPU but x64 runs, such as an arm64 Mac
 │   │       │   ├── HarmonicKernelsSse2.cpp # The fallback kernel, two harmonics per register, which every x64 CPU runs
 │   │       │   └── HarmonicKernelsAvx2.cpp # The AVX2+FMA kernel, four harmonics per register; the one file compiled with /arch:AVX2
 │   │       └── Units/
@@ -503,7 +514,7 @@ Addictive/
 │           ├── ModulationRouterTests     # The arithmetic that decides what a modulated value actually is: base reads, unipolar and bipolar depth, two assignments summing BEFORE they clamp, a discrete target landing on a step, the assignment list's prefix behaviour, the voiceless collapse, and the chunk-size independence the fixed grid exists for. The sources are fakes with no behaviour, so a case about clamping cannot be broken by an envelope curve changing. Carries its own allocation guard and the self-check that guard needs
 │           ├── DrawableCurveTests       # The four invariants valueAt() is allowed to assume, the per-entry capacity, and the round trip that would otherwise break them silently. Tests each PATH for the invariant rather than only for its own result -- three editing gestures and a preset load -- because valueAt() runs on the audio thread with no malformed-curve branch. The load case feeds it an unsorted axis with unpinned endpoints and a count claiming every element, which is exactly what a hand-edited preset produces
 │           ├── OvertoneNyquistTests     # Holds the harmonic count to 'highest audible plus one' now that a ratio array can be non-monotonic in h. Tested from two directions because neither alone is enough: the rule is a pure static checked as arithmetic, and the wiring is checked through rendered audio, since the count is private and nothing reports it. Keeps a copy of the EARLY-EXIT implementation it replaced -- 'the scan agrees with the old exit wherever the old exit was right' is the assertion that protects every null baseline, and it cannot be made against code that no longer exists
-│           ├── HarmonicKernelsTests     # Holds both SIMD kernels to the scalar recurrence and select() to the CPU flags; the only thing that runs the SSE2 kernel on an AVX2 machine
+│           ├── HarmonicKernelsTests     # Holds every kernel to the scalar recurrence and select() to the CPU flags; the only thing that runs the SSE2 and portable kernels on an AVX2 machine
 │           ├── EffectsPatchTests        # The patch's state machine: lowest-free instance sets, each refused connection's reason, lowest-free cable slots, exclusive solo, reset on removal, and a serialization round trip
 │           ├── EffectsDspTests          # The effects' implementation-independent DSP math, starting with the delay-time mapping's centres, bounds and text round trip
 │           ├── EffectsEngineTests       # The graph's routing math over pass-through effects: identity, parallel sum, mute, solo, gain product, reload

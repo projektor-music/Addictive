@@ -1,0 +1,12 @@
+Package: addictive
+Version: @VERSION@
+Section: sound
+Priority: optional
+Architecture: amd64
+Maintainer: Projektor <125283582+projektor-music@users.noreply.github.com>
+Homepage: https://github.com/projektor-music/Addictive
+Depends: libc6 (>= 2.35), libasound2 | libasound2t64, libfreetype6, libfontconfig1
+Description: Additive synthesizer plugin (VST3, CLAP and standalone)
+ Addictive is an additive synthesizer; this package installs the VST3 into
+ /usr/lib/vst3, the CLAP into /usr/lib/clap and the standalone app as
+ /usr/bin/addictive.

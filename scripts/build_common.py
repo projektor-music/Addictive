@@ -8,14 +8,22 @@ whole project that another script's folder already compiled.
 
 import glob
 import os
+import re
 import shutil
 import subprocess
 import sys
 from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).parent.parent
-DEBUG_BUILD_DIR = PROJECT_ROOT / 'cmake-build-debug-visual-studio'
-RELEASE_BUILD_DIR = PROJECT_ROOT / 'cmake-build-release-visual-studio'
+
+# Visual Studio on Windows; Ninja Multi-Config on macOS and Linux, which keeps the same Release/ artefact folders.
+ON_WINDOWS = sys.platform == 'win32'
+GENERATOR = 'Visual Studio 17 2022' if ON_WINDOWS else 'Ninja Multi-Config'
+DEBUG_BUILD_DIR = PROJECT_ROOT / ('cmake-build-debug-visual-studio' if ON_WINDOWS else 'cmake-build-debug-ninja')
+RELEASE_BUILD_DIR = PROJECT_ROOT / ('cmake-build-release-visual-studio' if ON_WINDOWS else 'cmake-build-release-ninja')
+
+# A compiler or linker error line from MSVC, GCC, Clang or CMake, which GitHub Actions is shown as an annotation.
+ERROR_LINE = re.compile(r': (fatal )?error\b|undefined reference|^ld: |CMake Error', re.IGNORECASE)
 
 # Two hardware threads stay free for the rest of the machine while a build runs.
 COMPILER_THREADS = max(1, (os.cpu_count() or 4) - 2)
@@ -34,17 +42,36 @@ def find_cmake() -> str:
 
 def _run_below_normal(command: list) -> int:
     """Runs `command` at below-normal priority, which every compiler process it starts inherits,
-    so the desktop keeps the CPU whenever it asks for it."""
-    flags = subprocess.BELOW_NORMAL_PRIORITY_CLASS if sys.platform == 'win32' else 0
-    return subprocess.run(command, creationflags=flags).returncode
+    so the desktop keeps the CPU whenever it asks for it; on GitHub Actions its first ten error lines
+    also become annotations, which anyone can read without the run's log."""
+    options = {'creationflags': subprocess.BELOW_NORMAL_PRIORITY_CLASS} if ON_WINDOWS else {'preexec_fn': lambda: os.nice(10)}
+
+    if not os.environ.get('GITHUB_ACTIONS'):
+        return subprocess.run(command, **options).returncode
+
+    process = subprocess.Popen(command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, errors='replace', **options)
+    errors = []
+
+    for line in process.stdout:
+        sys.stdout.write(line)
+        if ERROR_LINE.search(line) and len(errors) < 10 and line.strip() not in errors:
+            errors.append(line.strip())
+
+    code = process.wait()
+
+    if code != 0:
+        for error in errors:
+            print('::error::' + error.replace('%', '%25').replace('\r', '%0D').replace('\n', '%0A'), flush=True)
+
+    return code
 
 
-def configure(build_dir: Path) -> None:
-    """Configures `build_dir`, passing the generator only when the folder has never been configured,
-    so a folder CLion configured keeps its cached generator settings."""
-    command = [find_cmake(), '-S', str(PROJECT_ROOT), '-B', str(build_dir)]
+def configure(build_dir: Path, extra_arguments: tuple = ()) -> None:
+    """Configures `build_dir` with `extra_arguments` (such as -D options), passing the generator only
+    when the folder has never been configured, so a folder CLion configured keeps its cached generator settings."""
+    command = [find_cmake(), '-S', str(PROJECT_ROOT), '-B', str(build_dir), *extra_arguments]
     if not (build_dir / 'CMakeCache.txt').exists():
-        command[1:1] = ['-G', 'Visual Studio 17 2022']
+        command[1:1] = ['-G', GENERATOR]
     if _run_below_normal(command) != 0:
         sys.exit('Configure failed')
 
@@ -54,9 +81,14 @@ def build(build_dir: Path, target: str, config: str) -> None:
     if not (build_dir / 'CMakeCache.txt').exists():
         configure(build_dir)
 
+    command = [find_cmake(), '--build', str(build_dir), '--target', target, '--config', config]
+
     # One project at a time, each compiling on COMPILER_THREADS cores, in MSBuild's own process so
     # no worker left over from an earlier normal-priority build does the compiling.
-    command = [find_cmake(), '--build', str(build_dir), '--target', target, '--config', config, '--',
-               '/m:1', '/nr:false', f'/p:CL_MPCount={COMPILER_THREADS}']
+    if ON_WINDOWS:
+        command += ['--', '/m:1', '/nr:false', f'/p:CL_MPCount={COMPILER_THREADS}']
+    else:
+        command += ['--parallel', str(COMPILER_THREADS)]
+
     if _run_below_normal(command) != 0:
         sys.exit('Build failed')
