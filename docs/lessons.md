@@ -692,3 +692,12 @@ Rendered as sines at C7, Serum 2 and Vital both pan unison voices hard left and 
 
 ### 2026-12-05 · #testing,reference,tooling · src/Mix/MixerEngine.cpp
 Serum 2's VST3 state is an XferJson header and zstd-compressed CBOR holding only non-default values, so hidden settings such as kParamDetuneMode (Linear, Super, Exp as t squared, Inv as sin(pi t / 2), Random per note) can be injected under Oscillator0's plainParams.
+
+### 2026-12-05 · #git,history · .gitignore
+GitHub's main held an unrelated Projucer-era history with VST_SDK, Builds/ and JuceLibraryCode/, while the CMake-era repo never tracked VST_SDK at all; both histories are bundled in Addictive-backups beside the project.
+
+### 2026-12-05 · #git,history,tooling · .gitignore
+git filter-repo resets the working tree to the rewritten tip, so a file being dropped from history is deleted from disk unless a commit untracks and gitignores it first, and the commit map in .git/filter-repo/commit-map rewrites the hashes the docs cite.
+
+### 2026-12-05 · #build,macos,cpp · src/Core/Reflection/FieldCodec.h
+Apple's libc++ has no floating-point std::from_chars and gates to_chars at macOS 13.3, so a macOS 11 build needs a fallback wherever floats are formatted or parsed with charconv.
