@@ -476,8 +476,8 @@ private:
         /** The last phase offset a modulated segment received, so the next segment's first step is measured too. */
         double lastPhaseOffset = 0.0;
 
-        /** The largest per-sample step of the phase offset lately, in cycles, held so the PM/FM band limit does not flutter. */
-        double heldPhaseDeviation = 0.0;
+        /** Each harmonic's PM/FM band-limit gain, 0..1, as the modulated render last smoothed it. */
+        std::array<float, Constants::harmonicAmount> bandLimitGains {};
 
         /**
             The last output level this voice converted, in decibels, and the gain it converted to.
@@ -609,8 +609,8 @@ private:
     /**
         Renders `note` through the modulated kernel from its phase accumulators, which hold its unmodulated path.
 
-        Fades out every harmonic whose instantaneous frequency the offset could push past Nyquist, so PM and FM
-        lose brightness as they deepen instead of folding the top harmonics back as noise.
+        Fades each harmonic by the share of the segment's samples on which the offset pushes it past Nyquist, so a
+        sustained sweep loses its top harmonics while a one-sample jump, as at a square's edge, keeps the note.
     */
     void renderModulatedHarmonics(VoiceHarmonics& note, const double* phaseOffset, double* output, int numSamples, int samplesBehind);
 
@@ -1007,6 +1007,11 @@ private:
     // Scratch for one modulated render.
     std::array<double, Constants::harmonicAmount> modulatedPhases {};
     std::array<double, Constants::harmonicAmount> modulatedIncrements {};
+    std::array<double, Constants::modulationChunkSamples> modulatedSteps {};
+    std::array<double, Constants::modulationChunkSamples + 1> modulatedStepSums {};
+
+    // How far a band-limit gain glides toward its target over a segment of N samples, filled in prepareToPlay().
+    std::array<double, Constants::modulationChunkSamples + 1> bandLimitGlides {};
     HarmonicKernels::ModulatedFunction modulatedKernel = HarmonicKernels::renderModulatedSse2;
 
     // Base voices at their pool index, then the copies past them.

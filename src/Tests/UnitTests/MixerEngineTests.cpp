@@ -259,7 +259,7 @@ public:
         beginTest("self-feedback PM of a sine at index 1 turns saw-like");
         {
             Fixture fixture;
-            fixture.setCell(0, 0, ModulationMode::PM, 5.0f);
+            fixture.setCell(0, 0, ModulationMode::PM, (float) (100.0 / std::sqrt(MixerEngine::feedbackIndexAtFull)));
 
             const auto render = HarmonicKernels::selectModulated();
             const float volume = 1.0f, ratio = 1.0f;
@@ -343,10 +343,45 @@ public:
             }
         }
 
-        beginTest("PM offsets scale to the index and FM advances by the fundamental");
+        beginTest("PM and FM reach their full depth on a quartic curve, and a self cell its own on a square curve");
         {
-            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 1.0), 20.0 / juce::MathConstants<double>::twoPi, 1.0e-12);
+            constexpr double twoPi = juce::MathConstants<double>::twoPi;
+
+            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 1.0), 20.0 / twoPi, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 0.5), 20.0 / 16.0 / twoPi, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, -0.5), -20.0 / 16.0 / twoPi, 1.0e-12);
             expectWithinAbsoluteError(MixerEngine::fmAdvanceCycles(1.0, 1.0, 441.0, 44100.0), 0.04, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::fmAdvanceCycles(1.0, -0.5, 441.0, 44100.0), -0.04 / 16.0, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::feedbackOffsetCycles(1.0, 1.0), 0.6, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::feedbackOffsetCycles(1.0, -0.5), -0.15, 1.0e-12);
+        }
+
+        beginTest("an FM cell on the diagonal runs as PM feedback, since FM feeding itself stalls into DC");
+        {
+            constexpr int slots = Constants::matrixSlotCount;
+
+            expect(MixConfigs::runningMode(0, ModulationMode::FM) == ModulationMode::PM);
+            expect(MixConfigs::runningMode(3 * slots + 3, ModulationMode::FM) == ModulationMode::PM);
+            expect(MixConfigs::runningMode(1 * slots + 0, ModulationMode::FM) == ModulationMode::FM);
+            expect(MixConfigs::runningMode(0, ModulationMode::AM) == ModulationMode::AM);
+
+            Fixture fixture;
+            fixture.setCell(0, 0, ModulationMode::FM, 100.0f);
+            fixture.mixer.beginSegment();
+            fixture.mixer.beginVoice(0, 441.0);
+            fixture.mixer.beginSlotWalk(chunk);
+
+            double last = 0.0;
+
+            for (int s = 0; s < chunk; ++s)
+            {
+                last = *fixture.mixer.beginSlotSample(0, 0, s);
+                fixture.mixer.addToSlotSample(0, s, 1.0);
+                fixture.mixer.finishSlotSample(0, 0, s);
+            }
+
+            // PM feedback holds at the full self depth of a constant 1; an FM integral would keep climbing.
+            expectWithinAbsoluteError(last, MixerEngine::feedbackOffsetCycles(1.0, 1.0), 1.0e-12);
         }
 
         beginTest("a slot walk orders sources first, and FM's integral grows and resets at voice start");

@@ -292,6 +292,10 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 *(mixer modulation modes, not yet built)* — The four osc→osc audio-rate modulation modes. Note **PM (phase modulation) is the "classic FM" sound** producers know from DX7/Operator/Sytrus/FM8; **FM here means true/linear (through-zero) FM** — both ship as distinct, clearly-labeled modes, never one hidden inside the other. FM/PM intrinsically need an oscillator destination, so a standalone mixer offers only AM/RM (see **Severable cross-link**). See Mixer M2.
 
+### Self cell
+
+*(mixer, settled 2026-12-05)* — A matrix modulation cell on the diagonal, whose slot modulates itself through one-sample feedback; it offers PM, AM and RM, runs a stored FM as PM, and is unrelated to the **Self-reference cell**.
+
 ### Randomize vs. Vary
 
 *(randomization, not yet built)* — The two "reach" modes of the randomize feature: **Randomize** draws each unlocked parameter fresh from its full range ("surprise me"); **Vary** nudges each a bounded distance from its current value ("explore around this"). Both are invoked from the preset-browser menu and use a "don't close on select" menu item for rapid re-firing. See `docs/plugin-vision.md` §11 (R4).

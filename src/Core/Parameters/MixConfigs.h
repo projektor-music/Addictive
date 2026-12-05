@@ -59,6 +59,14 @@ public:
     /** Percent, 0 mono to 200, default 100. */
     [[nodiscard]] static juce::String channelWidthID(const int channel) { return channelID(channel, "width"); }
 
+    /** The mode `cell` runs in: an FM cell on the diagonal runs as PM, since FM feeding itself stalls into DC. */
+    [[nodiscard]] static ModulationMode runningMode(const int cell, const ModulationMode stored) noexcept
+    {
+        const bool self = cell / Constants::matrixSlotCount == cell % Constants::matrixSlotCount;
+
+        return self && stored == ModulationMode::FM ? ModulationMode::PM : stored;
+    }
+
     /** What a matrix slot is called, 0-based. */
     [[nodiscard]] static juce::String slotName(const int slot) { return "M" + juce::String(slot + 1); }
 

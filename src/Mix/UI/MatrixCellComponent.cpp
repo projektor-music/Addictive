@@ -34,7 +34,7 @@ namespace
     /** Divides the watcher's tick, as a toggle's watch does. */
     constexpr int watchRateDivisor = 4;
 
-    /** The modes a cell's menu offers, in the order the mode enum keeps. */
+    /** Every mode a cell's menu can offer, in the order the mode enum keeps. */
     constexpr std::array runningModes { ModulationMode::PM, ModulationMode::FM, ModulationMode::AM, ModulationMode::RM };
 
     juce::String nameOf(const ModulationMode mode)
@@ -152,7 +152,7 @@ float MatrixCellComponent::getResetDefault() const
 
 void MatrixCellComponent::refreshMode()
 {
-    secondary->setLabel(nameOf((ModulationMode) std::lround(domainState.get(modeHandle, cell))));
+    secondary->setLabel(nameOf(MixConfigs::runningMode(cell, (ModulationMode) std::lround(domainState.get(modeHandle, cell)))));
 }
 
 void MatrixCellComponent::refreshCount()
@@ -199,6 +199,9 @@ void MatrixCellComponent::openSecondary()
 
     for (const auto mode : runningModes)
     {
+        if (MixConfigs::runningMode(cell, mode) != mode)
+            continue;
+
         MenuNode node;
         node.label = nameOf(mode);
         node.id = juce::String((int) mode);

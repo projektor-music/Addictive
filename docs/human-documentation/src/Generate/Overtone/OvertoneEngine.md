@@ -636,3 +636,9 @@ On 2026-10-06 `readSample()` became `renderSegment()`, which renders each voice 
 ## Per-voice stage (2026-11-01)
 
 A per-voice insert computes its response for each voice every chunk, so Hz, keytrack and per-note envelopes work; the shared cook with a harmonic-index cutoff was rejected because it steps at block rate and offers only full keytrack.
+
+## 2026-12-05 — the PM/FM band limit counts aliasing samples
+
+- Each harmonic now fades by the share of a segment's samples on which the phase offset pushes it past Nyquist, gliding over 2 ms, instead of by the largest step held for 30 ms.
+- The held largest step silenced whole notes under a bright square or saw modulator, whose edge steps the phase past Nyquist in one sample, which the developer heard as gaps and clicks.
+- The segment's steps are sorted with running sums, so a harmonic costs two binary searches instead of a pass over the samples.

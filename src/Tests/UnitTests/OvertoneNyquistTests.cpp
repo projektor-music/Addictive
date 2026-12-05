@@ -10,6 +10,11 @@
 
 #include <JuceHeader.h>
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <vector>
+
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Util/Constants.h"
@@ -205,6 +210,24 @@ public:
             expectEquals(block.getMagnitude(0, block.getNumSamples()), 0.0f,
                          "a voice with nothing below Nyquist must be silent");
         }
+
+        beginTest("a phase offset jumping at a square's edges never silences the note");
+        {
+            // The reported gap: a bright square modulating by PM steps the offset past Nyquist in one
+            // sample per edge, and a fade held from that one step muted the whole note between edges.
+            constexpr int halfPeriod = 674;
+            const auto peaks = renderModulatedSine([](const int n) { return (n / halfPeriod) % 2 == 0 ? 0.0 : 0.8; },
+                                                   halfPeriod / 2);
+
+            expectGreaterThan(*std::min_element(peaks.begin(), peaks.end()), 0.5);
+        }
+
+        beginTest("a harmonic that would alias on every sample fades out");
+        {
+            const auto peaks = renderModulatedSine([](const int n) { return 0.7 * (double) n; }, 512);
+
+            expectLessThan(peaks.back(), 0.01);
+        }
     }
 
 private:
@@ -241,6 +264,59 @@ private:
         }
 
         return count;
+    }
+
+    /**
+        A unit sine at A4 rendered through the modulated kernel under `offsetAt(sample)`, in cycles, for 400 segments.
+
+        @return the peak of every window of `window` samples.
+    */
+    template <typename Offset>
+    static std::vector<double> renderModulatedSine(Offset&& offsetAt, const int window)
+    {
+        constexpr int chunk = Constants::modulationChunkSamples;
+
+        AddictiveAudioProcessor processor;
+        auto& domainState = processor.getDomainStateRegistry();
+        const auto volumeHandle = domainState.resolve(DomainStateConfigs::harmonicVolumeID);
+
+        for (int element = 0; element < Constants::harmonicAmount; ++element)
+            domainState.set(volumeHandle, element, element == 0 ? 1.0f : 0.0f);
+
+        TestVoiceRig rig(processor.getParameterRegistry(), domainState, processor.getModulationRouter());
+        rig.prepareToPlay(44100.0, 512, Constants::maxVoices);
+
+        juce::AudioBuffer<float> block;
+        render(rig, block, 69);
+
+        std::array<float, chunk> gains {};
+        std::array<double, chunk> offset {}, output {};
+        gains.fill(1.0f);
+
+        std::vector<double> peaks;
+        double peak = 0.0;
+
+        for (int n = 0; n < 400 * chunk; n += chunk)
+        {
+            for (int s = 0; s < chunk; ++s)
+                offset[(size_t) s] = offsetAt(n + s);
+
+            rig.getEngine().beginSegment();
+            rig.getEngine().renderVoice(0, gains.data(), offset.data(), output.data(), chunk);
+
+            for (int s = 0; s < chunk; ++s)
+            {
+                peak = std::max(peak, std::abs(output[(size_t) s]));
+
+                if ((n + s + 1) % window == 0)
+                {
+                    peaks.push_back(peak);
+                    peak = 0.0;
+                }
+            }
+        }
+
+        return peaks;
     }
 
     /** Renders one block with a note-on at sample 0, which is the path a host takes. */

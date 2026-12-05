@@ -63,7 +63,7 @@ void MixerEngine::beginSegment() noexcept
         cables[(size_t) generator] = (juce::uint8) std::lround(domainState.get(cablesHandle, generator));
 
     for (int cell = 0; cell < MixConfigs::cellCount; ++cell)
-        cellModes[(size_t) cell] = (ModulationMode) std::lround(domainState.get(cellModesHandle, cell));
+        cellModes[(size_t) cell] = MixConfigs::runningMode(cell, (ModulationMode) std::lround(domainState.get(cellModesHandle, cell)));
 
     bool anySolo = false;
 
@@ -107,7 +107,9 @@ double MixerEngine::phaseOffsetAt(const int voice, const int slot, const int s, 
 
         found = true;
 
-        if (cell.mode == ModulationMode::PM)
+        if (cell.mode == ModulationMode::PM && cell.source == cell.destination)
+            sum += feedbackOffsetCycles(modulator, cell.depth);
+        else if (cell.mode == ModulationMode::PM)
             sum += pmOffsetCycles(modulator, cell.depth);
         else
             integral += fmAdvanceCycles(modulator, cell.depth, voiceFundamentalHz, sampleRate);

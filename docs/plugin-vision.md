@@ -202,6 +202,9 @@ Two sections stacked vertically:
 - A modulation cell holds a mode dropdown and an amount; FM and PM move each partial by its own ratio, the same time-shift rule `OvertoneEngine::rotatedPhaseCycles` states.
 - A full PM cell is 20 radians and a full FM cell deviates by four fundamentals, because 5 radians at 100% sounded like half of Serum 2's range and the developer wants large ranges (2026-11-09); *rejected:* 2x to match Serum 2, 8x, and a ±400% amount on the old scale.
 - Self-modulation stays feedback through a one-sample delay with the DX7 two-sample average (M4), so a sine modulating itself sounds unlike a second identical sine modulating it.
+- PM and FM reach their full depth on the fourth power of the amount, the curve Serum 2's PD was measured to use at C0 (2026-12-05); *rejected:* Vital's square curve at 20 radians, Vital's square curve at its own 38 radians, and the linear scale.
+- A self cell reaches 1.2π radians on the square of the amount, as Serum 2's PD (Self) was measured to (2026-12-05).
+- A self cell offers PM, AM and RM but not FM, because FM feeding itself stalls into DC, and an older patch's diagonal FM runs as PM (2026-12-05); *rejected:* FM on the diagonal acting as PM feedback, and true FM capped below one fundamental.
 - The second eight columns feed the eight mixer channels, and every slot feeds channel 1 by default.
 - An output cell shows a bipolar level and a unison count from 1 to 16 (raised from 8 on 2026-11-09), default 1, and clicking it opens a popup for detune, blend and spread; *rejected:* no level, unison on the strip, and a taller scrolling matrix.
 - Unison copies render per cell, so each copy re-renders every generator on that slot.

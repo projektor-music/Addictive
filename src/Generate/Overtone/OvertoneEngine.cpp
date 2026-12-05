@@ -39,12 +39,11 @@ static constexpr juce::int64 phaseRandomSeed = 0xADD1C7;
 
 static_assert(Constants::modulationChunkSamples <= HarmonicKernels::maxSamples);
 
-// The PM/FM band limit: a harmonic fades over at most the last tenth of the band below Nyquist, and the
-// deviation it is measured against releases over 30 ms, long enough to ride out one cycle of any
-// audio-rate modulator without the high harmonics pumping at the modulator's frequency.
+// The PM/FM band limit: a harmonic fades over at most the last tenth of the band below Nyquist, and its
+// gain glides over 2 ms, short enough to follow an audio-rate sweep and long enough not to click.
 static constexpr double nyquistCycles = 0.5;
 static constexpr double bandLimitFadeCycles = 0.05;
-static constexpr double deviationReleaseSeconds = 0.03;
+static constexpr double bandLimitGlideSeconds = 0.002;
 
 OvertoneEngine::OvertoneEngine(const int generatorIndex, VoicePool& voicePool,
                                ParameterRegistry& registryReference,
@@ -133,6 +132,10 @@ void OvertoneEngine::prepareToPlay(double sampleRate, int /*samplesPerBlock*/, i
     this->sampleRate = sampleRate;
     harmonicKernel = HarmonicKernels::select().render;
     modulatedKernel = HarmonicKernels::selectModulated();
+
+    for (int samples = 1; samples <= Constants::modulationChunkSamples; ++samples)
+        bandLimitGlides[(size_t) samples] = 1.0 - std::exp(-(double) samples / (bandLimitGlideSeconds * sampleRate));
+
     baseVoiceCount = maxNotes;
     voiceHarmonics.assign((size_t) (maxNotes + Constants::unisonCopyPool), VoiceHarmonics{});
 
@@ -1248,20 +1251,32 @@ void OvertoneEngine::renderModulatedHarmonics(VoiceHarmonics& note, const double
 
     bool stillPending = false;
 
-    // The kernel adds ratio * offset to every harmonic, so a harmonic's instantaneous frequency can
-    // reach its own increment plus ratio times the offset's largest step. Anything that can cross
-    // Nyquist aliases, which a saw under PM turns into broadband noise, so those harmonics are faded.
+    // The kernel adds ratio * offset to every harmonic, so a harmonic steps by its own increment plus
+    // ratio times the offset's step, and aliases on every sample where that passes Nyquist. A harmonic
+    // is weighed by how many samples do, not by the largest step: the largest step of a bright square
+    // is one sample at each edge, and fading by it silenced the whole note between the edges.
+    jassert(numSamples > 0 && numSamples <= Constants::modulationChunkSamples);
+
     if (! note.modulatedLastSegment)
         note.lastPhaseOffset = phaseOffset[0];
 
-    double deviation = std::abs(phaseOffset[0] - note.lastPhaseOffset);
+    // Sorted, with running sums, so a harmonic's share of passing samples is two searches rather than a pass.
+    auto* const steps = modulatedSteps.data();
 
-    for (int s = 1; s < numSamples; ++s)
-        deviation = std::max(deviation, std::abs(phaseOffset[s] - phaseOffset[s - 1]));
+    for (int s = 0; s < numSamples; ++s)
+        steps[s] = std::abs(phaseOffset[s] - (s == 0 ? note.lastPhaseOffset : phaseOffset[s - 1]));
 
-    const double release = std::exp(-(double) numSamples / (deviationReleaseSeconds * sampleRate));
-    note.heldPhaseDeviation = std::max(deviation, note.heldPhaseDeviation * release);
+    std::sort(steps, steps + numSamples);
+
+    for (int s = 0; s < numSamples; ++s)
+        modulatedStepSums[(size_t) s + 1] = modulatedStepSums[(size_t) s] + steps[s];
+
+    const double smallestStep = steps[0], largestStep = steps[numSamples - 1];
+
     note.lastPhaseOffset = phaseOffset[numSamples - 1];
+
+    // A note entering the modulated path takes its gains as measured, since the last ones are stale.
+    const double glide = note.modulatedLastSegment ? bandLimitGlides[(size_t) numSamples] : 1.0;
 
     for (int h = 0; h < note.activeHarmonicCount; ++h)
     {
@@ -1270,9 +1285,30 @@ void OvertoneEngine::renderModulatedHarmonics(VoiceHarmonics& note, const double
 
         // The fade never starts below the harmonic's own frequency, so a harmonic just under Nyquist
         // keeps its full volume while the offset stands still.
-        const double reach = std::abs(increment) + std::abs((double) note.ratios[h]) * note.heldPhaseDeviation;
-        const double headroom = juce::jlimit(1.0e-9, bandLimitFadeCycles, nyquistCycles - std::abs(increment));
-        const auto bandLimit = (float) juce::jlimit(0.0, 1.0, (nyquistCycles - reach) / headroom);
+        const double room = nyquistCycles - std::abs(increment);
+        const double headroom = juce::jlimit(1.0e-9, bandLimitFadeCycles, room);
+        const double ratio = std::abs((double) note.ratios[h]);
+        double passing = 1.0;
+
+        // Only a harmonic whose limit falls between the segment's smallest and largest step needs counting;
+        // one that every sample passes or every sample pushes past stays at 1 or 0.
+        if (ratio * smallestStep >= room)
+        {
+            passing = 0.0;
+        }
+        else if (ratio * largestStep > room - headroom)
+        {
+            // Steps up to `full` pass whole, steps from `none` on not at all, and those between fade linearly.
+            const int full = (int) (std::upper_bound(steps, steps + numSamples, (room - headroom) / ratio) - steps);
+            const int none = (int) (std::lower_bound(steps, steps + numSamples, room / ratio) - steps);
+            const double between = (double) (none - full) * room
+                                   - ratio * (modulatedStepSums[(size_t) none] - modulatedStepSums[(size_t) full]);
+
+            passing = ((double) full + between / headroom) / (double) numSamples;
+        }
+
+        auto& bandLimit = note.bandLimitGains[(size_t) h];
+        bandLimit += (float) (((double) passing - (double) bandLimit) * glide);
 
         note.gatedVolumes[h] = waiting || ! note.harmonicIsAudible[h] ? 0.0f : note.volumes[h] * bandLimit;
         modulatedIncrements[h] = increment;
