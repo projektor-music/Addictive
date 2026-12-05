@@ -316,9 +316,10 @@ construction:
 
 ### Git
 
-Single remote `origin`. Active branch `master`; `main` is the clean/reviewed branch. `lib/JUCE` is a
-submodule (`git submodule update --init` after a fresh clone). `VST_SDK/` is tracked directly. Build
-output dirs are gitignored.
+Single remote `origin` (`github.com/projektor-music/Addictive`, public). Active branch `master`; `main`
+is the clean/reviewed branch. `lib/JUCE` is a submodule (`git submodule update --init` after a fresh
+clone). `TODO.txt`, `docs_old/`, `.claude/`, `.agents/` and the root leftovers are local only and
+gitignored, as are the build output dirs.
 
 ### Scripts — [`scripts/`](scripts/)
 
@@ -355,7 +356,7 @@ Python 3, run as `python scripts/<name>.py` from the project root.
 | Visual Studio 2022 (v17) | Build | VS installer |
 | Ninja | `check_warnings.py` | Bundled with CLion |
 | JUCE 8 | Build | `git submodule update --init` |
-| VST3 SDK | Build | Tracked in `VST_SDK/` |
+| VST3 SDK | Build | Bundled inside `lib/JUCE` |
 | clang-tidy | `check_warnings.py` | Bundled with CLion, or [LLVM](https://llvm.org/releases/) |
 | pluginval | `run_pluginval.py` | [pluginval releases](https://github.com/Tracktion/pluginval/releases), add to PATH |
 | claude CLI | `check_warnings.py` | `irm https://claude.ai/install.ps1 \| iex` |

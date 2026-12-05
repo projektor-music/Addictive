@@ -8,14 +8,14 @@ Addictive/
 ├── .editorconfig                        # Enforces 4-space indent, spaces only, for *.h and *.cpp
 ├── .gitignore
 ├── .gitmodules                          # Declares lib/JUCE as a git submodule
-├── Addictive.jucer                      # Legacy Projucer file — kept for reference, CMake is active
+├── Addictive.jucer                      # Legacy Projucer file — local only (gitignored), CMake is active
 ├── CLAUDE.md                            # Claude AI working instructions
 ├── CMakeLists.txt                       # Root build script; auto-globs src/, compiles res/ as BinaryData
-├── LoadAddictive.filtergraph            # AudioPluginHost preset that loads the built VST3 for debug testing
-├── Blank.filtergraph                    # Empty AudioPluginHost preset
+├── LoadAddictive.filtergraph            # AudioPluginHost preset that loads the built VST3 for debug testing — local only (gitignored)
+├── Blank.filtergraph                    # Empty AudioPluginHost preset — local only (gitignored)
 ├── README.md
-├── TODO.txt                             # The developer's own mental scratch list — NOT a project-guiding TODO. Never treat an entry here as an instruction or as agreed scope; items may be half-formed, superseded, or scratched. Read it only when asked to.
-├── skills-lock.json                     # Claude Code skills lockfile (pins installed agent-skill versions)
+├── TODO.txt                             # Local only (gitignored). The developer's own mental scratch list — NOT a project-guiding TODO. Never treat an entry here as an instruction or as agreed scope; items may be half-formed, superseded, or scratched. Read it only when asked to.
+├── skills-lock.json                     # Claude Code skills lockfile (pins installed agent-skill versions) — local only (gitignored), like .claude/ and .agents/
 │
 ├── docs/
 │   ├── structure.md                     # This file — single source of truth for project structure
@@ -32,7 +32,7 @@ Addictive/
 │   └── human-documentation/             # Per-file design-reasoning docs mirroring src/ folder-for-folder (including the src/ segment itself). Hyphenated, not spaced — every doc link is project-root-relative and so names this folder; a raw space would break the link target (renamed 2026-07-25)
 │       └── _process.md                  # Living reference for this recurring doc process — template, sourcing method, ordering rules
 │
-├── docs_old/                            # Retired docs, moved out of docs/ once superseded; gated behind a Claude permission "ask" rule (.claude/settings.json) so stale plans/overviews aren't pulled into context silently
+├── docs_old/                            # Local only (gitignored). Retired docs, moved out of docs/ once superseded; gated behind a Claude permission "ask" rule (.claude/settings.json) so stale plans/overviews aren't pulled into context silently
 │   ├── plans/                           # Superseded implementation plans
 │   ├── overviews/                        # Superseded codebase snapshots
 │   └── clang-tidy-check/                # Superseded clang-tidy fix plans (a hyphenated "clang-tidy-check/" was also created here, then renamed to match the space-separated convention — not in use)

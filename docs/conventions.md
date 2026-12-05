@@ -1193,7 +1193,7 @@ When trimming a header to contract-only, **every line removed must first be conf
 
 ### Deleting a function means grepping for comments that name it
 
-Nothing else surfaces them — not the compiler, not the tests. Removing `BaseComponent::effectiveScaleStep()`/`selectScaleStep()` at `62b413a` left comments describing the deleted mechanism as live in three separate files, undetected for weeks.
+Nothing else surfaces them — not the compiler, not the tests. Removing `BaseComponent::effectiveScaleStep()`/`selectScaleStep()` at `5a95f90` left comments describing the deleted mechanism as live in three separate files, undetected for weeks.
 
 ### Enforcement
 
