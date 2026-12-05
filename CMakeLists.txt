@@ -9,7 +9,17 @@ if(POLICY CMP0141)
 endif()
 set(CMAKE_MSVC_DEBUG_INFORMATION_FORMAT "$<$<CONFIG:Debug,RelWithDebInfo>:Embedded>")
 
-project(Addictive VERSION 1.0.0 LANGUAGES C CXX)
+# Read by project() below, so it is set first; 11.0 is the first macOS that runs on Apple silicon.
+set(CMAKE_OSX_DEPLOYMENT_TARGET "11.0" CACHE STRING "Oldest macOS the plugin runs on")
+
+project(Addictive VERSION 0.1.0 LANGUAGES C CXX)
+
+# The C++ runtime linked into every binary, so the installers need no Visual C++ redistributable and
+# a Linux host's own libstdc++ never meets the plugin's.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+if (CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_link_options(-static-libstdc++ -static-libgcc)
+endif()
 
 # A build folder configured before the policy above still caches /Zi in its default flags.
 foreach(flags_var CMAKE_C_FLAGS_DEBUG CMAKE_CXX_FLAGS_DEBUG CMAKE_C_FLAGS_RELWITHDEBINFO CMAKE_CXX_FLAGS_RELWITHDEBINFO)
@@ -66,6 +76,9 @@ target_sources(Addictive PRIVATE ${PROJECT_SOURCES} ${PROJECT_HEADERS})
 set(AVX2_KERNEL ${CMAKE_CURRENT_SOURCE_DIR}/src/Generate/Overtone/Kernels/HarmonicKernelsAvx2.cpp)
 if (MSVC)
     set_source_files_properties(${AVX2_KERNEL} PROPERTIES COMPILE_OPTIONS "/arch:AVX2")
+elseif (APPLE)
+    # A universal build compiles every file for arm64 as well, which has no AVX2 flags; the file is empty there.
+    set_source_files_properties(${AVX2_KERNEL} PROPERTIES COMPILE_OPTIONS "-Xarch_x86_64;-mavx2;-Xarch_x86_64;-mfma")
 else()
     set_source_files_properties(${AVX2_KERNEL} PROPERTIES COMPILE_OPTIONS "-mavx2;-mfma")
 endif()
@@ -170,6 +183,17 @@ target_link_libraries(Addictive
         juce::juce_recommended_config_flags
         juce::juce_recommended_warning_flags
 )
+
+# ---------------------------------------------------------------------------
+# CLAP — JUCE has no CLAP wrapper of its own, so clap-juce-extensions (a git submodule in
+# lib/clap-juce-extensions) adds the Addictive_CLAP target beside Addictive_VST3. The CLAP_ID is
+# the plugin's permanent identity for hosts, like the plugin code above, so it never changes.
+# ---------------------------------------------------------------------------
+add_subdirectory(${LIB_DIR}/clap-juce-extensions EXCLUDE_FROM_ALL)
+
+clap_juce_extensions_plugin(TARGET Addictive
+    CLAP_ID "com.Projektor.Addictive"
+    CLAP_FEATURES instrument synthesizer stereo)
 
 # ---------------------------------------------------------------------------
 # Addictive_Tests — headless console app for the agent-invokable testing system
