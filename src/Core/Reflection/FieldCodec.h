@@ -15,9 +15,15 @@
 #include "Core/Reflection/EnumNames.h"
 
 #include <array>
+#include <cctype>
 #include <charconv>
+#include <iomanip>
+#include <limits>
+#include <locale>
 #include <optional>
+#include <sstream>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <vector>
 
@@ -44,13 +50,27 @@ struct NumberCodec
 {
     NumberCodec() = delete;
 
-    /** `value` in its shortest form that reads back exactly. */
+    // Apple's libc++ has no floating-point std::from_chars, and its to_chars needs macOS 13.3.
+#if defined(__cpp_lib_to_chars) && ! defined(__APPLE__)
+    static constexpr bool floatCharconv = true;
+#else
+    static constexpr bool floatCharconv = false;
+#endif
+
+    /** `value` in its shortest form that reads back exactly; without floatCharconv, a float's shortest %g form that does. */
     template <typename Number>
     [[nodiscard]] static juce::String format(Number value)
     {
-        std::array<char, 64> buffer {};
-        const auto result = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
-        return juce::String(buffer.data(), (size_t) (result.ptr - buffer.data()));
+        if constexpr (std::is_floating_point_v<Number> && ! floatCharconv)
+        {
+            return formatThroughStream(value);
+        }
+        else
+        {
+            std::array<char, 64> buffer {};
+            const auto result = std::to_chars(buffer.data(), buffer.data() + buffer.size(), value);
+            return juce::String(buffer.data(), (size_t) (result.ptr - buffer.data()));
+        }
     }
 
     /** The number spelled by the whole of `text`, trimmed, or std::nullopt. */
@@ -62,11 +82,56 @@ struct NumberCodec
         if (trimmed.empty())
             return std::nullopt;
 
-        Number value {};
-        const auto* end = trimmed.data() + trimmed.size();
-        const auto result = std::from_chars(trimmed.data(), end, value);
+        if constexpr (std::is_floating_point_v<Number> && ! floatCharconv)
+        {
+            return parseThroughStream<Number>(trimmed);
+        }
+        else
+        {
+            Number value {};
+            const auto* end = trimmed.data() + trimmed.size();
+            const auto result = std::from_chars(trimmed.data(), end, value);
 
-        if (result.ec != std::errc() || result.ptr != end)
+            if (result.ec != std::errc() || result.ptr != end)
+                return std::nullopt;
+
+            return value;
+        }
+    }
+
+    /** format()'s floating-point path without floatCharconv: the fewest %g digits that parseThroughStream reads back exactly. */
+    template <typename Number>
+    [[nodiscard]] static juce::String formatThroughStream(Number value)
+    {
+        std::ostringstream stream;
+        stream.imbue(std::locale::classic());
+
+        for (int digits = 1; digits <= std::numeric_limits<Number>::max_digits10; ++digits)
+        {
+            stream.str({});
+            stream << std::setprecision(digits) << value;
+
+            if (parseThroughStream<Number>(stream.str()) == value)
+                break;
+        }
+
+        return juce::String(stream.str());
+    }
+
+    /** parse()'s floating-point path without floatCharconv, refusing a leading plus sign as std::from_chars does. */
+    template <typename Number>
+    [[nodiscard]] static std::optional<Number> parseThroughStream(const std::string& text)
+    {
+        if (text.empty() || text.front() == '+' || std::isspace((unsigned char) text.front()))
+            return std::nullopt;
+
+        std::istringstream stream(text);
+        stream.imbue(std::locale::classic());
+
+        Number value {};
+        stream >> value;
+
+        if (stream.fail() || stream.peek() != std::char_traits<char>::eof())
             return std::nullopt;
 
         return value;

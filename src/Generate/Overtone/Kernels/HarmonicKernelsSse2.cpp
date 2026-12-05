@@ -12,6 +12,8 @@
 
 #include "Generate/Overtone/Kernels/HarmonicKernels.h"
 
+#if HARMONIC_KERNELS_X64
+
 #include <emmintrin.h>
 
 #include <cmath>
@@ -183,3 +185,5 @@ namespace HarmonicKernels
         }
     }
 }
+
+#endif

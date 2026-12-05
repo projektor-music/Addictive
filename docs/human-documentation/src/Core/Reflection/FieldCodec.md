@@ -33,3 +33,9 @@ Text ↔ value for every type a config field holds, the one validator the consol
 **Related — source for files this doc refers to:**
 - [`src/Core/Reflection/EnumNames.h`](src/Core/Reflection/EnumNames.h)
 - [`src/Core/Reflection/FieldTable.h`](src/Core/Reflection/FieldTable.h)
+
+## 2026-12-05: a stream fallback for Apple's libc++
+
+- Apple's libc++ has no floating-point `std::from_chars`, and its `to_chars` needs macOS 13.3 against the plugin's 11.0, so on Apple, or wherever `__cpp_lib_to_chars` is missing, `NumberCodec` formats and parses floats through classic-locale streams instead.
+- The stream path writes the fewest `%g` digits that read back exactly, which can differ in spelling from `to_chars` (`0.0001` against `1e-04`) but always gives back the same value.
+- It refuses a leading `+` or space as `from_chars` does, and the unit tests run it on Windows as well.

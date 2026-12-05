@@ -84,11 +84,11 @@ namespace
 }
 
 /**
-    Holds both SIMD harmonic kernels to the scalar recurrence they replace, and select() to the CPU
-    flags it reads.
+    Holds every harmonic kernel to the scalar recurrence it replaces, and select() to the CPU flags it
+    reads.
 
-    The only thing that runs the SSE2 kernel on a machine with AVX2, since the engine always picks
-    the faster one there. Harmonic counts straddle every register width and unroll boundary, and the
+    The only thing that runs the SSE2 or portable kernel on a machine with AVX2, since the engine
+    always picks the fastest one there. Harmonic counts straddle every register width and unroll boundary, and the
     sentinels catch a kernel that reads or writes past its harmonic count or its sample count.
 
     Not covered: speed, which the benchmark measures.
@@ -149,6 +149,13 @@ public:
 
     void runTest() override
     {
+        beginTest("the portable kernel matches the scalar reference");
+        checkAgainstReference(HarmonicKernels::renderPortable);
+
+        beginTest("the portable modulated kernel matches direct sines");
+        checkModulated(HarmonicKernels::renderModulatedPortable);
+
+#if HARMONIC_KERNELS_X64
         beginTest("SSE2 matches the scalar reference");
         checkAgainstReference(HarmonicKernels::renderSse2);
 
@@ -166,6 +173,7 @@ public:
             checkModulated(HarmonicKernels::renderModulatedAvx2);
         else
             logMessage("AVX2+FMA not available on this CPU; skipped");
+#endif
 
         beginTest("a sine at PM gives the Bessel sidebands of index 5");
         {
@@ -210,6 +218,10 @@ public:
         {
             const auto selection = HarmonicKernels::select();
 
+#if ! HARMONIC_KERNELS_X64
+            expect(selection.render == HarmonicKernels::renderPortable);
+            expectEquals(juce::String(selection.name), juce::String("Portable"));
+#else
             if (cpuHasAvx2Fma())
             {
                 expect(selection.render == HarmonicKernels::renderAvx2Fma);
@@ -220,6 +232,7 @@ public:
                 expect(selection.render == HarmonicKernels::renderSse2);
                 expectEquals(juce::String(selection.name), juce::String("SSE2"));
             }
+#endif
         }
     }
 

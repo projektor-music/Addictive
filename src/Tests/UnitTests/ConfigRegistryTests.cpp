@@ -13,6 +13,7 @@
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Configs/ConfigRegistry.h"
 
+#include <limits>
 #include <optional>
 #include <vector>
 
@@ -69,6 +70,23 @@ public:
             expect(! FieldCodec<bool>::parse("yes").has_value(), "yes is not a bool");
             expect(! FieldCodec<juce::Colour>::parse("#12345").has_value(), "five digits are not a colour");
             expect(! FieldCodec<std::vector<double>>::parse("[1, x]").has_value(), "x is not a number");
+        }
+
+        beginTest("the stream path for libraries without floating-point charconv round-trips and refuses what charconv refuses");
+        {
+            for (const float value : { 0.1f, -3.25f, 1.0e-5f, 123456.79f, std::numeric_limits<float>::max(), std::numeric_limits<float>::denorm_min() })
+                expect(NumberCodec::parseThroughStream<float>(NumberCodec::formatThroughStream(value).toStdString()) == value,
+                       "float " + NumberCodec::format(value) + " reads back changed");
+
+            for (const double value : { 0.1, -3.25, 1.0e-300, 2.0 / 3.0, std::numeric_limits<double>::max() })
+                expect(NumberCodec::parseThroughStream<double>(NumberCodec::formatThroughStream(value).toStdString()) == value,
+                       "double " + NumberCodec::format(value) + " reads back changed");
+
+            expectEquals(NumberCodec::formatThroughStream(0.1f), juce::String("0.1"));
+            expectEquals(NumberCodec::formatThroughStream(-3.25), juce::String("-3.25"));
+
+            for (const char* text : { "1.2.3", "12px", "+1", " 1", "" })
+                expect(! NumberCodec::parseThroughStream<double>(text).has_value(), juce::String("accepted ") + text);
         }
 
         beginTest("a bounded member refuses a value outside its bounds and leaves the config alone");

@@ -12,6 +12,8 @@
 // inline function from another header could be emitted here as AVX2 code and linked everywhere.
 #include "Generate/Overtone/Kernels/HarmonicKernels.h"
 
+#if HARMONIC_KERNELS_X64
+
 #include <immintrin.h>
 
 namespace HarmonicKernels
@@ -184,3 +186,5 @@ namespace HarmonicKernels
         }
     }
 }
+
+#endif
