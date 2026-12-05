@@ -686,3 +686,9 @@ Feedback PM of a saw depends on its direction: a rising saw reinforces its own s
 
 ### 2026-12-05 · #testing,reference,tooling · TODO.txt
 Spotify's pedalboard renders Serum 2 and Vital headlessly: Serum 2 loads only from its inner Contents/x86_64-win/Serum2.vst3 with plugin_name 'Serum 2', Vital's VST3 state is a VST2 chunk wrapping its JSON preset whose wavetables can be swapped, and Phase Plant exposes only macros and an opaque state, so it cannot be scripted.
+
+### 2026-12-05 · #dsp,unison,reference · src/Mix/MixerEngine.cpp
+Rendered as sines at C7, Serum 2 and Vital both pan unison voices hard left and right alternately up the detune range at full width, start every voice in phase at random phase 0, and blend the middle voice or pair against the rest, so a pan by detune position on a balance law measured 5 to 8 dB less side signal.
+
+### 2026-12-05 · #testing,reference,tooling · src/Mix/MixerEngine.cpp
+Serum 2's VST3 state is an XferJson header and zstd-compressed CBOR holding only non-default values, so hidden settings such as kParamDetuneMode (Linear, Super, Exp as t squared, Inv as sin(pi t / 2), Random per note) can be injected under Oscillator0's plainParams.
