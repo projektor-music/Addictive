@@ -45,7 +45,9 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
     ManualAnchor::set(*pitchWheel, ParameterConfigs::pitchBendID);
     ManualAnchor::set(*modWheel, ParameterConfigs::modWheelID);
     bendUpLabel = std::make_unique<TextLabelDraggableComponent>(config.getRangeLabelKey(), *bendUpEditable);
-    bendDownLabel = std::make_unique<TextLabelDraggableComponent>(config.getRangeLabelKey(), *bendDownEditable);
+    // Mirrored, so the downward range reads negative and drags down for a deeper bend while storage stays positive.
+    bendDownMirror = std::make_unique<MirroredEditableParameter>(*bendDownEditable);
+    bendDownLabel = std::make_unique<TextLabelDraggableComponent>(config.getRangeLabelKey(), *bendDownMirror);
 
     addAndMakeVisible(pitchWheel.get());
     addAndMakeVisible(modWheel.get());

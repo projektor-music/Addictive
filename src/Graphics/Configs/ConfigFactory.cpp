@@ -1579,8 +1579,8 @@ ConfigFactory::ConfigFactory()
     keyboardStripConfigs.emplace(KeyboardStrip,
         KeyboardStripConfig(KeyboardStrip_Background, KeyboardStrip_Outline, PianoKey_White, PianoKey_Black,
                             PianoKey_ScaleMarker,
-                            PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 4, 12, 90, 170, 120,
-                            KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 34, 22, VoiceSection,
+                            PianoKey_Outline, KeyboardScaleMenuDropdown, 18, 11, 0.62f, 4, 12, 100, 170, 120,
+                            KeyboardWheel, BendRangeTextLabelDraggable, 20, 6, 44, 22, VoiceSection,
                             KeyboardHighlightTextLabelStatic, 4, KeyboardStrip_Padding));
 
     voiceSectionConfigs.emplace(VoiceSection,

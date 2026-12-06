@@ -22,6 +22,7 @@
 #include "Core/Parameters/DomainStateEditableParameter.h"
 #include "Core/Parameters/DomainStateRegistry.h"
 #include "Core/Parameters/DomainStateWatcher.h"
+#include "Core/Parameters/MirroredEditableParameter.h"
 #include "Core/Parameters/ParameterRegistry.h"
 #include "Graphics/Components/Interactive/TextLabelDraggableComponent.h"
 #include "Keyboard/KeyboardInput.h"
@@ -74,6 +75,9 @@ private:
     std::unique_ptr<ApvtsEditableParameter> modWheelEditable;
     std::unique_ptr<DomainStateEditableParameter> bendUpEditable;
     std::unique_ptr<DomainStateEditableParameter> bendDownEditable;
+
+    // The bend-down field's view of bendDownEditable, negated; declared after it, since it holds it by reference.
+    std::unique_ptr<MirroredEditableParameter> bendDownMirror;
     std::unique_ptr<WheelComponent> pitchWheel;
     std::unique_ptr<WheelComponent> modWheel;
     std::unique_ptr<TextLabelDraggableComponent> bendUpLabel;
