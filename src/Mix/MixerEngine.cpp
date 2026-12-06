@@ -243,7 +243,7 @@ float MixerEngine::unisonGain(const int index, const int count, const float blen
     const auto weight = [count, blend, style](const int copy)
     {
         if (style == UnisonStyle::Tight)
-            return count > 2 ? 1.0f - (1.0f - blend) * std::abs(unisonPosition(copy, count)) : 1.0f;
+            return count > 2 ? 1.0f - blend * std::abs(unisonPosition(copy, count)) : 1.0f;
 
         const bool middle = copy == count / 2 || (count % 2 == 0 && copy == count / 2 - 1);
         return middle ? 1.0f : blend;
@@ -366,7 +366,11 @@ void MixerEngine::resetVoice(const int voice) noexcept
             // Drawn only under Random, so another spacing leaves the sequence where it was.
             const float draw = spacing == UnisonSpacing::Random ? unisonRandom.nextFloat() : 0.0f;
             const float place = unisonDetunePlace(copy, count, spacing, draw);
-            const auto [panLeft, panRight] = unisonPanGains(unisonSide(copy, count) * spread / 100.0f);
+
+            // Tight keeps its original stereo: flat on the left to sharp on the right, on the balance law.
+            const auto [panLeft, panRight] = style == UnisonStyle::Tight
+                                                 ? balanceGains(unisonPosition(copy, count) * spread / 100.0f)
+                                                 : unisonPanGains(unisonSide(copy, count) * spread / 100.0f);
 
             latched.copies[(size_t) cell][(size_t) copy] = { (double) place * (double) detune / 100.0,
                                                              unisonGain(copy, count, blend, style), panLeft, panRight };

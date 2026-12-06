@@ -18,7 +18,7 @@
 /** How a modulation cell moves its destination. */
 enum class ModulationMode { PM, FM, AM, RM };
 
-/** How a unison cell weighs its copies against Blend: Standard fades the middle copy or pair against the rest, Tight fades copies by their distance from the middle. */
+/** How a unison cell weighs and pans its copies: Standard fades the middle copy or pair against the rest and pans neighbours to opposite sides, Tight fades copies by their distance from the middle and pans them flat-left to sharp-right. */
 enum class UnisonStyle { Standard, Tight };
 
 /** How a unison cell places its copies between its outermost pair. */

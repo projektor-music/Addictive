@@ -182,7 +182,7 @@ public:
     static inline juce::String versionProperty = "version";
 
     /** The current layout version. See versionProperty for when this is bumped. */
-    static constexpr int layoutVersion = 2;
+    static constexpr int layoutVersion = 3;
 
     /** `id` for generator `generator`, 0-based. @see ParameterConfigs::generatorID */
     [[nodiscard]] static juce::String generatorEntryID(const int generator, const juce::String& id)

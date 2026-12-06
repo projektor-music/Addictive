@@ -582,16 +582,58 @@ public:
             }
         }
 
-        beginTest("Tight blend 100 sounds every copy equally, and blend 0 silences the outermost copies");
+        beginTest("Tight blend 0 sounds every copy equally, and blend 100 silences the outermost copies");
         {
             for (int count = 3; count <= Constants::maxUnisonCount; ++count)
             {
-                expect(juce::exactlyEqual(MixerEngine::unisonGain(0, count, 0.0f, UnisonStyle::Tight), 0.0f));
-                expect(juce::exactlyEqual(MixerEngine::unisonGain(count - 1, count, 0.0f, UnisonStyle::Tight), 0.0f));
+                expect(juce::exactlyEqual(MixerEngine::unisonGain(0, count, 100.0f, UnisonStyle::Tight), 0.0f));
+                expect(juce::exactlyEqual(MixerEngine::unisonGain(count - 1, count, 100.0f, UnisonStyle::Tight), 0.0f));
 
                 for (int index = 0; index < count; ++index)
-                    expectWithinAbsoluteError(MixerEngine::unisonGain(index, count, 100.0f, UnisonStyle::Tight),
+                    expectWithinAbsoluteError(MixerEngine::unisonGain(index, count, 0.0f, UnisonStyle::Tight),
                                               1.0f / std::sqrt((float) count), 1.0e-6f);
+            }
+        }
+
+        beginTest("a count of 2 under Tight stays equal at any blend");
+        {
+            for (const float blend : { 0.0f, 50.0f, 100.0f })
+                expect(juce::exactlyEqual(MixerEngine::unisonGain(0, 2, blend, UnisonStyle::Tight),
+                                          MixerEngine::unisonGain(1, 2, blend, UnisonStyle::Tight)));
+        }
+
+        beginTest("Tight pans the flattest copy left and the sharpest right on the balance law");
+        {
+            for (const int copy : { 0, 1, 2 })
+            {
+                Fixture fixture;
+                auto& state = fixture.processor.getDomainStateRegistry();
+                const auto unison = state.resolve(MixConfigs::unisonID);
+
+                state.set(unison, 0, 3.0f, MixConfigs::unisonCountLane);
+                state.set(unison, 0, 100.0f, MixConfigs::unisonSpreadLane);
+                state.set(state.resolve(MixConfigs::unisonStyleID), 0, (float) UnisonStyle::Tight);
+                fixture.mixer.resetVoice(0);
+
+                std::array<double, chunk> samples {};
+                samples.fill(0.5);
+
+                fixture.mixer.beginSegment();
+                fixture.mixer.beginVoice(0);
+                fixture.mixer.addGenerator(0, samples.data(), chunk);
+                fixture.mixer.sendVoice(0, chunk);
+
+                fixture.mixer.beginCopy();
+                fixture.mixer.addCopy(samples.data(), chunk);
+                fixture.mixer.finishCopy(0, 0, copy, chunk);
+                fixture.mixer.finishVoice(0, chunk);
+                fixture.mixer.writeSegment(fixture.buses, 0, chunk);
+
+                const auto [left, right] = MixerEngine::balanceGains((float) (copy - 1));
+                const float level = 0.5f * MixerEngine::unisonGain(copy, 3, MixConfigs::unisonBlendDefault, UnisonStyle::Tight);
+
+                expectWithinAbsoluteError(fixture.buses.getSample(0, 3), level * left, 1.0e-6f);
+                expectWithinAbsoluteError(fixture.buses.getSample(1, 3), level * right, 1.0e-6f);
             }
         }
 

@@ -170,7 +170,7 @@ public:
     /** Copy `index` of `count`'s side, 1 right and -1 left: neighbours in detune order alternate from the flattest on the right, and an odd count's middle copy is 0. */
     [[nodiscard]] static float unisonSide(int index, int count) noexcept;
 
-    /** Copy `index` of `count`'s gain at `blendPercent` under `style`, normalised so the copies' powers sum to 1. */
+    /** Copy `index` of `count`'s gain at `blendPercent` under `style`, normalised so the copies' powers sum to 1: Standard fades the rest against the middle copy or pair as Blend falls, Tight fades copies by their distance from the middle as Blend rises. */
     [[nodiscard]] static float unisonGain(int index, int count, float blendPercent, UnisonStyle style) noexcept;
 
     /** A copy's left and right gains at `pan`, -1..1: equal power, exactly 1 and 1 in the centre, so a spread never changes loudness. */
