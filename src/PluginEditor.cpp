@@ -14,6 +14,8 @@
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/ParameterScope.h"
+#include "Core/Presets/PresetSession.h"
+#include "Core/Randomization/Randomization.h"
 #include "Core/Util/PluginClipboard.h"
 #include "Core/Util/StateTransfer.h"
 
@@ -24,6 +26,7 @@
 #include "Graphics/Configs/SkinManager.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
+#include "Generate/Overtone/OvertoneRandomizer.h"
 #include "Modulation/Matrix/ModTargetPath.h"
 #include "Modulation/ModulationTargets.h"
 
@@ -465,6 +468,17 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
         menu.onCopy = [this, generator] { copyGenerator(generator); };
         menu.onPaste = [this, generator](const bool withModulation) { pasteGenerator(generator, withModulation); };
         menu.canPaste = [] { return PluginClipboard::getInstance().holds(generatorClipboardKind); };
+
+        const auto folder = []
+        {
+            return Randomization::folder(Randomization::hasPresets("Overtone") ? Randomization::Presets::Available
+                                                                               : Randomization::Presets::Empty);
+        };
+        const auto chosen = [this, generator](const juce::String& id) { randomizeGenerator(generator, id); };
+
+        menu.extraNodes = [folder] { return std::vector<MenuNode> { folder() }; };
+        menu.onExtraChosen = chosen;
+        generatorList->generatorAt(generator).getPresetBrowser()->setExtraFolder(folder, chosen);
     }
 
     generatorList->canPasteGenerator = [] { return PluginClipboard::getInstance().holds(generatorClipboardKind); };
@@ -601,6 +615,18 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
     routingStrip->setBounds(generatorList->getX() + generatorList->getCardRight(), tabBounds.getY(), strip.getTotalWidth(),
                             tabBounds.getHeight());
     routingStrip->refreshCables();
+}
+
+void AddictiveAudioProcessorEditor::randomizeGenerator(const int generator, const juce::String& id)
+{
+    if (id == Randomization::randomPresetId)
+    {
+        Randomization::loadRandomPreset(*overtonePresetTargets[(size_t) generator], audioProcessor.getPresetSession(),
+                                        PresetSession::generatorKey(generator), random);
+        return;
+    }
+
+    OvertoneRandomizer::perform(id, generator, audioProcessor.getParameterRegistry(), audioProcessor.getDomainStateRegistry(), random);
 }
 
 void AddictiveAudioProcessorEditor::copyGenerator(const int generator)

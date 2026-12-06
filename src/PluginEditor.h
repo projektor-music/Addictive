@@ -219,6 +219,9 @@ public:
     /** Pastes a copied generator over `generator`, replacing its modulation too when `withModulation`. */
     void pasteGenerator(int generator, bool withModulation);
 
+    /** Runs Randomization leaf `id` on generator `generator`, Random Preset through its own preset target. */
+    void randomizeGenerator(int generator, const juce::String& id);
+
     /**
         Where user-scoped settings live on disk.
 
@@ -410,6 +413,9 @@ private:
     // The two component targets the generator's and the dock's browsers load and save through.
     std::array<std::unique_ptr<ScopePresetTarget>, Constants::generatorSlotCount> overtonePresetTargets;
     std::unique_ptr<ScopePresetTarget> modulationPresetTarget;
+
+    // Draws every generator roll.
+    juce::Random random;
 
     // Declared last, so each is destroyed before the browser and the watcher it holds references to.
     std::unique_ptr<PresetBrowserBinding> globalPresetBinding;
