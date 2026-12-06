@@ -30,7 +30,7 @@ public:
                     std::function<float(int channel)> peakOf);
 
     /** The tab's authored height, below which its viewport scrolls. */
-    static constexpr int authoredHeight = 552;
+    static constexpr int authoredHeight = 580;
 
     /** The grid. */
     [[nodiscard]] MixMatrixComponent& getMatrix() noexcept { return *matrix; }
@@ -40,6 +40,7 @@ public:
 
 private:
     const ChannelStripConfig& stripConfig;
+    const MixMatrixConfig& matrixConfig;
     std::unique_ptr<MixMatrixComponent> matrix;
     std::array<std::unique_ptr<ChannelStripComponent>, Constants::outputBusCount> strips;
 
