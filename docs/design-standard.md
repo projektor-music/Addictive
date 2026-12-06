@@ -33,6 +33,7 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - Before choosing sizes, the fixed sizes along a row or column are summed against the space it gets, and a size is changed in the design when they do not fit.
 - A grouping, label or accent band exists only when it tells the user something they need.
 - Every add button is the modulator rack's painted '+' square, and it opens a plain dropdown.
+- A lone menu in a row of controls is no wider than it would be beside a second one.
 - Sections stacked in one tab share one width and one left edge.
 
 ## Text
@@ -58,6 +59,7 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - A fader's thumb stays wholly inside its box at both ends of its travel.
 - No child extends past its parent at the minimum, default or maximum window size.
 - A menu or popup opens in the direction that has room, and always fully inside the window.
+- A menu opened from a header starts right below its button or header, never over it.
 - A scrollbar is an overlay and never takes layout width, except under the modulator rack, whose cards leave a reserved strip for it.
 - The OSC tab's scrollbar sits beyond its fixed routing strip, at the tab's right edge.
 - A horizontal row too short to spare a strip, such as the assignment bar, scrolls from the wheel with no bar.
