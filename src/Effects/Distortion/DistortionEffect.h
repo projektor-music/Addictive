@@ -42,7 +42,7 @@ private:
     /** Table rows, in fx-3's frozen order. */
     enum Parameter { Drive, Bias, Character, PreLowCut, PreHighCut, PostLowCut, PostHighCut, PostTilt, Mix, Output, AutoGain };
 
-    /** One oversampled sample through the mode's shaper, with the per-channel state the stateful modes keep. */
+    /** One oversampled sample through the mode's level shift and shaper, with the per-channel state the stateful modes keep. */
     [[nodiscard]] float shape(DistortionMode mode, float x, float c, int channel) noexcept;
 
     std::unique_ptr<juce::dsp::Oversampling<float>> oversampler;
@@ -51,15 +51,16 @@ private:
     juce::dsp::DelayLine<float, juce::dsp::DelayLineInterpolationTypes::None> dryDelay;
     int latency = 0;
     double oversampledRate = 44100.0;
-    float fuzzCoefficient = 0.0f;
+    float fuzzCoefficient = 0.0f, levelCoefficient = 0.0f;
 
     /** 12 dB, per channel. */
     std::array<SvfCore, 2> preLow, preHigh, postLow, postHigh;
     /** A 10 Hz high pass, and the 1 kHz tilt pair. */
     std::array<OnePoleTpt, 2> dcBlocker, tilt;
-    /** Overdrive's 720 Hz split and the pedal modes' tone low pass, run at the oversampled rate. */
-    std::array<OnePoleTpt, 2> overdriveSplit, toneFilter;
-    std::array<float, 2> tapePrevious { 0.0f, 0.0f }, fuzzEnvelope { 0.0f, 0.0f };
+    /** Overdrive's 720 Hz split, the pedal and Tape tone low pass, and Distortion's gain-bandwidth low pass, run at the oversampled rate. */
+    std::array<OnePoleTpt, 2> overdriveSplit, toneFilter, bandwidthFilter;
+    /** The level envelope is the 10 ms average of the driven signal's magnitude that the level shift scales. */
+    std::array<float, 2> tapePrevious { 0.0f, 0.0f }, fuzzEnvelope { 0.0f, 0.0f }, levelEnvelope { 0.0f, 0.0f };
     float lastMix = 1.0f, lastOutputGain = 1.0f;
     /** fx_dist_dc for this instance, resolved in prepareEffect(). */
     const std::atomic<float>* dcFilterValue = nullptr;

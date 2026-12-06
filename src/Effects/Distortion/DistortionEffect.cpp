@@ -11,6 +11,7 @@
 #include "DistortionEffect.h"
 
 #include "Core/Managers/UserSettingsManager.h"
+#include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Distortion/DistortionShapers.h"
 
 #include <cmath>
@@ -21,7 +22,7 @@ namespace
 {
     constexpr double butterworthQ = 0.7071;
     constexpr double dcBlockerHz = 10.0, tiltHz = 1000.0, overdriveSplitHz = 720.0;
-    constexpr double fuzzEnvelopeSeconds = 0.005;
+    constexpr double fuzzEnvelopeSeconds = 0.005, levelSeconds = 0.01;
 
     float smoothstep(const float edge0, const float edge1, const float x) noexcept
     {
@@ -53,6 +54,7 @@ void DistortionEffect::prepareEffect(const double sampleRate, const int maximumB
     latency = juce::roundToInt(oversampler->getLatencyInSamples());
     oversampledRate = sampleRate * (double) oversampler->getOversamplingFactor();
     fuzzCoefficient = std::exp(-1.0f / (float) (fuzzEnvelopeSeconds * oversampledRate));
+    levelCoefficient = std::exp(-1.0f / (float) (levelSeconds * oversampledRate));
 
     dryCopy.setSize(2, juce::jmax(1, maximumBlockSize));
     dryDelay.setMaximumDelayInSamples(juce::jmax(1, latency));
@@ -81,17 +83,24 @@ void DistortionEffect::prepareEffect(const double sampleRate, const int maximumB
         overdriveSplit[c].reset();
         overdriveSplit[c].setup(overdriveSplitHz, oversampledRate);
         toneFilter[c].reset();
+        bandwidthFilter[c].reset();
     }
 
     tapePrevious = { 0.0f, 0.0f };
     fuzzEnvelope = { 0.0f, 0.0f };
+    levelEnvelope = { 0.0f, 0.0f };
     lastMix = parameter(Mix) / 100.0f;
     lastOutputGain = juce::Decibels::decibelsToGain(parameter(Output));
 }
 
-float DistortionEffect::shape(const DistortionMode mode, const float x, const float c, const int channel) noexcept
+float DistortionEffect::shape(const DistortionMode mode, float x, const float c, const int channel) noexcept
 {
     const auto ch = (size_t) channel;
+
+    // Pulled down by its own level, so an uneven mode keeps its skewed zero crossings at any Drive.
+    auto& level = levelEnvelope[ch];
+    level = levelCoefficient * level + (1.0f - levelCoefficient) * std::abs(x);
+    x -= DistortionShapers::levelShift(mode, c) * level;
 
     switch (mode)
     {
@@ -100,7 +109,7 @@ float DistortionEffect::shape(const DistortionMode mode, const float x, const fl
             const float raw = DistortionShapers::tapeStatic(x, c);
             const float output = raw + 0.15f * c * (raw - tapePrevious[ch]);
             tapePrevious[ch] = raw;
-            return output;
+            return toneFilter[ch].process(output).lowPass;
         }
 
         // The lows pass clean and only the highs clip, which keeps the dynamics and the mid hump.
@@ -111,7 +120,7 @@ float DistortionEffect::shape(const DistortionMode mode, const float x, const fl
         }
 
         case DistortionMode::Distortion:
-            return toneFilter[ch].process(DistortionShapers::opAmp(x, c)).lowPass;
+            return toneFilter[ch].process(DistortionShapers::opAmp(bandwidthFilter[ch].process(x).lowPass, c)).lowPass;
 
         case DistortionMode::Fuzz:
         {
@@ -146,12 +155,29 @@ void DistortionEffect::processEffect(juce::AudioBuffer<float>& buffer)
     const bool preFilterOn = preFilterValue == nullptr || preFilterValue->load(std::memory_order_relaxed) >= 0.5f;
     const bool postFilterOn = postFilterValue == nullptr || postFilterValue->load(std::memory_order_relaxed) >= 0.5f;
 
+    const double driveAmount = (double) parameter(Drive)
+                               / (double) EffectParameterSpecs::specsFor(EffectType::Distortion)[(size_t) Drive].max;
+
     if (distortionMode == DistortionMode::Overdrive)
+    {
         for (auto& filter : toneFilter)
             filter.setup(1000.0 * std::pow(6.0, (double) c), oversampledRate);
+    }
     else if (distortionMode == DistortionMode::Distortion)
+    {
         for (auto& filter : toneFilter)
             filter.setup(20000.0 * std::exp2(-5.0 * (double) c), oversampledRate);
+
+        // An op-amp's gain-bandwidth: the more gain, the less top end reaches the clip.
+        for (auto& filter : bandwidthFilter)
+            filter.setup(20000.0 / (1.0 + 15.0 * driveAmount), oversampledRate);
+    }
+    else if (distortionMode == DistortionMode::Tape)
+    {
+        // Tape loses top end as it is driven harder.
+        for (auto& filter : toneFilter)
+            filter.setup(20000.0 * std::exp2(-3.0 * driveAmount), oversampledRate);
+    }
 
     for (int channel = 0; channel < 2; ++channel)
     {
