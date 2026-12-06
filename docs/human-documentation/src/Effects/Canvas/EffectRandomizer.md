@@ -10,3 +10,5 @@ The Randomization folder's three actions on one effect instance: Randomize, Vary
 - A Filter draws its type first, then its cutoff from the half of the travel the type suits, the one type-conditioned override R5 names.
 - Every leaf keeps the menu open, so a roll that did not land can be rolled again at once.
 - Locks and undo are not built, since neither system exists yet.
+
+Since 2026-12-06 the folder, the Vary amounts and the preset pick live in Randomization, shared with generators and modulators.

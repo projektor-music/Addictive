@@ -44,7 +44,7 @@ Opens the menu: Init Preset resets this part of the plugin, Save, Save As, Renam
 
 ### Advanced
 
-Init Preset in a panel's own menu resets only that panel, the quickest way to rebuild one part of a patch while keeping the rest. Delete always asks before it removes a file. An effect window's menu also holds the Randomization folder, the same one as the effect's header right-click on the canvas.
+Init Preset in a panel's own menu resets only that panel, the quickest way to rebuild one part of a patch while keeping the rest. Delete always asks before it removes a file. An effect window's menu also holds the Randomization folder, the same one as the effect's header right-click on the canvas. A generator's menu holds the same folder.
 
 ## Manual {#presetBrowser.manual}
 

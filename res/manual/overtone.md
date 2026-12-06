@@ -2,7 +2,7 @@
 
 ### Beginner
 
-An additive generator: every note is built from up to 512 sine harmonics whose volume, phase and frequency you shape, which suits everything from pure sub basses to bright, evolving leads.
+An additive generator: every note is built from up to 512 sine harmonics whose volume, phase and frequency you shape, which suits everything from pure sub basses to bright, evolving leads. The header's preset menu and its right-click menu hold Randomization, which rolls the harmonics, the locked card and the effects in the chain while pitch and output stay put.
 
 ![The Overtone generator](overtone.png)
 
