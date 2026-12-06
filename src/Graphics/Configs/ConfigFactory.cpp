@@ -823,6 +823,7 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(MixMatrix_ModTint, StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(MixMatrix_OutputTint, StateColorConfig(ColorManager::Color_2));
     stateColorConfigs.emplace(MixMatrix_Label, StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(CardShadow, StateColorConfig(ColorManager::Black));
     stateColorConfigs.emplace(MixMatrix_Glow, StateColorConfig(ColorManager::Color_1));
 
     stateColorConfigs.emplace(ConfirmPopup_Backdrop,

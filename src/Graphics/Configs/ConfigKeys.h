@@ -340,6 +340,7 @@ namespace ConfigKeys
     enum StateColorType
     {
         AhdsrTextLabelDraggable_Background,          // Shared field fill color for every envelope value readout
+        CardShadow,                                  // The slight shadow a free-standing card casts
         AhdsrTextLabelDraggable_Outline,             // Shared field outline color for every envelope value readout
         AhdsrTextLabelDraggable_ValueDisplay,        // Shared value-text color for every envelope value readout
         AhdsrTextLabelStatic_Text,                   // Shared text color for the five stage-name labels
