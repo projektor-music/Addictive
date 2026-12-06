@@ -405,6 +405,9 @@ Addictive/
 │   │   │   ├── NavigationOverlayComponent # The one overlay drawing the ring: Color_1 while navigating, Color_2 and thicker while adjusting
 │   │   │   ├── NavigationRegionComponent # A mouse-transparent level over siblings with no parent of their own, such as the tab row and the preset browser
 │   │   │   └── NavigationStep.h        # Header-only: the arithmetic every value leaf shares to turn one arrow press into a step -- two drag pixels of that control's own drag, Ctrl four times finer, or one whole interval -- and to write it as one host gesture
+│   │   ├── Util/
+│   │   │   ├── CablePath.h              # The Bezier every routing and patcher cable is drawn along
+│   │   │   └── CardShadow               # The slight 3 px shadow down and to the right a free-standing card casts, painted by its parent
 │   │   └── Units/                       # Composite panels combining multiple Components into a named UI section
 │   │       ├── ConfirmPopupComponent   # A centred box asking to confirm one action over a backdrop that dims and blocks the whole window; Enter confirms, Escape or a backdrop press cancels
 │   │       ├── MenuStepperComponent    # A dropdown between a back and a forward arrow, stepping through its leaves in order and wrapping at both ends; every effect editor's mode and option menus

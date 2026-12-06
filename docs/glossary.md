@@ -296,6 +296,10 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 *(mixer, settled 2026-12-05)* — A matrix modulation cell on the diagonal, whose slot modulates itself through one-sample feedback; it offers PM, AM and RM, runs a stored FM as PM, and is unrelated to the **Self-reference cell**.
 
+### Card shadow
+
+*(settled 2026-12-06)* — The slight 3 px shadow down and to the right that free-standing cards cast; `CardShadow`.
+
 ### Randomize vs. Vary
 
 *(randomization, built for effects 2026-12-06)* — The two "reach" modes of the randomize feature: **Randomize** draws each unlocked parameter fresh from its full range ("surprise me"); **Vary** nudges each a bounded distance from its current value ("explore around this"). Both are invoked from the preset-browser menu and use a "don't close on select" menu item for rapid re-firing. See `docs/plugin-vision.md` §11 (R4).

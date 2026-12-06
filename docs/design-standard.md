@@ -50,6 +50,7 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - Header chrome, bars and the controls inside a card are square; rounding is kept for free-standing cards and chips and for the controls that were asked to keep it.
 - Where a header meets its buttons, the two outlines are one line of one width.
 - A hover or selected fill stays inside its element's outline.
+- A free-standing card casts the slight shadow CardShadow paints, 3 px down and to the right.
 
 ## Clipping and overflow
 
