@@ -23,22 +23,31 @@
 
 namespace
 {
-    /** One draggable row: what it says, which lane it edits and how it reads. */
+    /** One draggable row: what it says, which entry and lane it edits and how it reads. */
     struct ValueRow
     {
         const char* name;
+
+        /** The entry; nullptr means the unison entry. */
+        const juce::String* entry;
+
         int lane;
         float minimum, maximum;
         ParameterFormats::Unit unit;
         int decimals;
         bool wholeNumbers;
+        float skew;
     };
 
-    const std::array<ValueRow, 4> valueRows {
-        ValueRow { "Count",  MixConfigs::unisonCountLane,  1.0f, (float) Constants::maxUnisonCount, ParameterFormats::Unit::Normalised, 0, true },
-        ValueRow { "Detune", MixConfigs::unisonDetuneLane, 0.0f, MixConfigs::unisonDetuneMax,       ParameterFormats::Unit::Cents,      1, false },
-        ValueRow { "Blend",  MixConfigs::unisonBlendLane,  0.0f, MixConfigs::unisonBlendMax,        ParameterFormats::Unit::Percent,    1, false },
-        ValueRow { "Spread", MixConfigs::unisonSpreadLane, 0.0f, MixConfigs::unisonSpreadMax,       ParameterFormats::Unit::Percent,    1, false },
+    using Unit = ParameterFormats::Unit;
+
+    const std::array<ValueRow, 5> valueRows {
+        ValueRow { "Count",  nullptr, MixConfigs::unisonCountLane,  1.0f, (float) Constants::maxUnisonCount, Unit::Normalised, 0, true,  1.0f },
+        ValueRow { "Detune", nullptr, MixConfigs::unisonDetuneLane, 0.0f, MixConfigs::unisonDetuneMax,       Unit::Percent,    1, false, MixConfigs::unisonDetuneSkew },
+        ValueRow { "Blend",  nullptr, MixConfigs::unisonBlendLane,  0.0f, MixConfigs::unisonBlendMax,        Unit::Percent,    1, false, 1.0f },
+        ValueRow { "Spread", nullptr, MixConfigs::unisonSpreadLane, 0.0f, MixConfigs::unisonSpreadMax,       Unit::Percent,    1, false, 1.0f },
+        ValueRow { "Range",  &MixConfigs::unisonRangeID, 0, (float) MixConfigs::unisonRangeMin, (float) MixConfigs::unisonRangeMax,
+                   Unit::Semitones, 0, true, 1.0f },
     };
 
     /** One menu row: what it says, which entry it edits and its options in enum order. */
@@ -55,7 +64,7 @@ namespace
     };
 
     /** Where each row sits, top to bottom: an index into valueRows, or into choiceRows past them. */
-    constexpr std::array<size_t, 6> displayOrder { 0, 1, 4, 2, 3, 5 };
+    constexpr std::array<size_t, 7> displayOrder { 0, 1, 4, 5, 2, 3, 6 };
 
     constexpr int watchRateDivisor = 4;
 }
@@ -76,8 +85,11 @@ UnisonPopupComponent::UnisonPopupComponent(const MixMatrixConfig& configToUse, c
     {
         const auto& row = valueRows[index];
 
-        editables[index] = std::make_unique<DomainStateEditableParameter>(domainState, watcher, handle, cell, row.name,
+        const auto rowHandle = row.entry != nullptr ? domainState.resolve(*row.entry) : handle;
+
+        editables[index] = std::make_unique<DomainStateEditableParameter>(domainState, watcher, rowHandle, cell, row.name,
                                                                           row.unit, row.decimals, row.lane);
+        editables[index]->setSkewFactor(row.skew);
         editables[index]->setDisplayRange({ row.minimum, row.maximum });
         editables[index]->setWholeNumbers(row.wholeNumbers);
 

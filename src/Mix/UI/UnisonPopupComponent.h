@@ -27,7 +27,7 @@
 #include "Mix/UI/MixMatrixConfig.h"
 
 //==============================================================================
-/** An output cell's unison count, detune, spacing, blend, spread and style. Message thread. */
+/** An output cell's unison count, detune, range, spacing, blend, spread and style. Message thread. */
 class UnisonPopupComponent final : public PanelComponent
 {
 public:
@@ -48,7 +48,7 @@ public:
     std::function<void()> onDismiss;
 
 private:
-    static constexpr int valueCount = 4, choiceCount = 2, rowCount = valueCount + choiceCount;
+    static constexpr int valueCount = 5, choiceCount = 2, rowCount = valueCount + choiceCount;
 
     /** Shows each choice row's current option. */
     void refreshChoices();

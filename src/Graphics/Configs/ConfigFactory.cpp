@@ -2424,7 +2424,7 @@ ConfigFactory::ConfigFactory()
     mixMatrixConfigs.emplace(MixMatrix,
         MixMatrixConfig(MatrixCellField, MatrixCellButton, MixMatrix_ModTint, MixMatrix_OutputTint, MixMatrix_Label,
                         EffectsCanvasMenuDropdown, MixMatrix_Glow, UnisonPopupPanel, UnisonPopupLabel, UnisonPopupField, MatrixDetuneKnob,
-                        0.06f, 0.25f, 4, 36, 0, 16, 38, 2, 2, 1, 18, 150, 162, 4, 24, 2, 46, 6));
+                        0.06f, 0.25f, 4, 36, 0, 16, 38, 2, 2, 1, 18, 150, 188, 4, 24, 2, 46, 6));
 
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,

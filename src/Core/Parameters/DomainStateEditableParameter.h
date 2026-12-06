@@ -92,6 +92,9 @@ public:
     /** Makes the range step by one and snaps written values, for an integer lane of a Float entry. */
     void setWholeNumbers(bool wholeNumbers) noexcept;
 
+    /** Skews the presented range as juce::NormalisableRange's skew does; 1 is linear, 0.5 puts half the travel at a quarter of the range. */
+    void setSkewFactor(float skew) noexcept;
+
     /**
         How a caller renders this adapter's value, taking it in the entry's own plain units.
 
@@ -130,7 +133,8 @@ public:
 
         Built per call from the registry's own bounds rather than stored: an entry declares min and
         max, not a mapping, and there is no range object here to hand out by reference. Linear, with an
-        interval of one for a Kind::Int entry or under setWholeNumbers(), and none otherwise.
+        interval of one for a Kind::Int entry or under setWholeNumbers(), and none otherwise, skewed by
+        setSkewFactor().
     */
     [[nodiscard]] juce::NormalisableRange<float> getNormalisableRange() const override;
 
@@ -203,6 +207,9 @@ private:
     std::optional<juce::Range<float>> displayRange;
 
     bool stepsWhole = false;
+
+    // One on every adapter but a skewed control's.
+    float skewFactor = 1.0f;
 
     juce::String name;
     ParameterFormats::Unit unit;

@@ -118,8 +118,9 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
         watcher.watch(this, unisonHandle, watchRateDivisor, [this] { refreshCount(); });
 
         detuneEditable = std::make_unique<DomainStateEditableParameter>(domainState, watcher, unisonHandle, cell, "Detune",
-                                                                        ParameterFormats::Unit::Cents, 1, MixConfigs::unisonDetuneLane);
+                                                                        ParameterFormats::Unit::Percent, 1, MixConfigs::unisonDetuneLane);
         detuneEditable->setDisplayRange({ 0.0f, MixConfigs::unisonDetuneMax });
+        detuneEditable->setSkewFactor(MixConfigs::unisonDetuneSkew);
 
         detuneKnob = std::make_unique<KnobComponent>(config.getDetuneKnobKey(), *detuneEditable);
         ManualAnchor::set(*detuneKnob, ManualAnchors::mixUnison);

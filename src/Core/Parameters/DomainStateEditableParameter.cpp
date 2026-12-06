@@ -46,6 +46,11 @@ void DomainStateEditableParameter::setWholeNumbers(const bool wholeNumbers) noex
     stepsWhole = wholeNumbers;
 }
 
+void DomainStateEditableParameter::setSkewFactor(const float skew) noexcept
+{
+    skewFactor = skew;
+}
+
 DomainStateEditableParameter::~DomainStateEditableParameter()
 {
     // Only ever registered while a listener was, so unwatching unconditionally would remove nothing
@@ -70,9 +75,9 @@ juce::NormalisableRange<float> DomainStateEditableParameter::getNormalisableRang
     const auto range = displayRange.value_or(registry.getRange(handle));
 
     if (stepsWhole || registry.getKind(handle) == DomainStateRegistry::Kind::Int)
-        return { range.getStart(), range.getEnd(), 1.0f };
+        return { range.getStart(), range.getEnd(), 1.0f, skewFactor };
 
-    return { range.getStart(), range.getEnd() };
+    return { range.getStart(), range.getEnd(), 0.0f, skewFactor };
 }
 
 void DomainStateEditableParameter::setTextFormatter(TextFormatter formatter)
