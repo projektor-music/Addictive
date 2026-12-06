@@ -49,6 +49,9 @@ public:
     /** Opens the mode menu or the unison popup, for the keyboard's inward move. */
     void openSecondary();
 
+    /** Dims the cell to the config's disabled opacity and stops it taking the mouse, or undoes both. */
+    void setLocked(bool locked);
+
     /** The mode or count box, in screen space, so the press that opened a popup from it can toggle it shut. */
     [[nodiscard]] juce::Rectangle<int> getSecondaryScreenBounds() const;
 
@@ -62,7 +65,7 @@ private:
     /** Puts the cell's mode on its mode box. */
     void refreshMode();
 
-    /** Puts the cell's unison count on its count box. */
+    /** Locks the detune knob while the cell plays one voice. */
     void refreshCount();
 
     const MixMatrixConfig& config;
@@ -75,8 +78,13 @@ private:
 
     std::unique_ptr<ApvtsEditableParameter> editable;
     std::unique_ptr<TextLabelDraggableComponent> amount;
+    // Modulation cells only: the mode box.
     std::unique_ptr<ButtonTextComponent> secondary;
     std::unique_ptr<MenuListComponent> modeMenu;
+
+    // Output cells only, the editable declared first so it outlives the field bound to it.
+    std::unique_ptr<DomainStateEditableParameter> countEditable;
+    std::unique_ptr<TextLabelDraggableComponent> countField;
 
     // Output cells only, the editable declared first so it outlives the knob bound to it.
     std::unique_ptr<DomainStateEditableParameter> detuneEditable;

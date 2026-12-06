@@ -742,6 +742,7 @@ namespace ConfigKeys
         HarmonicGlobalsTextLabelDraggable,      // Shared style for the locked slot's phase and randomization fields
         HarmonicGlobalsTextLabelDraggable_Count,// The locked slot's count field, whose 1..512 range needs a skewed drag
         MatrixCellField,                        // A matrix cell's value
+        MatrixCellCountField,                   // An output cell's draggable unison voice count
         UnisonPopupField,                       // A value in the unison popup
         OutputTextLabelDraggable,               // The oscillator output module's level readout, shown in decibels
         TuningTextLabelDraggable,               // Every tuning field but octave (semitone, cent, coarse pitch, frequency offset)

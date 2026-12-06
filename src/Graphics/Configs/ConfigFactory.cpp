@@ -2097,6 +2097,11 @@ ConfigFactory::ConfigFactory()
         TextLabelDraggableConfig(MatrixCellField_Background, MatrixCellField_Outline, MatrixCellField_Text,
                                  FontManager::Mono, 10, 1.0f, 0.005f));
 
+    // The button's colours, so the draggable voice count looks like the box it replaced.
+    textLabelDraggableConfigs.emplace(MatrixCellCountField,
+        TextLabelDraggableConfig(MatrixCellButton_Background, MatrixCellButton_Outline, MatrixCellButton_Text,
+                                 FontManager::Mono, 10, 1.0f, 0.005f));
+
     textLabelDraggableConfigs.emplace(UnisonPopupField,
         TextLabelDraggableConfig(MatrixCellField_Background, MatrixCellField_Outline, MatrixCellField_Text,
                                  FontManager::Mono, 11, 1.0f, 0.005f));
@@ -2433,7 +2438,7 @@ ConfigFactory::ConfigFactory()
                         EffectsCanvasMenuDropdown, MixMatrix_Glow, UnisonPopupPanel, UnisonPopupLabel, UnisonPopupField, MatrixDetuneKnob,
                         0.06f, 0.25f, 4, 24, 16, 38, 2, 2, 1, 18, 150, 188, 4, 24, 2, 46, 6,
                         MixMatrix_DiagonalTint, MixMatrix_LabelEmpty, 0.12f,
-                        MixMatrix_Background, MixMatrix_Outline, MixMatrix_Arrow, 16, 12, 6, 8));
+                        MixMatrix_Background, MixMatrix_Outline, MixMatrix_Arrow, 16, 12, 6, 8, MatrixCellCountField, 0.4f));
 
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,

@@ -57,6 +57,8 @@ public:
         @param dividerWidth     The gap between the two halves, which the channel strips' gap also takes.
         @param arrowWidth       A divider arrow's width.
         @param arrowHeight      A divider arrow's height.
+        @param countFieldKey    Key for an output cell's draggable voice count.
+        @param disabledOpacity  The alpha of a disabled cell, label arrow or knob.
     */
     MixMatrixConfig(ConfigKeys::TextLabelDraggableType fieldKey, ConfigKeys::ButtonTextType buttonKey,
                     ConfigKeys::StateColorType modTintKey, ConfigKeys::StateColorType outputTintKey,
@@ -69,7 +71,8 @@ public:
                     int popupLabelWidth, int popupLabelGap, ConfigKeys::StateColorType diagonalTintKey,
                     ConfigKeys::StateColorType emptyLabelKey, float diagonalTintOpacity,
                     ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey, ConfigKeys::StateColorType arrowKey,
-                    int groupHeaderHeight, int dividerWidth, int arrowWidth, int arrowHeight)
+                    int groupHeaderHeight, int dividerWidth, int arrowWidth, int arrowHeight,
+                    ConfigKeys::TextLabelDraggableType countFieldKey, float disabledOpacity)
         : fieldKey(fieldKey), buttonKey(buttonKey), modTintKey(modTintKey), outputTintKey(outputTintKey),
           labelKey(labelKey), glowKey(glowKey), modeMenuKey(modeMenuKey),
           popupPanelKey(popupPanelKey), popupLabelKey(popupLabelKey), popupFieldKey(popupFieldKey),
@@ -80,7 +83,8 @@ public:
           popupRowGap(popupRowGap), popupLabelWidth(popupLabelWidth), popupLabelGap(popupLabelGap),
           diagonalTintKey(diagonalTintKey), emptyLabelKey(emptyLabelKey), diagonalTintOpacity(diagonalTintOpacity),
           backgroundKey(backgroundKey), outlineKey(outlineKey), arrowKey(arrowKey), groupHeaderHeight(groupHeaderHeight),
-          dividerWidth(dividerWidth), arrowWidth(arrowWidth), arrowHeight(arrowHeight)
+          dividerWidth(dividerWidth), arrowWidth(arrowWidth), arrowHeight(arrowHeight),
+          countFieldKey(countFieldKey), disabledOpacity(disabledOpacity)
     {
     }
 
@@ -130,6 +134,9 @@ public:
     [[nodiscard]] int getArrowWidth()        const { return arrowWidth; }
     [[nodiscard]] int getArrowHeight()       const { return arrowHeight; }
 
+    [[nodiscard]] ConfigKeys::TextLabelDraggableType getCountFieldKey() const { return countFieldKey; }
+    [[nodiscard]] float getDisabledOpacity()                           const { return disabledOpacity; }
+
     /** Field-by-field equality, so a whole config can be compared in one expression. */
     bool operator==(const MixMatrixConfig&) const = default;
 
@@ -175,6 +182,8 @@ public:
             Fields::member("dividerWidth", &MixMatrixConfig::dividerWidth),
             Fields::member("arrowWidth", &MixMatrixConfig::arrowWidth),
             Fields::member("arrowHeight", &MixMatrixConfig::arrowHeight),
+            Fields::member("countFieldKey", &MixMatrixConfig::countFieldKey),
+            Fields::member("disabledOpacity", &MixMatrixConfig::disabledOpacity),
         };
 
         return table;
@@ -196,4 +205,6 @@ private:
     float diagonalTintOpacity;
     ConfigKeys::StateColorType backgroundKey, outlineKey, arrowKey;
     int groupHeaderHeight, dividerWidth, arrowWidth, arrowHeight;
+    ConfigKeys::TextLabelDraggableType countFieldKey;
+    float disabledOpacity;
 };

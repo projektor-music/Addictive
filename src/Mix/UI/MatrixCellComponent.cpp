@@ -95,11 +95,12 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
     amount = std::make_unique<TextLabelDraggableComponent>(config.getFieldKey(), *editable);
     ManualAnchor::set(*amount, anchor);
 
-    secondary = std::make_unique<ButtonTextComponent>(config.getButtonKey(), "x1");
-    ManualAnchor::set(*secondary, anchor);
-
     if (modulates)
     {
+        secondary = std::make_unique<ButtonTextComponent>(config.getButtonKey(), "");
+        ManualAnchor::set(*secondary, anchor);
+        addAndMakeVisible(secondary.get());
+
         modeMenu = std::make_unique<MenuListComponent>(ConfigFactory::getInstance().getMenuDropdownConfig(config.getModeMenuKey()));
         modeMenu->onDismiss = [this] { modeMenu->hide(); };
 
@@ -110,12 +111,16 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
     }
     else
     {
-        ManualAnchor::set(*secondary, ManualAnchors::mixUnison);
+        countEditable = std::make_unique<DomainStateEditableParameter>(domainState, watcher, unisonHandle, cell, "Count",
+                                                                       ParameterFormats::Unit::Normalised, 0, MixConfigs::unisonCountLane);
+        countEditable->setDisplayRange({ 1.0f, (float) Constants::maxUnisonCount });
+        countEditable->setWholeNumbers(true);
+        countEditable->setTextFormatter([](const float count) { return "x" + juce::String(juce::roundToInt(count)); });
 
-        secondary->onClick = [this] { openSecondary(); };
-
-        refreshCount();
-        watcher.watch(this, unisonHandle, watchRateDivisor, [this] { refreshCount(); });
+        countField = std::make_unique<TextLabelDraggableComponent>(config.getCountFieldKey(), *countEditable);
+        ManualAnchor::set(*countField, ManualAnchors::mixUnison);
+        countField->onPlainClick = [this] { openSecondary(); };
+        addAndMakeVisible(countField.get());
 
         detuneEditable = std::make_unique<DomainStateEditableParameter>(domainState, watcher, unisonHandle, cell, "Detune",
                                                                         ParameterFormats::Unit::Percent, 1, MixConfigs::unisonDetuneLane);
@@ -125,6 +130,9 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
         detuneKnob = std::make_unique<KnobComponent>(config.getDetuneKnobKey(), *detuneEditable);
         ManualAnchor::set(*detuneKnob, ManualAnchors::mixUnison);
         addAndMakeVisible(detuneKnob.get());
+
+        refreshCount();
+        watcher.watch(this, unisonHandle, watchRateDivisor, [this] { refreshCount(); });
     }
 
     if (modulation != nullptr)
@@ -138,7 +146,6 @@ MatrixCellComponent::MatrixCellComponent(const MixMatrixConfig& configToUse, con
     attachment->sendInitialUpdate();
 
     addAndMakeVisible(amount.get());
-    addAndMakeVisible(secondary.get());
 }
 
 MatrixCellComponent::~MatrixCellComponent()
@@ -158,7 +165,21 @@ void MatrixCellComponent::refreshMode()
 
 void MatrixCellComponent::refreshCount()
 {
-    secondary->setLabel("x" + juce::String(std::lround(domainState.get(unisonHandle, cell, MixConfigs::unisonCountLane))));
+    // One voice has nothing to detune.
+    const bool detunes = std::lround(domainState.get(unisonHandle, cell, MixConfigs::unisonCountLane)) > 1;
+
+    detuneKnob->setEnabled(detunes);
+    detuneKnob->setAlpha(detunes ? 1.0f : config.getDisabledOpacity());
+    detuneKnob->setInterceptsMouseClicks(detunes, detunes);
+}
+
+void MatrixCellComponent::setLocked(const bool locked)
+{
+    setEnabled(! locked);
+    setAlpha(locked ? config.getDisabledOpacity() : 1.0f);
+
+    // These children handle the mouse without asking isEnabled(), so the clicks are stopped here.
+    setInterceptsMouseClicks(! locked, ! locked);
 }
 
 void MatrixCellComponent::paint(juce::Graphics&)
@@ -178,12 +199,15 @@ void MatrixCellComponent::resized()
         area.removeFromRight(config.getRowInnerGap());
     }
 
-    secondary->setBounds(area);
+    if (secondary != nullptr)
+        secondary->setBounds(area);
+    else
+        countField->setBounds(area);
 }
 
 juce::Rectangle<int> MatrixCellComponent::getSecondaryScreenBounds() const
 {
-    return secondary->getScreenBounds();
+    return secondary != nullptr ? secondary->getScreenBounds() : countField->getScreenBounds();
 }
 
 void MatrixCellComponent::openSecondary()
