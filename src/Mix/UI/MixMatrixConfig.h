@@ -14,7 +14,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 
 //==============================================================================
-/** Style and layout data for the Mix tab's grid and its cells; every size is in pixels at the 1300x720 reference. */
+/** Style and layout data for the Mix tab's grid and its cells; every size is in pixels at the 1300x746 reference. */
 class MixMatrixConfig
 {
 public:
@@ -32,9 +32,8 @@ public:
         @param detuneKnobKey    Key for an output cell's detune knob.
         @param tintOpacity      Alpha of the two tints.
         @param glowOpacity      Alpha of the glow.
-        @param leftGap          Pixels left of the row labels.
+        @param cardInset        Pixels inside the card's edge on the left, top and bottom; the right side mirrors the label column instead.
         @param labelWidth       The row label column's width.
-        @param rightGap         Pixels right of the last column.
         @param headerHeight     The column label row's height.
         @param rowHeight        One row's height.
         @param rowGap           Pixels between two rows, and under the column labels.
@@ -48,26 +47,40 @@ public:
         @param popupRowGap      Pixels between two popup rows.
         @param popupLabelWidth  The popup's label column width.
         @param popupLabelGap    Pixels between a popup label and its value.
+        @param diagonalTintKey  Key for the tint over the self-modulation cells.
+        @param emptyLabelKey    Key for a row label while no generator feeds its slot.
+        @param diagonalTintOpacity Alpha of the diagonal tint.
+        @param backgroundKey    Key for the card's fill.
+        @param outlineKey       Key for the card's outline.
+        @param arrowKey         Key for the divider arrows.
+        @param groupHeaderHeight The Modulation and Unison/Output header row's height.
+        @param dividerWidth     The gap between the two halves, which the channel strips' gap also takes.
+        @param arrowWidth       A divider arrow's width.
+        @param arrowHeight      A divider arrow's height.
     */
     MixMatrixConfig(ConfigKeys::TextLabelDraggableType fieldKey, ConfigKeys::ButtonTextType buttonKey,
                     ConfigKeys::StateColorType modTintKey, ConfigKeys::StateColorType outputTintKey,
                     ConfigKeys::StateColorType labelKey, ConfigKeys::MenuDropdownType modeMenuKey, ConfigKeys::StateColorType glowKey,
                     ConfigKeys::PanelType popupPanelKey, ConfigKeys::TextLabelStaticType popupLabelKey,
                     ConfigKeys::TextLabelDraggableType popupFieldKey, ConfigKeys::KnobType detuneKnobKey,
-                    float tintOpacity, float glowOpacity, int leftGap, int labelWidth, int rightGap,
+                    float tintOpacity, float glowOpacity, int cardInset, int labelWidth,
                     int headerHeight, int rowHeight, int rowGap, int rowInnerGap, int cellSideInset, int detuneKnobSize,
                     int popupWidth, int popupHeight, int popupPadding, int popupRowHeight, int popupRowGap,
                     int popupLabelWidth, int popupLabelGap, ConfigKeys::StateColorType diagonalTintKey,
-                    ConfigKeys::StateColorType emptyLabelKey, float diagonalTintOpacity)
+                    ConfigKeys::StateColorType emptyLabelKey, float diagonalTintOpacity,
+                    ConfigKeys::StateColorType backgroundKey, ConfigKeys::StateColorType outlineKey, ConfigKeys::StateColorType arrowKey,
+                    int groupHeaderHeight, int dividerWidth, int arrowWidth, int arrowHeight)
         : fieldKey(fieldKey), buttonKey(buttonKey), modTintKey(modTintKey), outputTintKey(outputTintKey),
           labelKey(labelKey), glowKey(glowKey), modeMenuKey(modeMenuKey),
           popupPanelKey(popupPanelKey), popupLabelKey(popupLabelKey), popupFieldKey(popupFieldKey),
           detuneKnobKey(detuneKnobKey), tintOpacity(tintOpacity), glowOpacity(glowOpacity),
-          leftGap(leftGap), labelWidth(labelWidth), rightGap(rightGap), headerHeight(headerHeight),
+          cardInset(cardInset), labelWidth(labelWidth), headerHeight(headerHeight),
           rowHeight(rowHeight), rowGap(rowGap), rowInnerGap(rowInnerGap), cellSideInset(cellSideInset), detuneKnobSize(detuneKnobSize),
           popupWidth(popupWidth), popupHeight(popupHeight), popupPadding(popupPadding), popupRowHeight(popupRowHeight),
           popupRowGap(popupRowGap), popupLabelWidth(popupLabelWidth), popupLabelGap(popupLabelGap),
-          diagonalTintKey(diagonalTintKey), emptyLabelKey(emptyLabelKey), diagonalTintOpacity(diagonalTintOpacity)
+          diagonalTintKey(diagonalTintKey), emptyLabelKey(emptyLabelKey), diagonalTintOpacity(diagonalTintOpacity),
+          backgroundKey(backgroundKey), outlineKey(outlineKey), arrowKey(arrowKey), groupHeaderHeight(groupHeaderHeight),
+          dividerWidth(dividerWidth), arrowWidth(arrowWidth), arrowHeight(arrowHeight)
     {
     }
 
@@ -84,9 +97,8 @@ public:
     [[nodiscard]] ConfigKeys::KnobType getDetuneKnobKey()               const { return detuneKnobKey; }
     [[nodiscard]] float getTintOpacity() const { return tintOpacity; }
     [[nodiscard]] float getGlowOpacity() const { return glowOpacity; }
-    [[nodiscard]] int getLeftGap()        const { return leftGap; }
+    [[nodiscard]] int getCardInset()      const { return cardInset; }
     [[nodiscard]] int getLabelWidth()     const { return labelWidth; }
-    [[nodiscard]] int getRightGap()       const { return rightGap; }
     [[nodiscard]] int getHeaderHeight()   const { return headerHeight; }
     [[nodiscard]] int getRowHeight()      const { return rowHeight; }
     [[nodiscard]] int getRowGap()         const { return rowGap; }
@@ -108,6 +120,16 @@ public:
     /** A row label's colour while no generator feeds its slot. */
     [[nodiscard]] ConfigKeys::StateColorType getEmptyLabelKey()   const { return emptyLabelKey; }
 
+    /** The card's fill and outline, and the divider arrows' colour. */
+    [[nodiscard]] ConfigKeys::StateColorType getBackgroundKey() const { return backgroundKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getOutlineKey()    const { return outlineKey; }
+    [[nodiscard]] ConfigKeys::StateColorType getArrowKey()      const { return arrowKey; }
+
+    [[nodiscard]] int getGroupHeaderHeight() const { return groupHeaderHeight; }
+    [[nodiscard]] int getDividerWidth()      const { return dividerWidth; }
+    [[nodiscard]] int getArrowWidth()        const { return arrowWidth; }
+    [[nodiscard]] int getArrowHeight()       const { return arrowHeight; }
+
     /** Field-by-field equality, so a whole config can be compared in one expression. */
     bool operator==(const MixMatrixConfig&) const = default;
 
@@ -124,9 +146,8 @@ public:
             Fields::member("glowKey", &MixMatrixConfig::glowKey),
             Fields::member("tintOpacity", &MixMatrixConfig::tintOpacity),
             Fields::member("glowOpacity", &MixMatrixConfig::glowOpacity),
-            Fields::member("leftGap", &MixMatrixConfig::leftGap),
+            Fields::member("cardInset", &MixMatrixConfig::cardInset),
             Fields::member("labelWidth", &MixMatrixConfig::labelWidth),
-            Fields::member("rightGap", &MixMatrixConfig::rightGap),
             Fields::member("headerHeight", &MixMatrixConfig::headerHeight),
             Fields::member("rowHeight", &MixMatrixConfig::rowHeight),
             Fields::member("rowGap", &MixMatrixConfig::rowGap),
@@ -147,6 +168,13 @@ public:
             Fields::member("diagonalTintKey", &MixMatrixConfig::diagonalTintKey),
             Fields::member("emptyLabelKey", &MixMatrixConfig::emptyLabelKey),
             Fields::member("diagonalTintOpacity", &MixMatrixConfig::diagonalTintOpacity),
+            Fields::member("backgroundKey", &MixMatrixConfig::backgroundKey),
+            Fields::member("outlineKey", &MixMatrixConfig::outlineKey),
+            Fields::member("arrowKey", &MixMatrixConfig::arrowKey),
+            Fields::member("groupHeaderHeight", &MixMatrixConfig::groupHeaderHeight),
+            Fields::member("dividerWidth", &MixMatrixConfig::dividerWidth),
+            Fields::member("arrowWidth", &MixMatrixConfig::arrowWidth),
+            Fields::member("arrowHeight", &MixMatrixConfig::arrowHeight),
         };
 
         return table;
@@ -162,8 +190,10 @@ private:
     ConfigKeys::TextLabelDraggableType popupFieldKey;
     ConfigKeys::KnobType detuneKnobKey;
     float tintOpacity, glowOpacity;
-    int leftGap, labelWidth, rightGap, headerHeight, rowHeight, rowGap, rowInnerGap, cellSideInset, detuneKnobSize;
+    int cardInset, labelWidth, headerHeight, rowHeight, rowGap, rowInnerGap, cellSideInset, detuneKnobSize;
     int popupWidth, popupHeight, popupPadding, popupRowHeight, popupRowGap, popupLabelWidth, popupLabelGap;
     ConfigKeys::StateColorType diagonalTintKey, emptyLabelKey;
     float diagonalTintOpacity;
+    ConfigKeys::StateColorType backgroundKey, outlineKey, arrowKey;
+    int groupHeaderHeight, dividerWidth, arrowWidth, arrowHeight;
 };

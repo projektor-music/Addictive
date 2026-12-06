@@ -42,7 +42,7 @@ public:
 
         @param outlineKey          Key for the colour of the box the TuningComponent draws around itself.
         @param fixedWidth          Pixel width the unit keeps on that axis — an absolute constant authored
-                                   against the 1300x720 default (100%) reference, never derived from the
+                                   against the 1300x746 default (100%) reference, never derived from the
                                    window's actual size at runtime. std::nullopt means that axis flexes.
         @param fixedHeight         Pixel height, same rule as fixedWidth.
         @param paddingKey          Key for the unit's padding -- the band inside its own border, which its

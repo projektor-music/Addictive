@@ -610,6 +610,9 @@ namespace ConfigKeys
         MixMatrix_Glow,                               // A matrix row's wayfinding glow
         MixMatrix_DiagonalTint,                       // The tint behind the matrix's self-modulation cells
         MixMatrix_LabelEmpty,                         // A matrix row label while no generator feeds its slot
+        MixMatrix_Background,                         // The matrix card's fill
+        MixMatrix_Outline,                            // The matrix card's outline
+        MixMatrix_Arrow,                              // The arrow on each row of the matrix's divider
         ConfirmPopup_Backdrop,                        // The colour dimming the window behind a confirm popup, drawn at the config's opacity
         ConfirmPopup_Background,                      // The confirm popup box's fill color
         ConfirmPopup_Outline,                         // The confirm popup box's border color

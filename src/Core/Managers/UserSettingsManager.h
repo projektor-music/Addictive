@@ -61,13 +61,13 @@ public:
     /** Stores the distortion's multiplier; a value outside 1, 2, 4, 8, 16 stores 4. Nothing is written to disk. */
     void setDistortionOversamplingFactor(int value);
 
-    /** Persisted editor width in pixels. Defaults to the 1300x720 reference width. */
+    /** Persisted editor width in pixels. Defaults to the 1300x746 reference width. */
     int getEditorWidth() const;
 
     /** Stores the editor width in pixels. Not clamped, and nothing is written to disk. */
     void setEditorWidth(int value);
 
-    /** Persisted editor height in pixels. Defaults to the 1300x720 reference height. */
+    /** Persisted editor height in pixels. Defaults to the 1300x746 reference height. */
     int getEditorHeight() const;
 
     /** Stores the editor height in pixels. Not clamped, and nothing is written to disk. */

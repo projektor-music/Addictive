@@ -49,7 +49,7 @@ public:
         @param outlineWidth       Border stroke width in pixels. Unused when outlineMainKey resolves to
                                    ColorManager::Transparent, since the border is skipped entirely.
         @param fixedWidth         Pixel width the panel keeps on that axis — an absolute constant authored
-                                   against the 1300x720 default (100%) reference, never derived from the
+                                   against the 1300x746 default (100%) reference, never derived from the
                                    window's actual size at runtime. std::nullopt (the default) means
                                    that axis flexes.
         @param fixedHeight        Pixel height, same rule as fixedWidth.

@@ -825,6 +825,9 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(MixMatrix_Label, StateColorConfig(ColorManager::Text_main));
     stateColorConfigs.emplace(MixMatrix_DiagonalTint, StateColorConfig(ColorManager::Text_header));
     stateColorConfigs.emplace(MixMatrix_LabelEmpty, StateColorConfig(ColorManager::Text_alt));
+    stateColorConfigs.emplace(MixMatrix_Background, StateColorConfig(ColorManager::Background_2));
+    stateColorConfigs.emplace(MixMatrix_Outline, StateColorConfig(ColorManager::Foreground_2));
+    stateColorConfigs.emplace(MixMatrix_Arrow, StateColorConfig(ColorManager::Text_alt));
     stateColorConfigs.emplace(CardShadow, StateColorConfig(ColorManager::Black));
     stateColorConfigs.emplace(MixMatrix_Glow, StateColorConfig(ColorManager::Color_1));
 
@@ -1923,7 +1926,7 @@ ConfigFactory::ConfigFactory()
     // Fixed-height as of 2026-09-10, flexible width. 400 is authored rather than derived: it is the
     // height the generator is meant to be READ at, where Constants::generatorMinHeight's 223 is only
     // the height below which its rows stop fitting. The tab viewport scrolls whenever the window
-    // cannot give it 410 -- which includes the 1300x720 reference, deliberately, since a viewport
+    // cannot give it 410 -- which includes the 1300x746 reference, deliberately, since a viewport
     // that fires only in a 33px band between two window sizes is one nobody ever sees.
     //
     // The space left below it at a tall window is accepted and temporary: it stops being empty when
@@ -2417,18 +2420,20 @@ ConfigFactory::ConfigFactory()
 
     // Node 10, bridge 44, dots 6, slot 32 and gap 2 fill the 94 right of the generators; eight 24-tall
     // slots with 8 between them are 276 of the 321-tall tab.
-    // 16 + 2 + 8 rows of 38 with 2 between are 336 of the 552-tall tab, and 12 + 200 + 4 are the channel strips'.
+    // The card is 4 + 16 + 16 + 2 + 8 rows of 38 with 2 between + 4 = 360 tall, and with 4 above it, 12 below it, the
+    // 200-tall strips and 4 under them the tab is 580.
     channelStripConfigs.emplace(ChannelStrip,
         ChannelStripConfig(ChannelStripFader, ChannelStripKnob, ChannelStripPanKnob, MatrixCellField, ChannelStripTitle, ChannelStripLabel,
                            ChannelStripButton, ChannelStrip_Background, ChannelStrip_Outline, ChannelStrip_Meter,
-                           4, 60, 36, 12, 14, 18, 16, 2, 14, 4, 4, 12, 156, 40, 116));
+                           4, 60, 36, 12, 14, 18, 16, 2, 14, 4, 12, 156, 40, 116));
 
     // The unison popup's six rows of 24 with 2 between, inside 4 of padding, are its 162.
     mixMatrixConfigs.emplace(MixMatrix,
         MixMatrixConfig(MatrixCellField, MatrixCellButton, MixMatrix_ModTint, MixMatrix_OutputTint, MixMatrix_Label,
                         EffectsCanvasMenuDropdown, MixMatrix_Glow, UnisonPopupPanel, UnisonPopupLabel, UnisonPopupField, MatrixDetuneKnob,
-                        0.06f, 0.25f, 4, 36, 0, 16, 38, 2, 2, 1, 18, 150, 188, 4, 24, 2, 46, 6,
-                        MixMatrix_DiagonalTint, MixMatrix_LabelEmpty, 0.12f));
+                        0.06f, 0.25f, 4, 24, 16, 38, 2, 2, 1, 18, 150, 188, 4, 24, 2, 46, 6,
+                        MixMatrix_DiagonalTint, MixMatrix_LabelEmpty, 0.12f,
+                        MixMatrix_Background, MixMatrix_Outline, MixMatrix_Arrow, 16, 12, 6, 8));
 
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,

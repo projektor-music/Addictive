@@ -34,9 +34,9 @@ public:
     /** Nothing to construct: this type is a named scope for shared facts, not an object. */
     Constants() = delete;
 
-    /** The editor's default size, which is also its minimum: nothing shrinks below it. */
+    /** The editor's default size, which is also its minimum: nothing shrinks below it, and 746 tall so the Mix tab's whole matrix card and its shadow show above the dock. */
     static constexpr int width = 1300;
-    static constexpr int height = 720;
+    static constexpr int height = 746;
 
     static constexpr int minWidth = width;
     static constexpr int minHeight = height;
@@ -217,7 +217,7 @@ public:
     /**
         Inset of the anchor envelope card from the modulator panel's left edge, in pixels.
 
-        Authored against the 1300x720 reference like every other layout constant here, and a
+        Authored against the 1300x746 reference like every other layout constant here, and a
         placeholder in the sense that the two-tier modulator strip will eventually own where cards
         sit -- at which point this stops being a position and becomes the strip's own padding.
     */
