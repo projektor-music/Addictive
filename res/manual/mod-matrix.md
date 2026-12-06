@@ -62,7 +62,7 @@ Adds an empty card for a control you want to modulate: pick the control from the
 
 ### Advanced
 
-The list is sorted into Generate, Mix, Effect, Assign and Modulation, nested the way the plugin is, and holds only what exists and has no card yet: the controls you can see, the parameters of every effect on the canvas, every connected cable, and each card's amount and modulator depths.
+The list is sorted into Generate, Mix, Effect, Assign and Modulation, nested the way the plugin is, and holds only what exists and has no card yet: the controls you can see, the parameters of every effect on the canvas, every connected cable, and each card's amount and modulator depths. Mix > Matrix holds one folder per row, M1 to M8, and a top folder with nothing to modulate is dimmed.
 
 ## Analyzer {#modMatrixStrip.analyzer}
 
