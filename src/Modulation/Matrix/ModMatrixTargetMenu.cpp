@@ -120,9 +120,13 @@ std::vector<MenuNode> ModMatrixTargetMenu::build(const ModulationUiState& state,
         }
     }
 
+    // Nothing to open, so the folder itself is dimmed rather than holding a placeholder row.
     for (auto& folder : top)
         if (folder.children.empty())
-            folder.children.push_back({ "Nothing to Modulate Yet", "", {} });
+        {
+            folder.id = {};
+            folder.enabled = false;
+        }
 
     return top;
 }

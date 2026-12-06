@@ -32,7 +32,7 @@ public:
     /**
         Five top folders in ModTargetPath::topFolders() order, nested by each reachable target's path, leaves' ids being target numbers.
 
-        Reachable: a real target with a live control or in a slot `isSlotOccupied` accepts, a cable target of a cable in `cables`, and the amount and every assignment's depth of each existing card; a target with a card is left out. An empty top folder holds one leaf with an empty id.
+        Reachable: a real target with a live control or in a slot `isSlotOccupied` accepts, a cable target of a cable in `cables`, and the amount and every assignment's depth of each existing card; a target with a card is left out. An empty top folder is a disabled leaf.
     */
     [[nodiscard]] static std::vector<MenuNode> build(const ModulationUiState& state,
                                                      const std::function<bool(int slot)>& isSlotOccupied,

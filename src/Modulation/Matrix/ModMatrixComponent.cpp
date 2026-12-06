@@ -74,7 +74,7 @@ ModMatrixComponent::ModMatrixComponent(const ConfigKeys::ModMatrixType key, Modu
     };
     addParameterMenu->onSelect = [this](const juce::String& id)
     {
-        // The placeholder in an empty folder has no id and adds nothing.
+        // A disabled empty folder has no id and adds nothing.
         if (id.isEmpty())
             return;
 

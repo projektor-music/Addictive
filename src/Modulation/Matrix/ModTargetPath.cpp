@@ -98,8 +98,14 @@ std::vector<ModTargetPath::Level> ModTargetPath::of(const ModTarget target, cons
     {
         const int channelBase = (int) ModulationTargets::channelTarget(0, 0);
 
+        // One folder per matrix row, so a row's sixteen cells sit together rather than among all 128.
         if (number < channelBase)
-            return { { "Mix" }, { "Matrix" }, { name } };
+        {
+            const int index = number - ModulationTargets::mixerTargetBase;
+            const auto row = MixConfigs::slotName((index % MixConfigs::cellCount) / Constants::matrixSlotCount);
+
+            return { { "Mix" }, { "Matrix" }, { row }, { stripParent(name, row) } };
+        }
 
         const auto channel = MixConfigs::channelName((number - channelBase) / 8);
 

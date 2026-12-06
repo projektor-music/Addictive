@@ -1152,10 +1152,7 @@ public:
                 expectEquals(empty[(size_t) index].label, ModTargetPath::topFolders()[index]);
 
             if (empty.size() == 5)
-            {
-                expectEquals((int) empty[1].children.size(), 1);
-                expect(empty[1].children.front().id.isEmpty(), "Mix's placeholder must not be choosable");
-            }
+                expect(empty[1].children.empty() && ! empty[1].enabled, "an empty top folder is a disabled entry");
 
             const int slot = patch.add(EffectType::Delay, {});
             patch.connect({ slot, 0 }, { EffectConfigs::audioOutSlot(), 0 });
@@ -1210,6 +1207,19 @@ public:
                                                   [&amountId](const MenuNode& leaf) { return leaf.id == amountId; });
 
             expect(amountListed, "Assign does not hold the card's amount");
+        }
+
+        beginTest("a matrix target sits under its source row");
+        {
+            AddictiveAudioProcessor processor;
+            DomainStateWatcher watcher(processor.getDomainStateRegistry());
+            ModulationUiState state(processor.getModulationRouter(), watcher);
+
+            const std::vector<ModTargetPath::Level> amount { { "Mix" }, { "Matrix" }, { "M1" }, { "To M2 Amount" } };
+            const std::vector<ModTargetPath::Level> send { { "Mix" }, { "Matrix" }, { "M3" }, { "To Channel 1 Level" } };
+
+            expect(ModTargetPath::of(ModulationTargets::modAmountTarget(0, 1), state, {}) == amount, "a modulation cell is not under its row");
+            expect(ModTargetPath::of(ModulationTargets::sendLevelTarget(2, 0), state, {}) == send, "an output cell is not under its row");
         }
 
         beginTest("an assignment onto an amount target has no depth target");
