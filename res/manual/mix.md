@@ -2,7 +2,7 @@
 
 ### Beginner
 
-One grid: each row is a slot M1 to M8, the first eight columns let slots shape each other through PM, FM, AM and RM, and the last eight send them to the mixer channels. The self-modulation cells on the diagonal have their own tint, and a slot label is grey while no generator feeds it.
+One grid: each row is a slot M1 to M8, the first eight columns let slots shape each other through PM, FM, AM and RM, and the last eight send them to the mixer channels. The self-modulation cells on the diagonal have their own tint, and a slot label is grey while no generator feeds it. The grid's two halves are headed Modulation and Unison/Output, and an arrow on each row marks where the row's modulation ends and its outputs begin.
 
 ![The Mix tab](mix.png)
 
