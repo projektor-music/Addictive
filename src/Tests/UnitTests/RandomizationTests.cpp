@@ -21,6 +21,8 @@
 #include "Generate/Overtone/Inserts/HarmonicChainState.h"
 #include "Generate/Overtone/Inserts/HarmonicInsertType.h"
 #include "Generate/Overtone/OvertoneRandomizer.h"
+#include "Modulation/Ahdsr/AhdsrBinding.h"
+#include "Modulation/ModulatorRandomizer.h"
 #include "PluginProcessor.h"
 
 //==============================================================================
@@ -40,6 +42,8 @@ public:
         testGeneratorRandomize();
         testGeneratorVary();
         testCurve();
+        testLfoRandomize();
+        testAmpEnvVary();
     }
 
 private:
@@ -174,6 +178,57 @@ private:
             expect(curve.getPointCount() >= CurveRandomizer::fewestPoints && curve.getPointCount() <= CurveRandomizer::mostPoints,
                    "seed " + juce::String(seed) + " drew " + juce::String(curve.getPointCount()) + " points");
         }
+    }
+
+    void testLfoRandomize()
+    {
+        beginTest("Randomize on an LFO never moves its trigger, timebase, grid or snap");
+
+        AddictiveAudioProcessor processor;
+        auto& registry = processor.getParameterRegistry();
+        auto& domainState = processor.getDomainStateRegistry();
+        auto* rate = registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::lfoRateID(0));
+        const auto curve = domainState.resolve(DomainStateConfigs::lfoCurveID(0));
+
+        const juce::StringArray held { DomainStateConfigs::lfoTriggerID(0), DomainStateConfigs::lfoTimebaseID(0),
+                                       DomainStateConfigs::lfoGridXID(0), DomainStateConfigs::lfoGridYID(0),
+                                       DomainStateConfigs::lfoSnapID(0) };
+        std::vector<std::vector<float>> before;
+
+        for (const auto& id : held)
+            before.push_back(valuesOf(domainState, domainState.resolve(id)));
+
+        const float rateBefore = rate->getValue();
+        const auto curveBefore = valuesOf(domainState, curve);
+
+        juce::Random random(1);
+        ModulatorRandomizer::randomize(ModulationSourceId::Lfo1, registry, domainState, random);
+
+        for (int index = 0; index < held.size(); ++index)
+            expect(valuesOf(domainState, domainState.resolve(held[index])) == before[(size_t) index], held[index] + " moved");
+
+        expect(! juce::exactlyEqual(rate->getValue(), rateBefore) || valuesOf(domainState, curve) != curveBefore,
+               "neither the rate nor the curve moved");
+    }
+
+    void testAmpEnvVary()
+    {
+        beginTest("Vary keeps every Amp Env parameter within its amount");
+
+        AddictiveAudioProcessor processor;
+        auto& registry = processor.getParameterRegistry();
+        auto& apvts = registry.getAudioProcessorValueTreeState();
+        const auto ids = AhdsrBinding::ampEnvelope().parameterIds;
+        std::vector<float> before;
+
+        for (const auto& id : ids)
+            before.push_back(apvts.getParameter(id)->getValue());
+
+        juce::Random random(3);
+        ModulatorRandomizer::vary(ModulationSourceId::AmpEnv, 0.1f, registry, processor.getDomainStateRegistry(), random);
+
+        for (size_t index = 0; index < ids.size(); ++index)
+            expectWithinAbsoluteError(apvts.getParameter(ids[index])->getValue(), before[index], 0.1f + 1.0e-3f);
     }
 };
 
