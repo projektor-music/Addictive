@@ -36,33 +36,19 @@ Assign it to Count or an insert's depth, then ride it while you play.
 
 From 0 to 1, default 0; it does nothing until a control is assigned to the Mod Wheel modulator.
 
-## Bend Up {#keyboard_bend_up}
+## Bend Range {#keyboard.bendRange}
 
 ### Beginner
 
-How many semitones the wheel bends up.
+How many semitones the wheel bends up, in the top label, and down, in the bottom label shown as a negative number.
 
 ### Advanced
 
-Set Bend Up and Bend Down differently, such as 2 up and 12 down, to get both subtle bends and deep dives from one wheel.
+Set the two differently, such as 2 up and -12 down, to get both subtle bends and deep dives from one wheel.
 
 ### Expert
 
-From 0 to 48 semitones, default 12.
-
-## Bend Down {#keyboard_bend_down}
-
-### Beginner
-
-How many semitones the wheel bends down, shown as a negative number: drag it down for a deeper bend.
-
-### Advanced
-
-A wide downward range on a bass or a lead gives dive-bomb drops while upward bends stay controllable.
-
-### Expert
-
-From 0 to -48 semitones, default -12; typing takes the negative number.
+Up runs from 0 to 48 semitones and down from 0 to -48, defaults 12 and -12, and the lower label takes a typed negative number.
 
 ## Keys {#keyboard.keys}
 

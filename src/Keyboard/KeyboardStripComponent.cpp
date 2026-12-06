@@ -49,6 +49,10 @@ KeyboardStripComponent::KeyboardStripComponent(ConfigKeys::KeyboardStripType key
     bendDownMirror = std::make_unique<MirroredEditableParameter>(*bendDownEditable);
     bendDownLabel = std::make_unique<TextLabelDraggableComponent>(config.getRangeLabelKey(), *bendDownMirror);
 
+    // One entry for the pair, so manual mode outlines them as one region.
+    ManualAnchor::set(*bendUpLabel, ManualAnchors::keyboardBendRange);
+    ManualAnchor::set(*bendDownLabel, ManualAnchors::keyboardBendRange);
+
     addAndMakeVisible(pitchWheel.get());
     addAndMakeVisible(modWheel.get());
     addAndMakeVisible(bendUpLabel.get());

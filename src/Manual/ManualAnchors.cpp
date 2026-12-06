@@ -100,6 +100,7 @@ juce::StringArray ManualAnchors::all()
              modMatrixAddParameter,
              keyboard,
              keyboardKeys,
+             keyboardBendRange,
              voices,
              voicesQwerty,
              keyboardScale,

@@ -152,6 +152,9 @@ namespace ManualAnchors
     inline const juce::String keyboard { "keyboard" };
     inline const juce::String keyboardKeys { "keyboard.keys" };
 
+    /** The keyboard's two bend range labels, one entry. */
+    inline const juce::String keyboardBendRange { "keyboard.bendRange" };
+
     inline const juce::String voices { "voices" };
     inline const juce::String voicesQwerty { "voices.qwerty" };
 
