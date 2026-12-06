@@ -99,7 +99,7 @@ void OvertoneComponent::paint (juce::Graphics& g)
 
 juce::Point<float> OvertoneComponent::getOutputNodeCentre(const int nodeSize) const
 {
-    return { (float) getWidth() - 0.5f * (float) nodeSize, (float) outputSection->getBounds().getCentreY() };
+    return { (float) getWidth() + 0.5f * (float) nodeSize, (float) outputSection->getBounds().getCentreY() };
 }
 
 bool OvertoneComponent::keyPressed(const juce::KeyPress& key)

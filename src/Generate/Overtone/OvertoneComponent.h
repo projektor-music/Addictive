@@ -103,7 +103,7 @@ public:
                       FloatingLayerComponent* floatingLayer = nullptr,
                       ModulationUiState* modulation = nullptr);
 
-    /** The output node's centre in this component's space: inside the right edge, level with the output module. */
+    /** The output node's centre in this component's coordinates, just outside its right edge, for a node `nodeSize` across, level with the output module. */
     [[nodiscard]] juce::Point<float> getOutputNodeCentre(int nodeSize) const;
 
     /** Called on Ctrl+L, which starts routing this generator from the keyboard. */

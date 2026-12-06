@@ -2423,8 +2423,8 @@ ConfigFactory::ConfigFactory()
     // The gap is Constants::generatorMargin, so the stack keeps the rhythm of the margins around it.
     generatorListConfigs.emplace(GeneratorList, GeneratorListConfig(GeneratorAddSlot, 5, 48));
 
-    // Node 10, bridge 44, dots 6, slot 32 and gap 2 fill the 94 right of the generators; eight 24-tall
-    // slots with 8 between them are 276 of the 321-tall tab.
+    // Node 10, bridge 37, dots 6, slot 32 and gap 2 fill the 87 from the cards' right edge to the scroll bar; eight
+    // 24-tall slots with 8 between them are 276 of the tab.
     // The card is 4 + 16 + 16 + 2 + 8 rows of 38 with 2 between + 4 = 360 tall, and with 4 above it, 12 below it, the
     // 200-tall strips and 4 under them the tab is 580.
     channelStripConfigs.emplace(ChannelStrip,
@@ -2443,7 +2443,7 @@ ConfigFactory::ConfigFactory()
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,
                            EffectsCanvas_Cable, EffectsCanvas_CableDelete, EffectFace_NodeOutput, EffectFace_NodeInput,
-                           10, 44, 6, 32, 24, 8, 4, 1, 2, 2.0f, 1.0f));
+                           10, 37, 6, 32, 24, 8, 4, 1, 2, 2.0f, 1.0f));
     generatorAddSlotConfigs.emplace(GeneratorAddSlot, GeneratorAddSlotConfig(InsertSlotComponent));
 
     // 280x100 holds a two-line question over one row of 80x24 buttons inside 10px of padding.

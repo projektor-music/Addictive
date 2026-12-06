@@ -26,6 +26,7 @@
     The slots M1 to M8 and every cable, in the fixed area right of the scrolling generators.
 
     Cables are clipped to this component and the bridge; a cable from a scrolled-off generator runs out of the top or bottom edge.
+    It starts at the cards' right edge and takes every click in its bounds, so manual mode reads it as one area.
     Message thread.
 */
 class RoutingStripComponent final : public BaseComponent
@@ -60,9 +61,6 @@ public:
 
     /** Slot `slot`'s box, for the rule a test or a neighbour needs. */
     [[nodiscard]] juce::Rectangle<int> slotBounds(int slot) const;
-
-    /** True on a node, a slot or a cable, so a click anywhere else reaches the generator beneath. */
-    bool hitTest(int x, int y) override;
 
     void paint(juce::Graphics& g) override;
     void resized() override;

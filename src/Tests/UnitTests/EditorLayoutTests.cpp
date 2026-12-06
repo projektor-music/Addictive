@@ -15,6 +15,7 @@
 #include "Graphics/Components/General/PanelComponent.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Navigation/NavigationRegionComponent.h"
+#include "Generate/Overtone/OvertoneComponent.h"
 #include "Generate/Overtone/OvertoneConfig.h"
 #include "Core/Managers/UserSettingsManager.h"
 #include "Graphics/Components/Viewport/ViewportVerticalComponent.h"
@@ -464,6 +465,51 @@ public:
                                                       + ConfigFactory::getInstance().getGeneratorListConfig(ConfigKeys::GeneratorList).getGeneratorGap());
 
                 expectEquals(list.getHeight(), list.getRequiredHeight());
+            }
+
+            settings.setEditorWidth(savedWidth);
+            settings.setEditorHeight(savedHeight);
+            settings.save(AddictiveAudioProcessorEditor::getSettingsFile());
+        }
+
+        // A reported bug: the output nodes were drawn half under the cards and clipped by the strip's edge.
+        beginTest("every output node lies wholly right of its card and inside the routing strip");
+        {
+            auto& settings = UserSettingsManager::getInstance();
+            settings.load(AddictiveAudioProcessorEditor::getSettingsFile());
+
+            const int savedWidth = settings.getEditorWidth();
+            const int savedHeight = settings.getEditorHeight();
+
+            {
+                AddictiveAudioProcessor processor;
+                processor.getGeneratorRoster().add(GeneratorRoster::Type::Overtone);
+
+                AddictiveAudioProcessorEditor editor(processor);
+                editor.setVisible(true);
+                editor.setSize(Constants::width, Constants::height);
+
+                for (int pass = 0; pass < 8; ++pass)
+                    editor.domainStateWatcher.timerCallback();
+
+                const float radius = 0.5f * (float) ConfigFactory::getInstance()
+                                                       .getRoutingStripConfig(ConfigKeys::RoutingStrip).getNodeSize();
+
+                for (const int generator : processor.getGeneratorRoster().getHeld())
+                {
+                    const auto node = editor.routingStrip->nodePosition(generator);
+                    auto* card = editor.generatorList->generatorFor(generator);
+
+                    expect(node.has_value() && card != nullptr, "generator " + juce::String(generator + 1) + " has no node");
+
+                    if (! node.has_value() || card == nullptr)
+                        continue;
+
+                    const auto area = editor.routingStrip->getLocalArea(card, card->getLocalBounds());
+
+                    expect(node->x - radius >= (float) area.getRight(), "the node overlaps its card");
+                    expect(node->x - radius >= 0.0f, "the strip clips the node");
+                }
             }
 
             settings.setEditorWidth(savedWidth);

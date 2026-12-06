@@ -595,10 +595,11 @@ void AddictiveAudioProcessorEditor::layoutTabArea(const juce::Rectangle<int> are
 
     generatorList->setBounds(generatorBoundsIn(generatePanel->getLocalBounds(), listHeight));
 
-    // Starting on the generators' right edge, so it owns the output nodes as well as the bridge.
+    // From the cards' right edge, so the output nodes hang outside the cards and the strip covers none of a card.
     const auto& strip = ConfigFactory::getInstance().getRoutingStripConfig(ConfigKeys::RoutingStrip);
 
-    routingStrip->setBounds(generatorList->getRight() - strip.getNodeSize(), tabBounds.getY(), strip.getTotalWidth(), tabBounds.getHeight());
+    routingStrip->setBounds(generatorList->getX() + generatorList->getCardRight(), tabBounds.getY(), strip.getTotalWidth(),
+                            tabBounds.getHeight());
     routingStrip->refreshCables();
 }
 

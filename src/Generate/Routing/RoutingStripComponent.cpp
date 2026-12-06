@@ -150,13 +150,6 @@ std::optional<std::pair<int, int>> RoutingStripComponent::dotAt(const juce::Poin
     return std::nullopt;
 }
 
-bool RoutingStripComponent::hitTest(const int x, const int y)
-{
-    const auto point = juce::Point<int>(x, y).toFloat();
-
-    return slotAt(point).has_value() || nodeAt(point).has_value() || cableAt(point).has_value();
-}
-
 void RoutingStripComponent::paint(juce::Graphics& g)
 {
     const float nodeRadius = (float) config.getNodeSize() * 0.5f;

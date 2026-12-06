@@ -103,10 +103,15 @@ void GeneratorListComponent::paint(juce::Graphics& g)
     CardShadow::paintBehindChildren(g, *this);
 }
 
-void GeneratorListComponent::resized()
+int GeneratorListComponent::getCardRight() const noexcept
 {
     // Narrower than the list by the shadow's depth, so the right-hand shadow has room to show.
-    const int width = juce::jmax(0, getWidth() - CardShadow::depth);
+    return juce::jmax(0, getWidth() - CardShadow::depth);
+}
+
+void GeneratorListComponent::resized()
+{
+    const int width = getCardRight();
     int y = 0;
 
     for (const int generator : roster.getHeld())

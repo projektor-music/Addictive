@@ -41,6 +41,9 @@ public:
     /** The component of `generator`, or nullptr when not held. */
     [[nodiscard]] OvertoneComponent* generatorFor(int generator) const;
 
+    /** The cards' right edge in this list's coordinates, the shadow's depth inside its own. */
+    [[nodiscard]] int getCardRight() const noexcept;
+
     /** The component of `generator`, held or not. */
     [[nodiscard]] OvertoneComponent& generatorAt(int generator) const;
 
