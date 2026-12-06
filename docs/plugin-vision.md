@@ -345,6 +345,7 @@ A free-routing canvas where **Effects** (boxes) are wired together with **cables
   - Twelve modes in five families: analog, pedal (the three classic pedal categories), clipping, shaping, folding — leaning dirtier than Phase Plant, after Serum's modes; bitcrush stays a V2 effect of its own.
   - Parameters: Drive, Bias, Character (one per-mode secondary), Pre Low Cut, Pre High Cut, Post Low Cut, Post High Cut, Post Tilt, Mix, Output Gain, Auto Gain; the cuts are fixed 12 dB/oct.
   - Oversampled at the distortion type's own factor (§18); the Visualizer is the current transfer curve.
+  - Every mode keeps its identity from Drive alone at Character 0 and Bias 0, and Hard Clip's Character is centred, 50 % a pure clip, below a softer knee, above a slight fold (developer, 2026-12-06); Claude designed the per-mode behaviour, *rejected:* tuning against Serum 2 renders.
 - **EQ.**
   - Eight bands of Frequency, Gain, Q; types Bell, Low Shelf, High Shelf, Low Cut, High Cut, Notch, Band Pass, Tilt Shelf; cut slopes 6/12/24/36/48; placement Stereo, Left, Right, Mid, Side; globals Output Gain and Gain Scale (0–200%).
   - Band editing lives only in the pop-out: a draggable curve (drag = frequency/gain, wheel = Q, double-click = enable nearest free band, right-click = choices) over an eight-column strip that keeps every band keyboard-reachable.

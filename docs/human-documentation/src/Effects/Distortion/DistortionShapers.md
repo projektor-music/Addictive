@@ -28,3 +28,5 @@ The distortion's memoryless curves.
 **Documents this file:**
 - [`src/Effects/Distortion/DistortionShapers.h`](src/Effects/Distortion/DistortionShapers.h)
 - [`src/Effects/Distortion/DistortionShapers.cpp`](src/Effects/Distortion/DistortionShapers.cpp)
+
+On 2026-12-06 Tube and Asymmetric became uneven at Character 0, Hard Clip's Character was centred on a pure clip at 50 %, and levelShift() names how far each uneven mode is pulled down by its own level, because the developer heard most modes turn a sine into the same square at high Drive.

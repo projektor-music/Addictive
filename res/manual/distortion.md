@@ -26,7 +26,7 @@ Tube and Tape are warm and forgiving, Overdrive, Distortion and Fuzz are guitar-
 
 ### Expert
 
-Tube, Tape, Diode, Overdrive, Distortion, Fuzz, Soft Clip, Hard Clip, Asymmetric, Rectify, Wavefold or Sine Fold, default Tube. Tube clips its negative half lower for even harmonics, Tape adds a touch of hysteresis, Diode bites sharply and unevenly, Overdrive clips only the highs and keeps the lows clean, Distortion is a hard op-amp clip with a darkening tone filter, and Fuzz gates out as notes decay.
+Tube, Tape, Diode, Overdrive, Distortion, Fuzz, Soft Clip, Hard Clip, Asymmetric, Rectify, Wavefold or Sine Fold, default Tube. Tube clips its negative half harder and lower and sags with level, Tape loses top end as Drive rises, Diode bites sharply and unevenly, Overdrive clips only the highs and keeps the lows clean, Distortion is an op-amp clip that narrows its bandwidth as Drive rises, before a darkening tone filter, Fuzz runs starved and lopsided and gates out as notes decay, and Asymmetric clips its top hard and its bottom soft and low.
 
 ## Drive {#dist.drive}
 
@@ -36,7 +36,7 @@ How hard the sound is pushed into the distortion.
 
 ### Advanced
 
-Modulate it with an envelope so each note starts dirty and cleans up as it fades, or the other way round; with Auto Gain at 100 % the level stays roughly constant as you raise it.
+Modulate it with an envelope so each note starts dirty and cleans up as it fades, or the other way round; with Auto Gain at 100 % the level stays roughly constant as you raise it. Each mode keeps its own sound from Drive alone, so the uneven modes stay uneven and Tape and Distortion darken as you push them.
 
 ### Expert
 
@@ -64,7 +64,7 @@ Each mode's own secondary control.
 
 ### Advanced
 
-It sets the asymmetry for Tube, the hardness for the clips, the tone for the pedals and the fold offset for the folders, so sweep it after choosing a mode.
+It sets the asymmetry for Tube and Asymmetric, the hardness for Soft Clip, a softer knee below 50 % or a slight fold above it for Hard Clip, the tone for the pedals and the fold offset for the folders, so sweep it after choosing a mode.
 
 ### Expert
 

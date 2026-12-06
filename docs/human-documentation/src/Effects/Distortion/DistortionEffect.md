@@ -35,3 +35,5 @@ The twelve-mode distortion processor.
 Bias is now added before Drive instead of after it, so its ±100 % moves the curve across the whole input at any drive, and the DC blocker runs only while the instance's DC Filter is on (TODO 2026-10-18).
 
 Pre Filter and Post Filter take their two cuts out of the path, since the cuts' 20 Hz floor otherwise always trims a sub-heavy patch.
+
+On 2026-12-06 the effect gained a 10 ms level envelope for the uneven modes' shift, a drive-dependent low pass after Tape's curve and a gain-bandwidth low pass before Distortion's, so Drive does more than raise the input.
