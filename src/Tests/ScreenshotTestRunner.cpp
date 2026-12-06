@@ -22,7 +22,15 @@
 #include "Core/Util/Constants.h"
 #include "Effects/Canvas/EffectUi.h"
 #include "Effects/Canvas/EffectUiContext.h"
+#include "Core/Managers/UserSettingsManager.h"
+#include "Graphics/Components/General/FloatingLayerComponent.h"
+#include "Graphics/Configs/ConfigFactory.h"
+#include "Keyboard/KeyboardStripComponent.h"
+#include "Mix/UI/UnisonPopupComponent.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
+#include "Modulation/Lfo/LfoComponent.h"
+#include "Modulation/ModWheel/ModWheelComponent.h"
+#include "PluginEditor.h"
 #include "Effects/Canvas/EffectsCanvasComponent.h"
 
 #include "Generate/Overtone/OvertoneComponent.h"
@@ -37,6 +45,20 @@ namespace
     // because a screenshot entry has no generator to ask.
     constexpr int stripWidth = 1190;
     constexpr int stripHeight = 76;
+
+    /** A fresh processor and its editor, so the interface picture shows an untouched patch rather than one the other entries posed. */
+    class EditorHost final : public juce::Component
+    {
+    public:
+        EditorHost() { addAndMakeVisible(*editor); }
+
+        void resized() override { editor->setBounds(getLocalBounds()); }
+
+    private:
+        // The processor first, so the editor built from it is destroyed before it.
+        std::unique_ptr<AddictiveAudioProcessor> processor = std::make_unique<AddictiveAudioProcessor>();
+        std::unique_ptr<AddictiveAudioProcessorEditor> editor = std::make_unique<AddictiveAudioProcessorEditor>(*processor);
+    };
 
     /**
         Sets a parameter to a value in its own units, so an entry can pose the state it wants to
@@ -90,6 +112,7 @@ ScreenshotTestRunner::ScreenshotTestRunner()
 
     processor = std::make_unique<AddictiveAudioProcessor>();
     domainStateWatcher = std::make_unique<DomainStateWatcher>(processor->getDomainStateRegistry());
+    floatingLayer = std::make_unique<FloatingLayerComponent>();
 
     registerEntries();
 }
@@ -248,6 +271,45 @@ std::vector<ScreenshotTestRunner::Entry> ScreenshotTestRunner::manualEntries()
         return std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, AhdsrBinding::ampEnvelope(), registry);
     } });
 
+    auto& domainState = processor->getDomainStateRegistry();
+
+    // The whole editor at its default size, on the tab it opens on.
+    pictures.push_back({ "AddictiveAudioProcessorEditor", "interface", Constants::width, Constants::height,
+                         []() -> std::unique_ptr<juce::Component>
+    {
+        return std::make_unique<EditorHost>();
+    } });
+
+    pictures.push_back({ "LfoComponent", "lfo", 0, 0, [this, &registry, &domainState]() -> std::unique_ptr<juce::Component>
+    {
+        return std::make_unique<LfoComponent>(ConfigKeys::Lfo, 0, registry, domainState, *domainStateWatcher, *floatingLayer);
+    } });
+
+    pictures.push_back({ "AhdsrComponent", "envelope", 0, 0, [&registry]() -> std::unique_ptr<juce::Component>
+    {
+        return std::make_unique<AhdsrComponent>(ConfigKeys::Envelope, AhdsrBinding::envelope(0), registry);
+    } });
+
+    pictures.push_back({ "ModWheelComponent", "mod-wheel", 0, 0, [this, &registry, &domainState]() -> std::unique_ptr<juce::Component>
+    {
+        return std::make_unique<ModWheelComponent>(ConfigKeys::ModWheel, 0, registry, domainState, *domainStateWatcher);
+    } });
+
+    pictures.push_back({ "KeyboardStripComponent", "keyboard", Constants::width, Constants::keyboardStripHeight,
+                         [this, &registry, &domainState]() -> std::unique_ptr<juce::Component>
+    {
+        return std::make_unique<KeyboardStripComponent>(ConfigKeys::KeyboardStrip, processor->getKeyboardInput(), registry, domainState,
+                                                        *domainStateWatcher);
+    } });
+
+    const auto& matrixConfig = ConfigFactory::getInstance().getMixMatrixConfig(ConfigKeys::MixMatrix);
+
+    pictures.push_back({ "UnisonPopupComponent", "unison", matrixConfig.getPopupWidth(), matrixConfig.getPopupHeight(),
+                         [this, &matrixConfig, &domainState]() -> std::unique_ptr<juce::Component>
+    {
+        return std::make_unique<UnisonPopupComponent>(matrixConfig, 0, domainState, *domainStateWatcher);
+    } });
+
     // One window per effect type at the size it opens at, each a fresh instance at its defaults.
     const std::pair<EffectType, const char*> effects[] = { { EffectType::Filter, "filter" }, { EffectType::Eq, "eq" },
                                                            { EffectType::Compressor, "compressor" },
@@ -276,6 +338,13 @@ int ScreenshotTestRunner::renderManualImages(const juce::File& folder)
     folder.createDirectory();
     int failures = 0;
 
+    // Building the editor for the interface picture stores its size, so the user's saved size is put back after.
+    auto& settings = UserSettingsManager::getInstance();
+    settings.load(AddictiveAudioProcessorEditor::getSettingsFile());
+
+    const int savedWidth = settings.getEditorWidth();
+    const int savedHeight = settings.getEditorHeight();
+
     for (const auto& entry : manualEntries())
     {
         const auto file = folder.getChildFile(entry.keyName + ".png");
@@ -293,6 +362,10 @@ int ScreenshotTestRunner::renderManualImages(const juce::File& folder)
 
         std::cout << "wrote " << file.getFullPathName() << "\n";
     }
+
+    settings.setEditorWidth(savedWidth);
+    settings.setEditorHeight(savedHeight);
+    settings.save(AddictiveAudioProcessorEditor::getSettingsFile());
 
     return failures;
 }

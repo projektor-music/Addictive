@@ -15,6 +15,8 @@
 #include "Core/Parameters/DomainStateWatcher.h"
 #include "PluginProcessor.h"
 
+class FloatingLayerComponent;
+
 //==============================================================================
 
 /**
@@ -219,7 +221,7 @@ private:
     };
 
     // Exists only to hand out real parameters to the entries that need one to construct. Nothing
-    // audio-related happens to it, and its editor is never created.
+    // audio-related happens to it, and its editor is never created; the manual's interface picture builds its own.
     std::unique_ptr<AddictiveAudioProcessor> processor;
 
     // Stands in for the one the editor owns, since no editor exists here. It never ticks -- the
@@ -227,6 +229,9 @@ private:
     // component is photographed in whatever state it was posed into, with nothing repolling behind
     // the camera. Declared after the processor: it is built from that registry.
     std::unique_ptr<DomainStateWatcher> domainStateWatcher;
+
+    // Stands in for the editor's, for the LFO card that needs one to construct.
+    std::unique_ptr<FloatingLayerComponent> floatingLayer;
 
     std::vector<Entry> entries;
 
