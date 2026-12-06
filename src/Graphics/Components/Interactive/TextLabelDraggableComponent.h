@@ -155,6 +155,9 @@ public:
     /** Raises the parameter popup, as a right click does. */
     bool activateAlternative() override { return raiseParameterPopup(); }
 
+    /** Called on a single left click that neither moved the value nor began a modulation gesture; unset does nothing. */
+    std::function<void()> onPlainClick;
+
 protected:
     /**
         Claims the press for a modulation gesture, before the owner's own onMouseDown runs.
@@ -199,6 +202,9 @@ private:
     float dragStartValue = 0.0f;
 
     bool dragging = false;
+
+    // Whether the current press was a single unmodified left click with no modulator armed, the only press onPlainClick answers.
+    bool plainPress = false;
 
     // The input source driving the current drag, kept only so the gesture-end hook can re-bind the
     // mouse. It has to be stored rather than read from the event, because onClick is a plain

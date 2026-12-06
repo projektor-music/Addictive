@@ -37,7 +37,12 @@ TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDr
 {
     // The base's four mouse handlers are final, so the right-click raise hangs off its own callback
     // rather than an override -- which is the escape hatch that base documents for exactly this.
-    onMouseDown = [this](const juce::MouseEvent& e) { handleParameterPopupClick(e); };
+    onMouseDown = [this](const juce::MouseEvent& e)
+    {
+        plainPress = ! e.mods.isPopupMenu() && ! e.mods.isAnyModifierKeyDown() && e.getNumberOfClicks() == 1
+                  && ! isArmedForModulation();
+        handleParameterPopupClick(e);
+    };
 
     setNavigationRole(Role::Leaf);
 
@@ -54,8 +59,17 @@ TextLabelDraggableComponent::TextLabelDraggableComponent(ConfigKeys::TextLabelDr
         // pointer ever moved, where the value gesture below is guarded on having actually begun.
         handleModulationMouseUp();
 
-        if (!dragging)
+        if (! dragging)
+        {
+            // Copied first, because the owner's handler may destroy this field.
+            if (plainPress && onPlainClick)
+            {
+                auto callback = onPlainClick;
+                callback();
+            }
+
             return;
+        }
 
         this->parameter.endChangeGesture();
         dragging = false;
