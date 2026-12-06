@@ -39,8 +39,8 @@ public:
     /** Glows row `slot` for a second, for wayfinding from a slot click. */
     void glowRow(int slot);
 
-    /** Whether a held generator is cabled into `slot`, which draws its row label in full rather than grey; unset reads as fed. */
-    std::function<bool(int slot)> isSlotFed;
+    /** Sets whether a held generator is cabled into a slot, unset reading as fed, and applies it at once. */
+    void setSlotFedQuery(std::function<bool(int slot)> query);
 
     /** The height the grid needs. */
     [[nodiscard]] int getRequiredHeight() const;
@@ -58,6 +58,15 @@ private:
 
     /** Closes the unison popup. */
     void closeUnison();
+
+    /** Locks every cell whose row has no input or whose output channel is silent, and repaints the labels and arrows. */
+    void refreshEnablement();
+
+    /** Whether output channel `channel` sounds under the mute and solo toggles, by MixerEngine::channelSounds. */
+    [[nodiscard]] bool channelSounds(int channel) const;
+
+    /** Whether slot `slot` has a generator feeding it; true while no query is set. */
+    [[nodiscard]] bool slotFed(int slot) const;
 
     /** Half `half`'s left edge: 0 the modulation columns, 1 the output columns. */
     [[nodiscard]] int halfX(int half) const;
@@ -82,8 +91,11 @@ private:
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
 
-    // Watched so a cable or a generator coming or going regreys the row labels.
-    DomainStateRegistry::Handle cablesHandle;
+    // Watched so a cable, a generator, a mute or a solo changing relocks the cells and regreys the labels.
+    DomainStateRegistry::Handle cablesHandle, rosterHandle, muteHandle, soloHandle;
+
+    // Whether a held generator is cabled into a slot; unset reads as fed.
+    std::function<bool(int slot)> isSlotFed;
     std::unique_ptr<UnisonPopupComponent> unisonPopup;
 
     // The output cell the popup is open for, as row and grid column.

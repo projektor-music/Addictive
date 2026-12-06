@@ -13,10 +13,12 @@
 
 #include "Core/Managers/ColorManager.h"
 #include "Core/Managers/FontManager.h"
+#include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/MixConfigs.h"
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
+#include "Mix/MixerEngine.h"
 
 //==============================================================================
 
@@ -46,11 +48,15 @@ namespace
 MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, ParameterRegistry& registry, DomainStateRegistry& domainState,
                                        DomainStateWatcher& watcher, ModulationUiState* modulation)
     : config(ConfigFactory::getInstance().getMixMatrixConfig(key)), domainState(domainState), watcher(watcher),
-      cablesHandle(domainState.resolve(MixConfigs::generatorCablesID))
+      cablesHandle(domainState.resolve(MixConfigs::generatorCablesID)),
+      rosterHandle(domainState.resolve(DomainStateConfigs::generatorRosterID)),
+      muteHandle(domainState.resolve(MixConfigs::channelMuteID)),
+      soloHandle(domainState.resolve(MixConfigs::channelSoloID))
 {
     ManualAnchor::set(*this, ManualAnchors::mixMatrix);
 
-    watcher.watch(this, cablesHandle, cableWatchDivisor, [this] { repaint(); });
+    for (const auto handle : { cablesHandle, rosterHandle, muteHandle, soloHandle })
+        watcher.watch(this, handle, cableWatchDivisor, [this] { refreshEnablement(); });
 
     // Row by row, left to right, so the keyboard's arrows walk the grid.
     for (int row = 0; row < Constants::matrixSlotCount; ++row)
@@ -70,6 +76,42 @@ MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, Para
             cells[(size_t) row][(size_t) column] = std::move(cell);
         }
     }
+
+    refreshEnablement();
+}
+
+void MixMatrixComponent::setSlotFedQuery(std::function<bool(int slot)> query)
+{
+    isSlotFed = std::move(query);
+    refreshEnablement();
+}
+
+bool MixMatrixComponent::slotFed(const int slot) const
+{
+    return ! isSlotFed || isSlotFed(slot);
+}
+
+bool MixMatrixComponent::channelSounds(const int channel) const
+{
+    bool anySolo = false;
+
+    for (int other = 0; other < Constants::outputBusCount; ++other)
+        anySolo = anySolo || domainState.get(soloHandle, other) >= 0.5f;
+
+    return MixerEngine::channelSounds(domainState.get(muteHandle, channel) >= 0.5f, domainState.get(soloHandle, channel) >= 0.5f, anySolo);
+}
+
+void MixMatrixComponent::refreshEnablement()
+{
+    for (int row = 0; row < Constants::matrixSlotCount; ++row)
+        for (int column = 0; column < columnCount; ++column)
+        {
+            const bool silentColumn = column >= Constants::matrixSlotCount && ! channelSounds(column - Constants::matrixSlotCount);
+
+            cells[(size_t) row][(size_t) column]->setLocked(! slotFed(row) || silentColumn);
+        }
+
+    repaint();
 }
 
 MixMatrixComponent::~MixMatrixComponent()
@@ -214,9 +256,11 @@ void MixMatrixComponent::paint(juce::Graphics& g)
 
     for (int column = 0; column < columnCount; ++column)
     {
-        const auto label = column < Constants::matrixSlotCount ? MixConfigs::slotName(column)
-                                                               : "Ch " + juce::String(column - Constants::matrixSlotCount + 1);
+        const bool output = column >= Constants::matrixSlotCount;
+        const auto label = output ? "Ch " + juce::String(column - Constants::matrixSlotCount + 1) : MixConfigs::slotName(column);
 
+        g.setColour(colourOf(output && ! channelSounds(column - Constants::matrixSlotCount) ? config.getEmptyLabelKey()
+                                                                                             : config.getLabelKey()));
         g.drawText(label, columnX(column), columnLabelY, columnRight(column) - columnX(column), config.getHeaderHeight(),
                    juce::Justification::centred, false);
     }
@@ -225,7 +269,7 @@ void MixMatrixComponent::paint(juce::Graphics& g)
 
     for (int row = 0; row < Constants::matrixSlotCount; ++row)
     {
-        g.setColour(colourOf(isSlotFed && ! isSlotFed(row) ? config.getEmptyLabelKey() : config.getLabelKey()));
+        g.setColour(colourOf(slotFed(row) ? config.getLabelKey() : config.getEmptyLabelKey()));
         g.drawText(MixConfigs::slotName(row), inset, rowY(row), config.getLabelWidth(), config.getRowHeight(),
                    juce::Justification::centred, false);
     }
@@ -235,10 +279,10 @@ void MixMatrixComponent::paint(juce::Graphics& g)
     const float halfArrowWidth = 0.5f * (float) config.getArrowWidth();
     const float halfArrowHeight = 0.5f * (float) config.getArrowHeight();
 
-    g.setColour(colourOf(config.getArrowKey()));
-
     for (int row = 0; row < Constants::matrixSlotCount; ++row)
     {
+        g.setColour(colourOf(config.getArrowKey()).withMultipliedAlpha(slotFed(row) ? 1.0f : config.getDisabledOpacity()));
+
         const float arrowY = (float) rowY(row) + 0.25f * (float) (config.getRowHeight() - config.getRowInnerGap());
 
         juce::Path arrow;
