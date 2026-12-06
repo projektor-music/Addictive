@@ -120,7 +120,8 @@ void GeneratorListComponent::resized()
         y += generatorHeight() + config.getGeneratorGap();
     }
 
-    addSlot->setBounds(0, y, width, config.getAddSlotHeight());
+    addSlot->setBounds(juce::Rectangle<int>(0, y, width, config.getAddSlotHeight())
+                           .withSizeKeepingCentre(addSlot->getSquareSize(), addSlot->getSquareSize()));
 }
 
 void GeneratorListComponent::syncWithRoster()

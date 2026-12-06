@@ -44,12 +44,7 @@ GeneratorAddSlotComponent::GeneratorAddSlotComponent(const ConfigKeys::Generator
 
 void GeneratorAddSlotComponent::paint(juce::Graphics& g)
 {
-    InsertSlotComponent::paintDummySquare(g, getSquareBounds(), config, isMouseOver());
-}
-
-bool GeneratorAddSlotComponent::hitTest(const int x, const int y)
-{
-    return getSquareBounds().contains(x, y);
+    InsertSlotComponent::paintDummySquare(g, getLocalBounds(), config, isMouseOver());
 }
 
 void GeneratorAddSlotComponent::mouseEnter(const juce::MouseEvent&)
@@ -107,11 +102,11 @@ void GeneratorAddSlotComponent::openMenu()
             onTypeChosen(GeneratorRoster::Type::Overtone);
     });
 
-    if (menu->showFor(*this, getSquareBounds()) && Navigable::isKeyboardActivationInProgress())
+    if (menu->showFor(*this, getLocalBounds()) && Navigable::isKeyboardActivationInProgress())
         menu->beginKeyboardNavigation();
 }
 
-juce::Rectangle<int> GeneratorAddSlotComponent::getSquareBounds() const
+int GeneratorAddSlotComponent::getSquareSize() const noexcept
 {
-    return getLocalBounds().withSizeKeepingCentre(config.getDummySquareSize(), config.getDummySquareSize());
+    return config.getDummySquareSize();
 }

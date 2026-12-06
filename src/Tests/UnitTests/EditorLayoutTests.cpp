@@ -461,8 +461,11 @@ public:
 
                 expect(! roster.contains(added), "the confirm removed nothing");
                 expect(addSlot->isVisible(), "the '+' is not showing");
-                expectEquals(addSlot->getY(), list.generatorAt(0).getBottom()
-                                                      + ConfigFactory::getInstance().getGeneratorListConfig(ConfigKeys::GeneratorList).getGeneratorGap());
+                // The '+' is its square centred in its row, so its row's top is measured back from the square.
+                const auto& listConfig = ConfigFactory::getInstance().getGeneratorListConfig(ConfigKeys::GeneratorList);
+
+                expectEquals(addSlot->getY() - (listConfig.getAddSlotHeight() - addSlot->getHeight()) / 2,
+                             list.generatorAt(0).getBottom() + listConfig.getGeneratorGap());
 
                 expectEquals(list.getHeight(), list.getRequiredHeight());
             }

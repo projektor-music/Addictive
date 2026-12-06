@@ -138,7 +138,8 @@ void ManualModeOverlayComponent::refreshOutlines()
             continue;
 
         const auto* entry = library.find(anchor);
-        if (entry == nullptr || entry->isChapter || ! entry->isDocumentedAt(level))
+        // Chapters outline too, so a background that opens an overview shows where it does.
+        if (entry == nullptr || ! entry->isDocumentedAt(level))
             continue;
 
         // Clipped by every ancestor, so an element scrolled out of a viewport draws no outline.

@@ -22,7 +22,11 @@
 #include "Graphics/Components/Interactive/MenuListComponent.h"
 
 //==============================================================================
-/** The '+' slot under the generators: the modulator rack's painted square, opening a dropdown of generator types. */
+/**
+    The '+' slot under the generators: the modulator rack's painted square, opening a dropdown of generator types.
+
+    Sized to its square by its owner, so its outline, its click area and its menu's anchor are the square.
+*/
 class GeneratorAddSlotComponent final : public BaseComponent
 {
 public:
@@ -41,21 +45,18 @@ public:
     void paint(juce::Graphics& g) override;
     void mouseUp(const juce::MouseEvent& event) override;
 
-    /** Only the square takes the pointer, so the click area and the hover colour match the drawn button. */
-    bool hitTest(int x, int y) override;
-
     void mouseEnter(const juce::MouseEvent& event) override;
     void mouseExit(const juce::MouseEvent& event) override;
 
     /** Opens the menu. */
     bool activate() override;
 
+    /** The painted square's side, which is this component's whole size. */
+    [[nodiscard]] int getSquareSize() const noexcept;
+
 private:
     /** Opens the menu on the square, or hides it when it is open. */
     void openMenu();
-
-    /** The square, centred in this slot. */
-    [[nodiscard]] juce::Rectangle<int> getSquareBounds() const;
 
     const InsertSlotConfig& config;
     std::unique_ptr<MenuListComponent> menu;
