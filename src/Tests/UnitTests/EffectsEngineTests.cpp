@@ -12,6 +12,8 @@
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Effects/Engine/EffectsEngine.h"
 #include "Effects/Patch/EffectsPatch.h"
+#include "Effects/Canvas/EffectRandomizer.h"
+#include "Core/Parameters/EffectParameterSpecs.h"
 #include "PluginProcessor.h"
 
 #include <memory>
@@ -41,6 +43,58 @@ public:
                 for (int sample = 0; sample < blockSize; ++sample)
                     expect(juce::exactlyEqual(output.getSample(channel, sample), input.getSample(channel, sample)),
                            "sample " + juce::String(sample) + " moved");
+        }
+
+        beginTest("Randomize leaves the level rows alone and keeps every value in range");
+        {
+            AddictiveAudioProcessor processor;
+            auto& patch = processor.getEffectsPatch();
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+            const int slot = patch.add(EffectType::Distortion, {});
+            const auto& table = EffectParameterSpecs::specsFor(EffectType::Distortion);
+            juce::Random random (7);
+
+            EffectRandomizer::randomize(slot, processor.getParameterRegistry(), patch, random);
+
+            for (int row = 0; row < (int) table.size(); ++row)
+            {
+                const auto& spec = table[(size_t) row];
+                auto* parameter = apvts.getParameter(EffectParameterSpecs::parameterId(slot, row));
+                const float plain = parameter->convertFrom0to1(parameter->getValue());
+
+                expect(plain >= spec.min - 1.0e-3f && plain <= spec.max + 1.0e-3f, spec.key + " left its range");
+
+                if (! EffectRandomizer::isRandomizable(spec.key))
+                    expectWithinAbsoluteError(plain, spec.defaultValue, 1.0e-3f);
+            }
+
+            expect(patch.getMode(slot) >= 0 && patch.getMode(slot) <= (int) DistortionMode::SineFold, "the mode is not a distortion mode");
+        }
+
+        beginTest("Vary moves each control by at most its share of the travel");
+        {
+            AddictiveAudioProcessor processor;
+            auto& patch = processor.getEffectsPatch();
+            auto& apvts = processor.getParameterRegistry().getAudioProcessorValueTreeState();
+            const int slot = patch.add(EffectType::Distortion, {});
+            const auto& table = EffectParameterSpecs::specsFor(EffectType::Distortion);
+            const int mode = patch.getMode(slot);
+            juce::Random random (11);
+
+            std::vector<float> before;
+
+            for (int row = 0; row < (int) table.size(); ++row)
+                before.push_back(apvts.getParameter(EffectParameterSpecs::parameterId(slot, row))->getValue());
+
+            EffectRandomizer::vary(slot, 0.1f, processor.getParameterRegistry(), random);
+
+            for (int row = 0; row < (int) table.size(); ++row)
+            {
+                const float after = apvts.getParameter(EffectParameterSpecs::parameterId(slot, row))->getValue();
+                expect(std::abs(after - before[(size_t) row]) <= 0.1f + 1.0e-4f, table[(size_t) row].key + " moved too far");
+            }
+
+            expectEquals(patch.getMode(slot), mode);
         }
 
         beginTest("A bus reaches the output only once its Audio In is cabled");
