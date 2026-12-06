@@ -142,6 +142,12 @@ void PresetBrowserComponent::rebuildMenu()
     if (onShowInFolder)
         nodes.push_back({ "Show in Folder", showInFolderId, {} });
 
+    if (extraFolderBuilder)
+    {
+        extraFolder = extraFolderBuilder();
+        nodes.push_back(extraFolder);
+    }
+
     // Only the browser whose owner wired it, which today is the interface's own bar and neither
     // component header. Nothing branches on which browser this is -- the wiring IS the answer.
     if (onResetInterfaceSize)
@@ -182,8 +188,17 @@ void PresetBrowserComponent::rebuildMenu()
         nodes.back().enabled = windowActionEnabled;
     }
 
-    menu->setNodes(nodes, [this](const juce::String& id, bool)
+    menu->setNodes(nodes, [this](const juce::String& id, const bool keepOpen)
     {
+        if (onExtraChosen && findLeafById(extraFolder.children, id) != nullptr)
+        {
+            if (! keepOpen)
+                menu->hide();
+
+            onExtraChosen(id);
+            return;
+        }
+
         if (id == toggleKeyboardNavigationId)
         {
             keyboardNavigationChecked = ! keyboardNavigationChecked;
@@ -231,6 +246,12 @@ void PresetBrowserComponent::rebuildMenu()
             action();
         }
     });
+}
+
+void PresetBrowserComponent::setExtraFolder(std::function<MenuNode()> builder, std::function<void(const juce::String& id)> onChosen)
+{
+    extraFolderBuilder = std::move(builder);
+    onExtraChosen = std::move(onChosen);
 }
 
 void PresetBrowserComponent::setKeyboardNavigationChecked(const bool checked)

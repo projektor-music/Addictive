@@ -51,4 +51,7 @@ private:
 
     // Declared last, so it is destroyed before the browser and target it references.
     std::unique_ptr<PresetBrowserBinding> binding;
+
+    /** Draws for the window menu's randomization; seeded from the clock. */
+    juce::Random random;
 };

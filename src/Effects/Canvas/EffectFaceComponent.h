@@ -114,6 +114,9 @@ private:
     // The header's right-click menu: copies this effect's settings onto another effect of its type.
     CopyPasteMenu copyPasteMenu;
 
+    /** Draws for the face menu's randomization; seeded from the clock. */
+    juce::Random random;
+
     /** Fills copyPasteMenu's three actions for this effect's slot and type. */
     void wireCopyPaste();
     EffectsCanvasComponent* canvas;

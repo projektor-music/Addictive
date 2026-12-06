@@ -15,6 +15,7 @@
 #include "Core/Util/PluginClipboard.h"
 #include "Core/Util/StateTransfer.h"
 #include "Effects/Patch/EffectPresetTarget.h"
+#include "Effects/Canvas/EffectRandomizer.h"
 #include "Effects/Canvas/EffectUi.h"
 #include "Effects/Canvas/EffectsCanvasComponent.h"
 #include "Graphics/Navigation/NavigationHost.h"
@@ -293,6 +294,9 @@ void EffectFaceComponent::wireCopyPaste()
 
     const int type = (int) EffectConfigs::typeOfSlot(slot);
     const auto layout = StateTransfer::effectLayout(slot);
+
+    copyPasteMenu.extraNodes = [this] { return std::vector<MenuNode> { EffectRandomizer::folder(EffectRandomizer::hasPresets(slot)) }; };
+    copyPasteMenu.onExtraChosen = [this](const juce::String& id) { EffectRandomizer::perform(id, slot, context, random); };
 
     copyPasteMenu.canPaste = [type]
     {

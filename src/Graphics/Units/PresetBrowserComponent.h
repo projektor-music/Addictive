@@ -135,6 +135,9 @@ public:
     /** Fired when Show in Folder is chosen. */
     std::function<void()> onShowInFolder;
 
+    /** Adds the folder `builder` returns after Show in Folder each time the menu opens; `onChosen` receives its leaves' ids, and a keep-open leaf leaves the menu open. */
+    void setExtraFolder(std::function<MenuNode()> builder, std::function<void(const juce::String& id)> onChosen);
+
     /** Fired as the preset list opens, so the owner can rescan before it shows. */
     std::function<void()> onListOpening;
 
@@ -219,6 +222,11 @@ private:
     ManualLevel manualLevel = ManualLevel::Beginner;
     juce::String windowActionLabel;
     std::function<void()> windowAction;
+
+    // Unset on every browser but an effect window's; the folder is rebuilt on each open and kept to route its leaves.
+    std::function<MenuNode()> extraFolderBuilder;
+    std::function<void(const juce::String&)> onExtraChosen;
+    MenuNode extraFolder;
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (PresetBrowserComponent)
 };

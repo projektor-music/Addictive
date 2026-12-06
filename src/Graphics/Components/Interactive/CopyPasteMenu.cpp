@@ -63,10 +63,19 @@ void CopyPasteMenu::toggleFor(juce::Component& anchor, const juce::Rectangle<int
         return;
     }
 
-    menu->setNodes(nodes(canPaste && canPaste()), [this](const juce::String& id, bool)
+    auto entries = nodes(canPaste && canPaste());
+
+    if (extraNodes)
+        for (auto& node : extraNodes())
+            entries.push_back(std::move(node));
+
+    menu->setNodes(entries, [this](const juce::String& id, const bool keepOpen)
     {
-        menu->hide();
-        dispatch(id);
+        if (! keepOpen)
+            menu->hide();
+
+        if (! dispatch(id) && onExtraChosen)
+            onExtraChosen(id);
     });
 
     if (menu->showFor(anchor, area) && Navigable::isKeyboardActivationInProgress())

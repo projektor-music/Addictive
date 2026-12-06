@@ -52,6 +52,12 @@ public:
     /** Whether the clipboard holds something this card accepts; unset reads as false. */
     std::function<bool()> canPaste;
 
+    /** Entries after the three, rebuilt each time the menu opens; unset adds none. */
+    std::function<std::vector<MenuNode>()> extraNodes;
+
+    /** Called with a chosen extra leaf's id; a keep-open leaf leaves the menu open. */
+    std::function<void(const juce::String& id)> onExtraChosen;
+
     /** Opens the menu over `anchor`'s `area`, or closes it when it is already open. */
     void toggleFor(juce::Component& anchor, juce::Rectangle<int> area);
 
