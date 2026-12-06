@@ -30,9 +30,12 @@ namespace
 
     constexpr float rowLabelFontHeight = 11.0f;
     constexpr float columnLabelFontHeight = 10.0f;
+    constexpr float groupLabelFontHeight = 11.0f;
 
     /** Every column: the slots, then the channels. */
     constexpr int columnCount = Constants::matrixSlotCount + Constants::outputBusCount;
+
+    static_assert(Constants::matrixSlotCount == Constants::outputBusCount, "the two halves are drawn equally wide");
 
     juce::Colour colourOf(const ConfigKeys::StateColorType key)
     {
@@ -148,43 +151,74 @@ void MixMatrixComponent::timerCallback()
 
 int MixMatrixComponent::getRequiredHeight() const
 {
-    return rowY(Constants::matrixSlotCount) - config.getRowGap();
+    return rowY(Constants::matrixSlotCount) - config.getRowGap() + config.getCardInset();
+}
+
+int MixMatrixComponent::halfWidth() const
+{
+    return (getWidth() - 2 * (config.getCardInset() + config.getLabelWidth()) - config.getDividerWidth()) / 2;
+}
+
+int MixMatrixComponent::halfX(const int half) const
+{
+    const int first = config.getCardInset() + config.getLabelWidth();
+
+    return half == 0 ? first : first + halfWidth() + config.getDividerWidth();
 }
 
 int MixMatrixComponent::columnX(const int column) const
 {
-    const int gridX = config.getLeftGap() + config.getLabelWidth();
-    const int gridWidth = getWidth() - gridX - config.getRightGap();
+    constexpr int perHalf = Constants::matrixSlotCount;
 
-    return gridX + column * gridWidth / columnCount;
+    return halfX(column / perHalf) + (column % perHalf) * halfWidth() / perHalf;
+}
+
+int MixMatrixComponent::columnRight(const int column) const
+{
+    constexpr int perHalf = Constants::matrixSlotCount;
+
+    return column % perHalf == perHalf - 1 ? halfX(column / perHalf) + halfWidth() : columnX(column + 1);
 }
 
 int MixMatrixComponent::rowY(const int row) const
 {
-    return config.getHeaderHeight() + config.getRowGap() + row * (config.getRowHeight() + config.getRowGap());
+    return config.getCardInset() + config.getGroupHeaderHeight() + config.getHeaderHeight() + config.getRowGap()
+         + row * (config.getRowHeight() + config.getRowGap());
 }
 
 void MixMatrixComponent::paint(juce::Graphics& g)
 {
-    const int gridX = config.getLeftGap() + config.getLabelWidth();
-    const int gridBottom = getRequiredHeight();
-    const int halfWidth = columnX(Constants::matrixSlotCount) - gridX;
+    const int inset = config.getCardInset();
+    const int tintBottom = getRequiredHeight() - inset;
+
+    g.setColour(colourOf(config.getBackgroundKey()));
+    g.fillRect(getLocalBounds());
+
+    g.setColour(colourOf(config.getOutlineKey()));
+    g.drawRect(getLocalBounds());
 
     g.setColour(colourOf(config.getModTintKey()).withAlpha(config.getTintOpacity()));
-    g.fillRect(gridX, 0, halfWidth, gridBottom);
+    g.fillRect(halfX(0), inset, halfWidth(), tintBottom - inset);
 
     g.setColour(colourOf(config.getOutputTintKey()).withAlpha(config.getTintOpacity()));
-    g.fillRect(gridX + halfWidth, 0, columnX(columnCount) - gridX - halfWidth, gridBottom);
+    g.fillRect(halfX(1), inset, halfWidth(), tintBottom - inset);
 
     g.setColour(colourOf(config.getLabelKey()));
+    g.setFont(FontManager::getInstance().get(FontManager::Small).withHeight(groupLabelFontHeight));
+    g.drawText("Modulation", halfX(0), inset, halfWidth(), config.getGroupHeaderHeight(), juce::Justification::centred, false);
+    g.drawText("Unison/Output", halfX(1), inset, halfWidth(), config.getGroupHeaderHeight(), juce::Justification::centred, false);
+
     g.setFont(FontManager::getInstance().get(FontManager::Mono).withHeight(columnLabelFontHeight));
+
+    const int columnLabelY = inset + config.getGroupHeaderHeight();
 
     for (int column = 0; column < columnCount; ++column)
     {
         const auto label = column < Constants::matrixSlotCount ? MixConfigs::slotName(column)
                                                                : "Ch " + juce::String(column - Constants::matrixSlotCount + 1);
 
-        g.drawText(label, columnX(column), 0, columnX(column + 1) - columnX(column), config.getHeaderHeight(), juce::Justification::centred, false);
+        g.drawText(label, columnX(column), columnLabelY, columnRight(column) - columnX(column), config.getHeaderHeight(),
+                   juce::Justification::centred, false);
     }
 
     g.setFont(FontManager::getInstance().get(FontManager::Mono).withHeight(rowLabelFontHeight));
@@ -192,8 +226,25 @@ void MixMatrixComponent::paint(juce::Graphics& g)
     for (int row = 0; row < Constants::matrixSlotCount; ++row)
     {
         g.setColour(colourOf(isSlotFed && ! isSlotFed(row) ? config.getEmptyLabelKey() : config.getLabelKey()));
-        g.drawText(MixConfigs::slotName(row), config.getLeftGap(), rowY(row), config.getLabelWidth(), config.getRowHeight(),
+        g.drawText(MixConfigs::slotName(row), inset, rowY(row), config.getLabelWidth(), config.getRowHeight(),
                    juce::Justification::centred, false);
+    }
+
+    // Centred on each row's amount field, the cell's upper half.
+    const float arrowX = (float) (halfX(0) + halfWidth()) + 0.5f * (float) config.getDividerWidth();
+    const float halfArrowWidth = 0.5f * (float) config.getArrowWidth();
+    const float halfArrowHeight = 0.5f * (float) config.getArrowHeight();
+
+    g.setColour(colourOf(config.getArrowKey()));
+
+    for (int row = 0; row < Constants::matrixSlotCount; ++row)
+    {
+        const float arrowY = (float) rowY(row) + 0.25f * (float) (config.getRowHeight() - config.getRowInnerGap());
+
+        juce::Path arrow;
+        arrow.addTriangle(arrowX - halfArrowWidth, arrowY - halfArrowHeight, arrowX - halfArrowWidth, arrowY + halfArrowHeight,
+                          arrowX + halfArrowWidth, arrowY);
+        g.fillPath(arrow);
     }
 }
 
@@ -204,18 +255,18 @@ void MixMatrixComponent::paintOverChildren(juce::Graphics& g)
     g.setColour(colourOf(config.getDiagonalTintKey()).withAlpha(config.getDiagonalTintOpacity()));
 
     for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
-        g.fillRect(columnX(slot), rowY(slot), columnX(slot + 1) - columnX(slot), config.getRowHeight());
+        g.fillRect(columnX(slot), rowY(slot), columnRight(slot) - columnX(slot), config.getRowHeight());
 
     if (glowingRow < 0)
         return;
 
     g.setColour(colourOf(config.getGlowKey()).withAlpha(config.getGlowOpacity()));
-    g.fillRect(0, rowY(glowingRow), getWidth() - config.getRightGap(), config.getRowHeight());
+    g.fillRect(config.getCardInset(), rowY(glowingRow), columnRight(columnCount - 1) - config.getCardInset(), config.getRowHeight());
 }
 
 void MixMatrixComponent::resized()
 {
     for (int row = 0; row < Constants::matrixSlotCount; ++row)
         for (int column = 0; column < columnCount; ++column)
-            cells[(size_t) row][(size_t) column]->setBounds(columnX(column), rowY(row), columnX(column + 1) - columnX(column), config.getRowHeight());
+            cells[(size_t) row][(size_t) column]->setBounds(columnX(column), rowY(row), columnRight(column) - columnX(column), config.getRowHeight());
 }

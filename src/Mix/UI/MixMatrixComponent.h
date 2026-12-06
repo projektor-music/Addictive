@@ -59,8 +59,17 @@ private:
     /** Closes the unison popup. */
     void closeUnison();
 
-    /** Column `column`'s left edge, 0..columnCount; the grid's width is shared out so the last column ends at the right gap. */
+    /** Half `half`'s left edge: 0 the modulation columns, 1 the output columns. */
+    [[nodiscard]] int halfX(int half) const;
+
+    /** One half's width: the card less its label column, that column's mirror on the right and the divider, halved. */
+    [[nodiscard]] int halfWidth() const;
+
+    /** Column `column`'s left edge, 0..columnCount - 1. */
     [[nodiscard]] int columnX(int column) const;
+
+    /** Column `column`'s right edge, which for a half's last column is that half's right edge. */
+    [[nodiscard]] int columnRight(int column) const;
 
     /** Row `row`'s top. */
     [[nodiscard]] int rowY(int row) const;
