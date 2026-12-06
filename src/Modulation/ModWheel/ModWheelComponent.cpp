@@ -15,10 +15,11 @@
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
+#include "Modulation/ModulatorRoster.h"
 
 //==============================================================================
 
-ModWheelComponent::ModWheelComponent(ConfigKeys::ModWheelType key, ParameterRegistry& registry,
+ModWheelComponent::ModWheelComponent(ConfigKeys::ModWheelType key, const int instance, ParameterRegistry& registry,
                                      DomainStateRegistry& domainState, DomainStateWatcher& watcher)
     : PanelComponent(ConfigFactory::getInstance().getModWheelConfig(key).getPanelKey()),
       config(ConfigFactory::getInstance().getModWheelConfig(key))
@@ -27,12 +28,17 @@ ModWheelComponent::ModWheelComponent(ConfigKeys::ModWheelType key, ParameterRegi
 
     // A navigation level: a bordered section the keyboard steps into.
     setNavigationLevel(true);
-    setTitle("Mod Wheel");
+    const auto name = ModulatorRoster::nameOf(ModulationTargets::modWheelSource(instance));
+    setTitle(name);
+
+    if (auto* strip = getHeader())
+        strip->setTitle(name);
+
 
     wheel = registry.getRawParameterPointer(ParameterConfigs::modWheelID);
 
     editor = std::make_unique<ModWheelCurveEditorComponent>(config.getEditorKey(), domainState, watcher,
-                                                            domainState.resolve(DomainStateConfigs::modWheelCurveID),
+                                                            domainState.resolve(DomainStateConfigs::modWheelCurveID(instance)),
                                                             config.getMarkerKey(), config.getMarkerDiameter());
     addAndMakeVisible(editor.get());
 

@@ -50,8 +50,11 @@ const std::vector<ModulationUiState::SourceDescription>& ModulationUiState::getS
             table.push_back({ source, ModulatorRoster::nameOf(source), ConfigKeys::ModulatorAccent_Lfo });
         }
 
-        table.push_back({ ModulationSourceId::ModWheel, ModulatorRoster::nameOf(ModulationSourceId::ModWheel),
-                          ConfigKeys::ModulatorAccent_ModWheel });
+        for (int instance = 0; instance < Constants::modWheelInstanceCap; ++instance)
+        {
+            const auto source = ModulationTargets::modWheelSource(instance);
+            table.push_back({ source, ModulatorRoster::nameOf(source), ConfigKeys::ModulatorAccent_ModWheel });
+        }
 
         for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
         {

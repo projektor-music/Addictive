@@ -36,8 +36,8 @@ class ModWheelComponent  : public PanelComponent,
                            private juce::Timer
 {
 public:
-    /** All three references must outlive this. */
-    ModWheelComponent(ConfigKeys::ModWheelType key, ParameterRegistry& registry,
+    /** All three references must outlive this; `instance` is the 0-based Mod Wheel whose curve the card edits. */
+    ModWheelComponent(ConfigKeys::ModWheelType key, int instance, ParameterRegistry& registry,
                       DomainStateRegistry& domainState, DomainStateWatcher& watcher);
 
     /** The graph fills the content below the header. */

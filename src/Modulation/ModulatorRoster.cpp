@@ -59,7 +59,7 @@ int ModulatorRoster::countOf(const Type type) const
 
 bool ModulatorRoster::canAdd(const Type type) const
 {
-    return countOf(type) < (type == Type::ModWheel ? 1 : Constants::modulatorInstanceCap);
+    return countOf(type) < (type == Type::ModWheel ? Constants::modWheelInstanceCap : Constants::modulatorInstanceCap);
 }
 
 ModulationSourceId ModulatorRoster::add(const Type type)
@@ -67,14 +67,16 @@ ModulationSourceId ModulatorRoster::add(const Type type)
     if (! canAdd(type))
         return ModulationSourceId::None;
 
-    auto source = ModulationSourceId::ModWheel;
+    auto source = ModulationSourceId::None;
+    const int cap = type == Type::ModWheel ? Constants::modWheelInstanceCap : Constants::modulatorInstanceCap;
 
-    if (type != Type::ModWheel)
-        for (int instance = Constants::modulatorInstanceCap - 1; instance >= 0; --instance)
-            if (const auto candidate = type == Type::Lfo ? ModulationTargets::lfoSource(instance)
-                                                         : ModulationTargets::envelopeSource(instance);
-                ! contains(candidate))
-                source = candidate;
+    // Walked downward, so the last free instance kept is the lowest.
+    for (int instance = cap - 1; instance >= 0; --instance)
+        if (const auto candidate = type == Type::Lfo        ? ModulationTargets::lfoSource(instance)
+                                 : type == Type::Envelope   ? ModulationTargets::envelopeSource(instance)
+                                                            : ModulationTargets::modWheelSource(instance);
+            ! contains(candidate))
+            source = candidate;
 
     resetInstance(source);
 
@@ -135,8 +137,9 @@ void ModulatorRoster::dropOrphans()
             if (! contains(source))
                 clearAssignments(source);
 
-    if (! contains(ModulationSourceId::ModWheel))
-        clearAssignments(ModulationSourceId::ModWheel);
+    for (int instance = 0; instance < Constants::modWheelInstanceCap; ++instance)
+        if (const auto wheel = ModulationTargets::modWheelSource(instance); ! contains(wheel))
+            clearAssignments(wheel);
 }
 
 void ModulatorRoster::seedLegacyOrder(const juce::ValueTree& state)
@@ -157,7 +160,7 @@ juce::String ModulatorRoster::nameOf(const ModulationSourceId source)
     if (const int envelope = ModulationTargets::envelopeInstanceOf(source); envelope >= 0)
         return "Env " + juce::String(envelope + 1);
 
-    return "Mod Wheel";
+    return "Mod Wheel " + juce::String(ModulationTargets::modWheelInstanceOf(source) + 1);
 }
 
 ModulatorRoster::Type ModulatorRoster::typeOf(const ModulationSourceId source)
@@ -212,7 +215,7 @@ void ModulatorRoster::resetInstance(const ModulationSourceId source)
     }
     else
     {
-        domainState.resetToDefault(domainState.resolve(DomainStateConfigs::modWheelCurveID));
+        domainState.resetToDefault(domainState.resolve(DomainStateConfigs::modWheelCurveID(ModulationTargets::modWheelInstanceOf(source))));
     }
 }
 

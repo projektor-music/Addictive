@@ -197,7 +197,8 @@ std::unique_ptr<PanelComponent> ModulatorRackComponent::makeCard(const Modulatio
     else if (const int envelope = ModulationTargets::envelopeInstanceOf(source); envelope >= 0)
         panel = std::make_unique<AhdsrComponent>(ConfigKeys::Envelope, AhdsrBinding::envelope(envelope), registry, &modulation);
     else
-        panel = std::make_unique<ModWheelComponent>(ConfigKeys::ModWheel, registry, domainState, watcher);
+        panel = std::make_unique<ModWheelComponent>(ConfigKeys::ModWheel, ModulationTargets::modWheelInstanceOf(source), registry,
+                                                    domainState, watcher);
 
     // Load-bearing, because the panel's default close deletes the panel.
     if (auto* header = panel->getHeader())
