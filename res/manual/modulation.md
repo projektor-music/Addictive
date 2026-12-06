@@ -20,7 +20,7 @@ Click the + at the end of the rack to add an LFO, an Envelope or the Mod Wheel t
 
 ### Advanced
 
-A patch holds up to eight LFOs, eight Envelopes and one Mod Wheel, and a type at its limit shows dimmed. A new modulator takes the lowest free number and starts from its defaults.
+A patch holds up to eight LFOs, eight Envelopes and four Mod Wheels, and a type at its limit shows dimmed. A new modulator takes the lowest free number and starts from its defaults.
 
 ### Expert
 

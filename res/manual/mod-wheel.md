@@ -2,7 +2,7 @@
 
 ### Beginner
 
-Lets the mod wheel, on the keyboard strip or on your MIDI keyboard, move controls while you play; its curve turns the wheel's position into the amount it modulates. Press its X to remove it.
+Lets the mod wheel, on the keyboard strip or on your MIDI keyboard, move controls while you play; its curve turns the wheel's position into the amount it modulates. Press its X to remove it. Up to four Mod Wheel cards can read the one wheel, each through its own curve, so a single wheel move can push different targets in different ways.
 
 ### Advanced
 

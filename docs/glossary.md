@@ -990,7 +990,7 @@ Contrast the **Shift drag**, which only adjusts an entry that already exists and
 
 ### Mod wheel card
 
-*(built 2026-10-03)* — The always-present modulator card for the mod wheel, holding the remap graph its value passes through.
+*(built 2026-10-03, up to four since 2026-12-06)* — An addable modulator card remapping the keyboard's one mod wheel through its own graph.
 
 ### Legato
 

@@ -408,6 +408,7 @@ The modulators are shown at **two levels of detail at once**, because the wide e
 
 **Dynamic modulators (grilled 2026-10-31).**
 - Modulators are capped per type like effects: 8 LFOs and 8 envelopes with fixed named parameters ("LFO 3 Rate", "Env 2 Attack"), and one Mod Wheel; *rejected:* the 32 shared slots, whose generic names and every-type parameter growth lost to the effects model.
+- *Revised 2026-12-06:* up to four Mod Wheels, each remapping the one keyboard wheel through its own curve (developer); *rejected:* the single Mod Wheel.
 - An Init patch's rack is empty, holding only the Amp Env and the '+' card, and the user adds every other modulator they need (developer); *rejected:* a default LFO 1.
 - The Mod Wheel card is addable and removable like any other modulator, replacing "permanent"; the wheel on the keyboard strip stays regardless.
 - An instance's number is its identity: a new one takes the lowest free number and nothing renumbers.
