@@ -8,3 +8,5 @@ Count steps in whole numbers through `setWholeNumbers()`.
 
 - Spacing and Style are menu boxes in the matrix's own button style, the same idiom as a modulation cell's mode box.
 - Spacing sits under Detune because it shapes the detune range, and Style sits last as the popup's overall choice.
+
+The popup gained a Range row below Detune on 2026-12-06, making seven rows; a row may now edit an entry other than the unison one.

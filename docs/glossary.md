@@ -1100,6 +1100,10 @@ A voice's extra harmonic state for one output cell above count 1, drawn from one
 
 *(settled 2026-12-05)* — How a unison cell weighs and pans its copies: Standard fades the middle copy or pair against the rest and pans neighbours apart, and Tight, the original sound, fades each copy by its distance from the middle and pans flat left to sharp right; `UnisonStyle`.
 
+### Unison range
+
+*(settled 2026-12-06)* — How many semitones a unison cell's full Detune reaches, 1 to 48, default 1; `MixConfigs::unisonRangeID`.
+
 ### Unison spacing
 
 *(settled 2026-12-05)* — How a unison cell places its copies inside the detune range: Linear, Exponential, Inv. Exponential or Random; `UnisonSpacing`.
