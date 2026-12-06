@@ -18,7 +18,7 @@ A slot is the sum of whatever is cabled to it on the Generate tab, note by note,
 
 ### Beginner
 
-How much of a slot reaches a mixer channel.
+How much of a slot reaches a mixer channel. A send is dimmed and locked while no generator feeds its row or while its channel is muted or soloed away.
 
 ### Advanced
 
@@ -32,11 +32,11 @@ From -100 to 100, default 100 from every slot to channel 1 and 0 to the other ch
 
 ### Beginner
 
-Stacks detuned copies of a slot on one mixer channel for a wider, thicker sound, like the supersaw of trance leads: click the count box to set how many, and turn the small knob beside it to set how far apart they sit.
+Stacks detuned copies of a slot on one mixer channel for a wider, thicker sound, like the supersaw of trance leads: drag the count box up or down to set how many and click it to open the unison settings, and turn the small knob beside it to set how far apart they sit, which is locked at one voice.
 
 ### Advanced
 
-The count box opens Count, Detune, Range, Spacing, Blend, Spread and Style: Range sets how far a full Detune reaches, Spacing sets how the copies share the detune range, Blend fades the outer copies in against the middle, and Spread pans neighbouring copies to opposite sides. Style picks Standard, the blend most synths use, or Tight, Addictive's first unison, which pans the copies from flat on the left to sharp on the right and fades the outer copies as Blend rises. Set the generator's Randomize to 0 for every copy to start in phase, the hard retriggered attack of a supersaw, and raise it to give each copy its own start. Keep basses at a count of 1 so the low end stays solid and centred, and save wide unison for leads and pads.
+Clicking the count box opens Count, Detune, Range, Spacing, Blend, Spread and Style: Range sets how far a full Detune reaches, Spacing sets how the copies share the detune range, Blend fades the outer copies in against the middle, and Spread pans neighbouring copies to opposite sides. Style picks Standard, the blend most synths use, or Tight, Addictive's first unison, which pans the copies from flat on the left to sharp on the right and fades the outer copies as Blend rises. Set the generator's Randomize to 0 for every copy to start in phase, the hard retriggered attack of a supersaw, and raise it to give each copy its own start. Keep basses at a count of 1 so the low end stays solid and centred, and save wide unison for leads and pads.
 
 ### Expert
 

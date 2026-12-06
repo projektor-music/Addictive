@@ -722,6 +722,10 @@ A latching toggle whose two states are not obvious from its styling alone reads 
 
 MIDI note 60 is named C3, the Ableton convention the developer likes, so C0 is MIDI 24; every displayed note name follows it.
 
+### A disabled control is dimmed and locked (settled 2026-12-06)
+
+A disabled control draws at 40 % opacity and ignores the mouse (developer); *rejected:* dimmed but still editable.
+
 ## Parameter, modulation & serialization architecture (planned — agreed direction to build toward)
 
 Cross-cutting principles settled across the 2026-07-18 vision-upgrade grilling (effects patcher §4.3, mixer §6.2, scale §8, randomization §11, section separability §17). None is binding on code today (the systems aren't built yet), but they're the agreed direction and constrain those systems when they're built — recorded here so they aren't lost in the plan's grilling records. Fuller rationale lives in `docs/plugin-vision.md` and `docs/plans/2026-07-17_codebase-cleanup.md`.
