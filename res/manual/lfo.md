@@ -4,6 +4,8 @@
 
 A low-frequency oscillator that repeats a curve you draw, for movement over time such as vibrato, wobbles, tremolo and rhythmic gating. Press its X to remove it.
 
+![An LFO card](lfo.png)
+
 ### Advanced
 
 Open the pop-out when drawing a detailed curve, and keep the card small in the dock while you only adjust its rate. Right-click the card's header to copy the LFO and paste it onto another LFO; Paste with modulation also makes the destination drive everything the copied LFO drives.

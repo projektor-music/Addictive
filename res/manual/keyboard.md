@@ -4,6 +4,8 @@
 
 The strip along the bottom plays notes, with a pitch wheel and a mod wheel on its left, so you can hear a patch without a MIDI keyboard.
 
+![The keyboard strip](keyboard.png)
+
 ### Advanced
 
 Widen the window to get more keys when auditioning a sound across its whole range, since a patch that works in one octave can thin out or turn harsh in another.

@@ -4,6 +4,8 @@
 
 Shapes any control over the life of each note without touching its volume, such as a filter that opens and closes with every pluck or a pitch drop at the start of a kick. Press its X to remove it.
 
+![An Envelope card](envelope.png)
+
 ### Advanced
 
 It runs apart from the Amp Envelope, so a filter sweep can outlast or undercut the note's loudness. Drag the graph's bend handles to change a stage's curve, just as on the Amp Envelope, and watch its playing line to see which stage the newest note is in.
