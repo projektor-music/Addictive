@@ -69,6 +69,12 @@ public:
     /** Closes the tooltip; returns whether one was open. */
     bool closeTooltip();
 
+    /** Closes the tooltip when `component` resolves to the entry it shows, and otherwise shows `component`'s entry as showEntryFor() does. */
+    void toggleEntryFor(juce::Component& component);
+
+    /** Whether a tooltip is open. */
+    [[nodiscard]] bool isTooltipShowing() const noexcept { return tooltip != nullptr; }
+
     /** The overlay this controller added to the editor. */
     [[nodiscard]] ManualModeOverlayComponent& getOverlay() noexcept { return *overlay; }
 

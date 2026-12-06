@@ -239,6 +239,9 @@ private:
     // The generator-removal test ticks the watcher and reads the list and the strip.
     friend class EditorLayoutTests;
 
+    // The manual-mode test clicks through the controller on the strip and the generate tab.
+    friend class ManualCoverageTests;
+
     /** Which tab is showing, and so which of the four buttons is lit. */
     enum class Tab { Generate, Mix, Effect, Assign };
 

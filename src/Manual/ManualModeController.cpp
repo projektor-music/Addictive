@@ -127,6 +127,17 @@ bool ManualModeController::activateFromKeyboard(juce::Component& component, bool
     return true;
 }
 
+void ManualModeController::toggleEntryFor(juce::Component& component)
+{
+    if (tooltip != nullptr && resolveAnchor(component) == tooltipAnchor)
+    {
+        closeTooltip();
+        return;
+    }
+
+    showEntryFor(component);
+}
+
 bool ManualModeController::closeTooltip()
 {
     const bool wasOpen = tooltip != nullptr;

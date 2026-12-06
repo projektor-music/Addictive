@@ -250,7 +250,7 @@ void ManualModeOverlayComponent::mouseDown(const juce::MouseEvent& e)
     }
 
     if (auto* target = editorComponentAt(e.getPosition()))
-        controller.showEntryFor(*target);
+        controller.toggleEntryFor(*target);
     else
         controller.closeTooltip();
 }

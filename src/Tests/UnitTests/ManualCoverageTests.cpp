@@ -15,6 +15,7 @@
 #include "Manual/ManualAnchors.h"
 #include "Manual/ManualLibrary.h"
 #include "Manual/ManualMarkdown.h"
+#include "Manual/ManualModeController.h"
 #include "Manual/ManualModeOverlayComponent.h"
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
@@ -37,6 +38,7 @@ public:
         testShippedManual();
         testLiveTree();
         testComponentBeneath();
+        testToggle();
         testCoverage();
     }
 
@@ -387,6 +389,30 @@ private:
         juce::StringArray unique(anchors);
         unique.removeDuplicates(false);
         expectEquals(unique.size(), anchors.size());
+    }
+
+    // A reported bug: a second click on the element whose entry showed reopened it rather than closing it.
+    void testToggle()
+    {
+        beginTest("a click on the element whose entry shows closes it");
+
+        withEditor([this](AddictiveAudioProcessor&, AddictiveAudioProcessorEditor& editor)
+        {
+            auto& manual = *editor.manualMode;
+            manual.setArmed(true);
+
+            manual.toggleEntryFor(*editor.keyboardStrip);
+            expect(manual.isTooltipShowing(), "the first click showed nothing");
+
+            manual.toggleEntryFor(*editor.keyboardStrip);
+            expect(! manual.isTooltipShowing(), "the second click did not close the entry");
+
+            manual.toggleEntryFor(*editor.keyboardStrip);
+            manual.toggleEntryFor(*editor.generatePanel);
+            expect(manual.isTooltipShowing(), "a click on another element closed the entry instead of moving it");
+
+            manual.setArmed(false);
+        });
     }
 
     void testComponentBeneath()
