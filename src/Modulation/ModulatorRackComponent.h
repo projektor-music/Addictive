@@ -50,6 +50,9 @@ public:
     /** Tiles the cards and the '+' card from the inset. */
     void resized() override;
 
+    /** Paints the modulator cards' shadows. */
+    void paint(juce::Graphics& g) override;
+
     /** The row's width, including the inset after the '+' card. */
     [[nodiscard]] int getRequiredWidth() const;
 

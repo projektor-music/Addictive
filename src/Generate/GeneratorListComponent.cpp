@@ -15,6 +15,7 @@
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Graphics/Units/PresetBrowserComponent.h"
 #include "PluginProcessor.h"
+#include "Graphics/Util/CardShadow.h"
 
 //==============================================================================
 
@@ -46,6 +47,7 @@ GeneratorListComponent::GeneratorListComponent(const ConfigKeys::GeneratorListTy
             header->onClose = requestRemoval;
 
         addChildComponent(component.get());
+        CardShadow::setCasting(*component, true);
         generators[(size_t) generator] = std::move(component);
     }
 
@@ -96,17 +98,24 @@ OvertoneComponent& GeneratorListComponent::generatorAt(const int generator) cons
     return *generators[(size_t) generator];
 }
 
+void GeneratorListComponent::paint(juce::Graphics& g)
+{
+    CardShadow::paintBehindChildren(g, *this);
+}
+
 void GeneratorListComponent::resized()
 {
+    // Narrower than the list by the shadow's depth, so the right-hand shadow has room to show.
+    const int width = juce::jmax(0, getWidth() - CardShadow::depth);
     int y = 0;
 
     for (const int generator : roster.getHeld())
     {
-        generators[(size_t) generator]->setBounds(0, y, getWidth(), generatorHeight());
+        generators[(size_t) generator]->setBounds(0, y, width, generatorHeight());
         y += generatorHeight() + config.getGeneratorGap();
     }
 
-    addSlot->setBounds(0, y, getWidth(), config.getAddSlotHeight());
+    addSlot->setBounds(0, y, width, config.getAddSlotHeight());
 }
 
 void GeneratorListComponent::syncWithRoster()

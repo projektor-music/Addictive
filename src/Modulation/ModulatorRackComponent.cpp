@@ -20,6 +20,7 @@
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Lfo/LfoComponent.h"
 #include "Modulation/ModWheel/ModWheelComponent.h"
+#include "Graphics/Util/CardShadow.h"
 
 //==============================================================================
 
@@ -42,6 +43,11 @@ ModulatorRackComponent::ModulatorRackComponent(ModulatorRoster& rosterToUse, Par
 ModulatorRackComponent::~ModulatorRackComponent()
 {
     watcher.unwatchAll(this);
+}
+
+void ModulatorRackComponent::paint(juce::Graphics& g)
+{
+    CardShadow::paintBehindChildren(g, *this);
 }
 
 void ModulatorRackComponent::resized()
@@ -105,6 +111,7 @@ void ModulatorRackComponent::sync()
         {
             auto panel = makeCard(source);
             addAndMakeVisible(panel.get());
+            CardShadow::setCasting(*panel, true);
             ordered.push_back({ source, std::move(panel) });
             changed = true;
             continue;

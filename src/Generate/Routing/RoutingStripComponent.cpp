@@ -18,6 +18,7 @@
 #include "Graphics/Util/CablePath.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
+#include "Graphics/Util/CardShadow.h"
 
 //==============================================================================
 
@@ -198,6 +199,8 @@ void RoutingStripComponent::paint(juce::Graphics& g)
     {
         const auto box = slotBounds(slot);
         const auto outline = box.toFloat().reduced(config.getSlotOutlineWidth() * 0.5f);
+
+        CardShadow::paint(g, box.toFloat(), 0.0f);
 
         g.setColour(colourOf(config.getSlotBackgroundKey()));
         g.fillRect(box);

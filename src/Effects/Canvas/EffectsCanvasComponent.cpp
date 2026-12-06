@@ -17,6 +17,7 @@
 #include "Graphics/Configs/ConfigFactory.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
+#include "Graphics/Util/CardShadow.h"
 
 #include <vector>
 
@@ -173,6 +174,7 @@ void EffectsCanvasComponent::syncFacesWithPatch()
         face->addMouseListener(this, false);
 
         addAndMakeVisible(face.get());
+        CardShadow::setCasting(*face, true);
         faces.emplace(slot, std::move(face));
     }
 
@@ -206,6 +208,7 @@ EffectFaceComponent* EffectsCanvasComponent::faceFor(const int slot) const
 void EffectsCanvasComponent::paint(juce::Graphics& g)
 {
     g.fillAll(ColorManager::getInstance().get(ConfigFactory::getInstance().getStateColorConfig(config.getBackgroundKey()).getBase()));
+    CardShadow::paintBehindChildren(g, *this);
 }
 
 void EffectsCanvasComponent::resized()

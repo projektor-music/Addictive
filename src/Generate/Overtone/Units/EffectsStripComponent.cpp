@@ -20,6 +20,7 @@
 #include <cmath>
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
+#include "Graphics/Util/CardShadow.h"
 
 //==============================================================================
 
@@ -59,6 +60,7 @@ EffectsStripComponent::EffectsStripComponent(const ConfigKeys::EffectsStripType 
     occupantHandle = domainState.resolve(DomainStateConfigs::generatorEntryID(generator, DomainStateConfigs::chainOccupantID));
 
     lockedSlot = std::make_unique<HarmonicGlobalsComponent>(config.getLockedSlotKey(), registry, modulation, generator);
+    CardShadow::setCasting(*lockedSlot, true);
     addAndMakeVisible(lockedSlot.get());
 
     // The divider line the row above draws is the slot's top edge, so a second line beneath it would read as one thick rule.
@@ -451,6 +453,8 @@ void EffectsStripComponent::addArrowhead(juce::Path& path, const juce::Point<flo
 
 void EffectsStripComponent::paint(juce::Graphics& g)
 {
+    CardShadow::paintBehindChildren(g, *this);
+
     auto& factory = ConfigFactory::getInstance();
     auto& colors = ColorManager::getInstance();
 

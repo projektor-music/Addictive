@@ -21,6 +21,7 @@
 #include "Graphics/Configs/Shared/StateColorConfig.h"
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
+#include "Graphics/Util/CardShadow.h"
 
 //==============================================================================
 
@@ -254,6 +255,12 @@ void InsertSlotComponent::rebuildFace()
 
     if (strip != nullptr)
         strip->setVisible(! isEmpty());
+
+    // The strip paints the shadow, so it repaints when the card comes or goes.
+    CardShadow::setCasting(*this, ! isEmpty());
+
+    if (auto* parent = getParentComponent())
+        parent->repaint();
 
     if (! isEmpty())
     {

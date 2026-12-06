@@ -58,6 +58,9 @@ public:
 
     void resized() override;
 
+    /** Paints the generator cards' shadows. */
+    void paint(juce::Graphics& g) override;
+
 private:
     /** Watcher callback on the roster: shows and hides generators. */
     void syncWithRoster();

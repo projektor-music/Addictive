@@ -16,6 +16,7 @@
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
 #include "Modulation/Matrix/ModMatrixTargetMenu.h"
+#include "Graphics/Util/CardShadow.h"
 
 //==============================================================================
 
@@ -32,6 +33,11 @@ class ModMatrixComponent::Content final : public BaseComponent
 {
 public:
     explicit Content(ModMatrixComponent& ownerToScroll) : owner(ownerToScroll) {}
+
+    void paint(juce::Graphics& g) override
+    {
+        CardShadow::paintBehindChildren(g, *this);
+    }
 
     void mouseWheelMove(const juce::MouseEvent& event, const juce::MouseWheelDetails& wheel) override
     {
@@ -143,6 +149,7 @@ void ModMatrixComponent::rebuildStrips()
         };
 
         content->addAndMakeVisible(strip.get());
+        CardShadow::setCasting(*strip, true);
         strips.push_back(std::move(strip));
     }
 
