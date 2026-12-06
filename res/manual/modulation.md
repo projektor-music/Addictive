@@ -2,7 +2,7 @@
 
 ### Beginner
 
-The dock along the bottom holds the modulators, which move controls for you over time: arm one, then drag a control to make it move that control. Modulation is what turns a static tone into one that breathes, wobbles or evolves.
+The dock along the bottom holds the modulators, which move controls for you over time: arm one, then drag a control to make it move that control. Modulation is what turns a static tone into one that breathes, wobbles or evolves. Right-click a card's header for Randomization, which rolls its rate, stages or curve while its trigger, timebase and grid stay.
 
 ### Advanced
 
