@@ -54,7 +54,7 @@ From 0 to 48 semitones, default 12.
 
 ### Beginner
 
-How many semitones the wheel bends down.
+How many semitones the wheel bends down, shown as a negative number: drag it down for a deeper bend.
 
 ### Advanced
 
@@ -62,7 +62,7 @@ A wide downward range on a bass or a lead gives dive-bomb drops while upward ben
 
 ### Expert
 
-From 0 to 48 semitones, default 12.
+From 0 to -48 semitones, default -12; typing takes the negative number.
 
 ## Keys {#keyboard.keys}
 
