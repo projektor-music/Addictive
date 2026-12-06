@@ -12,9 +12,8 @@
 
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Core/Parameters/ParameterRegistry.h"
-#include "Core/Presets/PresetController.h"
-#include "Core/Presets/PresetLibrary.h"
 #include "Core/Presets/PresetSession.h"
+#include "Core/Randomization/Randomization.h"
 #include "Effects/Canvas/EffectUi.h"
 #include "Effects/Patch/EffectPresetTarget.h"
 #include "Effects/Patch/EffectsPatch.h"
@@ -23,14 +22,6 @@
 
 namespace
 {
-    /** Writes `normalised`, clamped to 0..1, to `parameter` as one host gesture. */
-    void write(juce::RangedAudioParameter& parameter, const float normalised)
-    {
-        parameter.beginChangeGesture();
-        parameter.setValueNotifyingHost(juce::jlimit(0.0f, 1.0f, normalised));
-        parameter.endChangeGesture();
-    }
-
     /** `slot`'s APVTS parameter for table row `row`, or nullptr when it is not registered. */
     juce::RangedAudioParameter* parameterOf(ParameterRegistry& parameters, const int slot, const int row)
     {
@@ -38,42 +29,21 @@ namespace
     }
 }
 
-MenuNode EffectRandomizer::folder(const bool hasPresets)
-{
-    MenuNode randomize { "Randomize", randomizeId, {} };
-    randomize.keepOpenOnSelect = true;
-
-    MenuNode vary { "Vary", {}, {} };
-
-    for (const int percent : varyPercents)
-    {
-        MenuNode amount { juce::String(percent) + " %", varyIdPrefix + juce::String(percent), {} };
-        amount.keepOpenOnSelect = true;
-        vary.children.push_back(amount);
-    }
-
-    MenuNode preset { "Random Preset", randomPresetId, {} };
-    preset.keepOpenOnSelect = true;
-    preset.enabled = hasPresets;
-
-    return { "Randomization", {}, { randomize, vary, preset } };
-}
-
 bool EffectRandomizer::perform(const juce::String& id, const int slot, EffectUiContext& context, juce::Random& random)
 {
-    if (id == randomizeId)
+    if (id == Randomization::randomizeId)
     {
         randomize(slot, context.parameters, context.patch, random);
         return true;
     }
 
-    if (id.startsWith(varyIdPrefix))
+    if (const auto amount = Randomization::varyAmountOf(id))
     {
-        vary(slot, (float) id.fromFirstOccurrenceOf(varyIdPrefix, false, false).getIntValue() / 100.0f, context.parameters, random);
+        vary(slot, *amount, context.parameters, random);
         return true;
     }
 
-    if (id == randomPresetId)
+    if (id == Randomization::randomPresetId)
     {
         loadRandomPreset(slot, context, random);
         return true;
@@ -114,7 +84,7 @@ void EffectRandomizer::randomize(const int slot, ParameterRegistry& parameters, 
                 value = 0.5f * value;
         }
 
-        write(*parameter, value);
+        Randomization::write(*parameter, value);
     }
 }
 
@@ -129,7 +99,7 @@ void EffectRandomizer::vary(const int slot, const float amount, ParameterRegistr
         if (parameter == nullptr || ! isRandomizable(table[(size_t) row].key))
             continue;
 
-        write(*parameter, parameter->getValue() + amount * (2.0f * random.nextFloat() - 1.0f));
+        Randomization::write(*parameter, Randomization::nudge(parameter->getValue(), amount, random));
     }
 }
 
@@ -139,22 +109,15 @@ bool EffectRandomizer::loadRandomPreset(const int slot, EffectUiContext& context
         return false;
 
     EffectPresetTarget target(context.patch, context.parameters, context.domainState, slot);
-    PresetController controller(target, PresetLibrary(PresetLibrary::userRoot(), target.getFolderPath()),
-                                *context.presetSession, PresetSession::effectKey(slot));
 
-    const auto presets = controller.getLibrary().list();
-
-    if (presets.isEmpty())
-        return false;
-
-    return controller.load(presets[random.nextInt(presets.size())]);
+    return Randomization::loadRandomPreset(target, *context.presetSession, PresetSession::effectKey(slot), random);
 }
 
 bool EffectRandomizer::hasPresets(const int slot)
 {
     const auto folderPath = "Effects/" + juce::String(EffectConfigs::info(EffectConfigs::typeOfSlot(slot)).displayName);
 
-    return ! PresetLibrary(PresetLibrary::userRoot(), folderPath).list().isEmpty();
+    return Randomization::hasPresets(folderPath);
 }
 
 bool EffectRandomizer::isRandomizable(const juce::String& key)

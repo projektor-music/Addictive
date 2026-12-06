@@ -11,6 +11,7 @@
 #include "EffectWindowContentComponent.h"
 
 #include "Core/Presets/PresetController.h"
+#include "Core/Randomization/Randomization.h"
 #include "Effects/Canvas/EffectRandomizer.h"
 #include "Core/Presets/PresetLibrary.h"
 #include "Core/Presets/PresetSession.h"
@@ -41,7 +42,11 @@ EffectWindowContentComponent::EffectWindowContentComponent(std::unique_ptr<juce:
                                                              *context.presetSession, PresetSession::effectKey(slot));
         binding = std::make_unique<PresetBrowserBinding>(*browser, std::move(controller), context.watcher);
 
-        browser->setExtraFolder([slot] { return EffectRandomizer::folder(EffectRandomizer::hasPresets(slot)); },
+        browser->setExtraFolder([slot]
+                                {
+                                    return Randomization::folder(EffectRandomizer::hasPresets(slot) ? Randomization::Presets::Available
+                                                                                                    : Randomization::Presets::Empty);
+                                },
                                 [this, slot, &context](const juce::String& id) { EffectRandomizer::perform(id, slot, context, random); });
 
         if (context.openManual)

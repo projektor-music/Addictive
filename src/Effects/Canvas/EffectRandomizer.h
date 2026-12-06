@@ -12,31 +12,17 @@
 
 #include <JuceHeader.h>
 
-#include <array>
-
 #include "Effects/Canvas/EffectUiContext.h"
-#include "Graphics/Components/Interactive/MenuNode.h"
 
 //==============================================================================
-/** The Randomization folder's actions on one effect instance: Randomize, Vary and Random Preset. Message thread only. */
+/** The Randomization folder's actions on one effect instance: Randomize, Vary and Random Preset; the folder itself is Randomization's. Message thread only. */
 class EffectRandomizer final
 {
 public:
     /** Nothing to construct: this type is a named scope for shared functions, not an object. */
     EffectRandomizer() = delete;
 
-    /** The folder's leaf ids; a Vary leaf is varyIdPrefix followed by its percent. */
-    static inline const juce::String randomizeId { "random.randomize" };
-    static inline const juce::String varyIdPrefix { "random.vary." };
-    static inline const juce::String randomPresetId { "random.preset" };
-
-    /** Vary's amounts, in percent of a control's travel. */
-    static constexpr std::array<int, 3> varyPercents { 10, 25, 50 };
-
-    /** "Randomization": Randomize, a "Vary" folder of varyPercents, and Random Preset, enabled only when `hasPresets`; every leaf keeps the menu open. */
-    [[nodiscard]] static MenuNode folder(bool hasPresets);
-
-    /** Runs folder()'s leaf `id` on `slot`, returning false for any other id. */
+    /** Runs Randomization leaf `id` on `slot`, returning false for any other id. */
     static bool perform(const juce::String& id, int slot, EffectUiContext& context, juce::Random& random);
 
     /** Draws every randomizable row of `slot` over its travel, then its mode and option; a Filter draws its cutoff from the half of the travel its type suits. */
