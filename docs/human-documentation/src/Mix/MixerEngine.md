@@ -39,3 +39,5 @@ Slots in a cycle render one sample at a time, since M4 in `docs/plugin-vision.md
 - Blend now runs as in the references, 0 the middle copy or pair alone and 100 every copy equal, and the developer chose that for both styles over keeping the old direction.
 - Standard weighs the middle copy or pair against the rest, and Tight keeps the old taper by distance from the middle, flipped to the new Blend direction.
 - Spacing's Exponential and Inv. Exponential are the square and the quarter sine Serum 2's Exp and Inv were measured to be, and Random draws from a seeded generator only when chosen, so other spacings leave the sequence alone.
+
+Tight unison got its original pan (flat left to sharp right on the balance law) and its original Blend direction back on 2026-12-06, after the developer heard the 2026-12-05 Tight as essentially identical to Standard.

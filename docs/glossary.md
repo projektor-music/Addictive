@@ -1098,7 +1098,7 @@ A voice's extra harmonic state for one output cell above count 1, drawn from one
 
 ### Unison style
 
-*(settled 2026-12-05)* — How a unison cell weighs its copies against Blend: Standard fades the middle copy or pair against the rest, and Tight, the original sound, fades each copy by its distance from the middle; `UnisonStyle`.
+*(settled 2026-12-05)* — How a unison cell weighs and pans its copies: Standard fades the middle copy or pair against the rest and pans neighbours apart, and Tight, the original sound, fades each copy by its distance from the middle and pans flat left to sharp right; `UnisonStyle`.
 
 ### Unison spacing
 

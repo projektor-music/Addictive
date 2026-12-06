@@ -701,3 +701,6 @@ git filter-repo resets the working tree to the rewritten tip, so a file being dr
 
 ### 2026-12-05 · #build,macos,cpp · src/Core/Reflection/FieldCodec.h
 Apple's libc++ has no floating-point std::from_chars and gates to_chars at macOS 13.3, so a macOS 11 build needs a fallback wherever floats are formatted or parsed with charconv.
+
+### 2026-12-06 · #dsp,unison,level,reference · src/Mix/MixerEngine.cpp
+Serum 2 and Vital both add 3 dB per doubling of notes (saw chords from C3), and rendered as saws and sines at C0, Vital holds unison level within 0.5 dB from 1 to 16 voices while Serum 2 rises about 5 dB from 3 to 16, and an in-phase start (our Randomize 0, their random phase 0) is up to 9 dB louder for the first 0.2 s.

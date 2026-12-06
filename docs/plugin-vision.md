@@ -209,8 +209,9 @@ Two sections stacked vertically:
 - An output cell shows a bipolar level and a unison count from 1 to 16 (raised from 8 on 2026-11-09), default 1, and clicking it opens a popup for detune, spacing, blend, spread and style; *rejected:* no level, unison on the strip, and a taller scrolling matrix.
 - Unison copies render per cell, so each copy re-renders every generator on that slot.
 - Unison has two styles per cell, Standard by default and Tight for the original sound, because the developer liked the original but wanted the default to sound like Serum 2 and Vital (2026-12-05).
-- Both styles pan neighbouring copies hard to opposite sides at Spread 100, as Serum 2 and Vital were measured to (2026-12-05); *rejected:* keeping Tight's flat-left, sharp-right order.
-- Blend runs as in Serum 2 and Vital, 0 the middle copy or pair alone and 100 every copy equal, default 80, in both styles (2026-12-05); *rejected:* the original direction in Tight only, and the original direction in both.
+- Standard pans neighbouring copies hard to opposite sides at Spread 100, as Serum 2 and Vital were measured to (2026-12-05), and Tight pans flat left to sharp right on the balance law, restored 2026-12-06 because the developer heard the new Tight as essentially identical to Standard.
+- Standard's Blend runs as in Serum 2 and Vital, 0 the middle copy or pair alone and 100 every copy equal, default 80, and Tight's runs its original way, 0 every copy equal and 100 the outermost copies silent (restored 2026-12-06); *rejected:* resetting Blend to 0 when switching to Tight.
+- Neither Serum 2 nor Vital normalizes level for more notes, and of the two only Vital holds unison level constant as ours does, so no normalization option is added (developer, 2026-12-06); *rejected:* a Normalize toggle in the unison popup.
 - Spacing offers Linear, Exponential, Inv. Exponential and Random, from Serum 2's detune modes, because the developer wanted them (2026-12-05); *rejected:* Vital's power curve alone, and Serum 2's even spacing alone.
 - At Randomize 0 every unison copy starts in phase, because the developer expects a retrigger there, and above it each copy rolls its own phase (2026-12-05).
 
