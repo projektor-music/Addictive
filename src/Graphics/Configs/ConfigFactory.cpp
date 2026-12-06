@@ -823,6 +823,8 @@ ConfigFactory::ConfigFactory()
     stateColorConfigs.emplace(MixMatrix_ModTint, StateColorConfig(ColorManager::Color_1));
     stateColorConfigs.emplace(MixMatrix_OutputTint, StateColorConfig(ColorManager::Color_2));
     stateColorConfigs.emplace(MixMatrix_Label, StateColorConfig(ColorManager::Text_main));
+    stateColorConfigs.emplace(MixMatrix_DiagonalTint, StateColorConfig(ColorManager::Text_header));
+    stateColorConfigs.emplace(MixMatrix_LabelEmpty, StateColorConfig(ColorManager::Text_alt));
     stateColorConfigs.emplace(CardShadow, StateColorConfig(ColorManager::Black));
     stateColorConfigs.emplace(MixMatrix_Glow, StateColorConfig(ColorManager::Color_1));
 
@@ -2425,7 +2427,8 @@ ConfigFactory::ConfigFactory()
     mixMatrixConfigs.emplace(MixMatrix,
         MixMatrixConfig(MatrixCellField, MatrixCellButton, MixMatrix_ModTint, MixMatrix_OutputTint, MixMatrix_Label,
                         EffectsCanvasMenuDropdown, MixMatrix_Glow, UnisonPopupPanel, UnisonPopupLabel, UnisonPopupField, MatrixDetuneKnob,
-                        0.06f, 0.25f, 4, 36, 0, 16, 38, 2, 2, 1, 18, 150, 188, 4, 24, 2, 46, 6));
+                        0.06f, 0.25f, 4, 36, 0, 16, 38, 2, 2, 1, 18, 150, 188, 4, 24, 2, 46, 6,
+                        MixMatrix_DiagonalTint, MixMatrix_LabelEmpty, 0.12f));
 
     routingStripConfigs.emplace(RoutingStrip,
         RoutingStripConfig(ConfirmPopup_Background, ConfirmPopup_Outline, ConfirmPopupButton_Text, EffectFace_Selection,

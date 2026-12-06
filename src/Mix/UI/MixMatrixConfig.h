@@ -57,7 +57,8 @@ public:
                     float tintOpacity, float glowOpacity, int leftGap, int labelWidth, int rightGap,
                     int headerHeight, int rowHeight, int rowGap, int rowInnerGap, int cellSideInset, int detuneKnobSize,
                     int popupWidth, int popupHeight, int popupPadding, int popupRowHeight, int popupRowGap,
-                    int popupLabelWidth, int popupLabelGap)
+                    int popupLabelWidth, int popupLabelGap, ConfigKeys::StateColorType diagonalTintKey,
+                    ConfigKeys::StateColorType emptyLabelKey, float diagonalTintOpacity)
         : fieldKey(fieldKey), buttonKey(buttonKey), modTintKey(modTintKey), outputTintKey(outputTintKey),
           labelKey(labelKey), glowKey(glowKey), modeMenuKey(modeMenuKey),
           popupPanelKey(popupPanelKey), popupLabelKey(popupLabelKey), popupFieldKey(popupFieldKey),
@@ -65,7 +66,8 @@ public:
           leftGap(leftGap), labelWidth(labelWidth), rightGap(rightGap), headerHeight(headerHeight),
           rowHeight(rowHeight), rowGap(rowGap), rowInnerGap(rowInnerGap), cellSideInset(cellSideInset), detuneKnobSize(detuneKnobSize),
           popupWidth(popupWidth), popupHeight(popupHeight), popupPadding(popupPadding), popupRowHeight(popupRowHeight),
-          popupRowGap(popupRowGap), popupLabelWidth(popupLabelWidth), popupLabelGap(popupLabelGap)
+          popupRowGap(popupRowGap), popupLabelWidth(popupLabelWidth), popupLabelGap(popupLabelGap),
+          diagonalTintKey(diagonalTintKey), emptyLabelKey(emptyLabelKey), diagonalTintOpacity(diagonalTintOpacity)
     {
     }
 
@@ -98,6 +100,13 @@ public:
     [[nodiscard]] int getPopupRowGap()     const { return popupRowGap; }
     [[nodiscard]] int getPopupLabelWidth() const { return popupLabelWidth; }
     [[nodiscard]] int getPopupLabelGap()   const { return popupLabelGap; }
+
+    /** The tint behind the modulation half's self-modulation cells, and its opacity. */
+    [[nodiscard]] ConfigKeys::StateColorType getDiagonalTintKey() const { return diagonalTintKey; }
+    [[nodiscard]] float getDiagonalTintOpacity()                 const { return diagonalTintOpacity; }
+
+    /** A row label's colour while no generator feeds its slot. */
+    [[nodiscard]] ConfigKeys::StateColorType getEmptyLabelKey()   const { return emptyLabelKey; }
 
     /** Field-by-field equality, so a whole config can be compared in one expression. */
     bool operator==(const MixMatrixConfig&) const = default;
@@ -135,6 +144,9 @@ public:
             Fields::member("popupRowGap", &MixMatrixConfig::popupRowGap),
             Fields::member("popupLabelWidth", &MixMatrixConfig::popupLabelWidth),
             Fields::member("popupLabelGap", &MixMatrixConfig::popupLabelGap),
+            Fields::member("diagonalTintKey", &MixMatrixConfig::diagonalTintKey),
+            Fields::member("emptyLabelKey", &MixMatrixConfig::emptyLabelKey),
+            Fields::member("diagonalTintOpacity", &MixMatrixConfig::diagonalTintOpacity),
         };
 
         return table;
@@ -152,4 +164,6 @@ private:
     float tintOpacity, glowOpacity;
     int leftGap, labelWidth, rightGap, headerHeight, rowHeight, rowGap, rowInnerGap, cellSideInset, detuneKnobSize;
     int popupWidth, popupHeight, popupPadding, popupRowHeight, popupRowGap, popupLabelWidth, popupLabelGap;
+    ConfigKeys::StateColorType diagonalTintKey, emptyLabelKey;
+    float diagonalTintOpacity;
 };

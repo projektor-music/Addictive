@@ -9,6 +9,8 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include <algorithm>
+
 #include "Core/Parameters/DomainStateConfigs.h"
 #include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/ParameterScope.h"
@@ -216,6 +218,14 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     // Not owning, for the reason generateViewport isn't.
     mixViewport->setViewedComponent(mixTab.get(), false);
+
+    mixTab->getMatrix().isSlotFed = [this](const int slot)
+    {
+        auto& roster = audioProcessor.getGeneratorRoster();
+        const auto fed = roster.getCables().generatorsOn(slot);
+
+        return std::any_of(fed.begin(), fed.end(), [&roster](const int generator) { return roster.contains(generator); });
+    };
     mixPanel->addAndMakeVisible(mixViewport.get());
 
     routingStrip->onWheel = [this](const juce::MouseEvent& e, const juce::MouseWheelDetails& wheel)

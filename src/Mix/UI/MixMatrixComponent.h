@@ -13,6 +13,7 @@
 #include <JuceHeader.h>
 
 #include <array>
+#include <functional>
 #include <memory>
 
 #include "Core/Util/Constants.h"
@@ -37,6 +38,9 @@ public:
 
     /** Glows row `slot` for a second, for wayfinding from a slot click. */
     void glowRow(int slot);
+
+    /** Whether a held generator is cabled into `slot`, which draws its row label in full rather than grey; unset reads as fed. */
+    std::function<bool(int slot)> isSlotFed;
 
     /** The height the grid needs. */
     [[nodiscard]] int getRequiredHeight() const;
@@ -68,6 +72,9 @@ private:
 
     DomainStateRegistry& domainState;
     DomainStateWatcher& watcher;
+
+    // Watched so a cable or a generator coming or going regreys the row labels.
+    DomainStateRegistry::Handle cablesHandle;
     std::unique_ptr<UnisonPopupComponent> unisonPopup;
 
     // The output cell the popup is open for, as row and grid column.

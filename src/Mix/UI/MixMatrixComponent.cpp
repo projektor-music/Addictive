@@ -25,6 +25,9 @@ namespace
     /** How long a row glows, in milliseconds. */
     constexpr int glowMs = 1000;
 
+    /** How often the cable entry is checked for a label change, in watcher ticks. */
+    constexpr int cableWatchDivisor = 4;
+
     constexpr float rowLabelFontHeight = 11.0f;
     constexpr float columnLabelFontHeight = 10.0f;
 
@@ -39,9 +42,12 @@ namespace
 
 MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, ParameterRegistry& registry, DomainStateRegistry& domainState,
                                        DomainStateWatcher& watcher, ModulationUiState* modulation)
-    : config(ConfigFactory::getInstance().getMixMatrixConfig(key)), domainState(domainState), watcher(watcher)
+    : config(ConfigFactory::getInstance().getMixMatrixConfig(key)), domainState(domainState), watcher(watcher),
+      cablesHandle(domainState.resolve(MixConfigs::generatorCablesID))
 {
     ManualAnchor::set(*this, ManualAnchors::mixMatrix);
+
+    watcher.watch(this, cablesHandle, cableWatchDivisor, [this] { repaint(); });
 
     // Row by row, left to right, so the keyboard's arrows walk the grid.
     for (int row = 0; row < Constants::matrixSlotCount; ++row)
@@ -65,6 +71,7 @@ MixMatrixComponent::MixMatrixComponent(const ConfigKeys::MixMatrixType key, Para
 
 MixMatrixComponent::~MixMatrixComponent()
 {
+    watcher.unwatchAll(this);
     stopTimer();
     closeUnison();
 }
@@ -169,6 +176,12 @@ void MixMatrixComponent::paint(juce::Graphics& g)
     g.setColour(colourOf(config.getOutputTintKey()).withAlpha(config.getTintOpacity()));
     g.fillRect(gridX + halfWidth, 0, columnX(columnCount) - gridX - halfWidth, gridBottom);
 
+    // The self-modulation cells, which feed back rather than reach another slot.
+    g.setColour(colourOf(config.getDiagonalTintKey()).withAlpha(config.getDiagonalTintOpacity()));
+
+    for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
+        g.fillRect(columnX(slot), rowY(slot), columnX(slot + 1) - columnX(slot), config.getRowHeight());
+
     g.setColour(colourOf(config.getLabelKey()));
     g.setFont(FontManager::getInstance().get(FontManager::Mono).withHeight(columnLabelFontHeight));
 
@@ -183,8 +196,11 @@ void MixMatrixComponent::paint(juce::Graphics& g)
     g.setFont(FontManager::getInstance().get(FontManager::Mono).withHeight(rowLabelFontHeight));
 
     for (int row = 0; row < Constants::matrixSlotCount; ++row)
+    {
+        g.setColour(colourOf(isSlotFed && ! isSlotFed(row) ? config.getEmptyLabelKey() : config.getLabelKey()));
         g.drawText(MixConfigs::slotName(row), config.getLeftGap(), rowY(row), config.getLabelWidth(), config.getRowHeight(),
                    juce::Justification::centred, false);
+    }
 }
 
 void MixMatrixComponent::paintOverChildren(juce::Graphics& g)
