@@ -47,7 +47,7 @@ public:
     /** Whether the picture spans the width above the knobs, or stands square to their left. */
     enum class Picture { Above, Beside };
 
-    /** One top-row item: its component, and its fixed width, or 0 to share the space left over. */
+    /** One top-row item: its component, and its fixed width, or 0 to share the space left over up to half the row. */
     using TopItem = std::pair<juce::Component*, int>;
 
     /** Builds a title per group as a child of `owner`; `owner` must outlive this. */

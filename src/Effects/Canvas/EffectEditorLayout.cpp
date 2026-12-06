@@ -100,7 +100,8 @@ void EffectEditorLayout::layout(const juce::Rectangle<int> bounds, const std::ve
         }
 
         const int spare = row.getWidth() - fixed - gap * ((int) topRow.size() - 1);
-        const int flexibleWidth = flexible > 0 ? juce::jmax(0, spare / flexible) : 0;
+        // A flexible item never takes more than half the row, so a lone menu matches either of two and its list stays narrow.
+        const int flexibleWidth = flexible > 0 ? juce::jmax(0, juce::jmin(spare / flexible, (row.getWidth() - gap) / 2)) : 0;
 
         for (const auto& [component, width] : topRow)
         {
