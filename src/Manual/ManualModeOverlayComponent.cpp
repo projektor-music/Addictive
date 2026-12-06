@@ -138,7 +138,7 @@ void ManualModeOverlayComponent::refreshOutlines()
             continue;
 
         const auto* entry = library.find(anchor);
-        // Chapters outline too, so a background that opens an overview shows where it does.
+        // An overview outlines too, so a background that opens one shows where it does.
         if (entry == nullptr || ! entry->isDocumentedAt(level))
             continue;
 
