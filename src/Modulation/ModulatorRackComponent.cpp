@@ -21,6 +21,8 @@
 #include "Modulation/Lfo/LfoComponent.h"
 #include "Modulation/ModWheel/ModWheelComponent.h"
 #include "Graphics/Util/CardShadow.h"
+#include "Core/Randomization/Randomization.h"
+#include "Modulation/ModulatorRandomizer.h"
 
 //==============================================================================
 
@@ -150,9 +152,25 @@ PanelComponent* ModulatorRackComponent::findCard(const ModulationSourceId source
     return nullptr;
 }
 
-void ModulatorRackComponent::openCopyPasteMenu(const ModulationSourceId source, juce::Component& header)
+void ModulatorRackComponent::openCardMenu(const ModulationSourceId source, juce::Component& header)
 {
+    copyPasteMenu.extraNodes = [] { return std::vector<MenuNode> { Randomization::folder(Randomization::Presets::None) }; };
+    copyPasteMenu.onExtraChosen = [this, source](const juce::String& id)
+    {
+        ModulatorRandomizer::perform(id, source, registry, domainState, random);
+    };
+
     const int lfo = ModulationTargets::lfoInstanceOf(source);
+
+    // Only an LFO or an envelope can be copied; a Mod Wheel's menu holds the folder alone.
+    copyPasteMenu.showsClipboard = lfo >= 0 || ModulationTargets::envelopeInstanceOf(source) >= 0;
+
+    if (! copyPasteMenu.showsClipboard)
+    {
+        copyPasteMenu.toggleFor(header, header.getLocalBounds());
+        return;
+    }
+
     const auto layout = lfo >= 0 ? StateTransfer::lfoLayout(lfo)
                                  : StateTransfer::envelopeLayout(ModulationTargets::envelopeInstanceOf(source));
 
@@ -205,8 +223,7 @@ std::unique_ptr<PanelComponent> ModulatorRackComponent::makeCard(const Modulatio
     {
         header->onClose = [this, source] { requestRemove(source); };
 
-        if (ModulationTargets::lfoInstanceOf(source) >= 0 || ModulationTargets::envelopeInstanceOf(source) >= 0)
-            header->onContextClick = [this, source, header](juce::Point<int>) { openCopyPasteMenu(source, *header); };
+        header->onContextClick = [this, source, header](juce::Point<int>) { openCardMenu(source, *header); };
     }
 
     return panel;

@@ -52,6 +52,9 @@ public:
     /** Whether the clipboard holds something this card accepts; unset reads as false. */
     std::function<bool()> canPaste;
 
+    /** Whether Copy, Paste and Paste with modulation lead the menu; a card with nothing to copy clears it to show only its extras. */
+    bool showsClipboard = true;
+
     /** Entries after the three, rebuilt each time the menu opens; unset adds none. */
     std::function<std::vector<MenuNode>()> extraNodes;
 

@@ -63,7 +63,7 @@ void CopyPasteMenu::toggleFor(juce::Component& anchor, const juce::Rectangle<int
         return;
     }
 
-    auto entries = nodes(canPaste && canPaste());
+    auto entries = showsClipboard ? nodes(canPaste && canPaste()) : std::vector<MenuNode> {};
 
     if (extraNodes)
         for (auto& node : extraNodes())

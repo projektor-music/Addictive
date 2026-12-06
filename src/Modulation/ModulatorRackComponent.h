@@ -85,8 +85,8 @@ private:
     /** Removes `source`, asking first when it has assignments. */
     void requestRemove(ModulationSourceId source);
 
-    /** Opens the Copy / Paste menu for `source`'s card under its header; the mod wheel has none, being the only one of its type. */
-    void openCopyPasteMenu(ModulationSourceId source, juce::Component& header);
+    /** Opens `source`'s right-click menu under `header`: the clipboard rows for an LFO or an envelope, then the Randomization folder. */
+    void openCardMenu(ModulationSourceId source, juce::Component& header);
 
     ModulatorRoster& roster;
     ParameterRegistry& registry;
@@ -101,6 +101,10 @@ private:
 
     // One menu for every card, pointed at the card whose header was right-clicked.
     CopyPasteMenu copyPasteMenu;
+
+    // Draws every card roll.
+    juce::Random random;
+
     ModulationSourceId pendingAdded = ModulationSourceId::None;
     int inset = 0;
 

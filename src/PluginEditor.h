@@ -39,6 +39,7 @@
 #include "Keyboard/QwertyNoteInput.h"
 #include "Manual/ManualModeController.h"
 #include "Manual/ManualViewerController.h"
+#include "Graphics/Components/Interactive/CopyPasteMenu.h"
 #include "Modulation/Ahdsr/AhdsrComponent.h"
 #include "Modulation/Lfo/LfoComponent.h"
 #include "Modulation/ModWheel/ModWheelComponent.h"
@@ -346,6 +347,9 @@ private:
     // grab bar and no horizontal scrolling yet, and building them for a single card that cannot be
     // removed or reordered would be designing the strip against nothing.
     std::unique_ptr<AhdsrComponent>  ahdsrCard;
+
+    // The Amp Env card's right-click menu, which holds only the Randomization folder.
+    CopyPasteMenu ampEnvMenu;
 
     /**
         The overlay every floating window lives in.

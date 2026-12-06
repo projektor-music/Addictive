@@ -27,6 +27,8 @@
 #include "Manual/ManualAnchor.h"
 #include "Manual/ManualAnchors.h"
 #include "Generate/Overtone/OvertoneRandomizer.h"
+#include "Graphics/Components/General/HeaderComponent.h"
+#include "Modulation/ModulatorRandomizer.h"
 #include "Modulation/Matrix/ModTargetPath.h"
 #include "Modulation/ModulationTargets.h"
 
@@ -244,6 +246,17 @@ AddictiveAudioProcessorEditor::AddictiveAudioProcessorEditor(AddictiveAudioProce
 
     ahdsrCard = std::make_unique<AhdsrComponent>(ConfigKeys::Ahdsr, AhdsrBinding::ampEnvelope(), p.getParameterRegistry(),
                                                  modulationUiState.get());
+
+    ampEnvMenu.showsClipboard = false;
+    ampEnvMenu.extraNodes = [] { return std::vector<MenuNode> { Randomization::folder(Randomization::Presets::None) }; };
+    ampEnvMenu.onExtraChosen = [this](const juce::String& id)
+    {
+        ModulatorRandomizer::perform(id, ModulationSourceId::AmpEnv, audioProcessor.getParameterRegistry(),
+                                     audioProcessor.getDomainStateRegistry(), random);
+    };
+
+    if (auto* header = ahdsrCard->getHeader())
+        header->onContextClick = [this, header](juce::Point<int>) { ampEnvMenu.toggleFor(*header, header->getLocalBounds()); };
 
     generateTabButton =std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Generate");
     mixTabButton      = std::make_unique<ButtonTextComponent>(ConfigKeys::TabButton, "Mix");
