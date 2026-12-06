@@ -15,11 +15,11 @@
 
 //==============================================================================
 
-ModWheelSource::ModWheelSource(ParameterRegistry& registry, DomainStateRegistry& domainState)
+ModWheelSource::ModWheelSource(ParameterRegistry& registry, DomainStateRegistry& domainState, const int instance)
     : domainState(domainState)
 {
     wheel = registry.getRawParameterPointer(ParameterConfigs::modWheelID);
-    curveEntry = domainState.resolve(DomainStateConfigs::modWheelCurveID);
+    curveEntry = domainState.resolve(DomainStateConfigs::modWheelCurveID(instance));
 
     refreshCurveIfChanged();
 }

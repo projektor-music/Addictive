@@ -246,8 +246,8 @@ private:
     // Built in the constructor body, like envelopeSources below.
     std::array<std::unique_ptr<LfoOscillator>, Constants::modulatorInstanceCap> lfoOscillators;
 
-    // Registered with the router beside the LFO, and resolved against both registries the same way.
-    ModWheelSource modWheelSource;
+    // Built in the constructor body like the LFOs, one per Mod Wheel card, each reading the one wheel through its own curve.
+    std::array<std::unique_ptr<ModWheelSource>, Constants::modWheelInstanceCap> modWheelSources;
 
     // Built in the constructor body, since an array of non-copyable sources cannot be initialised from a loop in the member list.
     std::array<std::unique_ptr<EnvelopeSource>, Constants::modulatorInstanceCap> envelopeSources;

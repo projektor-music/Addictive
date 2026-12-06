@@ -102,13 +102,13 @@ public:
 
             registry.getAudioProcessorValueTreeState().getParameter(ParameterConfigs::modWheelID)->setValueNotifyingHost(0.5f);
 
-            ModWheelSource source(registry, domainState);
+            ModWheelSource source(registry, domainState, 0);
             source.prepare(44100.0);
             source.advance(32, {});
             expectWithinAbsoluteError(source.valueFor(0), 0.5f, 1.0e-6f);
 
             // Both ends raised to 1, which makes the curve flat at 1.
-            const auto curveEntry = domainState.resolve(DomainStateConfigs::modWheelCurveID);
+            const auto curveEntry = domainState.resolve(DomainStateConfigs::modWheelCurveID(0));
             DrawableCurve flat;
             flat.readFrom(domainState, curveEntry);
             flat.movePoint(0, 0.0f, 1.0f);
@@ -208,7 +208,10 @@ public:
             expectEquals(roster.countOf(ModulatorRoster::Type::Lfo), Constants::modulatorInstanceCap);
             expect(roster.add(ModulatorRoster::Type::Lfo) == ModulationSourceId::None);
 
-            expect(roster.add(ModulatorRoster::Type::ModWheel) == ModulationSourceId::ModWheel);
+            for (int wheel = 0; wheel < Constants::modWheelInstanceCap; ++wheel)
+                expect(roster.add(ModulatorRoster::Type::ModWheel) == ModulationTargets::modWheelSource(wheel),
+                       "wheel " + juce::String(wheel + 1) + " took the wrong source");
+
             expect(roster.add(ModulatorRoster::Type::ModWheel) == ModulationSourceId::None);
         }
 

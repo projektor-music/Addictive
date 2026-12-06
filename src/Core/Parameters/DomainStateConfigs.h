@@ -751,8 +751,11 @@ public:
     static juce::String lfoGridYID(const int instance)    { return lfoEntryID(instance, "GridY"); }
     static juce::String lfoSnapID(const int instance)     { return lfoEntryID(instance, "Snap"); }
 
-    /** The mod wheel's remap curve: wheel position in, modulation out, as (point, lane) like the LFO's. */
-    static inline juce::String modWheelCurveID = "modWheelCurve";
+    /** Mod Wheel `instance`'s remap curve, 0-based, wheel position in and modulation out as (point, lane) like the LFO's; the first keeps its saved name. */
+    static juce::String modWheelCurveID(const int instance)
+    {
+        return instance == 0 ? juce::String("modWheelCurve") : "modWheel" + juce::String(instance + 1) + "Curve";
+    }
 
     /** How many points the LFO's curve may hold, which is the shared type's whole capacity. */
     static constexpr int lfo1CurveMaxPoints = curveMaxPoints;
@@ -881,8 +884,8 @@ public:
     /** Which modulators the patch holds, as ModulationSourceId values in creation order; the amp envelope is never listed. */
     static inline juce::String modulatorOrderID = "modulatorOrder";
 
-    /** Every LFO, every envelope and the wheel. */
-    static constexpr int modulatorOrderCapacity = 2 * Constants::modulatorInstanceCap + 1;
+    /** Every LFO, every envelope and every Mod Wheel. */
+    static constexpr int modulatorOrderCapacity = 2 * Constants::modulatorInstanceCap + Constants::modWheelInstanceCap;
 
     /**
         The complete entry set, in the order the registry allocates it.
@@ -1011,11 +1014,12 @@ public:
               Constants::maxModulationAssignments, modStripLaneCount,
               -modAssignmentLaneMax, modAssignmentLaneMax, stripDefault, 0 },
 
-            { ParameterScope::Modulation, modWheelCurveID, Kind::Float,
-              lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints },
-
             { ParameterScope::Modulation, modulatorOrderID, Kind::Int, modulatorOrderCapacity, 1, 0.0f, 31.0f, alwaysZero, 0 }
         };
+
+        for (int instance = 0; instance < Constants::modWheelInstanceCap; ++instance)
+            declarations.push_back({ ParameterScope::Modulation, modWheelCurveID(instance), Kind::Float,
+                                     lfo1CurveMaxPoints, curveLaneCount, 0.0f, 1.0f, risingRamp, lfo1CurveDefaultPoints });
 
         for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)
         {

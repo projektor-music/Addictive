@@ -94,7 +94,8 @@ enum class ModulationSourceId : int
 {
     None = 0, AmpEnv = 1, Lfo1 = 2, ModWheel = 3,
     Lfo2 = 4, Lfo3 = 5, Lfo4 = 6, Lfo5 = 7, Lfo6 = 8, Lfo7 = 9, Lfo8 = 10,
-    Env1 = 11, Env2 = 12, Env3 = 13, Env4 = 14, Env5 = 15, Env6 = 16, Env7 = 17, Env8 = 18
+    Env1 = 11, Env2 = 12, Env3 = 13, Env4 = 14, Env5 = 15, Env6 = 16, Env7 = 17, Env8 = 18,
+    ModWheel2 = 19, ModWheel3 = 20, ModWheel4 = 21
 };
 
 //==============================================================================
@@ -176,7 +177,7 @@ public:
     // The envelope modulators, computed like the insert blocks.
 
     /** One past the highest declared ModulationSourceId. */
-    static constexpr int sourceIdCount = (int) ModulationSourceId::Env8 + 1;
+    static constexpr int sourceIdCount = (int) ModulationSourceId::ModWheel4 + 1;
 
     /** Where the envelope modulators' numbers start. */
     static constexpr int envelopeTargetBase = 2048;
@@ -235,6 +236,21 @@ public:
             return 0;
 
         return source >= ModulationSourceId::Lfo2 && source <= ModulationSourceId::Lfo8 ? (int) source - 3 : -1;
+    }
+
+    /** Mod Wheel `instance`'s source, 0-based; the first keeps the id saved patches hold. */
+    [[nodiscard]] static constexpr ModulationSourceId modWheelSource(const int instance) noexcept
+    {
+        return instance == 0 ? ModulationSourceId::ModWheel : (ModulationSourceId) (18 + instance);
+    }
+
+    /** `source`'s 0-based Mod Wheel instance, or -1 for any other modulator. */
+    [[nodiscard]] static constexpr int modWheelInstanceOf(const ModulationSourceId source) noexcept
+    {
+        if (source == ModulationSourceId::ModWheel)
+            return 0;
+
+        return source >= ModulationSourceId::ModWheel2 && source <= ModulationSourceId::ModWheel4 ? (int) source - 18 : -1;
     }
 
     //==============================================================================

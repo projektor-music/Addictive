@@ -28,7 +28,6 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
     ), registry(*this, tempoSource), effectsPatch(domainState, registry), modulationRouter(registry, domainState),
       modulatorRoster(modulationRouter, registry, domainState),
       generatorRoster(modulationRouter, registry, domainState),
-      modWheelSource(registry, domainState),
       generatorBank(registry, domainState, modulationRouter, generatorRoster),
       effectsEngine(effectsPatch, registry, domainState, modulationRouter, tempoSource, generatorBank.getPool().getLastTriggeredNote()),
       globalPresetTarget(registry, domainState, presetSession, [this] { reconcileEffectsIfOnMessageThread(); },
@@ -43,7 +42,12 @@ AddictiveAudioProcessor::AddictiveAudioProcessor()
         modulationRouter.addSource(ModulationTargets::lfoSource(instance), *lfoOscillators[(size_t) instance]);
     }
 
-    modulationRouter.addSource(ModulationSourceId::ModWheel, modWheelSource);
+    for (int instance = 0; instance < Constants::modWheelInstanceCap; ++instance)
+    {
+        modWheelSources[(size_t) instance] = std::make_unique<ModWheelSource>(registry, domainState, instance);
+        modulationRouter.addSource(ModulationTargets::modWheelSource(instance), *modWheelSources[(size_t) instance]);
+    }
+
     modulationRouter.addSource(ModulationSourceId::AmpEnv, generatorBank.getPool().getAmpEnvelopeSource());
 
     for (int instance = 0; instance < Constants::modulatorInstanceCap; ++instance)

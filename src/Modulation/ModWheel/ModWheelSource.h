@@ -33,8 +33,8 @@
 class ModWheelSource  : public ModulationSource
 {
 public:
-    /** Resolves the wheel parameter and the curve entry; both registries must outlive this. */
-    ModWheelSource(ParameterRegistry& registry, DomainStateRegistry& domainState);
+    /** Resolves the wheel parameter and the curve entry; both registries must outlive this, and `instance` picks which card's curve the one wheel passes through. */
+    ModWheelSource(ParameterRegistry& registry, DomainStateRegistry& domainState, int instance);
 
     /** Sets the value to the curve at the current wheel position. */
     void prepare(double sampleRate) override;

@@ -14,6 +14,7 @@
 #include "Core/Parameters/EffectConfigs.h"
 #include "Core/Parameters/EffectParameterSpecs.h"
 #include "Core/Parameters/ParameterConfigs.h"
+#include "Core/Util/Constants.h"
 #include "Modulation/ModulationTargets.h"
 
 #include <set>
@@ -40,6 +41,15 @@ public:
 
     void runTest() override
     {
+        beginTest("each mod wheel instance maps to its source and back");
+        {
+            for (int wheel = 0; wheel < Constants::modWheelInstanceCap; ++wheel)
+                expectEquals(ModulationTargets::modWheelInstanceOf(ModulationTargets::modWheelSource(wheel)), wheel);
+
+            expect(ModulationTargets::modWheelSource(0) == ModulationSourceId::ModWheel, "the first wheel lost its saved id");
+            expectEquals(ModulationTargets::modWheelInstanceOf(ModulationSourceId::Lfo1), -1);
+        }
+
         beginTest("no two declared targets share a number");
         {
             std::set<int> seen;
