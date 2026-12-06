@@ -176,12 +176,6 @@ void MixMatrixComponent::paint(juce::Graphics& g)
     g.setColour(colourOf(config.getOutputTintKey()).withAlpha(config.getTintOpacity()));
     g.fillRect(gridX + halfWidth, 0, columnX(columnCount) - gridX - halfWidth, gridBottom);
 
-    // The self-modulation cells, which feed back rather than reach another slot.
-    g.setColour(colourOf(config.getDiagonalTintKey()).withAlpha(config.getDiagonalTintOpacity()));
-
-    for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
-        g.fillRect(columnX(slot), rowY(slot), columnX(slot + 1) - columnX(slot), config.getRowHeight());
-
     g.setColour(colourOf(config.getLabelKey()));
     g.setFont(FontManager::getInstance().get(FontManager::Mono).withHeight(columnLabelFontHeight));
 
@@ -205,6 +199,13 @@ void MixMatrixComponent::paint(juce::Graphics& g)
 
 void MixMatrixComponent::paintOverChildren(juce::Graphics& g)
 {
+    // The self-modulation cells, which feed back rather than reach another slot; over the cell's own
+    // controls, since they cover the whole cell and would hide a tint drawn beneath them.
+    g.setColour(colourOf(config.getDiagonalTintKey()).withAlpha(config.getDiagonalTintOpacity()));
+
+    for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
+        g.fillRect(columnX(slot), rowY(slot), columnX(slot + 1) - columnX(slot), config.getRowHeight());
+
     if (glowingRow < 0)
         return;
 
