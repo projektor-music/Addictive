@@ -298,7 +298,7 @@ It is **leftmost and therefore LAST in signal order**, which is the counter-intu
 
 ### Randomize vs. Vary
 
-*(randomization, not yet built)* — The two "reach" modes of the randomize feature: **Randomize** draws each unlocked parameter fresh from its full range ("surprise me"); **Vary** nudges each a bounded distance from its current value ("explore around this"). Both are invoked from the preset-browser menu and use a "don't close on select" menu item for rapid re-firing. See `docs/plugin-vision.md` §11 (R4).
+*(randomization, built for effects 2026-12-06)* — The two "reach" modes of the randomize feature: **Randomize** draws each unlocked parameter fresh from its full range ("surprise me"); **Vary** nudges each a bounded distance from its current value ("explore around this"). Both are invoked from the preset-browser menu and use a "don't close on select" menu item for rapid re-firing. See `docs/plugin-vision.md` §11 (R4).
 
 ### Distribution hint
 

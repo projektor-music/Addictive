@@ -187,6 +187,7 @@ Addictive/
 │   │   │   ├── EffectFaceConfig.h           # The face's widget keys, colours and one fixed size shared by every type
 │   │   │   ├── EffectEditorLayout           # The responsive arrangement every effect window shares: top row of menus and toggles, the picture above or square beside the knobs, and the knobs in titled per-type groups that grow with the window up to 72 px
 │   │   │   ├── EffectKnobCellComponent      # One editor-window parameter: knob, name and draggable value field on one modulation target; the knob grows with the cell
+│   │   │   ├── EffectRandomizer             # The Randomization folder's actions on one effect: Randomize, Vary and Random Preset, never moving mix or output levels
 │   │   │   ├── CableLayerComponent          # Paints every cable as a Bezier, the cable being dragged, the marquee and the toast; never takes the mouse
 │   │   │   ├── NodePopupComponent           # The hover panel listing one node's cables, each with this end's gain, mute, solo and delete
 │   │   │   ├── NodePopupConfig.h            # The node popup's widget keys, width, row height and hover delay

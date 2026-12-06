@@ -34,7 +34,7 @@ One effect on the canvas: its name, a picture of what it does and its main knobs
 
 ### Advanced
 
-Double-click the picture or press the header's pop-out button to open every parameter in a window, and drag the header to move the face. The window groups its knobs by what they shape, and dragging its corner to make it bigger enlarges the picture and the knobs together, so a big window is easier to edit precisely. Right-click the header to copy the effect's settings and paste them onto another effect of the same type, with or without its modulation.
+Double-click the picture or press the header's pop-out button to open every parameter in a window, and drag the header to move the face. The window groups its knobs by what they shape, and dragging its corner to make it bigger enlarges the picture and the knobs together, so a big window is easier to edit precisely. Right-click the header to copy the effect's settings and paste them onto another effect of the same type, with or without its modulation. The same menu's Randomization folder holds Randomize, Vary and Random Preset, which stay open so you can roll again; Mix and the output levels never move.
 
 ## Bypass {#effectFace.bypass}
 
