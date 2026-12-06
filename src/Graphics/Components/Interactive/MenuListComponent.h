@@ -146,6 +146,15 @@ public:
     bool showFor(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea);
 
     /**
+        showFor() hung from `anchorLocalArea`'s bottom edge, so the first row starts right below the anchor instead of over it.
+
+        Opens above the anchor instead when the rows do not fit below and do fit above.
+
+        @returns whether the list opened; false in the same cases as showFor().
+    */
+    bool showBelow(juce::Component& anchor, juce::Rectangle<int> anchorLocalArea);
+
+    /**
         Opens the list as a context menu at `localPoint` in `within`'s coordinates.
 
         Unlike showFor(), a press anywhere outside the list dismisses it, on `within` included, except

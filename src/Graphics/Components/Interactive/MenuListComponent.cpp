@@ -695,6 +695,20 @@ bool MenuListComponent::showFor(juce::Component& anchor, juce::Rectangle<int> an
     return true;
 }
 
+bool MenuListComponent::showBelow(juce::Component& anchor, const juce::Rectangle<int> anchorLocalArea)
+{
+    if (! showFor(anchor, anchorLocalArea.withTrimmedTop(anchorLocalArea.getHeight())))
+        return false;
+
+    // fitInside() slides a list that overflows the bottom back up over its anchor; above is the side with room then.
+    const auto anchorArea = getParentComponent()->getLocalArea(&anchor, anchorLocalArea);
+
+    if (getY() < anchorArea.getBottom() && anchorArea.getY() >= getHeight())
+        setTopLeftPosition(getX(), anchorArea.getY() - getHeight());
+
+    return true;
+}
+
 void MenuListComponent::hide()
 {
     contextPointOnScreen.reset();

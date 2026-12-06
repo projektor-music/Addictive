@@ -355,7 +355,7 @@ void PresetBrowserComponent::toggleMenu()
     // clicked. showFor() handles reparenting, positioning and outside-click dismissal, and refuses
     // outright when the anchor has no parent -- the state during construction and in the headless
     // screenshot harness, where nothing clicks this anyway.
-    if (menu->showFor(*menuButton, menuButton->getLocalBounds()) && Navigable::isKeyboardActivationInProgress())
+    if (menu->showBelow(*menuButton, menuButton->getLocalBounds()) && Navigable::isKeyboardActivationInProgress())
         menu->beginKeyboardNavigation();
 }
 

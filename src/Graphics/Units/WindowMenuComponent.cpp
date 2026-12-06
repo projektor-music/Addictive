@@ -69,5 +69,5 @@ void WindowMenuComponent::toggleMenu()
         return;
     }
 
-    menu->showFor(*button, button->getLocalBounds());
+    menu->showBelow(*button, button->getLocalBounds());
 }

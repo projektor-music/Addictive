@@ -444,7 +444,7 @@ void InsertSlotComponent::openSlotMenu()
     });
 
     if (auto* strip = getHeader())
-        if (slotMenu->showFor(*strip, strip->getLocalBounds()) && Navigable::isKeyboardActivationInProgress())
+        if (slotMenu->showBelow(*strip, strip->getLocalBounds()) && Navigable::isKeyboardActivationInProgress())
             slotMenu->beginKeyboardNavigation();
 }
 

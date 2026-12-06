@@ -78,6 +78,6 @@ void CopyPasteMenu::toggleFor(juce::Component& anchor, const juce::Rectangle<int
             onExtraChosen(id);
     });
 
-    if (menu->showFor(anchor, area) && Navigable::isKeyboardActivationInProgress())
+    if (menu->showBelow(anchor, area) && Navigable::isKeyboardActivationInProgress())
         menu->beginKeyboardNavigation();
 }

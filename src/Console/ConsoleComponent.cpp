@@ -133,7 +133,7 @@ void ConsoleComponent::toggleMenu()
     }
 
     rebuildMenu();
-    menu->showFor(*menuButton, menuButton->getLocalBounds());
+    menu->showBelow(*menuButton, menuButton->getLocalBounds());
 }
 
 void ConsoleComponent::rebuildMenu()
