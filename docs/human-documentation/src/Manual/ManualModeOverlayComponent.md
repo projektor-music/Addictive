@@ -17,3 +17,5 @@ One overlay above every panel intercepts what manual mode intercepts, so no cont
 ## Floating windows occlude outlines (2026-10-24)
 
 - 2026-10-24: an outline skips the area of every floating window in front of it and is dropped when fully covered, because the developer saw outlines drawn over windows that hid their components.
+
+Since 2026-12-06 chapters outline too and a click toggles the shown entry, because the developer found entries that opened with no outline and could not be closed by clicking again.

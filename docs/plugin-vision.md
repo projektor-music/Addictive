@@ -642,6 +642,7 @@ Status: BUILT by the gm set.
 - While armed, one overlay outlines every element documented at the current level and strengthens the hovered one; undocumented areas ignore clicks, and a click on a panel's background opens that chapter's overview.
 - View-changing chrome keeps working in manual mode — tab buttons, scrolling (wheel and scrollbars), every header's minimize button, floating-window title bars and resize grips, the manual viewer and the manual toggle itself — and its own entry is reached by Alt+Enter.
 - *Revised 2026-10-05:* in manual mode a right-click anywhere only closes the open tooltip and never opens an entry.
+- *Revised 2026-12-06:* chapters outline like entries, and a second click on the element whose entry shows closes it, because the Generate tab and the Mod Matrix page opened an entry with no outline and a second click reopened it (developer).
 - In keyboard navigation, pressing Enter again on a stop whose tooltip is showing opens that entry in the full manual.
 - Outlines of elements sharing one anchor under one parent merge into one, so a domain-state array outlines as one region. *Rejected:* a modifier that operates any control (Ctrl+click is already multi-select) and strict read-only (no way to reach another tab).
 - The QWERTY keyboard still plays notes in manual mode, since a note is not a control edit.
