@@ -37,7 +37,7 @@ public:
     /** Enum[64], source * 8 + destination, ModulationMode. */
     static inline const juce::String cellModeID { "mix_cell_mode" };
 
-    /** Float[64] x stride 4 of unison count, detune cents, blend, spread; written by gm-10. */
+    /** Float[64] x stride 4 of unison count, detune in percent of the cell's range, blend, spread. */
     static inline const juce::String unisonID { "mix_unison" };
 
     /** Enum[64], UnisonStyle per cell, default Standard. */
@@ -45,6 +45,9 @@ public:
 
     /** Enum[64], UnisonSpacing per cell, default Linear. */
     static inline const juce::String unisonSpacingID { "mix_unison_spacing" };
+
+    /** Int[64], semitones a full Detune reaches per cell, 1..48, default 1. */
+    static inline const juce::String unisonRangeID { "mix_unison_range" };
 
     /** Bool[8]. */
     static inline const juce::String channelMuteID { "mix_channel_mute" };
@@ -94,11 +97,17 @@ public:
     static constexpr int unisonCountLane = 0, unisonDetuneLane = 1, unisonBlendLane = 2, unisonSpreadLane = 3;
     static constexpr float unisonLaneMax = 1200.0f;
 
-    /** Lane ranges and defaults; count is 1..16, detune in cents, blend and spread in percent. */
+    /** Lane ranges and defaults; count is 1..16, detune 0..100 % of Range, blend and spread in percent. */
     static constexpr float unisonCountDefault = 1.0f;
     static constexpr float unisonDetuneMax = 100.0f, unisonDetuneDefault = 20.0f;
     static constexpr float unisonBlendMax = 100.0f, unisonBlendDefault = 80.0f;
     static constexpr float unisonSpreadMax = 100.0f, unisonSpreadDefault = 50.0f;
+
+    /** Range's bounds and default, in whole semitones. */
+    static constexpr int unisonRangeMin = 1, unisonRangeMax = 48, unisonRangeDefault = 1;
+
+    /** Detune's control skew: half the travel is a quarter of the range, the square law Serum 2 and Vital use. */
+    static constexpr float unisonDetuneSkew = 0.5f;
 
     /** How many cells the matrix's modulation half holds. */
     static constexpr int cellCount = Constants::matrixSlotCount * Constants::matrixSlotCount;

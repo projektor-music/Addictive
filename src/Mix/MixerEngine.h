@@ -333,7 +333,8 @@ private:
     int baseSlots = 0xff;
     bool copyInUse = false;
 
-    DomainStateRegistry::Handle cablesHandle, cellModesHandle, unisonHandle, unisonStyleHandle, unisonSpacingHandle;
+    DomainStateRegistry::Handle cablesHandle, cellModesHandle, unisonHandle, unisonStyleHandle, unisonSpacingHandle,
+                                unisonRangeHandle;
     DomainStateRegistry& domainState;
     double sampleRate = 44100.0;
 

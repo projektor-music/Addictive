@@ -668,6 +668,22 @@ public:
             expectWithinAbsoluteError(fixture.buses.getSample(1, 3), expected, 1.0e-6f);
         }
 
+        beginTest("a copy's detune is its place times Detune times the cell's Range");
+        {
+            Fixture fixture;
+            auto& state = fixture.processor.getDomainStateRegistry();
+            const auto unison = state.resolve(MixConfigs::unisonID);
+
+            state.set(unison, 0, 3.0f, MixConfigs::unisonCountLane);
+            state.set(unison, 0, 50.0f, MixConfigs::unisonDetuneLane);
+            state.set(state.resolve(MixConfigs::unisonRangeID), 0, 12.0f);
+            fixture.mixer.resetVoice(0);
+
+            expectWithinAbsoluteError(fixture.mixer.unisonDetuneSemitones(0, 0, 0), -6.0, 1.0e-9);
+            expectWithinAbsoluteError(fixture.mixer.unisonDetuneSemitones(0, 0, 1), 0.0, 1.0e-9);
+            expectWithinAbsoluteError(fixture.mixer.unisonDetuneSemitones(0, 0, 2), 6.0, 1.0e-9);
+        }
+
         beginTest("voices sum in doubles until the bus");
         {
             Fixture fixture;

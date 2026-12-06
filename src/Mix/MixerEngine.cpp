@@ -32,6 +32,7 @@ MixerEngine::MixerEngine(DomainStateRegistry& domainStateReference, ModulationRo
       unison((size_t) Constants::maxVoices), unisonHandle(domainStateReference.resolve(MixConfigs::unisonID)),
       unisonStyleHandle(domainStateReference.resolve(MixConfigs::unisonStyleID)),
       unisonSpacingHandle(domainStateReference.resolve(MixConfigs::unisonSpacingID)),
+      unisonRangeHandle(domainStateReference.resolve(MixConfigs::unisonRangeID)),
       domainState(domainStateReference)
 {
     for (int slot = 0; slot < Constants::matrixSlotCount; ++slot)
@@ -356,6 +357,7 @@ void MixerEngine::resetVoice(const int voice) noexcept
         latched.cells |= (juce::uint64) 1 << cell;
 
         const float detune = domainState.get(unisonHandle, cell, MixConfigs::unisonDetuneLane);
+        const float range = domainState.get(unisonRangeHandle, cell);
         const float blend = domainState.get(unisonHandle, cell, MixConfigs::unisonBlendLane);
         const float spread = domainState.get(unisonHandle, cell, MixConfigs::unisonSpreadLane);
         const auto style = (UnisonStyle) std::lround(domainState.get(unisonStyleHandle, cell));
@@ -372,7 +374,7 @@ void MixerEngine::resetVoice(const int voice) noexcept
                                                  ? balanceGains(unisonPosition(copy, count) * spread / 100.0f)
                                                  : unisonPanGains(unisonSide(copy, count) * spread / 100.0f);
 
-            latched.copies[(size_t) cell][(size_t) copy] = { (double) place * (double) detune / 100.0,
+            latched.copies[(size_t) cell][(size_t) copy] = { (double) place * (double) detune / 100.0 * (double) range,
                                                              unisonGain(copy, count, blend, style), panLeft, panRight };
         }
     }

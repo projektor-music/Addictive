@@ -1084,6 +1084,8 @@ public:
             }
         };
 
+        const DefaultGenerator unisonRangeDefault = [](int, int) { return (float) MixConfigs::unisonRangeDefault; };
+
         declarations.push_back({ ParameterScope::Mix, MixConfigs::generatorCablesID, Kind::Int,
                                  Constants::generatorSlotCount, 1, 0.0f, 255.0f, ownSlotCable });
         declarations.push_back({ ParameterScope::Mix, MixConfigs::cellModeID, Kind::Enum,
@@ -1094,6 +1096,8 @@ public:
                                  MixConfigs::cellCount, 1, 0.0f, (float) UnisonStyle::Tight, alwaysZero });
         declarations.push_back({ ParameterScope::Mix, MixConfigs::unisonSpacingID, Kind::Enum,
                                  MixConfigs::cellCount, 1, 0.0f, (float) UnisonSpacing::Random, alwaysZero });
+        declarations.push_back({ ParameterScope::Mix, MixConfigs::unisonRangeID, Kind::Int, MixConfigs::cellCount, 1,
+                                 (float) MixConfigs::unisonRangeMin, (float) MixConfigs::unisonRangeMax, unisonRangeDefault });
         declarations.push_back({ ParameterScope::Mix, MixConfigs::channelMuteID, Kind::Bool,
                                  Constants::outputBusCount, 1, 0.0f, 1.0f, alwaysFalse });
         declarations.push_back({ ParameterScope::Mix, MixConfigs::channelSoloID, Kind::Bool,
