@@ -14,13 +14,28 @@
 
 //==============================================================================
 
+namespace
+{
+    /** v / (1 + |v|^6)^(1/6): a soft clip with a short knee. */
+    float softClipSix(const float v) noexcept
+    {
+        return v / std::pow(1.0f + std::pow(std::abs(v), 6.0f), 1.0f / 6.0f);
+    }
+
+    /** A triangle rising from 0 at t = 0 to 1 at t = 1 and back to 0 at t = 2, repeating; t >= 0. */
+    float triangle(const float t) noexcept
+    {
+        return 1.0f - std::abs(1.0f - std::fmod(t, 2.0f));
+    }
+}
+
 float DistortionShapers::tube(const float x, const float c) noexcept
 {
     if (x >= 0.0f)
         return std::tanh(x);
 
-    const float k = 1.0f + 2.0f * c;
-    return std::tanh(k * x) / k;
+    const float k = 1.5f + 1.5f * c;
+    return softClipSix(k * x) / k;
 }
 
 float DistortionShapers::tapeStatic(const float x, const float c) noexcept
@@ -57,19 +72,32 @@ float DistortionShapers::softClip(const float x, const float c) noexcept
 
 float DistortionShapers::hardClip(const float x, const float c) noexcept
 {
-    const float w = 0.5f * (1.0f - juce::jlimit(0.0f, 1.0f, c));
+    const float character = juce::jlimit(0.0f, 1.0f, c);
     const float magnitude = std::abs(x);
-    float shaped = 1.0f;
+    float shaped = juce::jmin(magnitude, 1.0f);
 
-    if (magnitude <= 1.0f - w)
+    if (character > 0.5f)
     {
-        shaped = magnitude;
+        // Past the ceiling the output folds back toward 1 - fold and returns, so a held peak ripples.
+        if (magnitude > 1.0f)
+            shaped = 1.0f - (character - 0.5f) * triangle(magnitude - 1.0f);
     }
-    else if (magnitude < 1.0f + w)
+    else if (const float w = 0.5f * (1.0f - 2.0f * character); w > 0.0f)
     {
-        // A parabola meeting the line with slope 1 at 1 - w and the ceiling with slope 0 at 1 + w.
-        const float into = magnitude - (1.0f - w);
-        shaped = magnitude - into * into / (4.0f * w);
+        if (magnitude <= 1.0f - w)
+        {
+            shaped = magnitude;
+        }
+        else if (magnitude < 1.0f + w)
+        {
+            // A parabola meeting the line with slope 1 at 1 - w and the ceiling with slope 0 at 1 + w.
+            const float into = magnitude - (1.0f - w);
+            shaped = magnitude - into * into / (4.0f * w);
+        }
+        else
+        {
+            shaped = 1.0f;
+        }
     }
 
     return x < 0.0f ? -shaped : shaped;
@@ -77,8 +105,11 @@ float DistortionShapers::hardClip(const float x, const float c) noexcept
 
 float DistortionShapers::asymmetric(const float x, const float c) noexcept
 {
-    const float b = 1.5f * c;
-    return std::tanh(x + b) - std::tanh(b);
+    if (x >= 0.0f)
+        return juce::jmin(x, 1.0f);
+
+    const float a = 0.5f - 0.3f * c;
+    return a * std::tanh(x / a);
 }
 
 float DistortionShapers::rectify(const float x, const float c) noexcept
@@ -117,4 +148,16 @@ float DistortionShapers::staticCurve(const DistortionMode mode, const float x, c
     }
 
     return x;
+}
+
+float DistortionShapers::levelShift(const DistortionMode mode, const float c) noexcept
+{
+    switch (mode)
+    {
+        case DistortionMode::Tube:       return 0.25f;
+        case DistortionMode::Diode:      return 0.1f;
+        case DistortionMode::Fuzz:       return 0.5f;
+        case DistortionMode::Asymmetric: return 0.15f + 0.35f * c;
+        default:                         return 0.0f;
+    }
 }

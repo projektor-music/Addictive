@@ -458,13 +458,18 @@ public:
             expectWithinAbsoluteError(gain, -12.64f, 0.5f);
         }
 
-        beginTest("Hard clip is a pure clip at full character and continuous at its knee");
+        beginTest("Hard clip is a pure clip at half character, softens below and folds above");
         {
-            expectEquals(DistortionShapers::hardClip(2.0f, 1.0f), 1.0f);
+            expectEquals(DistortionShapers::hardClip(2.0f, 0.5f), 1.0f);
             expectEquals(DistortionShapers::hardClip(0.3f, 0.0f), 0.3f);
 
             for (const float edge : { 0.75f, 1.25f })
-                expect(std::abs(DistortionShapers::hardClip(edge - 1.0e-5f, 0.5f) - DistortionShapers::hardClip(edge + 1.0e-5f, 0.5f)) < 1.0e-4f);
+                expect(std::abs(DistortionShapers::hardClip(edge - 1.0e-5f, 0.25f) - DistortionShapers::hardClip(edge + 1.0e-5f, 0.25f)) < 1.0e-4f);
+
+            expectWithinAbsoluteError(DistortionShapers::hardClip(1.0f, 1.0f), 1.0f, 1.0e-6f);
+            expectWithinAbsoluteError(DistortionShapers::hardClip(2.0f, 1.0f), 0.5f, 1.0e-6f);
+            expectWithinAbsoluteError(DistortionShapers::hardClip(3.0f, 1.0f), 1.0f, 1.0e-6f);
+            expectWithinAbsoluteError(DistortionShapers::hardClip(-2.0f, 1.0f), -0.5f, 1.0e-6f);
         }
 
         beginTest("Wavefold folds back at one");
@@ -473,10 +478,16 @@ public:
             expectWithinAbsoluteError(DistortionShapers::wavefold(-1.5f, 0.5f), -0.5f, 1.0e-6f);
         }
 
-        beginTest("Tube is asymmetric only with character");
+        beginTest("Tube is asymmetric at zero character");
         {
-            expectEquals(DistortionShapers::tube(-0.8f, 0.0f), -DistortionShapers::tube(0.8f, 0.0f));
-            expect(! juce::exactlyEqual(DistortionShapers::tube(-0.8f, 1.0f), -DistortionShapers::tube(0.8f, 1.0f)));
+            expect(! juce::exactlyEqual(DistortionShapers::tube(-0.8f, 0.0f), -DistortionShapers::tube(0.8f, 0.0f)));
+            expect(std::abs(DistortionShapers::tube(-3.0f, 0.0f)) < DistortionShapers::tube(3.0f, 0.0f));
+        }
+
+        beginTest("Asymmetric is uneven at zero character");
+        {
+            expectEquals(DistortionShapers::asymmetric(3.0f, 0.0f), 1.0f);
+            expect(std::abs(DistortionShapers::asymmetric(-3.0f, 0.0f)) < 0.5f);
         }
 
         beginTest("Asymmetric is silent at rest");

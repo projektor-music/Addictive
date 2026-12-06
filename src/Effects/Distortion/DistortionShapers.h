@@ -22,7 +22,7 @@ public:
     /** Nothing to construct: this type is a named scope for pure functions, not an object. */
     DistortionShapers() = delete;
 
-    /** Positive half tanh(x); negative half tanh(kx)/k with k = 1 + 2c, so it clips lower and adds even harmonics. */
+    /** Positive half tanh(x); negative half a p = 6 soft clip of kx over k, k = 1.5 + 1.5c, so it clips harder and lower and is uneven at every character. */
     [[nodiscard]] static float tube(float x, float c) noexcept;
 
     /** (2/pi) atan(x (1 + c)): Tape's static half; its hysteresis lives in the effect. */
@@ -40,10 +40,10 @@ public:
     /** x / (1 + |x|^p)^(1/p), p = 1 + 7c: soft at 0, nearly hard at 1. */
     [[nodiscard]] static float softClip(float x, float c) noexcept;
 
-    /** Linear to 1 - w, quadratic knee to 1 + w, then 1, with w = 0.5 (1 - c); a pure clip at c = 1. */
+    /** A pure clip at c = 0.5; below it a quadratic knee of half-width 0.5 (1 - 2c), above it the ceiling folds back by up to c - 0.5 every unit past one. */
     [[nodiscard]] static float hardClip(float x, float c) noexcept;
 
-    /** tanh(x + b) - tanh(b), b = 1.5c: zero at rest, ever more even harmonics. */
+    /** A hard positive clip at 1 against a soft negative one at -a, a = 0.5 - 0.3c: uneven at every character and zero at rest. */
     [[nodiscard]] static float asymmetric(float x, float c) noexcept;
 
     /** tanh(c |x| + (1 - c) max(x, 0)): half-wave at 0, full-wave at 1. */
@@ -55,6 +55,9 @@ public:
     /** sin((pi / 2) (x + (c - 0.5))). */
     [[nodiscard]] static float sineFold(float x, float c) noexcept;
 
-    /** The mode's static curve, the one the Visualizer draws: Tape, Overdrive and Fuzz without their memory. */
+    /** The mode's static curve, the one the Visualizer draws: Tape, Overdrive and Fuzz without their memory, and without the level shift and drive filters. */
     [[nodiscard]] static float staticCurve(DistortionMode mode, float x, float c) noexcept;
+
+    /** The share of its own level envelope `mode` subtracts from the driven signal before its curve: Tube 0.25, Diode 0.1, Fuzz 0.5, Asymmetric 0.15 + 0.35c, every other mode 0. */
+    [[nodiscard]] static float levelShift(DistortionMode mode, float c) noexcept;
 };
