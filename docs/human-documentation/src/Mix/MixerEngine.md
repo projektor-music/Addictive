@@ -43,3 +43,5 @@ Slots in a cycle render one sample at a time, since M4 in `docs/plugin-vision.md
 Tight unison got its original pan (flat left to sharp right on the balance law) and its original Blend direction back on 2026-12-06, after the developer heard the 2026-12-05 Tight as essentially identical to Standard.
 
 Since 2026-12-07 a full PM cell is Serum 2's measured 16π radians and a full FM cell deviates by the same number of fundamentals, because the developer found FM from a sine into a saw changed nothing and PM moved only above 80 %, which is not the range other synths have.
+
+Since 2026-12-07 every cell, PM and FM included, reaches its depth on the square of the amount, because the developer found the quartic left a saw nearly unchanged below 64 % and too little of the knob above it; the cubic was rejected.

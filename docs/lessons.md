@@ -707,3 +707,6 @@ Serum 2 and Vital both add 3 dB per doubling of notes (saw chords from C3), and 
 
 ### 2026-12-07 · #dsp,pm,fm · src/Mix/MixerEngine.h
 A saw is linear in its phase, so PM or FM from a sine at the note's pitch only adds a sine at the fundamental until the index passes about 4.6 radians and the phase wraps, and with the default send the modulator's own sine masks even that.
+
+### 2026-12-07 · #dsp,pm,fm · src/Mix/MixerEngine.h
+PM of a saw jumps from almost no change to a large one at the index where its phase first folds back across a wrap, a square-root onset our render matches the ideal maths on, so an amount curve only moves it along the knob.

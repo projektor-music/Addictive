@@ -204,6 +204,7 @@ Two sections stacked vertically:
 - *Revised 2026-12-07:* a full PM cell is Serum 2's measured 16π radians and a full FM cell deviates by 16π fundamentals, the same index for a modulator at the note's pitch, because at 20 radians and four fundamentals a sine modulating a saw changed nothing below 80 % and was not the range other synths have (developer).
 - Self-modulation stays feedback through a one-sample delay with the DX7 two-sample average (M4), so a sine modulating itself sounds unlike a second identical sine modulating it.
 - PM and FM reach their full depth on the fourth power of the amount, the curve Serum 2's PD was measured to use at C0 (2026-12-05); *rejected:* Vital's square curve at 20 radians, Vital's square curve at its own 38 radians, and the linear scale.
+- *Revised 2026-12-07:* PM and FM reach their full depth on the square of the amount, because on a saw the quartic left the sound nearly unchanged below 64 % and too little of the knob above it (developer); *rejected:* the cubic curve.
 - A self cell reaches 1.2π radians on the square of the amount, as Serum 2's PD (Self) was measured to (2026-12-05).
 - A self cell offers PM, AM and RM but not FM, because FM feeding itself stalls into DC, and an older patch's diagonal FM runs as PM (2026-12-05); *rejected:* FM on the diagonal acting as PM feedback, and true FM capped below one fundamental.
 - The second eight columns feed the eight mixer channels, and every slot feeds channel 1 by default.

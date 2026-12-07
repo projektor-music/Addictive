@@ -185,16 +185,8 @@ public:
     /** How many of the note's own fundamentals a full FM cell deviates by, which gives a modulator at the note's pitch a full PM cell's index. */
     static constexpr double fmDeviationAtFull = pmIndexAtFull;
 
-    /** A PM or FM cell's share of its full depth at `depth`, -1..1: the fourth power, keeping the sign. */
-    [[nodiscard]] static double phaseCurve(const double depth) noexcept
-    {
-        const double squared = depth * depth;
-
-        return std::copysign(squared * squared, depth);
-    }
-
-    /** A self cell's share of its full depth at `depth`, -1..1: the square, keeping the sign. */
-    [[nodiscard]] static double feedbackCurve(const double depth) noexcept
+    /** A PM, FM or self cell's share of its full depth at `depth`, -1..1: the square, keeping the sign. */
+    [[nodiscard]] static double depthCurve(const double depth) noexcept
     {
         return std::copysign(depth * depth, depth);
     }
@@ -202,20 +194,20 @@ public:
     /** One sample's phase offset in cycles from PM source `modulator` at `depth`, -1..1. */
     [[nodiscard]] static double pmOffsetCycles(const double modulator, const double depth) noexcept
     {
-        return modulator * phaseCurve(depth) * pmIndexAtFull / juce::MathConstants<double>::twoPi;
+        return modulator * depthCurve(depth) * pmIndexAtFull / juce::MathConstants<double>::twoPi;
     }
 
     /** One sample's phase offset in cycles from a slot's own output `modulator` fed back at `depth`, -1..1. */
     [[nodiscard]] static double feedbackOffsetCycles(const double modulator, const double depth) noexcept
     {
-        return modulator * feedbackCurve(depth) * feedbackIndexAtFull / juce::MathConstants<double>::twoPi;
+        return modulator * depthCurve(depth) * feedbackIndexAtFull / juce::MathConstants<double>::twoPi;
     }
 
     /** One sample's phase advance in cycles from FM source `modulator` at `depth`, -1..1: a full cell deviates by fmDeviationAtFull fundamentals. */
     [[nodiscard]] static double fmAdvanceCycles(const double modulator, const double depth, const double fundamentalHz,
                                                 const double sampleRate) noexcept
     {
-        return modulator * phaseCurve(depth) * fmDeviationAtFull * fundamentalHz / sampleRate;
+        return modulator * depthCurve(depth) * fmDeviationAtFull * fundamentalHz / sampleRate;
     }
 
     /** The largest magnitude a modulator reaches a cell with, since a generator's sum is unnormalised. */

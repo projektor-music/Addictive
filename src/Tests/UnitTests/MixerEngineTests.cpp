@@ -345,14 +345,14 @@ public:
             }
         }
 
-        beginTest("a full PM cell is Serum 2's PD at 16 pi radians on a quartic curve, and a self cell its own on a square curve");
+        beginTest("a full PM cell is Serum 2's PD at 16 pi radians, and every cell reaches its depth on a square curve");
         {
             // Serum 2's PD measured 16 pi radians, which is 8 cycles.
             expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 1.0), 8.0, 1.0e-12);
-            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 0.5), 8.0 / 16.0, 1.0e-12);
-            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, -0.5), -8.0 / 16.0, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 0.5), 8.0 / 4.0, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, -0.5), -8.0 / 4.0, 1.0e-12);
             expectWithinAbsoluteError(MixerEngine::fmAdvanceCycles(1.0, -0.5, 441.0, 44100.0)
-                                          / MixerEngine::fmAdvanceCycles(1.0, 1.0, 441.0, 44100.0), -1.0 / 16.0, 1.0e-12);
+                                          / MixerEngine::fmAdvanceCycles(1.0, 1.0, 441.0, 44100.0), -1.0 / 4.0, 1.0e-12);
             expectWithinAbsoluteError(MixerEngine::feedbackOffsetCycles(1.0, 1.0), 0.6, 1.0e-12);
             expectWithinAbsoluteError(MixerEngine::feedbackOffsetCycles(1.0, -0.5), -0.15, 1.0e-12);
         }
