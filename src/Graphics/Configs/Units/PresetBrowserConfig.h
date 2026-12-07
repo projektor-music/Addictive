@@ -27,7 +27,7 @@
     fixedWidth/fixedHeight describe how the browser wants to be measured by whatever hosts it
     (HeaderComponent, PluginEditor's tab row, ...) — the same "child owns its own layout-fit
     description" pattern HeaderConfig's textOffset/textHeight use for PanelComponent to read. Both
-    are absolute pixel constants authored against the 1300x746 default (100%) reference, never
+    are absolute pixel constants authored against the 1300x754 default (100%) reference, never
     derived from the window's actual size at runtime; std::nullopt on either means that axis flexes
     instead.
 

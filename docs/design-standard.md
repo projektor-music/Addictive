@@ -21,6 +21,7 @@ any UI, and add a rule here in the same session whenever a new correction arrive
 - The split between a label column and a control column lines up across units stacked above each other.
 - A plot whose axes start at zero starts at its frame's corner.
 - A grid split into two groups shows a gap between them and a header over each.
+- A header over a group of labels is taller and set in larger text than the labels it groups.
 - A divider in one section lines up with the matching gap of the section below it.
 
 ## Sizing and consistency

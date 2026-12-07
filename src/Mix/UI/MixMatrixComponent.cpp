@@ -32,7 +32,7 @@ namespace
 
     constexpr float rowLabelFontHeight = 11.0f;
     constexpr float columnLabelFontHeight = 10.0f;
-    constexpr float groupLabelFontHeight = 11.0f;
+    constexpr float groupLabelFontHeight = 16.0f;
 
     /** Every column: the slots, then the channels. */
     constexpr int columnCount = Constants::matrixSlotCount + Constants::outputBusCount;

@@ -238,7 +238,7 @@ public:
 
         beginTest("at the reference window size the tab area scrolls");
         {
-            // The reason the height was authored above the tab area it gets at 1300x746: a viewport
+            // The reason the height was authored above the tab area it gets at 1300x754: a viewport
             // that only ever fires in a 33px band between two window sizes is a viewport nobody sees.
             const auto regions = Editor::verticalRegionsFor(Constants::height, Constants::modulatorPanelHeight);
 

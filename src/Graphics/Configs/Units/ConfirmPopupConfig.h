@@ -31,10 +31,10 @@ public:
         @param messageKey      Key for the label showing the question.
         @param buttonKey       Key for both buttons.
         @param outlineWidth    Box outline stroke width in pixels.
-        @param boxWidth        Box width in pixels, authored against the 1300x746 reference.
-        @param boxHeight       Box height in pixels, authored against the 1300x746 reference.
-        @param buttonWidth     Width of each button in pixels, authored against the 1300x746 reference.
-        @param buttonHeight    Height of each button in pixels, authored against the 1300x746 reference.
+        @param boxWidth        Box width in pixels, authored against the 1300x754 reference.
+        @param boxHeight       Box height in pixels, authored against the 1300x754 reference.
+        @param buttonWidth     Width of each button in pixels, authored against the 1300x754 reference.
+        @param buttonHeight    Height of each button in pixels, authored against the 1300x754 reference.
         @param buttonGap       Pixels between the two buttons and between the button row and the message.
         @param paddingKey      Key for the band inside the box's border, or std::nullopt for none.
     */

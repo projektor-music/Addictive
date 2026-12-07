@@ -14,7 +14,7 @@
 #include "Graphics/Configs/ConfigKeys.h"
 
 //==============================================================================
-/** Style and layout data for a ChannelStripComponent; every size is in pixels at the 1300x746 reference. */
+/** Style and layout data for a ChannelStripComponent; every size is in pixels at the 1300x754 reference. */
 class ChannelStripConfig
 {
 public:
