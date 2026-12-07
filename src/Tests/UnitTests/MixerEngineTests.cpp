@@ -345,17 +345,41 @@ public:
             }
         }
 
-        beginTest("PM and FM reach their full depth on a quartic curve, and a self cell its own on a square curve");
+        beginTest("a full PM cell is Serum 2's PD at 16 pi radians on a quartic curve, and a self cell its own on a square curve");
         {
-            constexpr double twoPi = juce::MathConstants<double>::twoPi;
-
-            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 1.0), 20.0 / twoPi, 1.0e-12);
-            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 0.5), 20.0 / 16.0 / twoPi, 1.0e-12);
-            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, -0.5), -20.0 / 16.0 / twoPi, 1.0e-12);
-            expectWithinAbsoluteError(MixerEngine::fmAdvanceCycles(1.0, 1.0, 441.0, 44100.0), 0.04, 1.0e-12);
-            expectWithinAbsoluteError(MixerEngine::fmAdvanceCycles(1.0, -0.5, 441.0, 44100.0), -0.04 / 16.0, 1.0e-12);
+            // Serum 2's PD measured 16 pi radians, which is 8 cycles.
+            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 1.0), 8.0, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, 0.5), 8.0 / 16.0, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::pmOffsetCycles(1.0, -0.5), -8.0 / 16.0, 1.0e-12);
+            expectWithinAbsoluteError(MixerEngine::fmAdvanceCycles(1.0, -0.5, 441.0, 44100.0)
+                                          / MixerEngine::fmAdvanceCycles(1.0, 1.0, 441.0, 44100.0), -1.0 / 16.0, 1.0e-12);
             expectWithinAbsoluteError(MixerEngine::feedbackOffsetCycles(1.0, 1.0), 0.6, 1.0e-12);
             expectWithinAbsoluteError(MixerEngine::feedbackOffsetCycles(1.0, -0.5), -0.15, 1.0e-12);
+        }
+
+        beginTest("an FM cell gives a sine at the note's pitch the index a PM cell gives it at the same amount");
+        {
+            // The reported bug: a sine on M2 modulating a saw on M1 by FM changed nothing at any amount.
+            constexpr int period = 100;
+            constexpr double fundamentalHz = 441.0, sampleRate = fundamentalHz * period;
+
+            for (const double depth : { 1.0, 0.6, -0.8 })
+            {
+                double integral = 0.0, lowest = 0.0, highest = 0.0;
+
+                for (int s = 0; s < 4 * period; ++s)
+                {
+                    integral += MixerEngine::fmAdvanceCycles(std::sin(juce::MathConstants<double>::twoPi * s / period), depth,
+                                                             fundamentalHz, sampleRate);
+                    lowest = juce::jmin(lowest, integral);
+                    highest = juce::jmax(highest, integral);
+                }
+
+                const double fmIndex = 0.5 * (highest - lowest);
+                const double pmIndex = std::abs(MixerEngine::pmOffsetCycles(1.0, depth));
+
+                expectWithinAbsoluteError(fmIndex / pmIndex, 1.0, 1.0e-3);
+            }
         }
 
         beginTest("an FM cell on the diagonal runs as PM feedback, since FM feeding itself stalls into DC");
@@ -411,7 +435,7 @@ public:
                 return fixture.mixer.beginSlot(0, 0, chunk)[chunk - 1];
             };
 
-            const double target = 0.04 * chunk;
+            const double target = MixerEngine::fmAdvanceCycles(1.0, 1.0, 441.0, 44100.0) * chunk;
 
             expectWithinAbsoluteError(walk(), target, 1.0e-9);
             expectWithinAbsoluteError(walk(), 2.0 * target, 1.0e-9);

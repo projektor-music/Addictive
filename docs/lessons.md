@@ -704,3 +704,6 @@ Apple's libc++ has no floating-point std::from_chars and gates to_chars at macOS
 
 ### 2026-12-06 · #dsp,unison,level,reference · src/Mix/MixerEngine.cpp
 Serum 2 and Vital both add 3 dB per doubling of notes (saw chords from C3), and rendered as saws and sines at C0, Vital holds unison level within 0.5 dB from 1 to 16 voices while Serum 2 rises about 5 dB from 3 to 16, and an in-phase start (our Randomize 0, their random phase 0) is up to 9 dB louder for the first 0.2 s.
+
+### 2026-12-07 · #dsp,pm,fm · src/Mix/MixerEngine.h
+A saw is linear in its phase, so PM or FM from a sine at the note's pitch only adds a sine at the fundamental until the index passes about 4.6 radians and the phase wraps, and with the default send the modulator's own sine masks even that.

@@ -176,14 +176,14 @@ public:
     /** A copy's left and right gains at `pan`, -1..1: equal power, exactly 1 and 1 in the centre, so a spread never changes loudness. */
     [[nodiscard]] static std::pair<float, float> unisonPanGains(float pan) noexcept;
 
-    /** The depth of a full PM cell between two slots, in radians at the fundamental. */
-    static constexpr double pmIndexAtFull = 20.0;
+    /** The depth of a full PM cell between two slots, in radians at the fundamental: Serum 2's PD, measured. */
+    static constexpr double pmIndexAtFull = 16.0 * juce::MathConstants<double>::pi;
 
     /** The depth of a full PM cell from a slot into itself, in radians. */
     static constexpr double feedbackIndexAtFull = 1.2 * juce::MathConstants<double>::pi;
 
-    /** How many of the note's own fundamentals a full FM cell deviates by. */
-    static constexpr double fmDeviationAtFull = 4.0;
+    /** How many of the note's own fundamentals a full FM cell deviates by, which gives a modulator at the note's pitch a full PM cell's index. */
+    static constexpr double fmDeviationAtFull = pmIndexAtFull;
 
     /** A PM or FM cell's share of its full depth at `depth`, -1..1: the fourth power, keeping the sign. */
     [[nodiscard]] static double phaseCurve(const double depth) noexcept

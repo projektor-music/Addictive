@@ -201,6 +201,7 @@ Two sections stacked vertically:
 - The first eight columns modulate between slots, so a source is the sum of whatever is cabled to its slot and a destination reaches every generator cabled to its slot.
 - A modulation cell holds a mode dropdown and an amount; FM and PM move each partial by its own ratio, the same time-shift rule `OvertoneEngine::rotatedPhaseCycles` states.
 - A full PM cell is 20 radians and a full FM cell deviates by four fundamentals, because 5 radians at 100% sounded like half of Serum 2's range and the developer wants large ranges (2026-11-09); *rejected:* 2x to match Serum 2, 8x, and a ±400% amount on the old scale.
+- *Revised 2026-12-07:* a full PM cell is Serum 2's measured 16π radians and a full FM cell deviates by 16π fundamentals, the same index for a modulator at the note's pitch, because at 20 radians and four fundamentals a sine modulating a saw changed nothing below 80 % and was not the range other synths have (developer).
 - Self-modulation stays feedback through a one-sample delay with the DX7 two-sample average (M4), so a sine modulating itself sounds unlike a second identical sine modulating it.
 - PM and FM reach their full depth on the fourth power of the amount, the curve Serum 2's PD was measured to use at C0 (2026-12-05); *rejected:* Vital's square curve at 20 radians, Vital's square curve at its own 38 radians, and the linear scale.
 - A self cell reaches 1.2π radians on the square of the amount, as Serum 2's PD (Self) was measured to (2026-12-05).

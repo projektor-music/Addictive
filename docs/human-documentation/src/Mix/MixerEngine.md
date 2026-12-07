@@ -41,3 +41,5 @@ Slots in a cycle render one sample at a time, since M4 in `docs/plugin-vision.md
 - Spacing's Exponential and Inv. Exponential are the square and the quarter sine Serum 2's Exp and Inv were measured to be, and Random draws from a seeded generator only when chosen, so other spacings leave the sequence alone.
 
 Tight unison got its original pan (flat left to sharp right on the balance law) and its original Blend direction back on 2026-12-06, after the developer heard the 2026-12-05 Tight as essentially identical to Standard.
+
+Since 2026-12-07 a full PM cell is Serum 2's measured 16π radians and a full FM cell deviates by the same number of fundamentals, because the developer found FM from a sine into a saw changed nothing and PM moved only above 80 %, which is not the range other synths have.
