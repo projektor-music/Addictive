@@ -25,8 +25,9 @@ RELEASE_BUILD_DIR = PROJECT_ROOT / ('cmake-build-release-visual-studio' if ON_WI
 # A compiler or linker error line from MSVC, GCC, Clang or CMake, which GitHub Actions is shown as an annotation.
 ERROR_LINE = re.compile(r': (fatal )?error\b|undefined reference|^ld: |CMake Error', re.IGNORECASE)
 
-# Two hardware threads stay free for the rest of the machine while a build runs.
-COMPILER_THREADS = max(1, (os.cpu_count() or 4) - 2)
+# Two hardware threads stay free for the rest of the machine while a build runs, except on a CI runner,
+# which has nothing else to run and only three cores on macOS.
+COMPILER_THREADS = (os.cpu_count() or 4) if os.environ.get('GITHUB_ACTIONS') else max(1, (os.cpu_count() or 4) - 2)
 
 
 def find_cmake() -> str:

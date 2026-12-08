@@ -100,7 +100,7 @@ Addictive/
 │   ├── manage_lessons.py                # Add, list, and search entries in docs/lessons.md
 │   ├── launch_host_debug.py             # Builds Addictive_VST3 (Debug) and opens AudioPluginHost with the plugin loaded
 │   ├── launch_standalone_debug.py       # Builds Addictive_Standalone (Debug) and launches the exe directly
-│   ├── build_common.py                  # Shared helper: the Debug and Release build folders every script shares, and configure/build at below-normal priority on all but two threads (Visual Studio on Windows, Ninja Multi-Config elsewhere)
+│   ├── build_common.py                  # Shared helper: the Debug and Release build folders every script shares, and configure/build at below-normal priority on all but two threads, all of them on CI (Visual Studio on Windows, Ninja Multi-Config elsewhere)
 │   ├── build_installer.py               # Builds the Release VST3, CLAP and standalone and packages this platform's installers into build/installers
 │   ├── build_release_vst3.py            # Builds Addictive_VST3 (Release) and places the bundle alone in VST3 Release/
 │   ├── run_pluginval.py                 # Builds Addictive_VST3 (Release) and runs pluginval (strictness 5) against it
