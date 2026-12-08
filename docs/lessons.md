@@ -710,3 +710,6 @@ A saw is linear in its phase, so PM or FM from a sine at the note's pitch only a
 
 ### 2026-12-07 · #dsp,pm,fm · src/Mix/MixerEngine.h
 PM of a saw jumps from almost no change to a large one at the index where its phase first folds back across a wrap, a square-root onset our render matches the ideal maths on, so an amount curve only moves it along the knob.
+
+### 2026-12-08 · #ci,macos,simd · src/Generate/Overtone/OvertoneEngine.h,.github/workflows/installers.yml
+The macOS GitHub runner is arm64 and builds a universal binary, so naming an x64-only kernel outside #if HARMONIC_KERNELS_X64 compiles on Windows and Linux and fails only on macOS.

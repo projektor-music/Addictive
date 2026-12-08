@@ -1001,8 +1001,8 @@ private:
     // Held rather than owned: one router serves the whole plugin, and the reads resolve through it.
     ModulationRouter& router;
 
-    // Chosen once in prepareToPlay() from the CPU's features; SSE2 until then, which every x64 CPU runs.
-    HarmonicKernels::Function harmonicKernel = HarmonicKernels::renderSse2;
+    // Chosen once in prepareToPlay() from the CPU's features; the portable kernel until then, which every CPU runs.
+    HarmonicKernels::Function harmonicKernel = HarmonicKernels::renderPortable;
 
     // Scratch for one modulated render.
     std::array<double, Constants::harmonicAmount> modulatedPhases {};
@@ -1012,7 +1012,7 @@ private:
 
     // How far a band-limit gain glides toward its target over a segment of N samples, filled in prepareToPlay().
     std::array<double, Constants::modulationChunkSamples + 1> bandLimitGlides {};
-    HarmonicKernels::ModulatedFunction modulatedKernel = HarmonicKernels::renderModulatedSse2;
+    HarmonicKernels::ModulatedFunction modulatedKernel = HarmonicKernels::renderModulatedPortable;
 
     // Base voices at their pool index, then the copies past them.
     std::vector<VoiceHarmonics> voiceHarmonics;
