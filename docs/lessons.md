@@ -713,3 +713,6 @@ PM of a saw jumps from almost no change to a large one at the index where its ph
 
 ### 2026-12-08 · #ci,macos,simd · src/Generate/Overtone/OvertoneEngine.h,.github/workflows/installers.yml
 The macOS GitHub runner is arm64 and builds a universal binary, so naming an x64-only kernel outside #if HARMONIC_KERNELS_X64 compiles on Windows and Linux and fails only on macOS.
+
+### 2026-12-08 · #ci,python,build · scripts/build_common.py
+Python block-buffers stdout into a pipe, so CI's live log froze mid-warning for half an hour while warning-free files compiled; a build that looks hung there may only be unflushed.

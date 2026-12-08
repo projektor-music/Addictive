@@ -54,7 +54,9 @@ def _run_below_normal(command: list) -> int:
     errors = []
 
     for line in process.stdout:
+        # Flushed per line, or Python holds the last 8 KB back from the live log while quiet files compile.
         sys.stdout.write(line)
+        sys.stdout.flush()
         if ERROR_LINE.search(line) and len(errors) < 10 and line.strip() not in errors:
             errors.append(line.strip())
 
