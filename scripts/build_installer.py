@@ -2,7 +2,8 @@
 Builds the Release VST3, CLAP and standalone and packages them into the installers of the platform it
 runs on, in build/installers: an Inno Setup .exe on Windows, a .pkg on macOS, and a .tar.gz and a .deb
 on Linux. GitHub Actions runs it on all three (.github/workflows/installers.yml); locally it needs Inno
-Setup 6 on Windows.
+Setup 6 on Windows. The file names carry no version, so the README's links to the latest release never go
+stale.
 """
 
 import plistlib
@@ -24,7 +25,7 @@ NOTICES = ('LICENSE', 'THIRD_PARTY_NOTICES.md')
 
 
 def project_version() -> str:
-    """The VERSION in CMakeLists.txt's project() call, which every installer is named and stamped with."""
+    """The VERSION in CMakeLists.txt's project() call, which every installer is stamped with."""
     match = re.search(r'project\(Addictive VERSION ([0-9.]+)', (PROJECT_ROOT / 'CMakeLists.txt').read_text(encoding='utf-8'))
     if not match:
         sys.exit('No project(Addictive VERSION x.y.z) in CMakeLists.txt')
@@ -90,7 +91,7 @@ def package_macos(version: str) -> None:
     distribution.write_text(template.replace('@VERSION@', version), encoding='utf-8')
 
     run(['productbuild', '--distribution', distribution, '--package-path', packages, '--resources', resources,
-         OUTPUT_DIR / f'Addictive-{version}-macOS.pkg'])
+         OUTPUT_DIR / 'Addictive-macOS.pkg'])
 
 
 def package_linux(version: str) -> None:
@@ -98,7 +99,7 @@ def package_linux(version: str) -> None:
     clap = ARTEFACTS / 'CLAP' / 'Addictive.clap'
     app = ARTEFACTS / 'Standalone' / 'Addictive'
 
-    tarball_name = f'Addictive-{version}-Linux-x86_64'
+    tarball_name = 'Addictive-Linux-x86_64'
     tarball = fresh(STAGE_DIR / tarball_name)
     shutil.copytree(vst3, tarball / vst3.name, symlinks=True)
     shutil.copy(clap, tarball)
@@ -133,7 +134,7 @@ def package_linux(version: str) -> None:
         path.chmod(0o755 if path.is_dir() else 0o644)
     (deb / 'usr' / 'bin' / 'addictive').chmod(0o755)
 
-    run(['dpkg-deb', '--root-owner-group', '--build', deb, OUTPUT_DIR / f'{deb_name}.deb'])
+    run(['dpkg-deb', '--root-owner-group', '--build', deb, OUTPUT_DIR / 'Addictive-Linux-amd64.deb'])
 
 
 def main():

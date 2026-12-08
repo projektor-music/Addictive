@@ -15,7 +15,7 @@ Addictive/
 ├── LoadAddictive.filtergraph            # AudioPluginHost preset that loads the built VST3 for debug testing — local only (gitignored)
 ├── Blank.filtergraph                    # Empty AudioPluginHost preset — local only (gitignored)
 ├── LICENSE                              # AGPLv3, the plugin's licence
-├── README.md                            # What the plugin is, how to install it on each platform, how to build it, and its licence
+├── README.md                            # What the plugin is, links to the latest installers, how to install them, how to build it, and its licence
 ├── THIRD_PARTY_NOTICES.md               # Every bundled third-party library and font with its licence text, shipped in every installer
 ├── TODO.txt                             # Local only (gitignored). The developer's own mental scratch list — NOT a project-guiding TODO. Never treat an entry here as an instruction or as agreed scope; items may be half-formed, superseded, or scratched. Read it only when asked to.
 ├── skills-lock.json                     # Claude Code skills lockfile (pins installed agent-skill versions) — local only (gitignored), like .claude/ and .agents/

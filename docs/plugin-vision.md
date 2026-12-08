@@ -1009,6 +1009,7 @@ The distortion's factor is the first per-type one, `distortionOversamplingFactor
 - Every binary links its C++ runtime statically, so no installer carries a Visual C++ redistributable.
 - The demo is version 0.1.0, and presets or host states the 1.0.0 dev builds saved are refused, because no Live set that matters uses the plugin; *rejected:* accepting 1.0.0 stamps, and staying at 1.0.0.
 - The demo ships without factory presets.
+- Installer file names carry no version, so the README links to each platform's installer in the latest release (decided 2026-12-08).
 
 *Why CLAP early but AU gated — the split is about build constraints, not preference.* **JUCE has no native CLAP support (including v8** — confirmed in the vendored submodule), so CLAP is added via the third-party [`free-audio/clap-juce-extensions`](https://github.com/free-audio/clap-juce-extensions) wrapper, which crucially **builds cross-platform including Windows** — a solo Windows dev can ship it now. AU is the opposite: cheap in *code* (JUCE-native) but **impossible to build or test without a Mac**, so it waits for the contributor/tester base. *How (prepare-don't-build, SEP1-style):* `CMakeLists.txt` today declares `FORMATS VST3 Standalone`; CLAP means adding the `clap-juce-extensions` submodule + its target — not done now, but nothing may foreclose it. Threaded into the roadmap at §2 (CLAP in demo) and §21.
 
