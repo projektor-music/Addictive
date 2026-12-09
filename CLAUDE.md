@@ -316,8 +316,9 @@ construction:
 
 ### Git
 
-Single remote `origin` (`github.com/projektor-music/Addictive`, public). Active branch `master`; `main`
-is the clean/reviewed branch. `lib/JUCE` is a submodule (`git submodule update --init` after a fresh
+Single remote `origin` (`github.com/projektor-music/Addictive`, public). Active branch `develop`; `main`
+is the clean/reviewed branch (`develop` was `master` until 2026-12-09, renamed because `master` and `main` both read
+as the primary branch; *rejected:* `dev`). `lib/JUCE` is a submodule (`git submodule update --init` after a fresh
 clone). `TODO.txt`, `docs_old/`, `.claude/`, `.agents/` and the root leftovers are local only and
 gitignored, as are the build output dirs.
 
