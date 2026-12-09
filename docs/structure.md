@@ -14,6 +14,7 @@ Addictive/
 ├── CMakeLists.txt                       # Root build script; auto-globs src/, compiles res/ as BinaryData
 ├── LoadAddictive.filtergraph            # AudioPluginHost preset that loads the built VST3 for debug testing — local only (gitignored)
 ├── Blank.filtergraph                    # Empty AudioPluginHost preset — local only (gitignored)
+├── GH Build Logs/                       # GitHub Actions log archives the developer downloads for diagnosis — local only (gitignored)
 ├── LICENSE                              # AGPLv3, the plugin's licence
 ├── README.md                            # What the plugin is, links to the latest installers, how to install them, how to build it, and its licence
 ├── THIRD_PARTY_NOTICES.md               # Every bundled third-party library and font with its licence text, shipped in every installer
