@@ -140,9 +140,9 @@ def package_linux(version: str) -> None:
 def main():
     version = project_version()
 
-    # Universal, and without the precompiled header, which only ever sped up local rebuilds.
+    # Universal, keeping the precompiled header, without which each file took minutes on the macOS runner.
     if sys.platform == 'darwin':
-        configure(RELEASE_BUILD_DIR, ('-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64', '-DCMAKE_DISABLE_PRECOMPILE_HEADERS=ON'))
+        configure(RELEASE_BUILD_DIR, ('-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64',))
 
     for target in TARGETS:
         print(f'Building {target} (Release)...', flush=True)

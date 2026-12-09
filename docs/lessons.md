@@ -716,3 +716,6 @@ The macOS GitHub runner is arm64 and builds a universal binary, so naming an x64
 
 ### 2026-12-08 · #ci,python,build · scripts/build_common.py
 Python block-buffers stdout into a pipe, so CI's live log froze mid-warning for half an hour while warning-free files compiled; a build that looks hung there may only be unflushed.
+
+### 2026-12-09 · #ci,macos,build · scripts/build_common.py,scripts/build_installer.py
+On the 3-core, 7 GB macos-15 runner a universal Release build without the precompiled header took 4 to 5 minutes per UI file at one compile thread, and three threads ran about five times slower than one.
