@@ -98,7 +98,8 @@ target_precompile_headers(Addictive PRIVATE "$<$<COMPILE_LANGUAGE:CXX>:<JuceHead
 
 file(GLOB JUCE_MODULE_SOURCES
      "${LIB_DIR}/JUCE/modules/*/juce_*.cpp"
-     "${LIB_DIR}/JUCE/modules/*/juce_*.c")
+     "${LIB_DIR}/JUCE/modules/*/juce_*.c"
+     "${LIB_DIR}/JUCE/modules/*/juce_*.mm")
 set_source_files_properties(${JUCE_MODULE_SOURCES} PROPERTIES SKIP_PRECOMPILE_HEADERS ON)
 
 # MSVC refuses a precompiled header built with different /arch flags than the file using it.

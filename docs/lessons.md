@@ -719,3 +719,9 @@ Python block-buffers stdout into a pipe, so CI's live log froze mid-warning for 
 
 ### 2026-12-09 · #ci,macos,build · scripts/build_common.py,scripts/build_installer.py
 On the 3-core, 7 GB macos-15 runner a universal Release build without the precompiled header took 4 to 5 minutes per UI file at one compile thread, and three threads ran about five times slower than one.
+
+### 2026-12-09 · #cmake,macos,pch · CMakeLists.txt
+JUCE builds its module sources from .mm files on macOS, so a precompiled-header skip list that globs only juce_*.cpp and juce_*.c lets the PCH into them and clang stops with 'Objective-C was disabled in PCH file but is currently enabled'.
+
+### 2026-12-09 · #ci,macos,build,configs · src/Core/Reflection/FieldTable.h,src/Graphics/Configs/ConfigFactory.h
+With describeFields() inline in the 58 config headers, each of the 115 files including ConfigFactory.h took 4 to 5 minutes under AppleClang; out of line, the macOS CI build compiled every src/ file in 13 minutes.
