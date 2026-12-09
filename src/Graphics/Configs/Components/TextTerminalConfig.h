@@ -76,27 +76,7 @@ public:
     bool operator==(const TextTerminalConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<TextTerminalConfig>& describeFields()
-    {
-        static const FieldTable<TextTerminalConfig> table {
-            Fields::member("backgroundKey", &TextTerminalConfig::backgroundKey),
-            Fields::member("outlineKey", &TextTerminalConfig::outlineKey),
-            Fields::member("textKey", &TextTerminalConfig::textKey),
-            Fields::member("highlightKey", &TextTerminalConfig::highlightKey),
-            Fields::member("selectionKey", &TextTerminalConfig::selectionKey),
-            Fields::member("scrollBarKey", &TextTerminalConfig::scrollBarKey),
-            Fields::member("font", &TextTerminalConfig::font),
-            Fields::member("textHeight", &TextTerminalConfig::textHeight, FieldBounds::nonNegative()),
-            Fields::member("lineSpacing", &TextTerminalConfig::lineSpacing, FieldBounds { 1.0, 10.0 }),
-            Fields::member("outlineWidth", &TextTerminalConfig::outlineWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedWidth", &TextTerminalConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedHeight", &TextTerminalConfig::fixedHeight, FieldBounds::nonNegative()),
-            Fields::member("marginKey", &TextTerminalConfig::marginKey),
-            Fields::member("paddingKey", &TextTerminalConfig::paddingKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<TextTerminalConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType backgroundKey;

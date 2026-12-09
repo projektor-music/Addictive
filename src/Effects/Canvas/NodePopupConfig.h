@@ -54,21 +54,7 @@ public:
     bool operator==(const NodePopupConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<NodePopupConfig>& describeFields()
-    {
-        static const FieldTable<NodePopupConfig> table {
-            Fields::member("panelKey", &NodePopupConfig::panelKey),
-            Fields::member("knobKey", &NodePopupConfig::knobKey),
-            Fields::member("toggleKey", &NodePopupConfig::toggleKey),
-            Fields::member("deleteKey", &NodePopupConfig::deleteKey),
-            Fields::member("labelKey", &NodePopupConfig::labelKey),
-            Fields::member("width", &NodePopupConfig::width, FieldBounds::nonNegative()),
-            Fields::member("rowHeight", &NodePopupConfig::rowHeight, FieldBounds::nonNegative()),
-            Fields::member("hoverDelayMs", &NodePopupConfig::hoverDelayMs, FieldBounds::nonNegative()),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<NodePopupConfig>& describeFields();
 
 private:
     ConfigKeys::PanelType panelKey;

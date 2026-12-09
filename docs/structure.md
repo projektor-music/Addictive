@@ -189,16 +189,16 @@ Addictive/
 │   │   │   ├── EffectVisualizerComponent    # The Visualizer frame every face draws, repainted at 15 Hz, plus the placeholder a type shows until it has its own
 │   │   │   ├── GenericEffectEditorComponent # Every parameter of one effect as a knob grid with its mode and option menus, the window a type shows until it has its own
 │   │   │   ├── EffectFaceComponent          # One effect on the canvas: header with bypass, pop-out and remove, Visualizer, 2x2 face knobs, nodes on its edges
-│   │   │   ├── EffectFaceConfig.h           # The face's widget keys, colours and one fixed size shared by every type
+│   │   │   ├── EffectFaceConfig             # The face's widget keys, colours and one fixed size shared by every type
 │   │   │   ├── EffectEditorLayout           # The responsive arrangement every effect window shares: top row of menus and toggles, the picture above or square beside the knobs, and the knobs in titled per-type groups that grow with the window up to 72 px
 │   │   │   ├── EffectKnobCellComponent      # One editor-window parameter: knob, name and draggable value field on one modulation target; the knob grows with the cell
 │   │   │   ├── EffectRandomizer             # The Randomization folder's actions on one effect: Randomize, Vary and Random Preset, never moving mix or output levels
 │   │   │   ├── CableLayerComponent          # Paints every cable as a Bezier, the cable being dragged, the marquee and the toast; never takes the mouse
 │   │   │   ├── NodePopupComponent           # The hover panel listing one node's cables, each with this end's gain, mute, solo and delete
-│   │   │   ├── NodePopupConfig.h            # The node popup's widget keys, width, row height and hover delay
+│   │   │   ├── NodePopupConfig              # The node popup's widget keys, width, row height and hover delay
 │   │   │   ├── EffectsCanvasComponent       # The Effects tab's canvas: faces placed by transform, pan, zoom, selection, the add menu, cable dragging and node popups
 │   │   │   ├── EffectWindowContentComponent # An effect window's content: the editor plus the instance's preset browser, which the window shows in its title bar
-│   │   │   └── EffectsCanvasConfig.h        # The canvas's face and popup keys, its menus and buttons, and its cable, marquee and toast colours
+│   │   │   └── EffectsCanvasConfig          # The canvas's face and popup keys, its menus and buttons, and its cable, marquee and toast colours
 │   │   ├── Chorus/
 │   │   │   ├── ChorusCore               # The chorus DSP free of any processor: one mid delay line, per-mode voices, seeded drift and wet filters
 │   │   │   ├── ChorusEffect             # Reads the chorus's parameters, mode and voice count into ChorusCore each sub-block
@@ -365,7 +365,7 @@ Addictive/
 │   │   │   └── Window/                  # : juce::DocumentWindow descendants -- a panel hosted in its own top-level OS window
 │   │   │       ├── OsWindowComponent    # Hosts one component in a native-titled, resizable OS window that is not always on top, under a strip carrying the window menu with Attach and the content's title-bar accessory; the floating layer builds one when a window is detached, and its close button only REQUESTS a close
 │   │   │       └── TitleBarAccessoryProvider.h # Interface for content that puts one component it owns into whichever window title bar hosts it, docked or detached
-│   │   ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory (header-only)
+│   │   ├── Configs/                     # Visual style data; all instances owned and vended by ConfigFactory
 │   │   │   ├── ConfigKeys               # Shared enums (one per config type) used as map keys, plus the cross-cutting StateColorType and EdgeType enums; configs hold child keys, breaking the ConfigFactory cycle
 │   │   │   ├── ConfigFactory            # Singleton that constructs and returns const refs to all config instances; lives in the Configs root
 │   │   │   ├── ConfigRegistry           # Singleton resolving dot-paths (Family.Key.field, Color.Name) to every config field and palette colour: parse, read, validated write, completion. Holds no values; reads and writes go through ConfigFactory and ColorManager
@@ -448,7 +448,7 @@ Addictive/
 │   ├── Manual/                          # The in-plugin manual: the Markdown-subset parser, the library that loads res/manual/**, and the surfaces that show it
 │   │   ├── ManualAnchor                 # How a component names its manual entry (its componentID, else its edited value's storage ID) and marks itself as chrome that manual mode lets through
 │   │   ├── ManualAnchors                # Every hand-written anchor string as a constant, plus all() for the coverage test
-│   │   ├── ManualConfig.h               # Header-only: the one config family every manual surface reads -- the document's colours, fonts and spacing, and the viewer's header, sidebar and OS-window size
+│   │   ├── ManualConfig                 # The one config family every manual surface reads -- the document's colours, fonts and spacing, and the viewer's header, sidebar and OS-window size
 │   │   ├── ManualDocumentComponent      # Draws parsed manual blocks top to bottom on skin colours and fonts -- word-wrapped text, list markers, code fills, pipe tables, images scaled down to fit -- and reports each heading's anchor Y and each link's click area
 │   │   ├── ManualLevel.h                # Header-only: the Beginner/Advanced/Expert enum, its band-heading names, and a clamping conversion from a stored index
 │   │   ├── ManualLibrary                # Loads every res/manual page (BinaryData, the source folder, or strings in a test), orders chapters by contents.md, splits each file into its overview and entries by their ### bands, indexes anchors, and reports every structure problem; broadcasts after each load

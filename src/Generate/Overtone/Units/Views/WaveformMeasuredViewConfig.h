@@ -85,18 +85,7 @@ public:
     bool operator==(const WaveformMeasuredViewConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<WaveformMeasuredViewConfig>& describeFields()
-    {
-        static const FieldTable<WaveformMeasuredViewConfig> table {
-            Fields::member("traceKey", &WaveformMeasuredViewConfig::traceKey),
-            Fields::member("traceThickness", &WaveformMeasuredViewConfig::traceThickness, FieldBounds::nonNegative()),
-            Fields::member("refreshHz", &WaveformMeasuredViewConfig::refreshHz),
-            Fields::member("hysteresisFraction", &WaveformMeasuredViewConfig::hysteresisFraction),
-            Fields::member("defaultWindowMilliseconds", &WaveformMeasuredViewConfig::defaultWindowMilliseconds),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<WaveformMeasuredViewConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType traceKey;

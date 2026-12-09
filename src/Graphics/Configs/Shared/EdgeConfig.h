@@ -86,17 +86,7 @@ public:
     bool operator==(const EdgeConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<EdgeConfig>& describeFields()
-    {
-        static const FieldTable<EdgeConfig> table {
-            Fields::member("top", &EdgeConfig::top, FieldBounds::nonNegative()),
-            Fields::member("right", &EdgeConfig::right, FieldBounds::nonNegative()),
-            Fields::member("bottom", &EdgeConfig::bottom, FieldBounds::nonNegative()),
-            Fields::member("left", &EdgeConfig::left, FieldBounds::nonNegative()),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<EdgeConfig>& describeFields();
 
 private:
     int top    = 0;

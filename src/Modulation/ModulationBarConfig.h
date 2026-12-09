@@ -71,21 +71,7 @@ public:
     bool operator==(const ModulationBarConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<ModulationBarConfig>& describeFields()
-    {
-        static const FieldTable<ModulationBarConfig> table {
-            Fields::member("chipKey", &ModulationBarConfig::chipKey),
-            Fields::member("backgroundKey", &ModulationBarConfig::backgroundKey),
-            Fields::member("outlineKey", &ModulationBarConfig::outlineKey),
-            Fields::member("chipWidth", &ModulationBarConfig::chipWidth, FieldBounds::nonNegative()),
-            Fields::member("chipGap", &ModulationBarConfig::chipGap, FieldBounds::nonNegative()),
-            Fields::member("outlineWidth", &ModulationBarConfig::outlineWidth, FieldBounds::nonNegative()),
-            Fields::member("outlineRounding", &ModulationBarConfig::outlineRounding, FieldBounds::nonNegative()),
-            Fields::member("paddingKey", &ModulationBarConfig::paddingKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<ModulationBarConfig>& describeFields();
 
 private:
     ConfigKeys::ModulationChipType chipKey;

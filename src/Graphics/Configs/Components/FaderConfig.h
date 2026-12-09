@@ -56,22 +56,7 @@ public:
     bool operator==(const FaderConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<FaderConfig>& describeFields()
-    {
-        static const FieldTable<FaderConfig> table {
-            Fields::member("trackKey", &FaderConfig::trackKey),
-            Fields::member("fillKey", &FaderConfig::fillKey),
-            Fields::member("thumbKey", &FaderConfig::thumbKey),
-            Fields::member("outlineKey", &FaderConfig::outlineKey),
-            Fields::member("trackWidth", &FaderConfig::trackWidth, FieldBounds::nonNegative()),
-            Fields::member("thumbHeight", &FaderConfig::thumbHeight, FieldBounds::nonNegative()),
-            Fields::member("fixedWidth", &FaderConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("marginKey", &FaderConfig::marginKey),
-            Fields::member("paddingKey", &FaderConfig::paddingKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<FaderConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType trackKey;

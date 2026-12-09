@@ -36,16 +36,7 @@ public:
     bool operator==(const GeneratorListConfig&) const = default;
 
     /** This config's fields, by name. */
-    [[nodiscard]] static const FieldTable<GeneratorListConfig>& describeFields()
-    {
-        static const FieldTable<GeneratorListConfig> table {
-            Fields::member("addSlotKey", &GeneratorListConfig::addSlotKey),
-            Fields::member("generatorGap", &GeneratorListConfig::generatorGap),
-            Fields::member("addSlotHeight", &GeneratorListConfig::addSlotHeight),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<GeneratorListConfig>& describeFields();
 
 private:
     ConfigKeys::GeneratorAddSlotType addSlotKey;
@@ -70,14 +61,7 @@ public:
     bool operator==(const GeneratorAddSlotConfig&) const = default;
 
     /** This config's fields, by name. */
-    [[nodiscard]] static const FieldTable<GeneratorAddSlotConfig>& describeFields()
-    {
-        static const FieldTable<GeneratorAddSlotConfig> table {
-            Fields::member("insertSlotKey", &GeneratorAddSlotConfig::insertSlotKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<GeneratorAddSlotConfig>& describeFields();
 
 private:
     ConfigKeys::InsertSlotType insertSlotKey;

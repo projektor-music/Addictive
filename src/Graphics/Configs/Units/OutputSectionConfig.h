@@ -129,28 +129,7 @@ public:
     bool operator==(const OutputSectionConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<OutputSectionConfig>& describeFields()
-    {
-        static const FieldTable<OutputSectionConfig> table {
-            Fields::member("panelKey", &OutputSectionConfig::panelKey),
-            Fields::member("knobKey", &OutputSectionConfig::knobKey),
-            Fields::member("valueKey", &OutputSectionConfig::valueKey),
-            Fields::member("descriptorKey", &OutputSectionConfig::descriptorKey),
-            Fields::member("toggleKey", &OutputSectionConfig::toggleKey),
-            Fields::member("labelHeight", &OutputSectionConfig::labelHeight, FieldBounds::nonNegative()),
-            Fields::member("knobHeight", &OutputSectionConfig::knobHeight, FieldBounds::nonNegative()),
-            Fields::member("valueHeight", &OutputSectionConfig::valueHeight, FieldBounds::nonNegative()),
-            Fields::member("toggleHeight", &OutputSectionConfig::toggleHeight, FieldBounds::nonNegative()),
-            Fields::member("controlWidth", &OutputSectionConfig::controlWidth, FieldBounds::nonNegative()),
-            Fields::member("toggleSpacing", &OutputSectionConfig::toggleSpacing, FieldBounds::nonNegative()),
-            Fields::member("paddingKey", &OutputSectionConfig::paddingKey),
-            Fields::member("clipPanelKey", &OutputSectionConfig::clipPanelKey),
-            Fields::member("clipToggleHeight", &OutputSectionConfig::clipToggleHeight, FieldBounds::nonNegative()),
-            Fields::member("clipPanelPaddingKey", &OutputSectionConfig::clipPanelPaddingKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<OutputSectionConfig>& describeFields();
 
 private:
     ConfigKeys::PanelType              panelKey;

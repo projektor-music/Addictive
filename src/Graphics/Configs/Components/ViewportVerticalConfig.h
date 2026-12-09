@@ -63,18 +63,7 @@ public:
     bool operator==(const ViewportVerticalConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<ViewportVerticalConfig>& describeFields()
-    {
-        static const FieldTable<ViewportVerticalConfig> table {
-            Fields::member("scrollAmount", &ViewportVerticalConfig::scrollAmount),
-            Fields::member("fixedWidth", &ViewportVerticalConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedHeight", &ViewportVerticalConfig::fixedHeight, FieldBounds::nonNegative()),
-            Fields::member("marginKey", &ViewportVerticalConfig::marginKey),
-            Fields::member("paddingKey", &ViewportVerticalConfig::paddingKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<ViewportVerticalConfig>& describeFields();
 
 private:
     float scrollAmount;

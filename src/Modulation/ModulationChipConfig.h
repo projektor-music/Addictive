@@ -88,25 +88,7 @@ public:
     bool operator==(const ModulationChipConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<ModulationChipConfig>& describeFields()
-    {
-        static const FieldTable<ModulationChipConfig> table {
-            Fields::member("textKey", &ModulationChipConfig::textKey),
-            Fields::member("font", &ModulationChipConfig::font),
-            Fields::member("textHeight", &ModulationChipConfig::textHeight, FieldBounds::nonNegative()),
-            Fields::member("outlineWidth", &ModulationChipConfig::outlineWidth, FieldBounds::nonNegative()),
-            Fields::member("outlineRounding", &ModulationChipConfig::outlineRounding),
-            Fields::member("armedOpacity", &ModulationChipConfig::armedOpacity),
-            Fields::member("restOpacity", &ModulationChipConfig::restOpacity),
-            Fields::member("hoverBoost", &ModulationChipConfig::hoverBoost),
-            Fields::member("menuDropdownKey", &ModulationChipConfig::menuDropdownKey),
-            Fields::member("fixedWidth", &ModulationChipConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedHeight", &ModulationChipConfig::fixedHeight, FieldBounds::nonNegative()),
-            Fields::member("marginKey", &ModulationChipConfig::marginKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<ModulationChipConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType textKey;

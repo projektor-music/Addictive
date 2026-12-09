@@ -76,18 +76,7 @@ public:
     bool operator==(const WaveformComputedViewConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<WaveformComputedViewConfig>& describeFields()
-    {
-        static const FieldTable<WaveformComputedViewConfig> table {
-            Fields::member("traceKey", &WaveformComputedViewConfig::traceKey),
-            Fields::member("traceThickness", &WaveformComputedViewConfig::traceThickness, FieldBounds::nonNegative()),
-            Fields::member("bandOpacity", &WaveformComputedViewConfig::bandOpacity),
-            Fields::member("phaseLineKey", &WaveformComputedViewConfig::phaseLineKey),
-            Fields::member("phaseLineThickness", &WaveformComputedViewConfig::phaseLineThickness, FieldBounds::nonNegative()),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<WaveformComputedViewConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType traceKey;

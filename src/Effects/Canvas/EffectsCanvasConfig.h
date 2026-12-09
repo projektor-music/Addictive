@@ -76,28 +76,7 @@ public:
     bool operator==(const EffectsCanvasConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<EffectsCanvasConfig>& describeFields()
-    {
-        static const FieldTable<EffectsCanvasConfig> table {
-            Fields::member("faceKey", &EffectsCanvasConfig::faceKey),
-            Fields::member("nodePopupKey", &EffectsCanvasConfig::nodePopupKey),
-            Fields::member("addMenuKey", &EffectsCanvasConfig::addMenuKey),
-            Fields::member("fitButtonKey", &EffectsCanvasConfig::fitButtonKey),
-            Fields::member("backgroundKey", &EffectsCanvasConfig::backgroundKey),
-            Fields::member("cableKey", &EffectsCanvasConfig::cableKey),
-            Fields::member("cableSilencedKey", &EffectsCanvasConfig::cableSilencedKey),
-            Fields::member("cableSoloedKey", &EffectsCanvasConfig::cableSoloedKey),
-            Fields::member("cableDeleteKey", &EffectsCanvasConfig::cableDeleteKey),
-            Fields::member("marqueeKey", &EffectsCanvasConfig::marqueeKey),
-            Fields::member("toastKey", &EffectsCanvasConfig::toastKey),
-            Fields::member("cableWidth", &EffectsCanvasConfig::cableWidth, FieldBounds::nonNegative()),
-            Fields::member("fitButtonSize", &EffectsCanvasConfig::fitButtonSize, FieldBounds::nonNegative()),
-            Fields::member("fitMargin", &EffectsCanvasConfig::fitMargin, FieldBounds::nonNegative()),
-            Fields::member("toastMs", &EffectsCanvasConfig::toastMs, FieldBounds::nonNegative()),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<EffectsCanvasConfig>& describeFields();
 
 private:
     ConfigKeys::EffectFaceType faceKey;

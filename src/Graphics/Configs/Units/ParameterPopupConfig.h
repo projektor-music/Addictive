@@ -88,23 +88,7 @@ public:
     bool operator==(const ParameterPopupConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<ParameterPopupConfig>& describeFields()
-    {
-        static const FieldTable<ParameterPopupConfig> table {
-            Fields::member("backgroundKey", &ParameterPopupConfig::backgroundKey),
-            Fields::member("outlineKey", &ParameterPopupConfig::outlineKey),
-            Fields::member("nameKey", &ParameterPopupConfig::nameKey),
-            Fields::member("rangeKey", &ParameterPopupConfig::rangeKey),
-            Fields::member("valueKey", &ParameterPopupConfig::valueKey),
-            Fields::member("outlineWidth", &ParameterPopupConfig::outlineWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedWidth", &ParameterPopupConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedHeight", &ParameterPopupConfig::fixedHeight, FieldBounds::nonNegative()),
-            Fields::member("paddingKey", &ParameterPopupConfig::paddingKey),
-            Fields::member("marginKey", &ParameterPopupConfig::marginKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<ParameterPopupConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType      backgroundKey;

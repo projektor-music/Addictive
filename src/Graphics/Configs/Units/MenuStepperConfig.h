@@ -49,18 +49,7 @@ public:
     bool operator==(const MenuStepperConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<MenuStepperConfig>& describeFields()
-    {
-        static const FieldTable<MenuStepperConfig> table {
-            Fields::member("buttonIconKey", &MenuStepperConfig::buttonIconKey),
-            Fields::member("menuDropdownKey", &MenuStepperConfig::menuDropdownKey),
-            Fields::member("fixedWidth", &MenuStepperConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedHeight", &MenuStepperConfig::fixedHeight, FieldBounds::nonNegative()),
-            Fields::member("marginKey", &MenuStepperConfig::marginKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<MenuStepperConfig>& describeFields();
 
 private:
     ConfigKeys::ButtonIconType buttonIconKey;

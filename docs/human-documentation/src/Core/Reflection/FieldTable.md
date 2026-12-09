@@ -35,3 +35,7 @@ One named, validated text read and write per config field, which each config lis
 
 **Related — source for files this doc refers to:**
 - [`src/Core/Reflection/FieldCodec.h`](src/Core/Reflection/FieldCodec.h)
+
+## Where the tables are defined (2026-12-09)
+
+Each config defines its `describeFields()` in its own `.cpp`, because inline tables made every file including `ConfigFactory.h` instantiate all of them, and the macOS CI build ran past six hours.

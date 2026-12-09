@@ -112,24 +112,7 @@ public:
     bool operator==(const PanelConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<PanelConfig>& describeFields()
-    {
-        static const FieldTable<PanelConfig> table {
-            Fields::member("headerKey", &PanelConfig::headerKey),
-            Fields::member("backgroundKey", &PanelConfig::backgroundKey),
-            Fields::member("outlineMainKey", &PanelConfig::outlineMainKey),
-            Fields::member("outlineAccentKey", &PanelConfig::outlineAccentKey),
-            Fields::member("selectedKey", &PanelConfig::selectedKey),
-            Fields::member("backgroundHoverKey", &PanelConfig::backgroundHoverKey),
-            Fields::member("outlineWidth", &PanelConfig::outlineWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedWidth", &PanelConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedHeight", &PanelConfig::fixedHeight, FieldBounds::nonNegative()),
-            Fields::member("paddingKey", &PanelConfig::paddingKey),
-            Fields::member("minimizeToBottom", &PanelConfig::minimizeToBottom),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<PanelConfig>& describeFields();
 
 private:
     std::optional<ConfigKeys::HeaderType> headerKey;

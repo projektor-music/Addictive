@@ -146,31 +146,7 @@ public:
     bool operator==(const WaveformDisplayConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<WaveformDisplayConfig>& describeFields()
-    {
-        static const FieldTable<WaveformDisplayConfig> table {
-            Fields::member("panelKey", &WaveformDisplayConfig::panelKey),
-            Fields::member("computedViewKey", &WaveformDisplayConfig::computedViewKey),
-            Fields::member("viewButtonKey", &WaveformDisplayConfig::viewButtonKey),
-            Fields::member("menuKey", &WaveformDisplayConfig::menuKey),
-            Fields::member("viewButtonSize", &WaveformDisplayConfig::viewButtonSize, FieldBounds::nonNegative()),
-            Fields::member("measuredViewKey", &WaveformDisplayConfig::measuredViewKey),
-            Fields::member("labelKey", &WaveformDisplayConfig::labelKey),
-            Fields::member("labelFont", &WaveformDisplayConfig::labelFont),
-            Fields::member("labelHeight", &WaveformDisplayConfig::labelHeight, FieldBounds::nonNegative()),
-            Fields::member("timeOptionsMilliseconds", &WaveformDisplayConfig::timeOptionsMilliseconds),
-            Fields::member("spectrumViewKey", &WaveformDisplayConfig::spectrumViewKey),
-            Fields::member("captionKey", &WaveformDisplayConfig::captionKey),
-            Fields::member("scaleCaptionWidth", &WaveformDisplayConfig::scaleCaptionWidth, FieldBounds::nonNegative()),
-            Fields::member("scaleMenuWidth", &WaveformDisplayConfig::scaleMenuWidth, FieldBounds::nonNegative()),
-            Fields::member("timeCaptionWidth", &WaveformDisplayConfig::timeCaptionWidth, FieldBounds::nonNegative()),
-            Fields::member("timeMenuWidth", &WaveformDisplayConfig::timeMenuWidth, FieldBounds::nonNegative()),
-            Fields::member("controlGap", &WaveformDisplayConfig::controlGap, FieldBounds::nonNegative()),
-            Fields::member("labelInset", &WaveformDisplayConfig::labelInset, FieldBounds::nonNegative()),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<WaveformDisplayConfig>& describeFields();
 
 private:
     ConfigKeys::PanelType        panelKey;

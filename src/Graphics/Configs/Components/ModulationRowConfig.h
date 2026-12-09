@@ -82,23 +82,7 @@ public:
     bool operator==(const ModulationRowConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<ModulationRowConfig>& describeFields()
-    {
-        static const FieldTable<ModulationRowConfig> table {
-            Fields::member("sourceNameKey", &ModulationRowConfig::sourceNameKey),
-            Fields::member("depthFieldKey", &ModulationRowConfig::depthFieldKey),
-            Fields::member("bipolarKey", &ModulationRowConfig::bipolarKey),
-            Fields::member("removeKey", &ModulationRowConfig::removeKey),
-            Fields::member("accentWidth", &ModulationRowConfig::accentWidth, FieldBounds::nonNegative()),
-            Fields::member("depthWidth", &ModulationRowConfig::depthWidth, FieldBounds::nonNegative()),
-            Fields::member("bipolarWidth", &ModulationRowConfig::bipolarWidth, FieldBounds::nonNegative()),
-            Fields::member("removeWidth", &ModulationRowConfig::removeWidth, FieldBounds::nonNegative()),
-            Fields::member("rowHeight", &ModulationRowConfig::rowHeight, FieldBounds::nonNegative()),
-            Fields::member("paddingKey", &ModulationRowConfig::paddingKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<ModulationRowConfig>& describeFields();
 
 private:
     ConfigKeys::TextLabelStaticType sourceNameKey;

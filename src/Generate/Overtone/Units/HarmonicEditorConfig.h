@@ -92,21 +92,7 @@ public:
     bool operator==(const HarmonicEditorConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<HarmonicEditorConfig>& describeFields()
-    {
-        static const FieldTable<HarmonicEditorConfig> table {
-            Fields::member("zoomMin", &HarmonicEditorConfig::zoomMin),
-            Fields::member("zoomMax", &HarmonicEditorConfig::zoomMax),
-            Fields::member("zoomDefault", &HarmonicEditorConfig::zoomDefault),
-            Fields::member("slopeStep", &HarmonicEditorConfig::slopeStep),
-            Fields::member("slopeDefault", &HarmonicEditorConfig::slopeDefault),
-            Fields::member("snapAmount", &HarmonicEditorConfig::snapAmount),
-            Fields::member("scrimKey", &HarmonicEditorConfig::scrimKey),
-            Fields::member("scrimOpacity", &HarmonicEditorConfig::scrimOpacity),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<HarmonicEditorConfig>& describeFields();
 
 private:
     int    zoomMin;

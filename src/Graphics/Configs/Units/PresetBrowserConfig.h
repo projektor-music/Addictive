@@ -77,20 +77,7 @@ public:
     bool operator==(const PresetBrowserConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<PresetBrowserConfig>& describeFields()
-    {
-        static const FieldTable<PresetBrowserConfig> table {
-            Fields::member("backgroundKey", &PresetBrowserConfig::backgroundKey),
-            Fields::member("buttonIconKey", &PresetBrowserConfig::buttonIconKey),
-            Fields::member("menuDropdownKey", &PresetBrowserConfig::menuDropdownKey),
-            Fields::member("fixedWidth", &PresetBrowserConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedHeight", &PresetBrowserConfig::fixedHeight, FieldBounds::nonNegative()),
-            Fields::member("marginKey", &PresetBrowserConfig::marginKey),
-            Fields::member("manualButtonKey", &PresetBrowserConfig::manualButtonKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<PresetBrowserConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType   backgroundKey;

@@ -96,24 +96,7 @@ public:
     bool operator==(const LfoConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<LfoConfig>& describeFields()
-    {
-        static const FieldTable<LfoConfig> table {
-            Fields::member("panelKey", &LfoConfig::panelKey),
-            Fields::member("editorKey", &LfoConfig::editorKey),
-            Fields::member("menuKey", &LfoConfig::menuKey),
-            Fields::member("rateFieldKey", &LfoConfig::rateFieldKey),
-            Fields::member("controlRowHeight", &LfoConfig::controlRowHeight, FieldBounds::nonNegative()),
-            Fields::member("controlRowGap", &LfoConfig::controlRowGap, FieldBounds::nonNegative()),
-            Fields::member("fixedWidth", &LfoConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedHeight", &LfoConfig::fixedHeight, FieldBounds::nonNegative()),
-            Fields::member("paddingKey", &LfoConfig::paddingKey),
-            Fields::member("labelKey", &LfoConfig::labelKey),
-            Fields::member("labelHeight", &LfoConfig::labelHeight, FieldBounds::nonNegative()),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<LfoConfig>& describeFields();
 
 private:
     ConfigKeys::PanelType panelKey;

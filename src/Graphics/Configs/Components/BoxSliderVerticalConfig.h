@@ -81,24 +81,7 @@ public:
     bool operator==(const BoxSliderVerticalConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<BoxSliderVerticalConfig>& describeFields()
-    {
-        static const FieldTable<BoxSliderVerticalConfig> table {
-            Fields::member("backgroundKey", &BoxSliderVerticalConfig::backgroundKey),
-            Fields::member("outlineKey", &BoxSliderVerticalConfig::outlineKey),
-            Fields::member("valueDisplayKey", &BoxSliderVerticalConfig::valueDisplayKey),
-            Fields::member("outlineWidth", &BoxSliderVerticalConfig::outlineWidth, FieldBounds::nonNegative()),
-            Fields::member("modulatable", &BoxSliderVerticalConfig::modulatable),
-            Fields::member("reverseValue", &BoxSliderVerticalConfig::reverseValue),
-            Fields::member("dragSensitivity", &BoxSliderVerticalConfig::dragSensitivity),
-            Fields::member("fixedWidth", &BoxSliderVerticalConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedHeight", &BoxSliderVerticalConfig::fixedHeight, FieldBounds::nonNegative()),
-            Fields::member("marginKey", &BoxSliderVerticalConfig::marginKey),
-            Fields::member("paddingKey", &BoxSliderVerticalConfig::paddingKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<BoxSliderVerticalConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType backgroundKey;

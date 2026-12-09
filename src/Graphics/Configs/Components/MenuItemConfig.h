@@ -90,24 +90,7 @@ public:
     bool operator==(const MenuItemConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<MenuItemConfig>& describeFields()
-    {
-        static const FieldTable<MenuItemConfig> table {
-            Fields::member("backgroundKey", &MenuItemConfig::backgroundKey),
-            Fields::member("deepestBackgroundKey", &MenuItemConfig::deepestBackgroundKey),
-            Fields::member("outlineKey", &MenuItemConfig::outlineKey),
-            Fields::member("textKey", &MenuItemConfig::textKey),
-            Fields::member("font", &MenuItemConfig::font),
-            Fields::member("textHeight", &MenuItemConfig::textHeight, FieldBounds::nonNegative()),
-            Fields::member("outlineWidth", &MenuItemConfig::outlineWidth, FieldBounds::nonNegative()),
-            Fields::member("rowHeight", &MenuItemConfig::rowHeight, FieldBounds::nonNegative()),
-            Fields::member("fixedWidth", &MenuItemConfig::fixedWidth, FieldBounds::nonNegative()),
-            Fields::member("fixedHeight", &MenuItemConfig::fixedHeight, FieldBounds::nonNegative()),
-            Fields::member("paddingKey", &MenuItemConfig::paddingKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<MenuItemConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType backgroundKey;

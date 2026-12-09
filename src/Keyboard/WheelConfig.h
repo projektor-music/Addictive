@@ -45,19 +45,7 @@ public:
     bool operator==(const WheelConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<WheelConfig>& describeFields()
-    {
-        static const FieldTable<WheelConfig> table {
-            Fields::member("trackKey", &WheelConfig::trackKey),
-            Fields::member("thumbKey", &WheelConfig::thumbKey),
-            Fields::member("outlineKey", &WheelConfig::outlineKey),
-            Fields::member("thumbHeight", &WheelConfig::thumbHeight, FieldBounds::nonNegative()),
-            Fields::member("outlineWidth", &WheelConfig::outlineWidth, FieldBounds::nonNegative()),
-            Fields::member("cornerRadius", &WheelConfig::cornerRadius, FieldBounds::nonNegative()),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<WheelConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType trackKey;

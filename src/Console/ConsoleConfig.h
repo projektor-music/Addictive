@@ -74,27 +74,7 @@ public:
     bool operator==(const ConsoleConfig&) const = default;
 
     /** Every field of this config by name, for the console, skins and the validator. */
-    [[nodiscard]] static const FieldTable<ConsoleConfig>& describeFields()
-    {
-        static const FieldTable<ConsoleConfig> table {
-            Fields::member("backgroundKey", &ConsoleConfig::backgroundKey),
-            Fields::member("headerBackgroundKey", &ConsoleConfig::headerBackgroundKey),
-            Fields::member("terminalKey", &ConsoleConfig::terminalKey),
-            Fields::member("menuButtonKey", &ConsoleConfig::menuButtonKey),
-            Fields::member("menuDropdownKey", &ConsoleConfig::menuDropdownKey),
-            Fields::member("completionDropdownKey", &ConsoleConfig::completionDropdownKey),
-            Fields::member("completionRows", &ConsoleConfig::completionRows, FieldBounds::nonNegative()),
-            Fields::member("entryKey", &ConsoleConfig::entryKey),
-            Fields::member("sendButtonKey", &ConsoleConfig::sendButtonKey),
-            Fields::member("headerHeight", &ConsoleConfig::headerHeight, FieldBounds::nonNegative()),
-            Fields::member("rowHeight", &ConsoleConfig::rowHeight, FieldBounds::nonNegative()),
-            Fields::member("osWindowWidth", &ConsoleConfig::osWindowWidth, FieldBounds::nonNegative()),
-            Fields::member("osWindowHeight", &ConsoleConfig::osWindowHeight, FieldBounds::nonNegative()),
-            Fields::member("paddingKey", &ConsoleConfig::paddingKey),
-        };
-
-        return table;
-    }
+    [[nodiscard]] static const FieldTable<ConsoleConfig>& describeFields();
 
 private:
     ConfigKeys::StateColorType   backgroundKey;
