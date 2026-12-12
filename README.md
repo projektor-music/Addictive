@@ -1,6 +1,9 @@
 # Addictive
 
-An additive synthesizer plugin for VST3 and CLAP hosts, with a standalone app, for Windows, macOS and Linux.
+An open-source synthesizer plugin for VST3 and CLAP hosts, with a standalone app, for Windows, macOS and Linux for hardcore sound designers. This plugin is currently just a demo, showing of the main systems of the plugin, with time more oscillators, modulators & effects will be added. You can contribute to the development of the plugin by creating [issues here](https://github.com/projektor-music/Addictive/issues) for bug reports and feature requests. You can also fill in the google form down below to provide feedback on this plugin. 
+
+[See demo video](https://youtu.be/F270VbNfhfA)
+[provide feedback on the demo](https://docs.google.com/forms/d/11Fw4wQhTevyct1shdwcEq2YZKLq4z80CtVnPrz3Ecvk)
 
 ## Download
 
